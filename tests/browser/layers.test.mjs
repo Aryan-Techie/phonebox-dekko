@@ -77,6 +77,27 @@ describe('Mac controls and Standby', { concurrency: 3 }, () => {
     await until(async () => (await deck.state('runs')).includes('dekko-join 21'), 'the meeting opens');
   }));
 
+  it('without a calendar Standby shows the month, and builds it once', at({}, async (deck) => {
+    const standby = await open(deck, 'standby');
+    const push = (at) => deck.mac('push', 'meetings', { calendars: [], events: [], at });
+    await push(1);
+    await until(() => standby.locator('#calendars .month').count(), 'the month');
+    await standby.evaluate(() => { document.querySelector('#calendars .month').id = 'first-month'; });
+    await push(2);
+    await deck.wait(500);
+    assert.equal(await standby.locator('#first-month').count(), 1, 'it was built again');
+    const [card, sheet] = await standby.evaluate(() => ['#calendars', '#calendars .sheet'].map((name) => document.querySelector(name).clientHeight));
+    assert.ok(sheet > 100 && sheet === card, `the month is ${sheet} px high in a card of ${card}`);
+  }));
+
+  it('a popup with details nobody can read does not stop the next one', at({}, async (deck) => {
+    const page = await deck.frame('shortcuts');
+    await deck.mac('push', 'notify', { id: 1, kind: 'note', title: 'First', details: { a: 1 }, ms: 400 });
+    await until(async () => (await page.locator('#popup .title').allInnerTexts()).includes('First'), 'the first popup');
+    await deck.mac('push', 'notify', { id: 2, kind: 'note', title: 'Second', details: [null, ['Where', 'Here']], ms: 400 });
+    await until(async () => (await page.locator('#popup .title').allInnerTexts()).includes('Second'), 'the second popup');
+  }));
+
   it('volume follows the finger from where it is, a tap mutes', at({}, async (deck) => {
     const controls = await open(deck, 'controls');
     const [x, y] = await deck.middle(controls, '#volume');

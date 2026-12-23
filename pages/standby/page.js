@@ -255,7 +255,7 @@ function paintProgress() {
 // ---- calendar: { calendars: [names], events: [{ n, title, start, end, allDay, colour, calendar, join }] }.
 // `join` is the name of the call service; the link itself stays on the Mac.
 
-let meetings = { calendars: [], events: [] }, calendarNames = null;
+let meetings = { calendars: [], events: [] }, calendarsShown = null;
 const SOON = 15 * 60e3;
 
 function dayTitle(time) {
@@ -284,19 +284,24 @@ function monthNode() {
 
 /** One sheet for each calendar group; without any, the month. */
 function buildCalendars(names) {
-  calendarNames = names;
-  $('calendars').textContent = '';
+  const card = $('calendars').firstElementChild.cloneNode(false);   // a new card: pagedCard's listeners go with the old one
   const sheet = (title, name, body) => el('div', { class: 'sheet', 'data-calendar': name }, el('header', {}, el('b', {}, title), name), body);
-  $('calendars').append(...(names.length
+  card.append(...(names.length
     ? names.map((name) => sheet('Up next', name, el('div', { class: 'events scroll' })))
     : [sheet(new Date().toLocaleDateString(LOCALE, { month: 'long' }), String(new Date().getFullYear()), monthNode())]));
-  pagedCard($('calendars'));
+  $('calendars').textContent = '';
+  $('calendars').append(card);
+  pagedCard(card);
 }
 
 function paintMeetings() {
   const names = CONFIG.meetings ? meetings.calendars : [], now = Date.now();
-  if (JSON.stringify(names) !== JSON.stringify(calendarNames) || !names.length) buildCalendars(names);
-  const ahead = meetings.events.filter((event) => event.end > now);
+  const shown = JSON.stringify(names.length ? names : dayStart(now));   // the month changes with the day only
+  if (shown !== calendarsShown) {
+    calendarsShown = shown;
+    buildCalendars(names);
+  }
+  const ahead = CONFIG.meetings ? meetings.events.filter((event) => event.end > now) : [];
   document.querySelectorAll('#calendars .events').forEach((list) => {
     const events = ahead.filter((event) => event.calendar === list.parentElement.dataset.calendar);
     render(list, [events, dayStart(now), events.map((event) => event.start - now < SOON), events.map((event) => event.start <= now)], () => {

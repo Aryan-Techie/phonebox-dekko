@@ -27,10 +27,10 @@ function showPopup(note) {
 
 function nextPopup() {
   if (popupNow || !popupQueue.length) return;
-  const note = popupNow = popupQueue.shift();
+  const note = popupQueue.shift();
   const [lead, leadColour] = POPUP_LOOKS[note.kind] || POPUP_LOOKS.note;
   const [badge, badgeColour] = POPUP_BADGES[note.badge] || [];
-  const rows = (note.details || []).filter((row) => row && row[1] != null && row[1] !== '');
+  const rows = (Array.isArray(note.details) ? note.details : []).filter((row) => Array.isArray(row) && row[1] != null && row[1] !== '');
   popup.textContent = '';
   popup.append(
     el('div', { class: 'lead', style: { background: leadColour } }, glyph(lead)),
@@ -41,6 +41,7 @@ function nextPopup() {
       note.join ? el('div', { class: 'action' }, note.joinLabel || 'Join') : null,
       el('div', { class: 'hint' }, 'Tap to close, swipe to dismiss')),
   );
+  popupNow = note;
   popup.classList.add('show');
   popupLater(360, () => popup.classList.add('open'));
   popupLater(360 + (note.ms || POPUP_TIME), () => closePopup());

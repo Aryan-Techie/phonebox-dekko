@@ -33,6 +33,7 @@
 
 /* cards with pages: a sideways drag turns them */
 .pages { touch-action: pan-y; }
+#calendars .pages { height: 100%; }
 .sheet { position: absolute; left: 0; right: 0; top: 0; bottom: 0; background: var(--card); transition: transform .45s var(--glide); }
 .dragging .sheet { transition: none; }
 .sheet.away { visibility: hidden; }
