@@ -9,7 +9,7 @@ enum Pictures {
 
     /// A picture file (PNG, ICNS, JPEG, WebP), or the icon of anything else.
     static func image(at file: URL) -> NSImage? {
-        ["png", "icns", "jpg", "jpeg", "webp"].contains(file.pathExtension.lowercased()) ? NSImage(contentsOf: file) : NSWorkspace.shared.icon(forFile: file.path)
+        ["png", "icns", "jpg", "jpeg", "webp"].contains(file.pathExtension.lowercased()) ? NSImage(contentsOf: file) : NSWorkspace.shared.icon(forFile: file.resolvingSymlinksInPath().path)   // Safari is a link: without its arrow
     }
 
     /// An icon as a PNG, cut to its visible edge: icons carry an empty border of different widths.
