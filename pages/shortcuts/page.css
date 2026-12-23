@@ -1,0 +1,35 @@
+/* The icon grid and its dock. --icon and --columns are set in page.js from the screen size and the number of apps. */
+#deck { height: 100%; display: flex; flex-direction: column; padding: .34rem .5rem .3rem; will-change: transform; }
+
+#grid { flex: 1; display: grid; grid-template-columns: repeat(var(--columns), 1fr); align-content: center; row-gap: .44rem; }
+
+#dock { display: flex; justify-content: space-around; padding: .2rem .24rem; border-radius: calc(var(--icon) * .225 + .2rem); background: var(--card); }
+#dock:empty { display: none; }
+
+.app { display: flex; flex-direction: column; align-items: center; touch-action: manipulation; }
+
+.icon {
+  display: grid;
+  place-items: center;
+  width: var(--icon);
+  height: var(--icon);
+  border-radius: 22.5%;
+  background-size: cover;
+  background-position: center;
+  color: #fff;
+  font-size: calc(var(--icon) * .54);
+  font-weight: 700;
+  transition: transform .35s var(--spring), opacity .2s;
+}
+.icon .glyph { stroke-width: 1.7; }
+.app.down .icon { transform: scale(.86); opacity: .7; }
+.app.closing .icon { animation: closing .28s ease-in-out 2; }
+@keyframes closing { 25% { transform: rotate(-6deg) scale(.92); } 75% { transform: rotate(6deg) scale(.92); } }
+
+.name { max-width: calc(var(--icon) * 1.7); margin-top: .1rem; font-size: .28rem; font-weight: 500; line-height: 1.25; color: rgba(255, 255, 255, .9); }
+#dock .name { display: none; }
+
+/* running */
+.dot { width: .1111rem; height: .1111rem; margin-top: .05rem; border-radius: 50%; background: #fff; opacity: 0; transform: scale(.3); transition: opacity .3s, transform .4s var(--spring); }
+.app.running .dot { opacity: .9; transform: none; }
+#dock .dot { margin: .08rem 0 -.1rem; }
