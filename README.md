@@ -1,7 +1,7 @@
 <h1 align="center">Dekko</h1>
 
 <p align="center"><b>Your Mac at a glance.</b><br>
-Turns a spare Android phone into a calm, touch-first panel for your Mac: your apps, tasks, music, controls and a bedside-style clock.</p>
+A spare Android phone becomes a calm touch panel for your apps, tasks, music and controls.</p>
 
 <p align="center"><img src="docs/media/hero.webp" width="860" alt="Three phones showing Dekko's Music, Standby and Shortcuts pages"></p>
 
@@ -142,7 +142,7 @@ Dekko adds pages, shortcuts and rules to PhoneBox, all with ids that start with 
 
 ## Questions
 
-**Which phone?** PhoneBox itself runs on Android 5 and later. Dekko was used on Android 10, and its pages keep to what a WebView from 2020 (Chromium 80) understands, without heavy effects, so that old phones keep up.
+**Which phone?** PhoneBox itself runs on Android 5 and later. An earlier, private version of Dekko ran on Android 10. The pages keep to what a WebView from 2020 (Chromium 80) understands, without heavy effects, so that old phones keep up.
 
 **iPhone or iPad?** Dekko has not been tried there.
 
