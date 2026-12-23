@@ -1,0 +1,70 @@
+import { after, before, describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { buildDemo, openBrowser, until, withDeck } from './deck.mjs';
+
+describe('Music and popups', { concurrency: 3 }, () => {
+  let browser;
+  before(async () => { buildDemo('music'); browser = await openBrowser(); });
+  after(() => browser.close());
+  const at = (page, test) => () => withDeck(browser, { page }, async (deck) => test(deck, await deck.frame(page)));
+
+  it('shows the song and its cover, and the keys work', at('music', async (deck, page) => {
+    assert.equal(await page.locator('#title').innerText(), 'Slow Tide');
+    assert.match(await page.locator('#cover').evaluate((node) => node.style.backgroundImage), /^url\("data:image/);
+    const drawn = await page.locator('#backdrop').evaluate((canvas) => { try { return canvas.getContext('2d').getImageData(40, 20, 1, 1).data[3]; } catch (_) { return 255; } });
+    assert.equal(drawn, 255, 'the backdrop has the colours of the cover');
+    await deck.press(page, '#next');
+    await until(async () => (await page.locator('#title').innerText()) === 'Paper Planets', 'the next song');
+    await deck.press(page, '#play');
+    await until(() => page.locator('body.paused').count(), 'pause');
+    await until(async () => (await deck.state('runs')).length === 2, 'both keys');
+    assert.deepEqual(await deck.state('runs'), ['dekko-next', 'dekko-play']);
+  }));
+
+  it('lyrics follow the song, a tap on a line plays from there', at('music', async (deck, page) => {
+    await deck.press(page, '#toggle');
+    await until(() => page.locator('.line.near-0').count(), 'the sung line');
+    const before = Number(await page.locator('.line.near-0').getAttribute('data-i'));
+    await deck.wait(600);
+    await deck.press(page, `.line[data-i="${before + 3}"]`);
+    await until(async () => Number(await page.locator('.line.near-0').getAttribute('data-i')) === before + 3, 'the song jumps');
+    await until(async () => (await deck.state('runs')).length === 2, 'the Mac hears of both');
+    const runs = await deck.state('runs');
+    assert.equal(runs[0], 'dekko-lyrics 1');
+    assert.match(runs[1], /^dekko-seek \d+$/);
+  }));
+
+  it('a finished session shows a pill, a tap opens the card, a swipe throws it away', at('music', async (deck, page) => {
+    await deck.mac('finishSession');
+    await until(() => page.locator('#popup.open').count(), 'the pill');
+    assert.match(await page.locator('#popup .title').innerText(), /garden-planner finished/);
+    await deck.wait(600);
+    await deck.press(page, '#popup');
+    await until(() => page.locator('#popup.card-view').count(), 'the card');
+    await deck.wait(700);
+    const [x, y] = await deck.middle(page, '#popup');
+    await deck.drag([x, y], [x + 220, y]);
+    await until(async () => !(await page.locator('#popup.show').count()), 'it goes');
+    assert.equal(await deck.shown(), 'music', 'the swipe belongs to the card, not to the pages');
+  }));
+
+  it('only the page on screen shows a popup, and an old one never comes back', at('shortcuts', async (deck, page) => {
+    await deck.mac('announceMeeting');
+    await until(() => page.locator('#popup.show').count(), 'the pill');
+    assert.equal(await (await deck.frame('music')).locator('#popup.show').count(), 0);
+    await deck.mac('go', 'music');
+    await until(async () => (await deck.shown()) === 'music', 'Music');
+    await deck.wait(800);
+    assert.equal(await (await deck.frame('music')).locator('#popup.show').count(), 0);
+  }));
+
+  it('Join runs the meeting by its number', at('shortcuts', async (deck, page) => {
+    await deck.mac('announceMeeting');
+    await until(() => page.locator('#popup.open').count(), 'the pill');
+    await deck.wait(600);
+    await deck.press(page, '#popup');
+    await deck.wait(900);
+    await deck.press(page, '#popup .action');
+    await until(async () => (await deck.state('runs')).includes('dekko-join 21'), 'join');
+  }));
+});

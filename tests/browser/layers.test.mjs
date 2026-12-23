@@ -1,0 +1,138 @@
+import { after, before, describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { buildDemo, openBrowser, until, withDeck } from './deck.mjs';
+
+describe('Mac controls and Standby', { concurrency: 3 }, () => {
+  let browser;
+  before(async () => { buildDemo('layers'); browser = await openBrowser(); });
+  after(() => browser.close());
+  const at = (options, test) => () => withDeck(browser, { page: 'shortcuts', ...options }, test);
+
+  /** Which of the three is on screen: the frame's own y position says it. */
+  const shown = async (deck) => {
+    const page = await deck.frame('shortcuts');
+    return page.evaluate(() => {
+      const layer = [...document.querySelectorAll('iframe.layer')].find((frame) => getComputedStyle(frame).visibility === 'visible' && Math.abs(frame.getBoundingClientRect().top) < 2);
+      return layer ? layer.title : 'shortcuts';
+    });
+  };
+  const open = async (deck, name) => {
+    await deck.mac('go', name);
+    await until(async () => (await shown(deck)) === name, name);
+    await deck.wait(100);
+    return deck.frame(name);
+  };
+
+  it('swipe down opens Mac controls, swipe up closes them', at({}, async (deck) => {
+    await deck.drag([390, 60], [392, 280]);
+    await until(async () => (await shown(deck)) === 'controls', 'Mac controls');
+    await deck.drag([250, 300], [252, 80]);
+    await until(async () => (await shown(deck)) === 'shortcuts', 'Shortcuts');
+    assert.deepEqual(await deck.state('runs'), []);
+  }));
+
+  it('swipe up opens Standby, a short slow drag does not', at({}, async (deck) => {
+    await deck.drag([390, 200], [390, 150], { ms: 700 });
+    await deck.wait(500);
+    assert.equal(await shown(deck), 'shortcuts');
+    await deck.drag([390, 300], [390, 90]);
+    await until(async () => (await shown(deck)) === 'standby', 'Standby');
+  }));
+
+  it('follows the finger on its way', at({}, async (deck) => {
+    await deck.drag([390, 60], [390, 160], { lift: false });
+    await deck.wait(80);
+    const page = await deck.frame('shortcuts');
+    const top = await page.evaluate(() => document.querySelector('#deck').getBoundingClientRect().top);
+    assert.ok(top > 70 && top < 105, 'the page is at ' + top);
+  }));
+
+  it('locking the Mac opens Standby, unlocking goes back', at({}, async (deck) => {
+    await deck.mac('lock', true);
+    await until(async () => (await shown(deck)) === 'standby', 'Standby');
+    await deck.mac('lock', false);
+    await until(async () => (await shown(deck)) === 'shortcuts', 'Shortcuts');
+  }));
+
+  it('a hidden layer hears a real false and stops its clocks', at({}, async (deck) => {
+    const page = await deck.frame('shortcuts'), standby = await open(deck, 'standby');
+    await standby.evaluate(() => { window.heard = []; addEventListener('message', (event) => { if (event.data.dekko === 'visible') window.heard.push(event.data.on); }); });
+    await deck.mac('go', 'shortcuts');
+    await until(async () => (await shown(deck)) === 'shortcuts', 'Shortcuts');
+    await until(async () => (await standby.evaluate(() => window.heard.length)) > 0, 'the message');
+    assert.deepEqual(await standby.evaluate(() => window.heard), [false]);
+    await standby.evaluate(() => { window.changes = 0; new MutationObserver((list) => { window.changes += list.length; }).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true }); });
+    await deck.wait(2300);
+    assert.equal(await standby.evaluate(() => window.changes), 0, 'it still draws while nobody can see it');
+    assert.ok(page);
+  }));
+
+  it('Standby shows the clock, the weather, meetings and the song', at({}, async (deck) => {
+    const standby = await open(deck, 'standby');
+    assert.match(await standby.locator('#time').innerText(), /^\d{1,2}:\d\d$/);
+    assert.match(await standby.locator('#weather-chip').innerText(), /°/);
+    assert.equal(await standby.locator('.event h3').first().innerText(), 'Poster review');
+    assert.equal(await standby.locator('#song-title').innerText(), 'Slow Tide');
+    await deck.press(standby, '.join');
+    await until(async () => (await deck.state('runs')).includes('dekko-join 21'), 'the meeting opens');
+  }));
+
+  it('volume follows the finger from where it is, a tap mutes', at({}, async (deck) => {
+    const controls = await open(deck, 'controls');
+    const [x, y] = await deck.middle(controls, '#volume');
+    await deck.drag([x, y], [x, y - 90], { ms: 500 });
+    await until(async () => (await deck.state('mac.volume')) > 60, 'it gets louder');
+    const level = await deck.state('mac.volume');
+    assert.ok(level < 80, 'it went up by the distance, not to the finger: ' + level);
+    assert.equal(await shown(deck), 'controls', 'the slider keeps its own movement');
+    await deck.tap(x, y);
+    await until(async () => await deck.state('mac.muted'), 'mute');
+  }));
+
+  it('picks a sound output', at({}, async (deck) => {
+    const controls = await open(deck, 'controls');
+    await deck.press(controls, '.output[data-n="2"]');
+    await until(async () => (await controls.locator('.output.on').innerText()).includes('headphones'), 'the tick moves');
+    await until(async () => (await deck.state('runs')).includes('dekko-output 2'), 'the Mac hears of it');
+  }));
+
+  it('sleep asks twice, recording counts, holds do the second thing', at({}, async (deck) => {
+    const controls = await open(deck, 'controls');
+    await deck.press(controls, '#sleep');
+    await deck.wait(200);
+    assert.deepEqual(await deck.state('runs'), []);
+    assert.match(await controls.locator('#sleep p').innerText(), /again/);
+    await deck.press(controls, '#sleep');
+    await deck.press(controls, '#record');
+    await until(async () => /^0:0\d/.test(await controls.locator('#record p').innerText()), 'the recording time');
+    await deck.press(controls, '#record');
+    await until(async () => (await controls.locator('#record p').innerText()) === 'Saved', 'Saved');
+    await deck.press(controls, '#screenshot', 700);
+    await deck.press(controls, '#dnd');
+    await until(async () => (await controls.locator('#dnd p').innerText()) === 'On', 'Do Not Disturb');
+    assert.deepEqual(await deck.state('runs'), ['dekko-sleep', 'dekko-record', 'dekko-record', 'dekko-screenshots-folder', 'dekko-dnd']);
+  }));
+
+  it('a sideways swipe leaves a layer for the next page, and Shortcuts is back in place', at({}, async (deck) => {
+    await open(deck, 'standby');
+    await deck.drag([330, 60], [130, 62], { ms: 150 });
+    await until(async () => (await deck.shown()) === 'music', 'Music');
+    await deck.wait(700);
+    await deck.mac('go', 'shortcuts');
+    await until(async () => (await deck.shown()) === 'shortcuts' && (await shown(deck)) === 'shortcuts', 'Shortcuts');
+  }));
+
+  it('hotkeys: a second press closes a layer, next and previous turn pages', at({ page: 'music' }, async (deck) => {
+    await deck.mac('go', 'controls');
+    await until(async () => (await deck.shown()) === 'shortcuts' && (await shown(deck)) === 'controls', 'Mac controls from Music');
+    await deck.wait(300);
+    await deck.mac('go', 'controls');
+    await until(async () => (await shown(deck)) === 'shortcuts', 'closed again');
+    await deck.wait(300);
+    await deck.mac('go', 'next');
+    await until(async () => (await deck.shown()) === 'music', 'next');
+    await deck.wait(600);
+    await deck.mac('go', 'previous');
+    await until(async () => (await deck.shown()) === 'shortcuts', 'previous');
+  }));
+});

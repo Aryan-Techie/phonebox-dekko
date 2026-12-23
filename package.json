@@ -1,0 +1,14 @@
+{
+  "name": "phonebox-dekko",
+  "private": true,
+  "description": "Only for the browser tests and the pictures. Dekko itself needs no packages.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "test": "node --test --test-concurrency=2 tests/browser/*.test.mjs",
+    "media": "node tools/media.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "1.66.1"
+  }
+}

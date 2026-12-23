@@ -1,0 +1,50 @@
+import { after, before, describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { buildDemo, openBrowser, until, withDeck } from './deck.mjs';
+
+describe('Shortcuts', { concurrency: 3 }, () => {
+  let browser;
+  before(async () => { buildDemo('shortcuts'); browser = await openBrowser(); });
+  after(() => browser.close());
+  const at = (options, test) => () => withDeck(browser, { page: 'shortcuts', ...options }, test);
+
+  it('opens on a tap and lights the dot', at({}, async (deck) => {
+    const page = await deck.frame('shortcuts');
+    assert.equal(await page.locator('.app[data-id="terminal"].running').count(), 0);
+    await deck.press(page, '.app[data-id="terminal"]');
+    await until(() => page.locator('.app[data-id="terminal"].running').count(), 'the dot');
+    assert.deepEqual(await deck.state('runs'), ['dekko-open-terminal']);
+  }));
+
+  it('closes on a hold, and does not open as well', at({}, async (deck) => {
+    const page = await deck.frame('shortcuts');
+    await deck.press(page, '.app[data-id="mail"]', 700);
+    await until(async () => !(await page.locator('.app[data-id="mail"].running').count()), 'the dot goes out');
+    assert.deepEqual(await deck.state('runs'), ['dekko-close-mail']);
+  }));
+
+  it('turns pages on a swipe that starts on an icon, and presses nothing', at({}, async (deck) => {
+    const page = await deck.frame('shortcuts');
+    const [x, y] = await deck.middle(page, '.app[data-id="files"]');
+    await deck.drag([x, y], [x - 200, y + 6], { ms: 160 });
+    await until(async () => (await deck.shown()) === 'music', 'Music');
+    assert.deepEqual(await deck.state('runs'), []);
+    assert.equal(await page.locator('.app.down').count(), 0);
+  }));
+
+  it('goes round from the last page to the first', at({ page: 'music' }, async (deck) => {
+    await deck.drag([600, 330], [380, 332], { ms: 160 });
+    await until(async () => (await deck.shown()) === 'tasks', 'Tasks');
+  }));
+
+  for (const [width, height] of [[780, 360], [640, 360], [864, 360], [1024, 768]]) {
+    it(`fits ${width}x${height}`, at({ width, height }, async (deck) => {
+      const page = await deck.frame('shortcuts');
+      const boxes = await page.locator('.icon, #dock').evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().toJSON()));
+      assert.equal(boxes.length, 16);
+      for (const box of boxes) assert.ok(box.left >= 0 && box.top >= 0 && box.right <= width && box.bottom <= height, JSON.stringify(box));
+      const icons = boxes.filter((box) => box.width < width / 2);
+      assert.ok(icons.every((box) => box.width >= 44), 'icons are large enough for a thumb');
+    }));
+  }
+});

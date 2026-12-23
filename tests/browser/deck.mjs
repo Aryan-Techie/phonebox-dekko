@@ -1,0 +1,116 @@
+// Opens the demo in an installed Chromium browser with a throwaway profile, and drives it with real touch events.
+import { existsSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { chromium } from 'playwright-core';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+export const ROOT = fileURLToPath(new URL('../../', import.meta.url));
+let demoFile = ROOT + 'build/demo.html';
+const BROWSERS = [
+  process.env.DEKKO_BROWSER,
+  '/Applications/Brave Browser.app/Contents/MacOS/Brave Browser',
+  '/Applications/Helium.app/Contents/MacOS/Helium',
+  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  '/usr/bin/google-chrome',
+  '/usr/bin/chromium',
+].filter(Boolean);
+
+/** Builds the demo from the sources as they are now. Test files run side by side, so each builds its own. */
+export function buildDemo(name) {
+  demoFile = ROOT + `build/demo-${name}.html`;
+  execFileSync('python3', [ROOT + 'dekko', 'demo', '--build-only', '--out', demoFile], { stdio: 'pipe' });
+}
+
+export async function openBrowser() {
+  const executablePath = BROWSERS.find(existsSync);
+  if (!executablePath) throw new Error('No Chromium browser found. Set DEKKO_BROWSER to the path of one.');
+  // With sandboxed frames in their own process, Chromium's emulated pixel density is applied to them twice.
+  return chromium.launch({ executablePath, args: ['--disable-features=IsolateSandboxedIframes'] });
+}
+
+/** One phone. `time` moves the clock of every frame, so pictures do not depend on when they were taken. */
+export async function openDeck(browser, { page = 'shortcuts', width = 780, height = 360, scale = 1, time, video, bare = true } = {}) {
+  const context = await browser.newContext({
+    viewport: { width, height }, deviceScaleFactor: scale, hasTouch: true, isMobile: false, locale: 'en-GB',
+    ...(video ? { recordVideo: { dir: video, size: { width: width * scale, height: height * scale } } } : {}),
+  });
+  if (time) await context.addInitScript((offset) => {
+    const Real = Date;
+    // eslint-disable-next-line no-global-assign
+    Date = class extends Real { constructor(...args) { super(...(args.length ? args : [Real.now() + offset])); } static now() { return Real.now() + offset; } };
+  }, new Date(time) - Date.now());
+  const tab = await context.newPage();
+  const errors = [], requests = [];
+  tab.on('pageerror', (error) => errors.push(String(error)));
+  tab.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
+  tab.on('request', (request) => { if (/^https?:/.test(request.url())) requests.push(request.url()); });
+  await tab.goto(pathToFileURL(demoFile).href + (bare ? '?bare&' : '?') + 'page=' + page);
+  const touch = await context.newCDPSession(tab);
+  const deck = {
+    tab, context, errors, requests,
+    /** A page's or a layer's own document. */
+    async frame(name) {
+      for (let i = 0; i < 100; i++) {
+        for (const item of tab.frames()) {
+          if (item === tab.mainFrame()) continue;
+          const element = await item.frameElement().catch(() => null);
+          if (element && await element.getAttribute('title') === name) return item;
+        }
+        await tab.waitForTimeout(50);
+      }
+      throw new Error('No frame ' + name);
+    },
+    state: (path) => tab.evaluate((p) => p.split('.').reduce((value, key) => value[key], window.demo), path),
+    shown: () => tab.evaluate(() => window.demo.page),
+    mac: (method, ...args) => tab.evaluate(([name, rest]) => window.demo.mac[name](...rest), [method, args]),
+    async drag(from, to, { ms = 200, steps = Math.ceil(ms / 30), hold = 0, lift = true } = {}) {
+      const at = (x, y) => [{ x, y }];
+      await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at(...from) });
+      if (hold) await tab.waitForTimeout(hold);
+      for (let i = 1; i <= steps; i++) {
+        await tab.waitForTimeout(ms / steps);
+        await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(from[0] + (to[0] - from[0]) * i / steps, from[1] + (to[1] - from[1]) * i / steps) });
+      }
+      if (lift) await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    },
+    async tap(x, y, hold = 40) {
+      await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+      await tab.waitForTimeout(hold);
+      await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    },
+    async middle(frame, selector) {
+      const box = await frame.locator(selector).first().boundingBox();
+      return [box.x + box.width / 2, box.y + box.height / 2];
+    },
+    async press(frame, selector, hold) { await deck.tap(...await deck.middle(frame, selector), hold); },
+    wait: (ms) => tab.waitForTimeout(ms),
+    close: () => context.close(),
+  };
+  await deck.frame(page);
+  await tab.waitForTimeout(500);
+  return deck;
+}
+
+/** Opens a deck for one test and, at its end, checks what must hold for all of them. */
+export async function withDeck(browser, options, test) {
+  const deck = await openDeck(browser, options);
+  try {
+    await test(deck);
+    const problems = await deck.state('problems');
+    if (problems.length) throw new Error('Pages ran shortcuts that the installer does not make: ' + problems);
+    if (deck.errors.length) throw new Error('Script errors: ' + deck.errors.join('\n'));
+    if (deck.requests.length) throw new Error('The demo went to the network: ' + deck.requests);
+  } finally {
+    await deck.close();
+  }
+}
+
+/** Waits until check() is true. Slow machines get their time, fast ones lose none. */
+export async function until(check, what, ms = 5000) {
+  const end = Date.now() + ms;
+  for (;;) {
+    if (await check()) return;
+    if (Date.now() > end) throw new Error('Never happened: ' + what);
+    await new Promise((done) => setTimeout(done, 40));
+  }
+}
