@@ -99,7 +99,6 @@ const mac = {
     this.onChange('push');
   },
 
-  title() { return SONGS[this.song].title; },
   now() { return Math.min(this.position + (this.playing ? Date.now() - this.since : 0), SONGS[this.song].durMs); },
 
   tick() {

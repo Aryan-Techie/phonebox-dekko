@@ -15,8 +15,8 @@ const webp = (name) => tool('cwebp', '-quiet', '-metadata', 'none', '-q', 90, `$
 
 // ---- stills: the bare screen, 780x360 at three times the pixels
 
-// lyrics are shown only for a song of the demo: its words were written for it
-const ownSong = async (deck) => { while (await deck.mac('title') !== 'Slow Tide') await deck.mac('change', 1); await deck.mac('run', 'seek', 61000); };
+// Real lyrics belong to their writers. In the pictures the lines say what the page does instead (tools/pictures.json).
+const middle = (deck) => deck.mac('run', 'seek', 61000);      // here one of them says "This line is playing now"
 const layer = (name) => async (deck) => { await deck.mac('go', name); await deck.wait(1300); };
 const STILLS = {
   shortcuts: ['shortcuts'],
@@ -24,7 +24,7 @@ const STILLS = {
   music: ['music'],
   controls: ['shortcuts', layer('controls')],
   standby: ['shortcuts', async (deck) => { await deck.mac('run', 'play'); await layer('standby')(deck); }],
-  lyrics: ['music', async (deck) => { await ownSong(deck); await deck.press(await deck.frame('music'), '#toggle'); await deck.wait(1500); }],
+  lyrics: ['music', async (deck) => { await middle(deck); await deck.press(await deck.frame('music'), '#toggle'); await deck.wait(1500); }],
   'task-menu': ['tasks', async (deck) => { await deck.press(await deck.frame('tasks'), '.task[data-n="4"] h2', 650); await deck.wait(700); }],
   popup: ['shortcuts', async (deck) => { await deck.mac('finishSession'); await deck.wait(1500); }],
   'popup-open': ['shortcuts', async (deck) => {
@@ -98,7 +98,7 @@ const SCENES = {
   } },
   lyrics: { page: 'music', line: 'Lyrics in time with the song', async play(d) {
     const page = await d.frame('music');
-    await ownSong(d);
+    await middle(d);
     await d.rest(1200);
     d.begin();
     await d.rest(700);

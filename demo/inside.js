@@ -2,7 +2,8 @@
 // 1. No request leaves the demo: lyrics come from here, anything else fails.
 // 2. A mouse counts as a finger, so the swipes work on a computer too.
 (() => {
-  const song = { lines: [
+  const known = __LINES__;      // by title, for songs tools/pictures.py adds
+  const own = [
     'Lights along the water', 'counting down to one', 'every boat is dreaming', 'till the day is done',
     'I left the window open', 'just enough to hear', 'the slow tide coming in', 'and my own heart come clear',
     'So let the hours wander', 'let the kettle sing', 'nothing here is asking', 'us for anything',
@@ -10,12 +11,13 @@
     'Paper maps and postcards', 'folded in my coat', 'every road I took from you', 'turned into a boat',
     'So let the hours wander', 'let the morning wait', 'the harbour keeps a light for us', 'and we are never late',
     'Slow tide, carry me over', 'slow tide, bring me home', 'the moon can keep the time tonight', 'I am not alone',
-  ] };
+  ];
   const stamp = (seconds) => '[' + String(Math.floor(seconds / 60)).padStart(2, '0') + ':' + (seconds % 60).toFixed(2).padStart(5, '0') + ']';
   window.fetch = async (address) => {
     if (!String(address).startsWith('https://lrclib.net/api/get?')) throw new Error('The demo makes no requests');
-    const synced = song.lines.map((line, i) => stamp(9 + i * 6.4) + ' ' + line).join('\n');
-    return { ok: true, json: async () => ({ syncedLyrics: synced, plainLyrics: song.lines.join('\n') }) };
+    const lines = known[new URL(address).searchParams.get('track_name')] || own;
+    const synced = lines.map((line, i) => stamp(9 + i * 6.4) + ' ' + line).join('\n');
+    return { ok: true, json: async () => ({ syncedLyrics: synced, plainLyrics: lines.join('\n') }) };
   };
 
   if (typeof TouchEvent !== 'function' || typeof Touch !== 'function') return;

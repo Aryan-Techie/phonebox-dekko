@@ -1,5 +1,12 @@
 {
-  "song": { "title": "Brand New", "artist": "Seedhe Maut", "album": "Lunch Break", "durMs": 139521 },
+  "song": { "title": "Brand New", "artist": "Seedhe Maut", "album": "Lunch Break", "durMs": 139521,
+    "lines": [
+      "The words of the song go here", "each one in its time", "The line before fades out", "the line after waits",
+      "Nothing to scroll", "nothing to look for", "The page keeps up by itself", "also when you skip",
+      "This line is playing now", "this one comes next", "Read ahead if you like", "Tap a line to play from there",
+      "and the song jumps to it", "The colours come from the cover", "Tap Lyrics to close them", "and the cover is back",
+      "Words come from LRCLIB", "a free library of lyrics", "Asked for when this opens", "and not before"
+    ] },
   "browsers": ["Safari"],
   "shortcuts": {
     "grid": [

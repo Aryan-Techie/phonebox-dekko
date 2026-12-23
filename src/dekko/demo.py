@@ -25,7 +25,8 @@ def render(chosen, pictures, songs=()):
     roboto = "data:font/woff2;base64," + base64.b64encode((DEMO_DIR / "roboto.woff2").read_bytes()).decode()
     font_face = f'@font-face {{ font-family: "Dekko Demo"; font-weight: 100 900; src: url({roboto}) format("woff2"); }}\n'
     covers = {path.stem: icons.data_uri(path) for path in (DEMO_DIR / "covers").iterdir()}
-    built = pages.build_pages(chosen, pictures, font=(font_face, '"Dekko Demo", sans-serif'), head=f"<script>\n{source('inside.js')}</script>\n")
+    inside = source("inside.js").replace("__LINES__", pages.script_json({song["title"]: song["lines"] for song in songs if song.get("lines")}))
+    built = pages.build_pages(chosen, pictures, font=(font_face, '"Dekko Demo", sans-serif'), head=f"<script>\n{inside}</script>\n")
     parts = {
         "__CSS__": source("demo.css").replace("__ROBOTO__", roboto),
         "__PRELUDE__": pages.script_json(source("prelude.html")),
