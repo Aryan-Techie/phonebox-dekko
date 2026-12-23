@@ -12,12 +12,14 @@ Install [PhoneBox](https://github.com/ersinkoc/phonebox) on the Mac and its app 
 ```sh
 git clone https://github.com/Aryan-Techie/phonebox-dekko
 cd phonebox-dekko
-./dekko install
+./dekko settings
 ```
 
-The first run only makes `~/.config/dekko/config.json`. Put your own apps and sites in it ([every setting](CONFIGURATION.md)) and run `./dekko install --recommended`.
+Pick your apps and websites on the page that opens, and press *Apply*.
 
-`--recommended` also sets the PhoneBox display settings Dekko looks best with: the black theme, a hidden page bar, pages that go round, full width beside the camera, Shortcuts as the home page, and PhoneBox's own "session finished" message off, because Dekko shows one. Uninstalling puts your old values back. Leave it out to keep PhoneBox as it is.
+By hand it is `./dekko install`. The first run only makes `~/.config/dekko/config.json`. Put your own apps and sites in it ([every setting](CONFIGURATION.md)) and run `./dekko install --recommended`.
+
+*Set PhoneBox's display to suit* on the page, or `--recommended` by hand, also sets the PhoneBox display settings Dekko looks best with: the black theme, a hidden page bar, pages that go round, full width beside the camera, Shortcuts as the home page, and PhoneBox's own "session finished" message off, because Dekko shows one. Uninstalling puts your old values back. Leave it out to keep PhoneBox as it is.
 
 Keep the folder: you need it to change, update or uninstall.
 

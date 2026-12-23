@@ -5,6 +5,9 @@ Start with `./dekko status`. It says what is installed, what runs, and the last 
 **"PhoneBox does not answer"**
 PhoneBox is not running, or uses another port. Set `phonebox` in the config to the address its settings page has.
 
+**The settings page "has lost its program"**
+It ends when you press Ctrl-C, and about three minutes after the page was closed. Run `./dekko settings` again. What you had not applied is gone.
+
 **"PhoneBox's settings changed while Dekko was reading them"**
 Another window or tool saved in the same second. Nothing was changed. Run the command again.
 

@@ -95,6 +95,16 @@ You need:
 Then:
 
 ```sh
+./dekko settings
+```
+
+A page opens in your browser. Pick your apps and websites, look at the preview, and press *Apply*: that builds the Mac tools and puts Dekko on the phone.
+
+<img src="docs/media/settings.webp" width="860" alt="The settings page. On the left are the shortcuts with their icons and the settings of the chosen one, on the right is a preview of the phone">
+
+If you prefer a text editor, do the same by hand:
+
+```sh
 ./dekko install                 # makes ~/.config/dekko/config.json for you to edit
 open -t ~/.config/dekko/config.json
 ./dekko install --dry-run       # says what would change
@@ -105,7 +115,9 @@ The first time you use some buttons macOS asks for permission. [docs/SETUP.md](d
 
 ## Configuration
 
-One file, `~/.config/dekko/config.json`. This is a complete one:
+`./dekko settings` changes everything: add an app or a website, drag them into order, drop a picture on one for a new icon, switch parts on or off. The preview shows it at once; the phone changes when you press *Apply*.
+
+Behind it is one file, `~/.config/dekko/config.json`, which you can edit as well. This is a complete one:
 
 ```json
 {
@@ -124,7 +136,7 @@ One file, `~/.config/dekko/config.json`. This is a complete one:
 
 Sites look best with an icon of their own: save one from [macOSicons](https://macosicons.com) as `Docs.png` in `~/.config/dekko/icons`. `./dekko icons` shows what each shortcut uses.
 
-Run `./dekko install` after a change. Every setting is in [docs/CONFIGURATION.md](docs/CONFIGURATION.md).
+After a change by hand, run `./dekko install`. Every setting is in [docs/CONFIGURATION.md](docs/CONFIGURATION.md).
 
 ## Privacy
 

@@ -2,8 +2,9 @@
 //
 // Videos are recorded in slow motion. Every clock in the page runs SLOW times slower while screenshots are taken as fast
 // as they come, each with its time. Played back at normal speed that gives even, sharp frames on any computer.
-import { execFileSync } from 'node:child_process';
-import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { execFileSync, spawn } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
 import { pathToFileURL } from 'node:url';
 import { ROOT, buildPictures, openBrowser, openDeck } from '../tests/browser/deck.mjs';
 
@@ -276,6 +277,33 @@ async function card(browser, name) {
   await context.close();
 }
 
+/** The settings page, with a home folder of its own. The preview on it has the same apps as the other pictures. */
+async function settings(browser) {
+  const home = mkdtempSync(tmpdir() + '/dekko-'), folder = home + '/.config/dekko/', state = home + '/.local/share/dekko/state/';
+  const { browsers, shortcuts } = JSON.parse(readFileSync(ROOT + 'tools/pictures.json', 'utf8'));
+  for (const path of [folder, state, home + '/Library/Caches']) mkdirSync(path, { recursive: true });
+  writeFileSync(folder + 'config.json', JSON.stringify({ browsers, shortcuts }));
+  writeFileSync(state + 'install.json', '{}');      // as if it were installed
+  symlinkSync(process.env.DEKKO_ICONS || ROOT + 'build/icons', folder + 'icons');
+  symlinkSync(homedir() + '/Library/Caches/dekko', home + '/Library/Caches/dekko');      // the icon reader tools/pictures.py has built
+  const program = spawn('python3', ['-u', ROOT + 'dekko', 'settings', '--no-open'], { env: { ...process.env, HOME: home } });
+  try {
+    const link = await new Promise((done) => program.stdout.once('data', (text) => done(String(text).match(/http:\S+/)[0])));
+    const context = await browser.newContext({ viewport: { width: 1360, height: 850 }, deviceScaleFactor: 2 });
+    const tab = await context.newPage();
+    await tab.goto(link);
+    await tab.getByText('Everything is applied').waitFor();
+    await tab.locator('#grid .tile', { hasText: 'Notion' }).click();
+    await tab.waitForTimeout(1500);
+    await tab.screenshot({ path: WORK + 'settings.png' });
+    await context.close();
+  } finally {
+    program.kill();
+    rmSync(home, { recursive: true, force: true });
+  }
+  webp('settings');
+}
+
 // ---- scenes: photos of a real phone whose screen was made flat green, and the stills put in there
 
 const MIXES = {   // picture: [scene, width, height, the photo's width and place, still, what else is on it]
@@ -427,6 +455,7 @@ mkdirSync(WORK, { recursive: true });
 buildPictures();
 const browser = await openBrowser({ flat: true });
 await each(wants(Object.keys(STILLS)), 3, (name) => still(browser, name));
+if (wants(['settings']).length) await settings(browser);
 await each(wants(Object.keys(CARDS)), 2, (name) => card(browser, name));
 await each(wants(Object.keys(MIXES)), 1, (name) => mix(browser, name));
 await browser.close();

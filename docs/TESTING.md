@@ -1,6 +1,6 @@
 # What was tested
 
-Dekko says only what was tried. This is the state of version 1.0.0.
+Dekko says only what was tried. This is the state of version 1.1.0.
 
 ## Tested by the test suite
 
@@ -9,6 +9,7 @@ Dekko says only what was tried. This is the state of version 1.0.0.
 | Every page and gesture | In a real Chromium browser with an invented Mac: taps, holds, swipes, the layers, lyrics, tasks, popups, and that hidden pages rest |
 | Page sizes | 780×360, and that Shortcuts fits on other shapes up to 1024×768 |
 | Installing, installing again, changing, uninstalling | Against a stand-in for PhoneBox, with settings of someone else in it that must stay as they are |
+| The settings page | In the browser: adding, renaming, moving, switching, undoing, mistakes, applying. Against its program: other websites, wrong keys and wrong files are refused |
 | Version conflicts and untested PhoneBox versions | The same way. Nothing is saved |
 | Todoist | Against a stand-in for its API |
 | The Mac programs | They build without warnings. The helper reads icons and sends its values to the stand-in |
@@ -16,7 +17,7 @@ Dekko says only what was tried. This is the state of version 1.0.0.
 
 ## Tried by hand
 
-Once, on macOS 27 with PhoneBox 0.13.0 in daily use and a phone with Android 10 (1080×2340, WebView 160):
+Version 1.0.0, once, on macOS 27 with PhoneBox 0.13.0 in daily use and a phone with Android 10 (1080×2340, WebView 160):
 
 | | |
 |---|---|

@@ -27,6 +27,7 @@ The phone sends the id of a shortcut and at most one number. Never a command, a 
 | `src/dekko/config.py` | Reads and checks `config.json` |
 | `src/dekko/settings.py` | What Dekko adds to PhoneBox's settings. Plain functions from old settings to new ones |
 | `src/dekko/installer.py` | Install, status, uninstall |
+| `src/dekko/dashboard.py`, `dashboard/` | `./dekko settings`: a small server for this Mac only, and its page. The preview is the demo with your settings |
 | `src/dekko/tasks.py` | Todoist. Runs on the Mac by itself, so it imports nothing of Dekko |
 | `mac/helper/` | `dekko-mac`: what taps do, and the watcher |
 | `mac/meetings/`, `mac/recorder/` | Two small apps, because macOS gives calendar and screen access to apps by name |

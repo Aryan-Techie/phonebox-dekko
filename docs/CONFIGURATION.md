@@ -1,5 +1,7 @@
 # Configuration
 
+The easy way is `./dekko settings`, a page in your browser with a preview of the phone. It runs only while it is open and only on your Mac. It writes the file below, keeps what you wrote there by hand, and saves the version before as `config.before.json`.
+
 Everything is in `~/.config/dekko/config.json`. Leave out what you do not need: the value in the table is used instead. Run `./dekko install` after a change. A mistake is named with its place, and nothing is installed.
 
 ## General

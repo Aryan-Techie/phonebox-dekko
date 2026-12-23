@@ -23,10 +23,12 @@ PhoneBox makes requests of its own, such as the weather from Open-Meteo for the 
 | | |
 |---|---|
 | `~/.config/dekko/config.json` | Your settings |
-| `~/.config/dekko/icons/` | Icons you put there |
+| `~/.config/dekko/config.before.json` | The version before the last change made with `./dekko settings` |
+| `~/.config/dekko/icons/` | Icons you put there, and in `chosen/` those you picked on the settings page |
 | `~/.config/dekko/todoist-token` | Your token. Readable only by you |
 | `~/.config/dekko/backups/` | PhoneBox's settings before each change, the last ten. PhoneBox leaves its keys and tokens out of what it hands over, so they are not in there |
 | `~/.local/share/dekko/` | The programs, a checked copy of your settings, which number stands for which task and meeting link, and logs of what went wrong |
+| `~/Library/Caches/dekko/` | The programs again, built for a dry run or for the icons on the settings page |
 
 PhoneBox itself keeps the last values it was given, in `data.json` beside its own config: titles of tasks and meetings, names of open apps, the cover. Switching a part off and installing again deletes its values; uninstalling deletes all of Dekko's.
 
@@ -41,5 +43,7 @@ Whoever can see the phone can read what is on it. Standby stays readable while t
 ## What Dekko can do on your Mac
 
 Only what its buttons do. Any program that runs as you could already do the same, and Dekko opens no port for others.
+
+`./dekko settings` serves its page to this Mac only, on `127.0.0.1`, and ends about three minutes after you close it. Requests need a key that is made at each start and is part of the page's address, so other websites cannot use it. The page loads nothing from the internet.
 
 The permissions it asks for are in [SETUP.md](SETUP.md#3-permissions).
