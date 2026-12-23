@@ -1,0 +1,31 @@
+@font-face { font-family: "Dekko Demo"; font-weight: 100 900; src: url(__ROBOTO__) format("woff2"); }
+
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: #17171a; color: #f2f2f4; font-family: "Dekko Demo", sans-serif; overflow: hidden; }
+
+main { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+header { margin-bottom: 28px; text-align: center; }
+h1 { margin: 0; font-size: 30px; font-weight: 700; letter-spacing: -.02em; }
+header p { margin: 6px 0 0; font-size: 15px; color: #a2a2ab; }
+
+/* a plain phone: no maker's shape, no logo */
+#phone { flex: none; padding: 12px; border-radius: 46px; background: #050506; box-shadow: 0 0 0 1.5px #3b3b41, 0 0 0 5px #232327, 0 40px 80px rgba(0, 0, 0, .5); }
+#screen { position: relative; width: 780px; height: 360px; overflow: hidden; border-radius: 35px; background: #000; }
+#screen iframe { position: absolute; left: 0; top: 0; width: 100%; height: 100%; border: 0; }
+
+nav { margin-top: 30px; display: grid; gap: 12px; justify-items: center; }
+nav div { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+button { padding: 9px 16px; border: 0; border-radius: 18px; background: #2a2a2f; color: inherit; font: 500 14px "Dekko Demo", sans-serif; cursor: pointer; }
+button:hover { background: #37373d; }
+button:focus-visible { outline: 2px solid #0a84ff; outline-offset: 2px; }
+#scenes button { background: none; box-shadow: inset 0 0 0 1px #3b3b41; }
+
+/* ?bare: only the screen, edge to edge, for tests and pictures */
+.bare { background: #000; }
+.bare main { display: block; }
+.bare header, .bare nav { display: none; }
+.bare #phone { width: 100%; height: 100%; padding: 0; border-radius: 0; box-shadow: none; background: #000; }
+.bare #screen { width: 100%; height: 100%; border-radius: 0; }
+
+@media (max-width: 860px), (max-height: 620px) { body:not(.bare) { overflow: auto; } body:not(.bare) #phone { zoom: .5; } }

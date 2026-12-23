@@ -1,0 +1,29 @@
+{
+  "clock": "12h",
+  "browsers": ["Example Browser"],
+  "shortcuts": {
+    "grid": [
+      { "name": "Messages", "app": "Messages", "glyph": "message", "colours": ["#5ee07b", "#1fb141"] },
+      { "name": "Mail", "app": "Mail", "glyph": "mail", "colours": ["#52b6ff", "#1a6ff0"] },
+      { "name": "Notes", "app": "Notes", "glyph": "notes", "colours": ["#ffd84d", "#f0a400"] },
+      { "name": "Terminal", "app": "Terminal", "glyph": "terminal", "colours": ["#4a4a4f", "#1f1f23"] },
+      { "name": "Editor", "app": "Editor", "glyph": "code", "colours": ["#8b7bff", "#4a35d6"] },
+      { "name": "Calendar", "app": "Calendar", "glyph": "calendar", "colours": ["#ff7a6e", "#e5342b"] },
+      { "name": "Photos", "app": "Photos", "glyph": "photos", "colours": ["#ff9ad1", "#d6418f"] },
+      { "name": "Files", "app": "Files", "glyph": "folder", "colours": ["#6fd3ff", "#1596d1"] },
+      { "name": "Sketches", "url": "https://sketches.example.com", "glyph": "pen", "colours": ["#ffb066", "#ee6a1f"] },
+      { "name": "Reader", "url": "https://reader.example.com", "glyph": "book", "colours": ["#59dccb", "#128f86"] }
+    ],
+    "dock": [
+      { "name": "Browser", "app": "Example Browser", "glyph": "globe", "colours": ["#6aa8ff", "#2257d8"] },
+      { "name": "Team chat", "url": "https://chat.example.com", "glyph": "chat", "colours": ["#c78bff", "#7a35d9"] },
+      { "name": "Music", "app": "Music", "glyph": "music", "colours": ["#ff7290", "#e42a55"] },
+      { "name": "Charts", "url": "https://charts.example.com", "glyph": "chart", "colours": ["#5ed6a4", "#159362"] },
+      { "name": "Settings", "app": "Settings", "glyph": "sliders", "colours": ["#a5a5ad", "#63636b"] }
+    ]
+  },
+  "tasks": { "enabled": true },
+  "meetings": { "enabled": true, "calendars": [{ "name": "Work", "include": ["Work"] }, { "name": "Home", "include": ["Home"] }] },
+  "recorder": { "enabled": true },
+  "controls": { "focusShortcut": "Toggle Do Not Disturb" }
+}

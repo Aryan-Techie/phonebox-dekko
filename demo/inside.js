@@ -1,0 +1,32 @@
+// Runs in every demo page before the page's own script. It never exists on a real phone.
+// 1. No request leaves the demo: lyrics come from here, anything else fails.
+// 2. A mouse counts as a finger, so the swipes work on a computer too.
+(() => {
+  const song = { lines: [
+    'Lights along the water', 'counting down to one', 'every boat is dreaming', 'till the day is done',
+    'I left the window open', 'just enough to hear', 'the slow tide coming in', 'and my own heart come clear',
+    'So let the hours wander', 'let the kettle sing', 'nothing here is asking', 'us for anything',
+    'Slow tide, carry me over', 'slow tide, bring me home', 'the moon can keep the time tonight', 'I am not alone',
+    'Paper maps and postcards', 'folded in my coat', 'every road I took from you', 'turned into a boat',
+    'So let the hours wander', 'let the morning wait', 'the harbour keeps a light for us', 'and we are never late',
+    'Slow tide, carry me over', 'slow tide, bring me home', 'the moon can keep the time tonight', 'I am not alone',
+  ] };
+  const stamp = (seconds) => '[' + String(Math.floor(seconds / 60)).padStart(2, '0') + ':' + (seconds % 60).toFixed(2).padStart(5, '0') + ']';
+  window.fetch = async (address) => {
+    if (!String(address).startsWith('https://lrclib.net/api/get?')) throw new Error('The demo makes no requests');
+    const synced = song.lines.map((line, i) => stamp(9 + i * 6.4) + ' ' + line).join('\n');
+    return { ok: true, json: async () => ({ syncedLyrics: synced, plainLyrics: song.lines.join('\n') }) };
+  };
+
+  if (typeof TouchEvent !== 'function' || typeof Touch !== 'function') return;
+  let target = null;
+  const send = (type, event) => {
+    const touch = new Touch({ identifier: 1, target, clientX: event.clientX, clientY: event.clientY, screenX: event.screenX, screenY: event.screenY });
+    const down = type === 'touchend' ? [] : [touch];
+    target.dispatchEvent(new TouchEvent(type, { bubbles: true, cancelable: true, touches: down, targetTouches: down, changedTouches: [touch] }));
+  };
+  addEventListener('pointerdown', (event) => { if (event.pointerType === 'mouse' && event.button === 0) { target = event.target; send('touchstart', event); } }, true);
+  addEventListener('pointermove', (event) => { if (target && event.pointerType === 'mouse') send('touchmove', event); }, true);
+  addEventListener('pointerup', (event) => { if (target && event.pointerType === 'mouse') { send('touchend', event); target = null; } }, true);
+  addEventListener('dragstart', (event) => event.preventDefault());
+})();

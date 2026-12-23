@@ -1,0 +1,76 @@
+// A stand-in for the PhoneBox panel: three pages side by side, each in the same sandboxed frame and with the same
+// bridge as on the phone (prelude.html is PhoneBox's own). It answers run, goto and swipe the way the panel does.
+
+const KINDS = ['state', 'push', 'weather', 'work'];
+const SLIDE = 'transform 420ms cubic-bezier(.25, .8, .3, 1)';
+const names = Object.keys(PAGES);
+const screen_ = document.getElementById('screen');
+const query = new URLSearchParams(location.search);
+document.body.classList.toggle('bare', query.has('bare'));
+
+let current = Math.max(0, names.indexOf(query.get('page') || 'shortcuts'));
+
+const frames = names.map((name, i) => {
+  const frame = document.createElement('iframe');
+  const token = Math.random().toString(16).slice(2);
+  frame.name = name;
+  frame.title = name;
+  frame.setAttribute('sandbox', 'allow-scripts');
+  frame.setAttribute('referrerpolicy', 'no-referrer');
+  frame.style.transform = 'translateX(' + (i - current) * 100 + '%)';
+  frame.srcdoc = PRELUDE.replace('__PB_FRAME__', token) + PAGES[name];
+  frame.addEventListener('load', () => { frame.ready = true; KINDS.forEach((kind) => send(frame, kind)); });
+  screen_.append(frame);
+  return frame;
+});
+
+function send(frame, kind) {
+  if (frame.ready && mac.data[kind]) frame.contentWindow.postMessage({ phonebox: 'data', kind, value: mac.data[kind] }, '*');
+}
+mac.onChange = (kind) => frames.forEach((frame) => send(frame, kind));
+
+function show(name, direction) {
+  const to = names.indexOf(name);
+  if (to < 0 || to === current) return;
+  const side = direction || (to > current ? 1 : -1), from = frames[current], next = frames[to];
+  frames.forEach((frame) => { frame.style.transition = 'none'; });
+  next.style.transform = 'translateX(' + side * 100 + '%)';
+  void next.offsetWidth;
+  from.style.transition = next.style.transition = SLIDE;
+  from.style.transform = 'translateX(' + -side * 100 + '%)';
+  next.style.transform = 'none';
+  current = to;
+}
+mac.openPage = (id) => show(id.replace('dekko-', ''));
+
+// the tests read these: everything the pages ran, and what the installer makes no shortcut for
+const runs = [], problems = [];
+addEventListener('message', (event) => {
+  const message = event.data, frame = frames.find((item) => item.contentWindow === event.source);
+  if (!frame || !message) return;
+  if (message.phonebox === 'run') {
+    runs.push(message.value === undefined ? message.id : message.id + ' ' + message.value);
+    if (!SHORTCUTS.includes(message.id)) problems.push(message.id);
+    mac.run(message.id.replace('dekko-', ''), message.value);
+  }
+  if (message.phonebox === 'goto') show(String(message.page).replace('dekko-', ''));
+  if (message.phonebox === 'swipe' && frames[current] === frame) show(names[(current + message.dir + names.length) % names.length], message.dir);
+});
+
+function button(parent, label, action) {
+  const node = document.createElement('button');
+  node.textContent = label;
+  node.addEventListener('click', action);
+  document.getElementById(parent).append(node);
+}
+button('pages', 'Tasks', () => mac.go('tasks'));
+button('pages', 'Shortcuts', () => mac.go('shortcuts'));
+button('pages', 'Music', () => mac.go('music'));
+button('pages', 'Mac controls', () => mac.go('controls'));
+button('pages', 'Standby', () => mac.go('standby'));
+button('scenes', 'Finish an AI session', () => mac.finishSession());
+button('scenes', 'Meeting in two minutes', () => mac.announceMeeting());
+button('scenes', 'Lock the Mac', (event) => { mac.lock(!mac.locked); event.target.textContent = mac.locked ? 'Unlock the Mac' : 'Lock the Mac'; });
+
+window.demo = { mac, show, runs, problems, frames, get page() { return names[current]; } };
+mac.start();
