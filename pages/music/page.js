@@ -1,0 +1,270 @@
+// Music: the cover, its colours, the controls and, when asked for, the lyrics in time with the song.
+
+let media = null;        // PhoneBox's last reading
+let readAt = 0;          // when that position was true
+let flipUntil = 0;       // after a tap on play, show the new state until the Mac confirms it
+
+const isPlaying = () => (Date.now() < flipUntil ? !media.playing : media.playing);
+
+function songPosition() {
+  if (!media) return 0;
+  const passed = media.playing ? (Date.now() - readAt) * (media.playbackRate || 1) : 0;
+  return Math.min((media.posMs || 0) + passed, media.durMs || Infinity);
+}
+
+// ---- song
+
+function paintSong() {
+  const idle = !media || !media.title;
+  document.body.classList.toggle('idle', idle);
+  if (idle) return;
+  setText($('title'), media.title);
+  setText($('artist'), media.artist || '');
+  const playing = isPlaying();
+  document.body.classList.toggle('paused', !playing);
+  render($('play'), playing, () => glyph(playing ? 'pause' : 'play'));
+  loadLyrics();
+  paintTime();
+}
+
+function paintTime() {
+  if (!media || !media.title) return;
+  const now = songPosition(), length = media.durMs || 0;
+  $('played').style.transform = 'scaleX(' + (length ? now / length : 0) + ')';
+  setText($('elapsed'), minSec(now));
+  setText($('left'), length ? '-' + minSec(length - now) : '');
+  followSong(now);
+}
+
+panel.on('state', (state) => {
+  if (!state) return;
+  const before = media;
+  media = state.media || null;
+  if (media) {
+    readAt = Date.now() - (media.ageMs || 0);
+    if (!before || before.playing !== media.playing || before.title !== media.title) flipUntil = 0;
+  }
+  if (state.audio) {
+    $('volume').classList.toggle('muted', !!state.audio.muted);
+    volume.set(state.audio.volume);
+  }
+  if (visible) paintSong();
+});
+onVisible((on) => { if (on) paintSong(); });
+
+pressable($('keys'), '.key', {
+  tap(node) {
+    run(node.id);
+    if (node.id !== 'play' || !media) return;
+    flipUntil = isPlaying() === media.playing ? Date.now() + 2500 : 0;
+    paintSong();
+  },
+});
+
+// ---- cover: the Mac sends it as a picture, square and small enough for a push
+
+let coverAddress = '';
+
+function paintBackdrop(image) {
+  const canvas = $('backdrop'), context = canvas.getContext('2d');
+  context.clearRect(0, 0, canvas.width, canvas.height);
+  if (!image) return;
+  const scale = Math.max(canvas.width / image.naturalWidth, canvas.height / image.naturalHeight) * 1.25;
+  const width = image.naturalWidth * scale, height = image.naturalHeight * scale;
+  context.filter = 'blur(5px) saturate(150%) brightness(52%)';
+  context.drawImage(image, (canvas.width - width) / 2, (canvas.height - height) / 2, width, height);
+  // Darkened yellow turns olive. Half of the cover's average colour over everything keeps the hues together.
+  const average = document.createElement('canvas');
+  average.width = average.height = 1;
+  average.getContext('2d').drawImage(image, 0, 0, 1, 1);
+  context.filter = 'none';
+  context.globalCompositeOperation = 'color';
+  context.globalAlpha = .6;
+  context.drawImage(average, 0, 0, canvas.width, canvas.height);
+  context.globalCompositeOperation = 'source-over';
+  context.globalAlpha = 1;
+}
+
+onPush('cover', (address) => {
+  coverAddress = /^(data:image\/|https:)/.test(address) ? address : '';
+  if (!coverAddress) {
+    $('cover').style.backgroundImage = '';
+    paintBackdrop(null);
+    return;
+  }
+  const image = new Image(), wanted = coverAddress;
+  image.onload = () => {
+    if (wanted !== coverAddress) return;   // the song changed while this one loaded
+    $('cover').style.backgroundImage = 'url("' + wanted + '")';
+    paintBackdrop(image);
+  };
+  image.src = wanted;
+});
+
+// ---- volume
+
+const volume = volumeSlider($('volume'), {
+  travel: () => innerHeight * .6,
+  paint(level) {
+    $('level').style.transform = 'scaleY(' + level / 100 + ')';
+    setText($('percent'), level + '%');
+  },
+});
+$('mute').append(glyph('speaker'));
+pressable($('volume'), '#mute', { tap: () => run('mute') });
+
+// ---- lyrics from LRCLIB, asked for only while they are open. With times they follow the song line by line;
+// without them the lines are spread over its length.
+
+const LEAD = 250;            // ms a line comes early, about what a glance takes
+const FOLLOW_AT = .36;       // the sung line rests this far down
+const BACK_TO_SONG = 4000;   // ms after a drag until the lines follow again
+
+let lyricsOpen = false, lyricsFor = '', lines = null, active = -1, freeUntil = 0;
+const lyricsKnown = new Map();
+
+/** "Song (Official Video)" is "Song". */
+const songName = (text) => String(text || '')
+  .replace(/\s*[([][^)\]]*(official|video|audio|lyric|visuali[sz]er|remaster|live|hd|4k)[^)\]]*[)\]]/ig, '').replace(/\s*\|.*$/, '').trim();
+
+async function fetchLyrics({ artist, title, durMs }) {
+  const query = 'artist_name=' + encodeURIComponent(songName(artist).replace(/ - Topic$/, '')) + '&track_name=' + encodeURIComponent(songName(title));
+  const ask = async (path) => { const answer = await fetch('https://lrclib.net/api/' + path); return answer.ok ? answer.json() : null; };
+  const exact = await ask('get?' + query + (durMs ? '&duration=' + Math.round(durMs / 1000) : ''));
+  if (exact) return exact;
+  const found = (await ask('search?' + query)) || [];
+  return found.find((song) => song.syncedLyrics) || found[0] || null;
+}
+
+function parseLyrics(song, length) {
+  if (!song) return { message: 'No lyrics for this song' };
+  if (song.syncedLyrics) {
+    const timed = song.syncedLyrics.split('\n').map((row) => row.match(/^\[(\d+):(\d+(?:\.\d+)?)\]\s*(.+)$/)).filter(Boolean)
+      .map(([, minutes, seconds, text]) => ({ at: (minutes * 60 + Number(seconds)) * 1000, text }));
+    if (timed.length) return { timed: true, lines: timed };
+  }
+  const rows = (song.plainLyrics || '').split('\n').map((row) => row.trim()).filter((row) => row && !/^[[(].*[\])]$/.test(row));
+  if (!rows.length) return { message: song.instrumental ? 'Instrumental' : 'No lyrics for this song' };
+  return { timed: false, lines: rows.map((text, i) => ({ at: length * (.06 + .88 * i / rows.length), text })) };
+}
+
+async function loadLyrics() {
+  if (!lyricsOpen || !media || !media.title) return;
+  const song = media.artist + '|' + media.title;
+  if (song === lyricsFor) return;
+  lyricsFor = song;
+  showLyrics({ message: media.artist ? 'Looking for lyrics' : 'No lyrics for this song' });
+  if (!media.artist) return;
+  let found = lyricsKnown.get(song);
+  if (!found) {
+    try {
+      found = parseLyrics(await fetchLyrics(media), media.durMs || 1);
+      lyricsKnown.set(song, found);
+      if (lyricsKnown.size > 30) lyricsKnown.delete(lyricsKnown.keys().next().value);
+    } catch (_) {
+      found = { message: 'Lyrics are not available right now' };
+    }
+  }
+  if (song === lyricsFor) showLyrics(found);
+}
+
+function showLyrics(found) {
+  lines = found.lines || null;
+  active = -1;
+  setText($('message'), found.message || '');
+  $('lyrics').classList.toggle('untimed', !!lines && !found.timed);
+  $('lines').textContent = '';
+  if (!lines) return;
+  $('lines').append(...lines.map((line, i) => el('div', { class: 'line', 'data-i': i }, line.text)));
+  followSong(songPosition(), true);
+}
+
+function followSong(position, force) {
+  if (!lines || !lyricsOpen || (Date.now() < freeUntil && !force)) return;
+  let i = -1;
+  while (i + 1 < lines.length && lines[i + 1].at <= position + LEAD) i++;
+  if (i === active && !force) return;
+  active = i;
+  const nodes = $('lines').children;
+  for (let k = 0; k < nodes.length; k++) {
+    const distance = Math.abs(k - i);
+    nodes[k].className = 'line' + (distance < 4 ? ' near-' + distance : '');
+  }
+  const node = nodes[Math.max(i, 0)];
+  scrollLines(node.offsetTop + node.offsetHeight / 2 - $('lyrics').clientHeight * FOLLOW_AT);
+}
+
+let linesTop = 0;
+function scrollLines(top) {
+  linesTop = top;
+  $('lines').style.transform = 'translateY(' + -top + 'px)';
+}
+
+{ // drag to look ahead; a tap on a line plays from there
+  const box = $('lyrics');
+  let start = null, moved = 0;
+  box.addEventListener('pointerdown', (event) => {
+    if (!lines) return;
+    start = { y: event.clientY, top: linesTop, target: event.target };
+    moved = 0;
+    box.setPointerCapture(event.pointerId);
+  });
+  box.addEventListener('pointermove', (event) => {
+    if (!start) return;
+    const dy = event.clientY - start.y;
+    moved = Math.max(moved, Math.abs(dy));
+    if (moved < 8) return;
+    box.classList.add('free');
+    freeUntil = Date.now() + BACK_TO_SONG;
+    scrollLines(clamp(start.top - dy, -box.clientHeight * .4, $('lines').scrollHeight - box.clientHeight * .5));
+  });
+  box.addEventListener('pointerup', () => {
+    if (!start) return;
+    const line = start.target.closest('.line');
+    start = null;
+    box.classList.remove('free');
+    if (moved >= 8 || !line) return;
+    const at = Math.max(0, Math.round(lines[line.dataset.i].at));
+    media.posMs = at;
+    readAt = Date.now();
+    freeUntil = 0;
+    run('seek', at);
+    followSong(at, true);
+  });
+  box.addEventListener('pointercancel', () => { start = null; box.classList.remove('free'); });
+}
+
+// ---- the two layouts change behind a quick fade, so only opacity and transform move
+
+function size() {
+  const cover = lyricsOpen ? Math.min(innerHeight * .5, innerWidth * .32) : Math.min(innerHeight * .78, innerWidth * .38);
+  document.documentElement.style.setProperty('--cover', cover + 'px');
+}
+
+function openLyrics(open, instantly) {
+  lyricsOpen = open;
+  const apply = () => {
+    document.body.classList.toggle('with-lyrics', open);
+    size();
+    loadLyrics();
+    followSong(songPosition(), true);
+  };
+  if (instantly) return apply();
+  $('player').classList.add('swap');
+  setTimeout(() => {
+    apply();
+    requestAnimationFrame(() => requestAnimationFrame(() => $('player').classList.remove('swap')));
+  }, 200);
+}
+
+pressable(document.body, '#toggle', { tap: () => { openLyrics(!lyricsOpen); run('lyrics', lyricsOpen ? 1 : 0); } });
+$('toggle').hidden = !CONFIG.lyrics;
+if (CONFIG.lyrics) onPush('lyrics', (open) => { if (!!open !== lyricsOpen) openLyrics(!!open, !visible); });   // kept on the Mac, so it survives a reload
+
+addEventListener('resize', () => { size(); followSong(songPosition(), true); });
+size();
+paintSong();
+whileVisible(250, () => {
+  if (freeUntil && Date.now() > freeUntil) { freeUntil = 0; followSong(songPosition(), true); }
+  paintTime();
+});

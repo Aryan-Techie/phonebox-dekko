@@ -1,0 +1,64 @@
+/* The backdrop is the cover drawn once, tiny and blurred, and stretched by the GPU: no live blur. */
+#backdrop { position: fixed; left: 0; top: 0; width: 100%; height: 100%; background: var(--card); }
+#shade { position: fixed; left: 0; right: 0; top: 0; bottom: 0; background: linear-gradient(transparent 72%, rgba(0, 0, 0, .7)), linear-gradient(90deg, rgba(0, 0, 0, .15), rgba(0, 0, 0, .45)); }
+
+#player { position: relative; display: flex; align-items: center; height: 100%; transition: opacity .2s ease, transform .32s var(--glide); }
+#player.swap { opacity: 0; transform: scale(.97); }
+
+/* volume: a thin line that grows under the finger */
+#volume { flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 1.4rem; height: 100%; margin-left: .3rem; touch-action: none; }
+#track { position: relative; width: .1rem; height: 5.2rem; margin: .2rem 0; border-radius: .37rem; overflow: hidden; background: rgba(255, 255, 255, .24); transition: width .32s var(--spring), height .32s var(--spring); }
+#volume.drag #track { width: .74rem; height: 6rem; }
+#level { position: absolute; left: 0; right: 0; top: 0; bottom: 0; background: rgba(255, 255, 255, .92); transform: scaleY(0); transform-origin: bottom; }
+#percent { min-height: .3rem; font-size: .26rem; font-weight: 700; font-variant-numeric: tabular-nums; opacity: 0; transition: opacity .2s; }
+#mute { display: grid; place-items: center; width: .8rem; height: .8rem; font-size: .4rem; opacity: .6; }
+#volume.drag #percent, #volume.muted #percent { opacity: .75; }
+#volume.muted #level { opacity: .35; }
+
+/* cover left of the panel; above it once lyrics take the right half */
+#now { flex: 1; display: flex; align-items: center; padding: 0 .9rem 0 .4rem; min-width: 0; }
+#cover { flex: none; width: var(--cover); height: var(--cover); border-radius: calc(var(--cover) * .05); background: var(--raised) center / cover; box-shadow: 0 .26rem .7rem rgba(0, 0, 0, .5); transition: transform .5s var(--spring); }
+.paused #cover { transform: scale(.9); }
+#panel { flex: 1; min-width: 0; margin-left: 1rem; }
+#title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: .74rem; font-weight: 700; line-height: 1.12; letter-spacing: -.015em; }
+#artist { margin-top: .1rem; font-size: .46rem; font-weight: 500; opacity: .66; }
+#bar { height: .12rem; margin-top: .5rem; border-radius: .06rem; overflow: hidden; background: rgba(255, 255, 255, .22); }
+#played { height: 100%; background: rgba(255, 255, 255, .9); transform: scaleX(0); transform-origin: left; }
+#times { display: flex; justify-content: space-between; margin-top: .1rem; font-size: .28rem; font-weight: 600; opacity: .55; font-variant-numeric: tabular-nums; }
+#keys { display: flex; align-items: center; justify-content: space-between; margin-top: .3rem; padding: 0 5%; }
+.key { position: relative; display: grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; font-size: 1.08rem; transition: transform .28s var(--spring), background .2s; }
+.key .glyph { stroke-width: 1.6; }
+#play { width: 1.9rem; height: 1.9rem; font-size: 1.46rem; }
+.key.down { transform: scale(.86); background: var(--fill); }
+
+.with-lyrics #now { flex: none; flex-direction: column; justify-content: center; width: calc(var(--cover) + .9rem); padding: 0 .5rem 0 .4rem; }
+.with-lyrics #panel { flex: none; width: var(--cover); margin: .26rem 0 0; }
+.with-lyrics #title { -webkit-line-clamp: 1; font-size: .43rem; line-height: 1.25; }
+.with-lyrics #artist { margin-top: .02rem; font-size: .36rem; }
+.with-lyrics #bar { height: .1rem; margin-top: .2rem; }
+.with-lyrics #times { margin-top: .07rem; font-size: .24rem; }
+.with-lyrics #keys { margin-top: .06rem; }
+.with-lyrics .key { width: 1.3rem; height: 1.3rem; font-size: .84rem; }
+.with-lyrics #play { width: 1.5rem; height: 1.5rem; font-size: 1.1rem; }
+
+#lyrics { display: none; position: relative; flex: 1; min-width: 0; height: 100%; overflow: hidden; touch-action: pan-x; }
+.with-lyrics #lyrics { display: block; }
+#lines { position: absolute; left: .3rem; right: 1.2rem; top: 0; transition: transform .7s cubic-bezier(.25, .8, .25, 1); will-change: transform; }
+#lyrics.free #lines { transition: none; }
+.line { padding: .13rem 0; font-size: .56rem; font-weight: 800; line-height: 1.22; letter-spacing: -.015em; opacity: .1; transition: opacity .4s; }   /* the further from the song, the fainter: no mask needed */
+.line.near-3 { opacity: .14; } .line.near-2 { opacity: .24; } .line.near-1 { opacity: .36; } .line.near-0 { opacity: 1; }
+#lyrics.free .line { opacity: .5; } #lyrics.free .line.near-0 { opacity: 1; }
+.untimed .line { font-size: .48rem; }
+#message { position: absolute; left: 0; right: 0; top: 44%; padding: 0 .5rem; text-align: center; font-size: .36rem; font-weight: 700; color: var(--text-3); pointer-events: none; }
+
+#toggle { position: fixed; top: .3rem; right: .36rem; display: flex; align-items: center; height: .7rem; padding: 0 .26rem; border-radius: .35rem; background: rgba(255, 255, 255, .16); font-size: .28rem; font-weight: 700; transition: background .2s, transform .2s, color .2s; }
+#toggle .glyph { margin-right: .1rem; font-size: .36rem; }
+#toggle.down { transform: scale(.93); }
+.with-lyrics #toggle { background: rgba(255, 255, 255, .92); color: #000; }
+
+#nothing { position: fixed; left: 0; right: 0; top: 0; bottom: 0; display: none; align-content: center; justify-items: center; font-size: .4rem; font-weight: 600; color: var(--text-3); }
+#nothing .glyph { margin-bottom: .2rem; font-size: 1.2rem; stroke-width: 1.4; }
+.idle #player, .idle #toggle { display: none; }
+.idle #nothing { display: grid; }
+
+#toggle[hidden] { display: none; }
