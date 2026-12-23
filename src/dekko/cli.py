@@ -5,7 +5,7 @@ import shutil
 import subprocess
 import sys
 
-from . import __version__, config, demo, icons, installer, phonebox
+from . import __version__, config, dashboard, demo, icons, installer, phonebox
 
 
 def main(words=None):
@@ -21,6 +21,9 @@ def main(words=None):
     command.add_argument("--recommended", action="store_true", help="also set the PhoneBox display settings Dekko looks best with")
     command.add_argument("--dry-run", action="store_true", help="only say what would change")
     command.add_argument("--untested", action="store_true", help="go on with a PhoneBox version Dekko was not tested with")
+
+    command = commands.add_parser("settings", help="change apps, icons and everything else on a page in your browser")
+    command.add_argument("--no-open", action="store_true", help="print the address and do not open it")
 
     command = commands.add_parser("icons", help="say where each icon comes from, and how to use your own")
     command.add_argument("--open", action="store_true", help="also open the icons folder and macosicons.com")
@@ -53,9 +56,12 @@ def run(options):
         if not config.CONFIG_FILE.exists():
             config.CONFIG_DIR.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(installer.ROOT / "config.example.json", config.CONFIG_FILE)
-            print(f"Made {installer.tilde(config.CONFIG_FILE)} from the example. Put your own apps in it, then run ./dekko install again.")
+            print(f"Made {installer.tilde(config.CONFIG_FILE)} from the example. Put your own apps in it, then run ./dekko install again. "
+                  "Or do all of it on a page in your browser: ./dekko settings")
             return 0
         installer.install(options.recommended, options.untested, options.dry_run)
+    elif options.command == "settings":
+        dashboard.serve(not options.no_open)
     elif options.command == "icons":
         chosen = config.load()
         config.ICONS_DIR.mkdir(parents=True, exist_ok=True)

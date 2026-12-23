@@ -1,0 +1,87 @@
+// The settings page as a person uses it, with a home folder of its own and no PhoneBox.
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { after, before, test } from 'node:test';
+import { ROOT, openBrowser } from './deck.mjs';
+
+const home = mkdtempSync(tmpdir() + '/dekko-'), file = home + '/.config/dekko/config.json';
+const read = () => JSON.parse(readFileSync(file, 'utf8'));
+const names = (part) => read().shortcuts[part].map((item) => item.name);
+let program, browser, tab, link;
+const problems = [], requests = [];
+
+before(async () => {
+  mkdirSync(home + '/.config/dekko', { recursive: true });
+  writeFileSync(file, JSON.stringify({ phonebox: 'http://127.0.0.1:9', shortcuts: { grid: [{ name: 'One', url: 'https://one.example.com' }, { name: 'Two', url: 'https://two.example.com', glyph: 'book' }], dock: [] } }));
+  program = spawn('python3', ['-u', ROOT + 'dekko', 'settings', '--no-open'], { env: { ...process.env, HOME: home, PATH: `${ROOT}tests/fakes/bin:${process.env.PATH}`, DEKKO_TEST_LOG: home + '/log', DEKKO_TEST_BROKEN: home + '/broken' } });
+  link = await new Promise((done) => program.stdout.once('data', (text) => done(String(text).match(/http:\S+/)[0])));
+  browser = await openBrowser();
+  tab = await browser.newPage({ viewport: { width: 1300, height: 1000 } });
+  tab.on('pageerror', (error) => problems.push(String(error)));
+  tab.on('console', (message) => { if (message.type() === 'error') problems.push(message.text()); });
+  tab.on('request', (request) => { if (/^https?:/.test(request.url()) && new URL(request.url()).host !== new URL(link).host) requests.push(request.url()); });
+  await tab.goto(link);
+  await tab.getByText('Apply installs it').waitFor();
+});
+after(async () => { await browser?.close(); program?.kill(); rmSync(home, { recursive: true, force: true }); });
+
+const apply = async () => { await tab.click('#apply'); await tab.locator('#status', { hasText: 'Saved' }).waitFor(); };
+const phone = (name) => tab.frameLocator('#preview').frameLocator(`iframe[title="${name}"]`);
+
+test('shows the shortcuts of config.json, here and on the preview', async () => {
+  assert.deepEqual(await tab.locator('#grid .tile span').allInnerTexts(), ['One', 'Two']);
+  const page = phone('shortcuts');
+  await page.locator('.app').nth(1).waitFor();
+  assert.deepEqual(await page.locator('.name').allInnerTexts(), ['One', 'Two']);
+});
+
+test('adds an app, renames it, and moves it with keys and with the mouse', async () => {
+  await tab.click('#add-app');
+  await tab.fill('#search', 'finder');
+  await tab.locator('#found .tile', { hasText: 'Finder' }).first().click();
+  await tab.getByLabel('Name', { exact: true }).fill('Files');
+  await tab.locator('#grid .tile').nth(2).press('Alt+ArrowLeft');
+  assert.deepEqual(await tab.locator('#grid .tile span').allInnerTexts(), ['One', 'Files', 'Two']);
+  await tab.locator('#grid .tile').nth(0).dragTo(tab.locator('#dock'));
+  assert.deepEqual(await tab.locator('#dock .tile span').allInnerTexts(), ['One']);
+  assert.ok(!(await tab.locator('#editor').innerText()).includes('null'));
+  assert.deepEqual(names('grid'), ['One', 'Two'], 'nothing is written before Apply');
+  await apply();
+  assert.deepEqual([names('grid'), names('dock')], [['Files', 'Two'], ['One']]);
+  assert.match(await tab.locator('#result').innerText(), /not on the phone yet/);
+  assert.ok(await tab.getByLabel('Set PhoneBox’s display to suit').isChecked(), 'still offered, as nothing is installed');
+  assert.equal(read().clock, undefined, 'what was not touched stays out of the file');
+});
+
+test('a switch shows its page, and undo takes it back', async () => {
+  assert.equal(await tab.locator('#views button', { hasText: 'Tasks' }).count(), 0);
+  await tab.getByLabel('Tasks page').check();
+  await tab.locator('#views button', { hasText: 'Tasks' }).click();
+  await phone('tasks').locator('.task').first().waitFor();
+  await tab.getByLabel('Todoist token').waitFor();
+  await tab.click('#undo');
+  assert.equal(await tab.getByLabel('Tasks page').isChecked(), false);
+  await tab.locator('#views button', { hasText: 'Tasks' }).waitFor({ state: 'detached' });
+});
+
+test('a mistake is named and does not reach the file', async () => {
+  const before = readFileSync(file, 'utf8');
+  await tab.click('#add-site');
+  await tab.getByLabel('Address', { exact: true }).fill('javascript:alert(1)');
+  await tab.locator('#status.wrong', { hasText: 'must start with https://' }).waitFor();
+  await tab.click('#apply');
+  await tab.locator('#status', { hasText: 'Not applied' }).waitFor();
+  assert.equal(readFileSync(file, 'utf8'), before);
+  await tab.click('#undo');
+});
+
+test('asks nobody but its own program, and says so when that has ended', async () => {
+  assert.deepEqual(requests, []);
+  assert.deepEqual(problems.filter((text) => !text.includes('400')), []);      // the mistake above
+  const other = await browser.newPage();
+  await other.goto(link.replace(/#.*/, '#guess'));
+  await other.locator('#status.wrong', { hasText: 'Run ./dekko settings again' }).waitFor();
+  await other.close();
+});

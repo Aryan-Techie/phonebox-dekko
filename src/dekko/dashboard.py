@@ -1,0 +1,241 @@
+"""./dekko settings: a page in your browser that edits config.json and applies it.
+
+It is served by this program, on 127.0.0.1 only and only while the page is open. Other websites cannot use it: every
+request must name this address as its host and carry a key that is made at the start and known only to the page.
+"""
+import base64
+import binascii
+import hashlib
+import json
+import secrets
+import subprocess
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+from . import config, demo, icons, installer, phonebox
+
+FOLDER = installer.ROOT / "dashboard"
+FILES = {"/": ("index.html", "text/html"), "/dashboard.css": ("dashboard.css", "text/css"), "/dashboard.js": ("dashboard.js", "text/javascript"),
+         "/glyphs.js": ("../pages/shared/glyphs.js", "text/javascript"), "/roboto.woff2": ("../demo/roboto.woff2", "font/woff2")}
+APP_FOLDERS = ("/Applications", "/System/Applications", "/System/Applications/Utilities", "/Applications/Utilities", "~/Applications")
+PAGE_POLICY = ("default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src data:; font-src 'self'; connect-src 'self'; "
+               "frame-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+PREVIEW_POLICY = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; frame-ancestors 'self'"
+MOST_BYTES = 12 * 1024 * 1024
+ICON_TYPES = {b"\x89PNG": ".png", b"icns": ".icns", b"\xff\xd8\xff": ".jpg", b"RIFF": ".webp"}
+QUIET = 180      # s without a sign from the page until the program ends, not counting sleep; a tab in the background speaks once a minute
+
+
+class Dashboard:
+    def __init__(self):
+        self.key, self.previews, self.pictures = secrets.token_urlsafe(24), {}, {}
+        self.heard, self.busy, self.helper = time.monotonic(), threading.Lock(), None
+        self.ready = threading.Event()
+
+    # ---- what the page can ask for
+
+    def state(self, _):
+        exists = config.CONFIG_FILE.exists()
+        text = (config.CONFIG_FILE if exists else installer.ROOT / "config.example.json").read_text(encoding="utf-8")
+        try:
+            raw = json.loads(text)
+            if not isinstance(raw, dict):
+                raise ValueError("it must be an object { }")
+        except ValueError as error:
+            raise config.ConfigError(f"{installer.tilde(config.CONFIG_FILE)} is not valid JSON ({error}). Correct it in a text editor, then load this page again.") from None
+        apps = installed_apps()
+        if not exists:      # a first start: only what this Mac has
+            names = {app["name"] for app in apps}
+            raw.pop("$comment", None)
+            raw["shortcuts"] = {part: [item for item in items if item.get("app") in names] for part, items in raw["shortcuts"].items()}
+        return {"config": raw, "defaults": config.DEFAULTS, "stamp": stamp(), "file": installer.tilde(config.CONFIG_FILE), "apps": apps,
+                "glyphs": icons.TILE_GLYPHS, "most": {"grid": config.GRID_MAX, "dock": config.DOCK_MAX},
+                "installed": installer.STATE_FILE.exists(), "token": installer.TOKEN_FILE.exists()}
+
+    def preview(self, asked):
+        chosen = config.check(asked["config"])
+        pictures = self._pictures(chosen)
+        page = demo.render(chosen, pictures)
+        name = secrets.token_urlsafe(16)
+        self.previews = {**dict(list(self.previews.items())[-2:]), name: page}
+        return {"page": name, "tasks": chosen["tasks"]["enabled"], "pictures": pictures, "building": not self.ready.is_set()}
+
+    def picture(self, asked):
+        """One icon: of an app, for the list to choose from."""
+        name = str(asked["app"])
+        return {"icon": self._cached(name, name)}
+
+    def save_icon(self, asked):
+        """Keeps a picture the user chose, under a name of its own, so it never takes the place of another."""
+        try:
+            content = base64.b64decode(asked["data"], validate=True)
+        except (binascii.Error, ValueError, TypeError):
+            raise config.ConfigError("This picture did not arrive whole. Try again.") from None
+        kind = next((ending for start, ending in ICON_TYPES.items() if content.startswith(start)), None)
+        if not kind:
+            raise config.ConfigError("Icons can be PNG, ICNS, JPEG or WebP.")
+        folder = config.ICONS_DIR / "chosen"
+        path = folder / (hashlib.sha256(content).hexdigest()[:16] + kind)
+        if not path.exists():
+            folder.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(content)
+        if self._helper() and not icons.small(self._helper(), path):
+            path.unlink()
+            raise config.ConfigError("This picture cannot be read.")
+        return {"path": installer.tilde(path)}
+
+    def save_token(self, asked):
+        token = str(asked["token"]).strip()
+        if not token or "\n" in token:
+            raise config.ConfigError("Paste the API token from Todoist's settings.")
+        installer.write_private(installer.TOKEN_FILE, token + "\n")
+        return {}
+
+    def apply(self, asked):
+        """Writes config.json, then does what ./dekko install does."""
+        config.check(asked["config"])
+        lines = []
+        with self.busy:
+            if asked["stamp"] != stamp():
+                raise config.ConfigError("config.json was changed by something else in the meantime. Load this page again, so that nothing gets lost.")
+            text = json.dumps(asked["config"], indent=2, ensure_ascii=False) + "\n"
+            if config.CONFIG_FILE.exists() and config.CONFIG_FILE.read_text(encoding="utf-8") != text:
+                installer.write_private(config.CONFIG_DIR / "config.before.json", config.CONFIG_FILE.read_text(encoding="utf-8"))
+            installer.write_private(config.CONFIG_FILE, text)
+            try:
+                installer.install(recommended=asked.get("recommended") is True, say=lines.append)
+                error = None
+            except (config.ConfigError, installer.InstallError, phonebox.PhoneBoxError) as problem:
+                error = str(problem)
+        return {"stamp": stamp(), "lines": lines, "problem": error, "installed": installer.STATE_FILE.exists()}
+
+    def here(self, _):
+        return {}
+
+    ASKS = {"state": state, "preview": preview, "picture": picture, "icon": save_icon, "token": save_token, "apply": apply, "here": here}
+
+    # ---- pictures
+
+    def build_helper(self):
+        """The Mac helper reads the icons. The first time it has to be built, so this runs beside the server."""
+        try:
+            self.helper = installer.build_tools(config.check({"shortcuts": {"grid": [{"name": "Finder", "app": "Finder"}]}}), dry_run=True)
+        except (installer.InstallError, OSError) as error:
+            print(f"Icons of apps cannot be shown: {error}")
+        self.ready.set()
+
+    def _helper(self):
+        self.ready.wait()
+        return self.helper
+
+    def _cached(self, key, source):
+        if key not in self.pictures:
+            self.pictures[key] = icons.small(self._helper(), source) if self._helper() else None
+        return self.pictures[key]
+
+    def _pictures(self, chosen):
+        """As icons.pictures, but every picture is read only once while the page is open."""
+        helper = self.ready.is_set() and self.helper      # until it is built, apps have a drawn tile
+
+        def one(item):
+            path = Path(item["icon"]).expanduser() if item["icon"] else icons.own_file(item, config.ICONS_DIR)
+            shown = {"id": item["id"], "name": item["name"]}
+            icon = None
+            if helper and path and path.is_file():
+                icon = self._cached(f"{path} {path.stat().st_mtime}", path)
+            elif helper and "app" in item and not item["glyph"]:
+                icon = self._cached(item["app"], item["app"])
+            return {**shown, "icon": icon} if icon else {**shown, **icons.tile(item)}
+        icons.check_glyphs(chosen)
+        return {part: [one(item) for item in chosen["shortcuts"][part]] for part in ("grid", "dock")}
+
+
+def stamp():
+    """Tells whether config.json is still the one the page has read."""
+    return hashlib.sha256(config.CONFIG_FILE.read_bytes()).hexdigest() if config.CONFIG_FILE.exists() else ""
+
+
+def installed_apps():
+    found = {}
+    for folder in map(lambda name: Path(name).expanduser(), APP_FOLDERS):
+        for path in [*folder.glob("*.app"), *folder.glob("*/*.app")]:      # web apps sit in a folder of their browser
+            if not path.name.startswith("."):
+                found.setdefault(path.stem, {"name": path.stem})
+    found.setdefault("Finder", {"name": "Finder"})
+    return sorted(found.values(), key=lambda app: app["name"].casefold())
+
+
+def handler(board, address):
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self, *_):
+            pass
+
+        def answer(self, status, content, kind="application/json", policy="default-src 'none'"):
+            data = content if isinstance(content, bytes) else json.dumps(content).encode()
+            self.send_response(status)
+            for name, value in {"Content-Type": kind + "; charset=utf-8", "Content-Length": len(data), "Content-Security-Policy": policy, "Cache-Control": "no-store",
+                                "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer", "Cross-Origin-Resource-Policy": "same-origin"}.items():
+                self.send_header(name, str(value))
+            self.end_headers()
+            self.wfile.write(data)
+
+        def is_ours(self):
+            """A name that some website points at 127.0.0.1 is not ours, nor is a request another site sends."""
+            return self.headers.get("Host") == address and self.headers.get("Origin") in (None, f"http://{address}")
+
+        def do_GET(self):
+            path = self.path.split("?")[0]
+            if not self.is_ours():
+                return self.answer(403, {"error": "Not from here."})
+            if path in FILES:
+                name, kind = FILES[path]
+                return self.answer(200, (FOLDER / name).read_bytes(), kind, PAGE_POLICY)
+            page = board.previews.get(path[len("/preview/"):]) if path.startswith("/preview/") else None
+            return self.answer(200, page.encode(), "text/html", PREVIEW_POLICY) if page else self.answer(404, {"error": "Not here."})
+
+        def do_POST(self):
+            key = (self.headers.get("X-Dekko-Key") or "").encode()
+            if not self.is_ours() or not secrets.compare_digest(key, board.key.encode()):
+                return self.answer(403, {"error": "This page is from an earlier start. Run ./dekko settings again."})
+            size = int(self.headers.get("Content-Length") or 0)
+            ask = board.ASKS.get(self.path[len("/api/"):]) if self.path.startswith("/api/") else None
+            if not ask or size > MOST_BYTES:
+                self.close_connection = True
+                return self.answer(413 if ask else 404, {"error": "This picture is too large." if ask else "Not here."})
+            board.heard = time.monotonic()
+            try:
+                return self.answer(200, ask(board, json.loads(self.rfile.read(size) or b"{}")))
+            except config.ConfigError as error:
+                return self.answer(400, {"error": str(error)})
+            except (KeyError, TypeError, ValueError) as error:
+                return self.answer(400, {"error": f"This request makes no sense: {error!r}"})
+            finally:
+                board.heard = time.monotonic()
+
+    return Handler
+
+
+def serve(open_page=True, say=print, port=0):
+    board = Dashboard()
+    server = ThreadingHTTPServer(("127.0.0.1", port), BaseHTTPRequestHandler)
+    address = f"127.0.0.1:{server.server_port}"
+    server.RequestHandlerClass = handler(board, address)
+    server.daemon_threads = True
+    threading.Thread(target=board.build_helper, daemon=True).start()
+    link = f"http://{address}/#{board.key}"      # what follows the # stays in the browser and is in no request or log
+    say(f"Dekko's settings: {link}")
+    say("They are open as long as this runs. Close the page or press Ctrl-C to end it.")
+    if open_page:
+        subprocess.run(["open", link], check=False)
+
+    def watch():
+        while time.monotonic() - board.heard < QUIET or board.busy.locked():
+            time.sleep(2)
+        server.shutdown()
+    threading.Thread(target=watch, daemon=True).start()
+    try:
+        server.serve_forever(poll_interval=.2)
+    finally:
+        server.server_close()

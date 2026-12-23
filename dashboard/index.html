@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Dekko settings</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="dashboard.css">
+</head>
+<body>
+<header>
+  <h1>Dekko <span>settings</span></h1>
+  <p id="status" role="status">Reading your settings…</p>
+  <button id="undo" hidden>Undo changes</button>
+  <button id="apply" class="main" disabled>Apply</button>
+</header>
+<main hidden>
+  <div id="left">
+    <section id="deck" aria-label="Shortcuts">
+      <h2>Shortcuts</h2>
+      <p class="hint">Drag to reorder. Click one to change it. Drop a picture on it for a new icon.</p>
+      <h3>Grid <small id="grid-count"></small></h3>
+      <div class="tiles" id="grid"></div>
+      <h3>Dock <small id="dock-count"></small></h3>
+      <div class="tiles dock" id="dock"></div>
+      <div class="row"><button id="add-app">Add an app</button><button id="add-site">Add a website</button></div>
+      <div id="editor" hidden></div>
+    </section>
+    <div id="parts"></div>
+  </div>
+  <aside aria-label="Preview">
+    <div id="phone"><iframe id="preview" title="Preview of the phone" sandbox="allow-scripts"></iframe></div>
+    <nav id="views"></nav>
+    <p class="hint">Your shortcuts and settings on an invented Mac. It works like the phone: tap, hold and swipe it.</p>
+    <label id="suit" class="switch" hidden><span><b>Set PhoneBox’s display to suit</b><small>Black theme, no page bar, pages that go round, full width, Shortcuts as the home page, and Dekko’s own “session finished” message. Uninstalling puts yours back.</small></span><input type="checkbox" role="switch" checked></label>
+    <div id="result" hidden></div>
+  </aside>
+</main>
+<dialog id="apps">
+  <form method="dialog"><input id="search" type="search" placeholder="Search the apps on this Mac" aria-label="Search the apps on this Mac" autocomplete="off"><button value="">Close</button></form>
+  <div id="found"></div>
+</dialog>
+<script src="glyphs.js"></script>
+<script src="dashboard.js"></script>
+</body>
+</html>

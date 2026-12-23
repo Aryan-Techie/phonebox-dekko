@@ -1,0 +1,368 @@
+// The settings page. It keeps config.json as the user wrote it and changes only what is touched here.
+const $ = (id) => document.getElementById(id);
+const key = location.hash.slice(1);
+
+let state, config, saved, pictures = { grid: [], dock: [] }, chosen = null, view = 'shortcuts';
+
+async function ask(what, body = {}) {
+  let response;
+  try {
+    response = await fetch('/api/' + what, { method: 'POST', headers: { 'X-Dekko-Key': key }, body: JSON.stringify(body) });
+  } catch { throw new Error('This page has lost its program. Run ./dekko settings again.'); }
+  const answer = await response.json();
+  if (!response.ok) throw new Error(answer.error);
+  return answer;
+}
+
+function el(name, more = {}, ...children) {
+  const node = document.createElement(name);
+  for (const [k, value] of Object.entries(more)) {
+    if (k.startsWith('on')) node.addEventListener(k.slice(2), value);
+    else if (k in node && typeof value !== 'string') node[k] = value;
+    else node.setAttribute(k, value);
+  }
+  return fill(node, ...children);
+}
+
+/** Puts these in place of what is there. Leaves out what is null. */
+function fill(node, ...children) { node.replaceChildren(...children.filter((child) => child != null)); return node; }
+
+function drawing(name) {
+  const box = document.createElement('template');
+  box.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + GLYPHS[name] + '</svg>';   // Dekko's own drawings
+  return box.content.firstChild;
+}
+
+function iconOf(look) {
+  const node = el('div', { class: 'icon' });
+  if (!look) return node;
+  if (look.icon) node.style.backgroundImage = `url("${look.icon}")`;
+  else {
+    node.style.background = `linear-gradient(160deg, ${look.colors[0]}, ${look.colors[1]})`;
+    node.append(look.glyph ? drawing(look.glyph) : look.letter);
+  }
+  return node;
+}
+
+function say(text, wrong = false) { $('status').textContent = text; $('status').classList.toggle('wrong', wrong); }
+
+// ---- settings by path. What is not in the file has the default's value, and stays out of the file until it is changed.
+
+const dig = (tree, path) => path.split('.').reduce((node, name) => (node == null ? undefined : node[name]), tree);
+const get = (path) => dig(config, path) ?? dig(state.defaults, path);
+function set(path, value) {
+  const names = path.split('.'), last = names.pop();
+  names.reduce((node, name) => (node[name] ??= {}), config)[last] = value;
+  changed();
+}
+
+// ---- after every change: the buttons, and the preview a moment later
+
+let waiting, asked = 0;
+function changed() {
+  const isNew = JSON.stringify(config) !== saved;
+  $('apply').disabled = !isNew && state.installed;
+  $('undo').hidden = !isNew;
+  clearTimeout(waiting);
+  waiting = setTimeout(preview, 250);
+}
+
+async function preview() {
+  const turn = ++asked;
+  try {
+    const answer = await ask('preview', { config });
+    if (turn !== asked) return;
+    pictures = answer.pictures;
+    if (view === 'tasks' && !answer.tasks) view = 'shortcuts';
+    $('preview').src = `/preview/${answer.page}?bare&page=${view}`;
+    say(JSON.stringify(config) !== saved ? 'Changed. Nothing is on the phone until you apply.' : state.installed ? 'Everything is applied.' : 'Dekko is not installed yet. Apply installs it.');
+    drawDeck();
+    drawViews(answer.tasks);
+    if (answer.building) { say('Building the tool that reads the icons. This takes a minute, the first time only.'); waiting = setTimeout(preview, 3000); }
+  } catch (error) { if (turn === asked) say(error.message, true); }
+}
+
+function drawViews(tasks) {
+  const views = [['shortcuts', 'Shortcuts'], tasks && ['tasks', 'Tasks'], ['music', 'Music'], ['controls', 'Mac controls'], ['standby', 'Standby']].filter(Boolean);
+  $('views').replaceChildren(...views.map(([name, label]) => el('button', { 'aria-pressed': String(view === name), onclick: () => { view = name; preview(); } }, label)));
+}
+
+function fitPhone() { $('preview').style.transform = `scale(${$('phone').clientWidth * .97 / 780})`; }
+
+// ---- the grid and the dock
+
+const items = (part) => { config.shortcuts ??= {}; return (config.shortcuts[part] ??= []); };
+const same = (a, b) => a && b && a.part === b.part && a.at === b.at;
+
+function move(from, to) {
+  if (from.part !== to.part && items(to.part).length >= state.most[to.part]) return say(`The ${to.part} holds at most ${state.most[to.part]}.`, true);
+  const [item] = items(from.part).splice(from.at, 1);
+  const [look] = pictures[from.part].splice(from.at, 1);
+  const at = Math.min(to.at, items(to.part).length);
+  items(to.part).splice(at, 0, item);
+  pictures[to.part].splice(at, 0, look);
+  chosen = { part: to.part, at };
+  drawDeck();
+  drawEditor();
+  changed();
+}
+
+let dragged = null;
+function drawDeck() {
+  for (const part of ['grid', 'dock']) {
+    $(part + '-count').textContent = `${items(part).length} of ${state.most[part]}`;
+    $(part).replaceChildren(...items(part).map((item, at) => {
+      const place = { part, at };
+      const clear = () => tile.classList.remove('target', 'drop');
+      const tile = el('button', {
+        class: 'tile', draggable: true, 'aria-pressed': String(Boolean(same(chosen, place))), title: item.app || item.url || '',
+        onclick: () => { chosen = same(chosen, place) ? null : place; drawDeck(); drawEditor(); },
+        onkeydown: (event) => {
+          const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+          if (!step || !event.altKey || at + step < 0 || at + step >= items(part).length) return;
+          event.preventDefault();
+          move(place, { part, at: at + step });
+          $(part).children[at + step].focus();
+        },
+        ondragstart: (event) => { dragged = place; event.dataTransfer.setData('text/plain', item.name); tile.classList.add('dragged'); },
+        ondragend: () => { dragged = null; drawDeck(); },
+        ondragover: (event) => { event.preventDefault(); tile.classList.add(dragged ? 'target' : 'drop'); },
+        ondragleave: clear,
+        ondrop: (event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          clear();
+          if (!dragged) return takePicture(item, event.dataTransfer.files[0]);
+          const from = dragged, after = from.part === part && from.at < at;
+          dragged = null;
+          if (!same(from, place)) move(from, { part, at: after ? at - 1 : at });
+        },
+      }, iconOf(pictures[part][at]), el('span', {}, item.name || 'No name'));
+      return tile;
+    }));
+  }
+}
+for (const part of ['grid', 'dock']) {      // the free room after the last one
+  $(part).addEventListener('dragover', (event) => event.preventDefault());
+  $(part).addEventListener('drop', (event) => {
+    event.preventDefault();
+    if (dragged) move(dragged, { part, at: items(part).length - (dragged.part === part ? 1 : 0) });
+    dragged = null;
+  });
+}
+
+function add(item) {
+  const part = items('grid').length < state.most.grid ? 'grid' : 'dock';
+  if (items(part).length >= state.most[part]) return say('The grid and the dock are full. Remove one first.', true);
+  items(part).push(item);
+  chosen = { part, at: items(part).length - 1 };
+  drawDeck();
+  drawEditor();
+  changed();
+}
+
+async function takePicture(item, file) {
+  if (!file) return;
+  const data = await new Promise((done) => { const reader = new FileReader(); reader.onload = () => done(reader.result.split(',')[1]); reader.readAsDataURL(file); });
+  try {
+    item.icon = (await ask('icon', { data })).path;
+    delete item.glyph;
+    drawEditor();
+    changed();
+  } catch (error) { say(error.message, true); }
+}
+
+// ---- one shortcut
+
+function field(label, control, hint) {
+  const name = el('label', {}, label);
+  const first = control.matches('input, select, textarea') ? control : control.querySelector('input, select, textarea');
+  if (first) { first.id ||= 'f' + Math.random().toString(36).slice(2); name.htmlFor = first.id; }
+  return el('div', { class: 'field' }, name, control, hint ? el('p', { class: 'hint' }, hint) : null);
+}
+
+function drawEditor() {
+  const box = $('editor'), item = chosen && items(chosen.part)[chosen.at];
+  box.hidden = !item;
+  if (!item) return box.replaceChildren();
+  const { part, at } = chosen, other = part === 'grid' ? 'dock' : 'grid';
+  const put = (name, value) => { if (value === '' || value == null) delete item[name]; else item[name] = value; changed(); };
+  const file = el('input', { type: 'file', accept: '.png,.jpg,.jpeg,.webp,.icns', hidden: true, onchange: () => takePicture(item, file.files[0]) });
+  const colours = item.colours || ['#5e5ce6', '#3634a3'];
+  const colour = (i, name) => el('input', { type: 'color', value: colours[i], 'aria-label': name, oninput: (event) => { colours[i] = event.target.value; put('colours', [...colours]); } });
+  fill(box,
+    field('Name', el('input', { value: item.name || '', maxLength: 200, oninput: (event) => { item.name = event.target.value; $(part).children[at].lastChild.textContent = item.name; changed(); } })),
+    'url' in item
+      ? field('Address', el('input', { type: 'url', value: item.url, placeholder: 'https://', oninput: (event) => { item.url = event.target.value.trim(); changed(); } }), 'A tap shows its open tab, or opens it. A hold closes that tab.')
+      : field('App', el('div', {}, el('span', {}, item.app), el('button', { onclick: () => pickApp((name) => { if (item.name === item.app) item.name = name; item.app = name; drawEditor(); changed(); }) }, 'Choose another')),
+        state.apps.some((app) => app.name === item.app) || /[/.]/.test(item.app) ? null : 'There is no app with this name on this Mac.'),
+    'url' in item ? field('Open when the address has', el('input', { value: item.match || '', placeholder: 'left empty: the same site', oninput: (event) => put('match', event.target.value.trim()) })) : null,
+    'url' in item && get('browsers').length > 1 ? field('Browser', el('select', { onchange: (event) => put('browser', event.target.value) },
+      ...get('browsers').map((name) => el('option', { selected: name === (item.browser || get('browsers')[0]) }, name)))) : null,
+    field('Icon', el('div', {}, file, el('button', { onclick: () => file.click() }, 'Choose a picture'),
+      item.icon || item.glyph ? el('button', { onclick: () => { delete item.icon; delete item.glyph; delete item.colours; drawEditor(); changed(); } }, item.app ? 'Back to the app’s own' : 'Back to its letter') : null),
+      'PNG, ICNS, JPEG or WebP, any size. macosicons.com has many, free for personal use.'),
+    field('Or a drawing', el('div', { class: 'glyphs' }, ...state.glyphs.map((name) => el('button', { title: name, 'aria-label': name, 'aria-pressed': String(item.glyph === name),
+      onclick: () => { item.glyph = name; delete item.icon; drawEditor(); changed(); } }, drawing(name))))),
+    item.icon || ('app' in item && !item.glyph) ? null : field('Its colours', el('div', {}, colour(0, 'Top colour'), colour(1, 'Bottom colour'))),
+    el('div', { class: 'row' },
+      el('button', { disabled: at === 0, onclick: () => move(chosen, { part, at: at - 1 }) }, 'Move left'),
+      el('button', { disabled: at === items(part).length - 1, onclick: () => move(chosen, { part, at: at + 1 }) }, 'Move right'),
+      el('button', { onclick: () => move(chosen, { part: other, at: items(other).length }) }, `Move to the ${other}`),
+      el('button', { class: 'danger', onclick: () => { items(part).splice(at, 1); pictures[part].splice(at, 1); chosen = null; drawDeck(); drawEditor(); changed(); } }, 'Remove')));
+}
+
+// ---- the apps on this Mac. An icon is read when its app comes into view, a few at a time.
+
+const known = new Map(), queue = [];
+let reading = 0;
+async function read() {
+  while (reading < 4 && queue.length) {
+    const [name, tile] = queue.shift();
+    reading++;
+    ask('picture', { app: name }).then(({ icon }) => { known.set(name, icon); if (icon) tile.firstChild.replaceWith(iconOf({ icon })); }, () => {}).finally(() => { reading--; read(); });
+  }
+}
+const seen = new IntersectionObserver((entries) => {
+  for (const entry of entries.filter((item) => item.isIntersecting)) {
+    seen.unobserve(entry.target);
+    queue.push([entry.target.title, entry.target]);
+  }
+  read();
+});
+
+let take = () => {};
+function pickApp(then) { take = then; $('search').value = ''; listApps(); $('apps').showModal(); }
+function listApps() {
+  const wanted = $('search').value.trim().toLowerCase();
+  seen.disconnect();
+  queue.length = 0;
+  $('found').replaceChildren(...state.apps.filter((app) => app.name.toLowerCase().includes(wanted)).map(({ name }) => {
+    const tile = el('button', { class: 'tile', title: name, onclick: () => { $('apps').close(); take(name); } }, iconOf(known.get(name) && { icon: known.get(name) }), el('span', {}, name));
+    if (!known.has(name)) seen.observe(tile);
+    return tile;
+  }));
+}
+
+// ---- everything else
+
+function flick(path, name, hint, then) {
+  const input = el('input', { type: 'checkbox', role: 'switch', checked: get(path), onchange: () => { set(path, input.checked); then?.(); } });
+  return el('label', { class: 'switch' }, el('span', {}, el('b', {}, name), el('small', {}, hint)), input);
+}
+const text = (path, label, hint, more = {}) => field(label, el('input', { value: get(path) ?? '', ...more, onchange: (event) => set(path, event.target.value.trim() || (more.empty === undefined ? null : more.empty)) }), hint);
+const list = (path, label, hint) => field(label, el('input', { value: get(path).join(', '), onchange: (event) => set(path, event.target.value.split(',').map((part) => part.trim()).filter(Boolean)) }), hint);
+const choice = (path, label, options) => field(label, el('select', { onchange: (event) => set(path, event.target.value) }, ...options.map(([value, name]) => el('option', { value, selected: get(path) === value }, name))));
+const section = (name, ...children) => el('section', {}, el('h2', {}, name), ...children);
+
+function token() {
+  if (state.token) return field('Todoist token', el('div', {}, el('span', {}, 'Saved on this Mac'), el('button', { onclick: () => { state.token = false; drawParts(); } }, 'Replace')));
+  const input = el('input', { type: 'password', autocomplete: 'off', placeholder: 'API token' });
+  return field('Todoist token', el('div', {}, input, el('button', { onclick: async () => { try { await ask('token', { token: input.value }); state.token = true; drawParts(); say('Token saved.'); } catch (error) { say(error.message, true); } } }, 'Save')),
+    'In Todoist: Settings, Integrations, Developer. It is kept in a file on this Mac that only you can read, and never goes to the phone.');
+}
+
+function calendars() {
+  const groups = get('meetings.calendars').map((group) => ({ ...group }));
+  const write = () => set('meetings.calendars', groups.filter((group) => group.name && group.include.length));
+  const redraw = () => { rows.replaceChildren(...groups.map((group, i) => el('div', { class: 'row' },
+    el('input', { value: group.name, placeholder: 'Name, such as Work', 'aria-label': 'Name of the group', style: 'flex:1', onchange: (event) => { group.name = event.target.value.trim(); write(); } }),
+    el('input', { value: group.include.join(', '), placeholder: 'Calendars or accounts, with commas', 'aria-label': 'Calendars in the group', style: 'flex:2', onchange: (event) => { group.include = event.target.value.split(',').map((part) => part.trim()).filter(Boolean); write(); } }),
+    el('button', { onclick: () => { groups.splice(i, 1); redraw(); write(); } }, 'Remove'))),
+    el('button', { onclick: () => { groups.push({ name: '', include: [] }); redraw(); } }, 'Add a group')); };
+  const rows = el('div', {});
+  redraw();
+  return field('Groups of calendars', rows, 'Swipe between them on Standby. Without a group all calendars are shown together.');
+}
+
+function quotes() {
+  const now = get('standby.quotes'), kind = now === 'built-in' ? 'built-in' : now.length ? 'own' : 'none';
+  const box = el('textarea', { placeholder: 'One quote on each line | Who said it', onchange: () => set('standby.quotes', box.value.split('\n').map((line) => line.split('|').map((part) => part.trim())).filter(([words]) => words).map(([words, by]) => [words, by || ''])) });
+  box.value = kind === 'own' ? now.map((quote) => quote.join(' | ')).join('\n') : '';
+  const own = field('Your quotes', box);
+  own.hidden = kind !== 'own';
+  const pick = el('select', { onchange: () => {
+    own.hidden = pick.value !== 'own';
+    if (pick.value === 'own') { if (box.value) box.dispatchEvent(new Event('change')); else box.focus(); } else set('standby.quotes', pick.value === 'none' ? [] : 'built-in');
+  } }, ...[['built-in', 'Dekko’s own'], ['own', 'Mine'], ['none', 'None']].map(([value, name]) => el('option', { value, selected: value === kind }, name)));
+  return [field('Quotes', pick), own];
+}
+
+function drawParts() {
+  const on = (path, ...more) => (get(path) ? more : []);
+  $('parts').replaceChildren(
+    section('Tasks', flick('tasks.enabled', 'Tasks page', 'Today and Inbox from Todoist', drawParts), ...on('tasks.enabled', token())),
+    section('Music',
+      flick('music.openPage', 'Open when music starts', 'The phone goes to Music by itself'),
+      flick('music.lyrics', 'Lyrics', 'Asks lrclib.net for the words, only while they are open'),
+      text('music.coverSearch', 'Better covers', 'A country code, such as US, looks covers up in Apple’s song search. Empty uses what the player gives.', { maxLength: 2, placeholder: 'Off' })),
+    section('Meetings',
+      flick('meetings.enabled', 'Meetings', 'On Standby, with a popup before one starts. macOS asks for your calendars once', drawParts),
+      ...on('meetings.enabled',
+        field('Popup before a meeting', el('input', { type: 'number', min: '0', max: '30', value: String(get('meetings.minutesBefore')), onchange: (event) => set('meetings.minutesBefore', Number(event.target.value)) }), 'In minutes. 0 turns it off.'),
+        calendars())),
+    section('Standby and popups',
+      flick('standby.onLock', 'Standby while the Mac is locked', 'The phone turns into a clock'),
+      flick('popups.sessions', 'AI sessions', 'Say when one has finished'),
+      ...quotes()),
+    section('Mac controls',
+      flick('recorder.enabled', 'Record button', 'Screen and sound. Needs macOS 15', drawParts),
+      ...on('recorder.enabled', flick('recorder.microphone', 'Record your voice too', 'With the microphone in use'), text('recorder.folder', 'Recordings go to', null, { empty: '~/Movies' })),
+      text('controls.focusShortcut', 'Do Not Disturb shortcut', 'The name of your shortcut in the Shortcuts app. Empty hides the button.', { placeholder: 'None' }),
+      text('controls.screenshot', 'Screenshot tool', '“macos”, or an app link such as shottr://grab/area', { empty: 'macos' }),
+      text('controls.screenshotFolder', 'Screenshots are in', null, { empty: '~/Desktop' }),
+      list('controls.hideOutputs', 'Hide sound outputs', 'A part of their names, with commas between them')),
+    section('General',
+      choice('clock', 'Clock', [['12h', '12 hours'], ['24h', '24 hours']]),
+      text('locale', 'Dates', 'A language tag, such as en-GB or de-DE', { empty: 'en-GB' }),
+      list('browsers', 'Browsers', 'Chromium browsers by the name of the app. The first opens your websites.'),
+      text('font', 'Font', 'The name of a Google font. The phone then loads it from Google. Empty uses its own.', { placeholder: 'The phone’s own' })),
+    el('p', { class: 'hint' }, `All of this is in ${state.file}, which you can edit by hand as well.`));
+}
+
+// ---- apply, undo and the start
+
+$('apply').addEventListener('click', async () => {
+  const box = $('result'), first = !state.installed;
+  $('apply').disabled = true;
+  say(first ? 'Installing. The first time takes a minute…' : 'Applying…');
+  try {
+    const answer = await ask('apply', { config, stamp: state.stamp, recommended: first && $('suit').querySelector('input').checked });
+    Object.assign(state, { stamp: answer.stamp, installed: answer.installed });
+    saved = JSON.stringify(config);
+    $('suit').hidden = state.installed;
+    box.textContent = answer.problem ? 'Saved, but not on the phone yet.\n' + answer.problem : answer.lines.join('\n');
+    box.classList.toggle('wrong', Boolean(answer.problem));
+    say(answer.problem ? 'Saved, but not on the phone yet.' : 'Applied.', Boolean(answer.problem));
+    $('undo').hidden = true;
+    $('apply').disabled = !answer.problem;
+  } catch (error) {
+    box.textContent = error.message;
+    box.classList.add('wrong');
+    say('Not applied.', true);
+    $('apply').disabled = false;
+  }
+  box.hidden = false;
+});
+$('undo').addEventListener('click', () => { config = JSON.parse(saved); chosen = null; drawParts(); drawEditor(); changed(); });
+$('add-app').addEventListener('click', () => pickApp((name) => add({ name, app: name })));
+$('add-site').addEventListener('click', () => { add({ name: 'New site', url: 'https://' }); $('editor').querySelector('input')?.select(); });
+$('search').addEventListener('input', listApps);
+addEventListener('resize', fitPhone);
+for (const name of ['dragover', 'drop']) addEventListener(name, (event) => event.preventDefault());      // a picture beside a tile must not replace the page
+addEventListener('beforeunload', (event) => { if (config && JSON.stringify(config) !== saved && state.installed) event.preventDefault(); });
+setInterval(() => ask('here').catch((error) => say(error.message, true)), 30e3);
+
+(async () => {
+  try {
+    state = await ask('state');
+    config = state.config;
+    saved = JSON.stringify(config);
+    document.querySelector('main').hidden = false;
+    $('suit').hidden = state.installed;
+    fitPhone();
+    drawParts();
+    drawDeck();
+    changed();
+  } catch (error) { say(error.message, true); }
+})();

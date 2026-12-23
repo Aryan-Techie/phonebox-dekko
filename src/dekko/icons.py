@@ -14,6 +14,9 @@ SIZE = 168          # px: sharp on a phone, small in the settings
 PICTURE_TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp"}
 FILE_TYPES = {*PICTURE_TYPES, ".icns"}      # what the Mac helper reads
 MAX_PICTURE = 200 * 1024
+# the drawings made for app tiles, in the order the settings page and docs/CONFIGURATION.md show them
+TILE_GLYPHS = ("message chat mail globe terminal code notes calendar tasks music photos folder pen book sliders cloud chart camera home "
+               "heart pin bag game feather").split()
 
 
 def data_uri(path):
@@ -75,11 +78,15 @@ def picture(item, helper=None, say=print, folder=None):
     return {**shown, **tile(item)}
 
 
-def pictures(config, helper=None, say=print, folder=None):
+def check_glyphs(config):
     known = set(re.findall(r"^  '?([\w-]+)'?: '", (Path(__file__).resolve().parents[2] / "pages/shared/glyphs.js").read_text(encoding="utf-8"), re.M))
     for item in config["shortcuts"]["grid"] + config["shortcuts"]["dock"]:
         if item["glyph"] and item["glyph"] not in known:
             raise ConfigError(f"“{item['name']}”: there is no glyph “{item['glyph']}”. See docs/CONFIGURATION.md for the list.")
+
+
+def pictures(config, helper=None, say=print, folder=None):
+    check_glyphs(config)
     items = config["shortcuts"]["grid"] + config["shortcuts"]["dock"]
     used = {own_file(item, folder) for item in items}
     for path in icon_files(folder):

@@ -8,7 +8,8 @@ const screen_ = document.getElementById('screen');
 const query = new URLSearchParams(location.search);
 for (const look of ['bare', 'stage']) document.body.classList.toggle(look, query.has(look));
 
-let current = Math.max(0, names.indexOf(query.get('page') || 'shortcuts'));
+let current = names.indexOf(query.get('page'));
+if (current < 0) current = names.indexOf('shortcuts');
 
 const frames = names.map((name, i) => {
   const frame = document.createElement('iframe');
@@ -74,3 +75,4 @@ button('scenes', 'Lock the Mac', (event) => { mac.lock(!mac.locked); event.targe
 
 window.demo = { mac, show, runs, problems, frames, get page() { return names[current]; } };
 mac.start();
+if (['controls', 'standby'].includes(query.get('page'))) setTimeout(() => mac.go(query.get('page')), 500);   // the settings page shows them this way
