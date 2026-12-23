@@ -295,7 +295,7 @@ def read_state():
 
 
 def back_up(current):
-    """PhoneBox leaves its keys and tokens out of what it sends, so there are none in here either."""
+    """PhoneBox leaves its keys and tokens out of what it sends, but not the addresses of calendars and feeds."""
     place = BACKUPS / time.strftime("phonebox-%Y-%m-%d-%H%M%S.json")
     write_private(place, json.dumps(current, ensure_ascii=False, indent=1))
     for old in sorted(BACKUPS.glob("phonebox-*.json"))[:-KEEP_BACKUPS]:
