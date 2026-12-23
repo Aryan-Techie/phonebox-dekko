@@ -159,7 +159,6 @@ class Install(unittest.TestCase):
         self.assertEqual(home.dekko("install", "--untested"), 0, home.said)
 
     def test_dry_run_changes_nothing(self):
-        self.addCleanup(shutil.rmtree, ROOT / "build/dry-run", True)      # the fake compiler's work must not pass for a real one
         home = self.home(CONFIG)
         self.assertEqual(home.dekko("install", "--dry-run"), 0, home.said)
         self.assertIn("shortcuts:", home.said)

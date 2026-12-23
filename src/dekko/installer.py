@@ -24,6 +24,7 @@ BACKUPS = CONFIG_DIR / "backups"
 TOKEN_FILE = CONFIG_DIR / "todoist-token"
 SHARE = Path("~/.local/share/dekko").expanduser()
 STATE_FILE = SHARE / "state" / "install.json"
+CACHE = Path("~/Library/Caches/dekko").expanduser()      # tools built only to look: for a dry run and the settings page
 AGENTS_DIR = Path("~/Library/LaunchAgents").expanduser()
 LABEL = "io.github.aryan-techie.dekko."
 KEEP_BACKUPS = 10
@@ -106,9 +107,7 @@ def check_mac(chosen):
 
 def build_tools(chosen, dry_run):
     """Builds what is out of date. macOS ties permissions to the exact program, so an unchanged one is left alone."""
-    target = SHARE
-    if dry_run:      # a dry run builds next to the sources instead
-        target = ROOT / "build" / "dry-run"
+    target = CACHE if dry_run else SHARE
     helper = target / HELPER.relative_to(SHARE)
     jobs = [("helper", helper, "14.0")]
     if chosen["meetings"]["enabled"]:
@@ -240,8 +239,9 @@ def uninstall(purge=False, dry_run=False, without_phonebox=False, say=print):
             say(f"Saved PhoneBox's settings from before to {tilde(back_up(before))}")
             box.save(after, revision)
         box.forget(settings.PREFIX)
-    if SHARE.exists():
-        shutil.rmtree(SHARE)
+    for folder in (SHARE, CACHE):
+        if folder.exists():
+            shutil.rmtree(folder)
     if purge and CONFIG_DIR.exists():
         shutil.rmtree(CONFIG_DIR)
         say("Dekko is gone, with your config, icons, token and backups.")
