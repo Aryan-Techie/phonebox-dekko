@@ -80,7 +80,7 @@ def _shortcuts(config):
     yield _shortcut("refresh", "send sound outputs again", HELPER, "refresh")
     yield _shortcut("screenshot", "screenshot", HELPER, "screenshot")
     yield _shortcut("screenshots-folder", "screenshots folder", HELPER, "screenshots-folder")
-    yield _shortcut("lock", "lock", "builtin:lock")
+    yield _shortcut("lock", "lock", HELPER, "lock")
     yield _shortcut("screen-saver", "screen saver", HELPER, "screen-saver")
     yield _shortcut("screens-off", "screens off", "builtin:monitor-off")
     yield _shortcut("sleep", "sleep", HELPER, "sleep")
