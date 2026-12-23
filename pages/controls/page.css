@@ -1,0 +1,55 @@
+#controls { height: 100%; display: grid; grid-template-columns: 2.4rem 7.5rem 1fr; gap: var(--gap); padding: var(--gap); }
+#controls .card { border-radius: .6rem; }
+
+/* volume: the whole card is the slider. Text turns dark where the white level is behind it. */
+#volume { touch-action: pan-x; transition: transform .25s var(--glide), opacity .3s; }
+#volume.off { opacity: .35; }
+#volume.drag { transform: scale(1.03); }
+#level { position: absolute; left: 0; right: 0; top: 0; bottom: 0; background: #fff; transform: scaleY(0); transform-origin: bottom; transition: transform .25s ease-out, background .25s; }
+#volume.drag #level { transition: none; }
+.ink { position: absolute; left: 0; right: 0; text-align: center; mix-blend-mode: difference; pointer-events: none; }
+#percent { top: .44rem; font-size: .5rem; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+#speaker { bottom: .44rem; font-size: .8rem; }
+#speaker .glyph { margin: 0 auto; }
+#volume.muted #level { background: #48484a; }
+#volume.muted .ink { mix-blend-mode: normal; }
+
+#middle { min-width: 0; min-height: 0; display: grid; grid-template-rows: 1fr 4.2rem; gap: var(--gap); }
+#sound { padding: .34rem .22rem 0; display: flex; flex-direction: column; }
+#sound h2 { padding: 0 .2rem .12rem; font-size: .3rem; font-weight: 600; color: var(--text-2); }
+#outputs { flex: 1; min-height: 0; padding-bottom: .2rem; }
+.output { display: flex; align-items: center; height: 1.14rem; padding: 0 .2rem; border-radius: .34rem; transition: background .2s; }
+.output.down { background: var(--raised); }
+.output .round { width: .84rem; height: .84rem; font-size: .48rem; }
+.output .clip { flex: 1; margin: 0 .2rem; font-size: .36rem; font-weight: 500; }
+.output .tick { font-size: .46rem; color: var(--blue); opacity: 0; transition: opacity .2s; }
+.output .tick .glyph { stroke-width: 2.8; }
+.output.on .round { background: var(--blue); }
+.output.on .clip { font-weight: 600; }
+.output.on .tick { opacity: 1; }
+
+#status { padding: .4rem .34rem .34rem; display: flex; flex-direction: column; justify-content: space-between; }
+#rings { display: flex; justify-content: space-between; }
+.ring { position: relative; width: 1.6rem; text-align: center; }
+.ring svg { display: block; width: 1.6rem; height: 1.6rem; transform: rotate(-90deg); }
+.ring circle { fill: none; stroke: var(--tint); stroke-width: 4.4; }
+.ring circle:first-child { opacity: .24; }
+.ring circle:last-child { stroke-linecap: round; stroke-dasharray: 100 100; stroke-dashoffset: 100; transition: stroke-dashoffset .8s var(--glide), stroke .3s; }
+.ring b { position: absolute; left: 0; right: 0; top: 0; line-height: 1.6rem; font-size: .42rem; font-weight: 700; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.ring span { display: block; margin-top: .1rem; font-size: .27rem; font-weight: 500; color: var(--text-2); }
+#network { display: flex; justify-content: space-around; font-size: .31rem; font-variant-numeric: tabular-nums; }
+#network i { margin-right: .08rem; font-style: normal; font-weight: 600; color: var(--text-3); }
+#network b { font-weight: 600; color: rgba(235, 235, 245, .8); }
+
+#buttons { min-width: 0; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: 1fr 1fr; gap: var(--gap); }
+.round { flex: none; display: grid; place-items: center; width: 1.3rem; height: 1.3rem; border-radius: 50%; background: var(--fill); font-size: .7rem; transition: background .25s; }
+.button { display: flex; flex-direction: column; justify-content: space-between; padding: .34rem; transition: transform .2s var(--glide), background .25s; }
+.button.down { transform: scale(.95); background: var(--pressed); }
+.button h2 { font-size: .36rem; font-weight: 600; line-height: 1.15; }
+.button p { margin-top: .05rem; font-size: .28rem; font-weight: 500; color: var(--text-2); white-space: nowrap; }
+.button.on .round { background: var(--tint, var(--blue)); }
+.button.ask { background: var(--red); }
+.button.ask p { color: #fff; }
+.button[hidden] { display: none; }
+#record.on .glyph { animation: recording 1.2s ease-in-out infinite alternate; }
+@keyframes recording { to { opacity: .35; } }
