@@ -21,6 +21,12 @@ export function buildDemo(name) {
   execFileSync('python3', [ROOT + 'dekko', 'demo', '--build-only', '--out', demoFile], { stdio: 'pipe' });
 }
 
+/** The demo with the shortcuts of tools/pictures.json and the icons of this Mac. */
+export function buildPictures() {
+  demoFile = ROOT + 'build/pictures.html';
+  execFileSync('python3', [ROOT + 'tools/pictures.py', demoFile], { stdio: ['ignore', 'ignore', 'inherit'] });
+}
+
 /** `flat`: for pictures. With sandboxed frames in a process of their own, as browsers have them, Chromium's emulated
  *  pixel density is applied to them twice. Tests keep the browser as it is: such frames start without a size. */
 export async function openBrowser({ flat = false } = {}) {

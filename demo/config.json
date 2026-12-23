@@ -25,5 +25,13 @@
   "tasks": { "enabled": true },
   "meetings": { "enabled": true, "calendars": [{ "name": "Work", "include": ["Work"] }, { "name": "Home", "include": ["Home"] }] },
   "recorder": { "enabled": true },
-  "controls": { "focusShortcut": "Toggle Do Not Disturb" }
+  "controls": { "focusShortcut": "Toggle Do Not Disturb" },
+  "standby": {
+    "quotes": [
+      ["You could leave life right now. Let that determine what you do and say and think.", "Marcus Aurelius · ashes.aroice.in"],
+      ["While we are postponing, life speeds by.", "Seneca · ashes.aroice.in"],
+      ["It is not that we have a short time to live, but that we waste a lot of it.", "Seneca · ashes.aroice.in"],
+      ["Do not act as if you were going to live ten thousand years.", "Marcus Aurelius · ashes.aroice.in"]
+    ]
+  }
 }

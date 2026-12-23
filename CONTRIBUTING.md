@@ -26,4 +26,4 @@ One change per pull request, with a test when it fixes a bug. Say what you ran, 
 
 ## Pictures
 
-`node tools/media.mjs` makes every picture and video in `docs/media` from the demo. It needs `ffmpeg` and `webp` (`brew install ffmpeg webp`). Name some to make only those: `node tools/media.mjs music tasks overview`.
+`node tools/media.mjs` makes every picture and video in `docs/media` from the demo. It needs `ffmpeg` and `webp` (`brew install ffmpeg webp`). Name some to make only those: `node tools/media.mjs music tasks overview`. `tools/pictures.json` says which apps and song are in them; `tools/pictures.py` where their icons and the cover come from.

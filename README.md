@@ -3,7 +3,10 @@
 <p align="center"><b>Your Mac at a glance.</b><br>
 A spare Android phone becomes a calm touch panel for your apps, tasks, music and controls.</p>
 
-<p align="center"><img src="docs/media/hero.webp" width="860" alt="Three phones showing Dekko's Music, Standby and Shortcuts pages"></p>
+<p align="center"><picture>
+<source media="(prefers-reduced-motion: reduce)" srcset="docs/media/hero.webp">
+<img src="docs/media/loop-desk.webp" width="860" alt="An old Android phone on a small desk stand. It shows app icons and a dock, then the song that is playing, then a clock with the next meetings">
+</picture></p>
 
 <p align="center">
 <a href="docs/media/overview.mp4"><b>Watch the 40 second tour</b></a> ·
@@ -39,9 +42,13 @@ Swipe down for **Mac controls**: volume, sound output, battery, processor, memor
 
 ### Standby
 
+<img src="docs/media/desk-standby.webp" width="620" alt="The phone shows the time, the weather, the next meetings and a quote by Marcus Aurelius">
+
 <img src="docs/media/loop-standby.webp" width="620" alt="The phone changes to a clock when the Mac locks">
 
 Swipe up, or just lock the Mac: a clock with the weather, your next meetings with a Join button, what is playing, quotes, and how far the day, month and year have come. Unlock, and Shortcuts is back.
+
+Quotes can be your own. The ones in the pictures come from [Ashes](https://ashes.aroice.in), a memento mori new tab by the same author.
 
 ### Tasks
 
@@ -50,6 +57,8 @@ Swipe up, or just lock the Mac: a clock with the weather, your next meetings wit
 Today and Inbox from Todoist. Tick a task off (you have six seconds to change your mind), tap to open it on the Mac, hold to move it or set its priority, pull down to sync. Optional.
 
 ### Music
+
+<img src="docs/media/desk-music.webp" width="620" alt="The phone shows Brand New by Seedhe Maut with the cover of Lunch Break, on a background in the cover's colours">
 
 <img src="docs/media/loop-lyrics.webp" width="620" alt="Lyrics follow the song and a tap on a line jumps there">
 
@@ -73,7 +82,7 @@ cd phonebox-dekko
 ./dekko demo
 ```
 
-This opens every page in your browser, with an invented Mac behind it. It needs no phone, no PhoneBox and no settings, and it makes no requests. All pictures on this page come from it.
+This opens every page in your browser, with an invented Mac behind it. It needs no phone, no PhoneBox and no settings, and it makes no requests. All pictures on this page show it, with some well-known apps and a favourite song instead of invented ones. The photos are of a real phone on a real desk. An image generator tidied up the desk, and the demo's screens were put in.
 
 ## Quick start
 
@@ -160,8 +169,9 @@ Dekko adds pages, shortcuts and rules to PhoneBox, all with ids that start with 
 
 - [PhoneBox](https://github.com/ersinkoc/phonebox) by Ersin Koç and contributors makes all of this possible. The demo contains its widget bridge, under the [MIT licence](demo/prelude-LICENSE.txt).
 - Lyrics come from [LRCLIB](https://lrclib.net).
+- The app icons and covers in the demo were made with an image generator. They stand for no real app or album. The app icons and the cover of *Lunch Break* (Seedhe Maut) in the pictures belong to their owners; they show what Dekko looks like in use and are not part of it.
 - The demo uses [Roboto](https://github.com/googlefonts/roboto-3-classic), under the [Open Font License](demo/roboto-LICENSE.txt).
 
-Dekko is an independent project. It is not affiliated with or endorsed by Apple, PhoneBox, Todoist, Raycast or any app you put on it. Its look takes its cues from iOS; all drawings in it are its own.
+Dekko is an independent project. It is not affiliated with or endorsed by Apple, PhoneBox, Todoist, Raycast or any app you put on it. Its look takes its cues from iOS; the drawings on its pages are its own.
 
 [MIT licence](LICENSE) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)

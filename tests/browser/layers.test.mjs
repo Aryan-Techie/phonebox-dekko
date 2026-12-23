@@ -71,7 +71,7 @@ describe('Mac controls and Standby', { concurrency: 3 }, () => {
     const standby = await open(deck, 'standby');
     assert.match(await standby.locator('#time').innerText(), /^\d{1,2}:\d\d$/);
     assert.match(await standby.locator('#weather-chip').innerText(), /°/);
-    assert.equal(await standby.locator('.event h3').first().innerText(), 'Poster review');
+    assert.equal(await standby.locator('.event h3').first().innerText(), 'Design review');
     assert.equal(await standby.locator('#song-title').innerText(), 'Slow Tide');
     await deck.press(standby, '.join');
     await until(async () => (await deck.state('runs')).includes('dekko-join 21'), 'the meeting opens');

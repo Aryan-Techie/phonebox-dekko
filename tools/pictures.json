@@ -1,0 +1,25 @@
+{
+  "song": { "title": "Brand New", "artist": "Seedhe Maut", "album": "Lunch Break", "durMs": 139521 },
+  "browsers": ["Safari"],
+  "shortcuts": {
+    "grid": [
+      { "name": "WhatsApp", "app": "WhatsApp" },
+      { "name": "Telegram", "app": "Telegram" },
+      { "name": "ChatGPT", "app": "ChatGPT" },
+      { "name": "Claude", "app": "Claude" },
+      { "name": "Notion", "url": "https://www.notion.so", "glyph": "notes" },
+      { "name": "YouTube Music", "url": "https://music.youtube.com", "glyph": "music" },
+      { "name": "VS Code", "app": "VS Code" },
+      { "name": "Figma", "app": "Figma" },
+      { "name": "GitHub", "url": "https://github.com", "glyph": "code" },
+      { "name": "LinkedIn", "url": "https://www.linkedin.com", "glyph": "globe" }
+    ],
+    "dock": [
+      { "name": "Safari", "app": "Safari" },
+      { "name": "Gmail", "url": "https://mail.google.com", "glyph": "mail" },
+      { "name": "Meet", "url": "https://meet.google.com", "glyph": "camera" },
+      { "name": "Todoist", "url": "https://app.todoist.com", "glyph": "tasks" },
+      { "name": "Calendar", "app": "Calendar" }
+    ]
+  }
+}

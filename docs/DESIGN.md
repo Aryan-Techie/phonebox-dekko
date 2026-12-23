@@ -80,7 +80,7 @@ Neighbours are always on the same side. Tasks is left, Music right, Mac controls
 
 ## Drawings
 
-All made for this project on a grid of 24, line 2 (1.7 on icon tiles), round ends. App icons are never redrawn or shipped: they are read from your Mac.
+All made for this project on a grid of 24, line 2 (1.7 on icon tiles), round ends. Icons of real apps are never redrawn or shipped: they are read from your Mac. The ones in the demo are invented. The pictures in the README show a few real ones, from the Mac they were made on.
 
 ## When you add something
 

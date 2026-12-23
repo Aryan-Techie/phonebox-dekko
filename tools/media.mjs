@@ -1,11 +1,11 @@
-// Makes every picture and video in docs/media from the demo, so nothing in them is real: node tools/media.mjs [name ...]
+// Makes every picture and video in docs/media from the demo, so nothing in them is real (the photos in tools/scenes show a real phone, with a green screen): node tools/media.mjs [name ...]
 //
 // Videos are recorded in slow motion. Every clock in the page runs SLOW times slower while screenshots are taken as fast
 // as they come, each with its time. Played back at normal speed that gives even, sharp frames on any computer.
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
-import { ROOT, buildDemo, openBrowser, openDeck } from '../tests/browser/deck.mjs';
+import { ROOT, buildPictures, openBrowser, openDeck } from '../tests/browser/deck.mjs';
 
 const OUT = ROOT + 'docs/media/', WORK = ROOT + 'build/media/';
 const TIME = '2026-09-15T10:09:00', SLOW = 5, FPS = 30;
@@ -15,14 +15,16 @@ const webp = (name) => tool('cwebp', '-quiet', '-metadata', 'none', '-q', 90, `$
 
 // ---- stills: the bare screen, 780x360 at three times the pixels
 
+// lyrics are shown only for a song of the demo: its words were written for it
+const ownSong = async (deck) => { while (await deck.mac('title') !== 'Slow Tide') await deck.mac('change', 1); await deck.mac('run', 'seek', 61000); };
 const layer = (name) => async (deck) => { await deck.mac('go', name); await deck.wait(1300); };
 const STILLS = {
   shortcuts: ['shortcuts'],
   tasks: ['tasks'],
   music: ['music'],
   controls: ['shortcuts', layer('controls')],
-  standby: ['shortcuts', layer('standby')],
-  lyrics: ['music', async (deck) => { await deck.press(await deck.frame('music'), '#toggle'); await deck.wait(1500); }],
+  standby: ['shortcuts', async (deck) => { await deck.mac('run', 'play'); await layer('standby')(deck); }],
+  lyrics: ['music', async (deck) => { await ownSong(deck); await deck.press(await deck.frame('music'), '#toggle'); await deck.wait(1500); }],
   'task-menu': ['tasks', async (deck) => { await deck.press(await deck.frame('tasks'), '.task[data-n="4"] h2', 650); await deck.wait(700); }],
   popup: ['shortcuts', async (deck) => { await deck.mac('finishSession'); await deck.wait(1500); }],
   'popup-open': ['shortcuts', async (deck) => {
@@ -46,26 +48,29 @@ async function still(browser, name) {
 // ---- videos
 
 const SCENES = {
+  // the one on the photo: without a line and a finger, and it ends as it starts
+  desk: { page: 'shortcuts', async play(d) {
+    await d.rest(1100);
+    await d.touch(await d.frame('shortcuts'), '.app[data-id="youtube-music"]');
+    await d.rest(700);
+    await d.slide([600, 300], [330, 304]);
+    await d.rest(2500);
+    await d.slide([176, 300], [440, 303]);
+    await d.rest(900);
+    await d.slide([462, 290], [460, 90], 380);
+    await d.rest(2500);
+    await d.slide([200, 70], [202, 270], 380);
+    await d.rest(1100);
+  } },
   apps: { page: 'shortcuts', line: 'Open, hide and quit your apps', async play(d) {
     const page = await d.frame('shortcuts');
     await d.rest(500);
-    await d.touch(page, '.app[data-id="terminal"]');
+    await d.touch(page, '.app[data-id="telegram"]');
     await d.rest(1200);
-    await d.touch(page, '.app[data-id="reader"]');
+    await d.touch(page, '.app[data-id="figma"]');
     await d.rest(1200);
-    await d.touch(page, '.app[data-id="mail"]', 650);
+    await d.touch(page, '.app[data-id="whatsapp"]', 650);
     await d.rest(1100);
-  } },
-  pages: { page: 'shortcuts', line: 'Swipe between pages', async play(d) {
-    await d.rest(500);
-    await d.slide([600, 300], [330, 304]);
-    await d.rest(1100);
-    await d.slide([250, 336], [520, 334]);
-    await d.rest(900);
-    await d.slide([176, 300], [440, 303]);
-    await d.rest(1200);
-    await d.slide([560, 330], [300, 332]);
-    await d.rest(800);
   } },
   layers: { page: 'shortcuts', line: 'Down for your Mac, up for Standby', async play(d) {
     await d.rest(500);
@@ -93,6 +98,9 @@ const SCENES = {
   } },
   lyrics: { page: 'music', line: 'Lyrics in time with the song', async play(d) {
     const page = await d.frame('music');
+    await ownSong(d);
+    await d.rest(1200);
+    d.begin();
     await d.rest(700);
     await d.touch(page, '#toggle');
     await d.rest(2200);
@@ -128,7 +136,7 @@ const SCENES = {
   } },
 };
 // the overview: scene and how many of its seconds to use, from its start
-const OVERVIEW = [['title', 2.4], ['apps', 5], ['pages', 5.6], ['layers', 7], ['lyrics', 6.2], ['tasks', 9.2], ['popup', 6], ['standby', 3.8], ['end', 3]];
+const OVERVIEW = [['title', 2.4], ['desk', 6.4], ['apps', 5], ['layers', 7], ['lyrics', 6.2], ['tasks', 9.2], ['popup', 6], ['standby', 3.8], ['end', 3]];
 
 /** Clocks, timers and CSS all run slower by the same amount. */
 function slowClock([epoch, offset, slow]) {
@@ -149,7 +157,8 @@ async function record(browser, name) {
   await cdp.send('Animation.setPlaybackRate', { playbackRate: 1 / SLOW });
   await tab.evaluate((line) => {
     const caption = document.createElement('p'), finger = document.createElement('div');
-    caption.textContent = line;
+    caption.textContent = line || '';
+    finger.hidden = !line;
     caption.style.cssText = 'position:fixed;left:0;right:0;top:468px;margin:0;text-align:center;font-size:27px;font-weight:600;letter-spacing:-.01em';
     finger.id = 'finger';
     finger.style.cssText = 'position:fixed;left:-20px;top:-20px;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.34);box-shadow:0 0 0 1.5px rgba(255,255,255,.5),0 2px 10px rgba(0,0,0,.4);opacity:0;pointer-events:none;transition:opacity .15s';
@@ -234,13 +243,13 @@ async function record(browser, name) {
 }
 
 /** The loop on the README: only the phone, without the line under it. */
-function loop(name) {
+function loop(name, from = name, cut = 'crop=1752:912:84:12,scale=1168:-2:flags=lanczos', quality = 70) {
   const folder = WORK + name + '/';
   rmSync(folder, { recursive: true, force: true });
   mkdirSync(folder);
-  ffmpeg('-i', `${WORK}${name}.mkv`, '-vf', 'crop=1752:912:84:12,scale=1168:-2:flags=lanczos', `${folder}%04d.png`);
+  ffmpeg('-i', `${WORK}${from}.mkv`, '-vf', cut, `${folder}%04d.png`);
   const pictures = readdirSync(folder).sort().map((file) => folder + file);
-  tool('img2webp', '-loop', 0, '-d', Math.round(1000 / FPS), '-lossy', '-q', 70, '-m', 4, ...pictures, '-o', `${OUT}loop-${name}.webp`);
+  tool('img2webp', '-loop', 0, '-d', Math.round(1000 / FPS), '-lossy', '-q', quality, '-m', 4, ...pictures, '-o', `${OUT}loop-${name}.webp`);
   rmSync(folder, { recursive: true });
 }
 
@@ -253,8 +262,6 @@ const phone = (name, style) => `<div style="position:absolute;padding:12px;borde
 const CARDS = {
   title: [960, 540, 2, () => `<div style="position:absolute;inset:0;display:grid;place-content:center;text-align:center"><b style="font-size:92px;letter-spacing:-.035em">Dekko</b><span style="font-size:30px;color:#a1a1aa">Your Mac at a glance</span></div>`],
   end: [960, 540, 2, () => `<div style="position:absolute;inset:0;display:grid;place-content:center;text-align:center;row-gap:14px"><b style="font-size:58px;letter-spacing:-.03em">A spare phone is enough</b><span style="font-size:26px;color:#a1a1aa">Dekko is an open source add-on for PhoneBox</span></div>`],
-  hero: [1600, 860, 1.5, () => phone('music', 'left:34px;top:46px;transform:scale(.86);transform-origin:0 0;opacity:.96') + phone('standby', 'right:34px;top:92px;transform:scale(.86);transform-origin:100% 0') + phone('shortcuts', 'left:398px;top:418px')],
-  'social-preview': [1280, 640, 1, () => `<div style="position:absolute;left:72px;top:64px"><b style="font-size:96px;line-height:1;letter-spacing:-.035em">Dekko</b><div style="margin-top:14px;font-size:34px;color:#b4b4bd">Your Mac at a glance</div></div>` + phone('standby', 'left:560px;top:72px') + phone('shortcuts', 'left:72px;top:318px;transform:scale(.92);transform-origin:0 0')],
 };
 
 async function card(browser, name) {
@@ -267,18 +274,130 @@ async function card(browser, name) {
   await tab.waitForTimeout(150);
   await tab.screenshot({ path: `${WORK}${name}.png` });
   await context.close();
-  if (name === 'hero') webp(name);
-  if (name === 'social-preview') ffmpeg('-i', `${WORK}${name}.png`, '-map_metadata', -1, '-pix_fmt', 'rgb24', `${OUT}${name}.png`);
+}
+
+// ---- scenes: photos of a real phone whose screen was made flat green, and the stills put in there
+
+const MIXES = {   // picture: [scene, width, height, the photo's width and place, still, what else is on it]
+  hero: ['side', 1920, 1080, [1920, 0, 0], 'shortcuts', ''],
+  'desk-standby': ['clock', 2000, 1200, [2000, 0, -120], 'standby', ''],
+  'desk-music': ['desk', 2000, 1200, [2000, 0, -120], 'music', ''],
+  'social-preview': ['side', 2560, 1280, [2290, 450, -6], 'shortcuts',
+    '<div style="position:absolute;inset:0;background:linear-gradient(90deg,#0c0c0e 700px,transparent 1040px)"></div><div style="position:absolute;left:56px;top:232px;zoom:2"><b style="font-size:92px;line-height:1;letter-spacing:-.035em">Dekko</b><div style="margin-top:14px;font-size:27px;color:#b9b9c0">Your Mac at a glance</div></div>'],
+};
+
+/** Runs in the browser. Finds the green screen, lays the still under it, and makes the green see-through above it. */
+async function mixInPage([photo, stills, wide]) {
+  const LOOK = 'blur(1.6px) brightness(.97)';   // as soft as the photo around it; in the still's own, smaller pixels
+  const load = async (src) => { const image = new Image(); image.src = src; await image.decode(); return image; };
+  const image = await load(photo), W = image.width, H = image.height, zoom = wide / W;
+  const draw = (w, h) => { const canvas = document.createElement('canvas'); canvas.width = w; canvas.height = h; const pen = canvas.getContext('2d', { willReadFrequently: true }); pen.imageSmoothingQuality = 'high'; pen.drawImage(image, 0, 0, w, h); return [canvas, pen]; };
+  const small = draw(W, H)[1].getImageData(0, 0, W, H).data;
+  const greenness = (d, i) => d[i + 1] - Math.max(d[i], d[i + 2]);
+
+  const seen = new Uint8Array(W * H), screens = [];
+  for (let start = 0; start < W * H; start++) {
+    if (seen[start] || greenness(small, start * 4) < 128) continue;
+    const todo = [start], top = {}, bottom = {}, left = {}, right = {};
+    let size = 0;
+    seen[start] = 1;
+    while (todo.length) {
+      const at = todo.pop(), x = at % W, y = (at - x) / W;
+      size++;
+      top[x] = Math.min(top[x] ?? H, y); bottom[x] = Math.max(bottom[x] ?? 0, y + 1);
+      left[y] = Math.min(left[y] ?? W, x); right[y] = Math.max(right[y] ?? 0, x + 1);
+      for (const next of [at - 1, at + 1, at - W, at + W]) if (next >= 0 && next < W * H && !seen[next] && greenness(small, next * 4) >= 128) { seen[next] = 1; todo.push(next); }
+    }
+    if (size > 5000) screens.push({ top, bottom, left, right });
+  }
+
+  /** The straight line that most points of an edge are on. The others belong to a corner or to the next edge. */
+  const line = (edge) => {
+    const points = Object.entries(edge).map(([a, b]) => [Number(a), b]).sort((p, q) => p[0] - q[0]);
+    const through = (p, q) => { const slope = (q[1] - p[1]) / (q[0] - p[0]), base = p[1] - slope * p[0]; return points.filter(([a, b]) => Math.abs(base + slope * a - b) < 1.5); };
+    const tries = Array.from({ length: 40 }, (_, i) => points[Math.floor((i + .5) / 40 * points.length)]);
+    let on = [];
+    tries.forEach((p, i) => tries.slice(i + 4).forEach((q) => { const found = through(p, q); if (found.length > on.length) on = found; }));
+    const n = on.length, ma = on.reduce((sum, p) => sum + p[0], 0) / n, mb = on.reduce((sum, p) => sum + p[1], 0) / n;
+    const slope = on.reduce((sum, p) => sum + (p[0] - ma) * (p[1] - mb), 0) / on.reduce((sum, p) => sum + (p[0] - ma) ** 2, 0);
+    return { slope, base: mb - slope * ma };
+  };
+  const cross = (flat, steep) => { const y = (flat.base + flat.slope * steep.base) / (1 - flat.slope * steep.slope); return [steep.base + steep.slope * y, y]; };
+  screens.sort((a, b) => Math.min(...Object.keys(a.top)) - Math.min(...Object.keys(b.top)));
+
+  const [canvas, pen] = draw(Math.round(W * zoom), Math.round(H * zoom)), shift = document.getElementById('photo'), found = [];
+  for (const [i, screen] of screens.entries()) {
+    const top = line(screen.top), bottom = line(screen.bottom), left = line(screen.left), right = line(screen.right);
+    const corners = [cross(top, left), cross(top, right), cross(bottom, right), cross(bottom, left)].map(([x, y]) => [x * zoom, y * zoom]);
+    const mx = corners.reduce((sum, c) => sum + c[0], 0) / 4, my = corners.reduce((sum, c) => sum + c[1], 0) / 4;
+    const [a, b, c, d] = corners.map(([x, y]) => [x + Math.sign(x - mx), y + Math.sign(y - my)]);   // a little larger, under the edge
+    found.push([a, b, c, d]);
+    const still = await load(stills[i]), w = still.width, h = still.height;
+    // the usual four point projection, as a CSS matrix
+    const sx = a[0] - b[0] + c[0] - d[0], sy = a[1] - b[1] + c[1] - d[1], dx1 = b[0] - c[0], dy1 = b[1] - c[1], dx2 = d[0] - c[0], dy2 = d[1] - c[1], det = dx1 * dy2 - dx2 * dy1;
+    const g = (sx * dy2 - dx2 * sy) / det, k = (dx1 * sy - sx * dy1) / det;
+    const m = [(b[0] - a[0] + g * b[0]) / w, (b[1] - a[1] + g * b[1]) / w, 0, g / w, (d[0] - a[0] + k * d[0]) / h, (d[1] - a[1] + k * d[1]) / h, 0, k / h, 0, 0, 1, 0, a[0], a[1], 0, 1];
+    still.style.cssText = 'position:absolute;left:0;top:0;transform-origin:0 0;transform:matrix3d(' + m.join(',') + ');filter:' + LOOK;
+    shift.append(still);
+
+    const xs = corners.map((p) => p[0]), ys = corners.map((p) => p[1]), x0 = Math.floor(Math.min(...xs)) - 8, y0 = Math.floor(Math.min(...ys)) - 8;
+    const part = pen.getImageData(x0, y0, Math.ceil(Math.max(...xs)) + 8 - x0, Math.ceil(Math.max(...ys)) + 8 - y0), p = part.data;
+    for (let j = 0; j < p.length; j += 4) {
+      const cover = 1 - Math.min(1, Math.max(0, (greenness(p, j) - 12) / 190));   // how much of this point is not screen
+      p[j + 1] = Math.min(p[j + 1], Math.max(p[j], p[j + 2]));
+      p[j + 3] = Math.round(255 * cover);
+    }
+    // a lit screen in a dim room is never quite black
+    const glow = document.createElement('div');
+    glow.style.cssText = `position:absolute;left:${x0}px;top:${y0}px;width:${part.width}px;height:${part.height}px;background:linear-gradient(200deg,rgba(96,104,128,.17),rgba(70,72,96,.07) 55%,rgba(70,72,96,.1))`;
+    shift.append(glow);
+    pen.putImageData(part, x0, y0);
+  }
+  canvas.style.cssText = 'position:absolute;left:0;top:0';
+  shift.append(canvas);
+  return found;
+}
+
+async function mix(browser, name) {
+  const [scene, width, height, [wide, x, y], shown, words] = MIXES[name];
+  const context = await browser.newContext({ viewport: { width, height } }), tab = await context.newPage();
+  await tab.setContent(`<!doctype html><meta charset="utf-8"><style>${font()}</style><div id="photo" style="position:absolute;left:${x}px;top:${y}px"></div>${words}`);
+  const found = await tab.evaluate(mixInPage, [uri(`${ROOT}tools/scenes/${scene}.webp`, 'image/webp'), [uri(`${WORK}${shown}.png`, 'image/png')], wide]);
+  if (found.length !== 1) throw new Error(`${scene} has ${found.length} green screens, not one.`);
+  await tab.evaluate(() => document.fonts.load('700 20px D'));
+  await tab.waitForTimeout(200);
+  await tab.screenshot({ path: `${WORK}${name}.png` });
+  await context.close();
+  ffmpeg('-i', `${WORK}${name}.png`, '-vf', 'noise=c0s=5:c0f=u', '-pix_fmt', 'rgb24', `${WORK}${name}-grain.png`);   // the photo's own grain, on the screen too
+  if (name !== 'social-preview') tool('cwebp', '-quiet', '-metadata', 'none', '-q', 86, `${WORK}${name}-grain.png`, '-o', `${OUT}${name}.webp`);
+  else ffmpeg('-i', `${WORK}${name}-grain.png`, '-map_metadata', -1, '-vf', 'scale=1280:-1:flags=lanczos', '-pix_fmt', 'rgb24', `${OUT}${name}.png`);
+}
+
+/** The hero with the film `desk` on its screen: once for the README, and as a film for the overview. */
+async function alive(browser) {
+  const [scene, width, height, [wide]] = MIXES.hero;
+  const context = await browser.newContext({ viewport: { width, height } }), tab = await context.newPage();
+  await tab.setContent('<!doctype html><style>body{margin:0;overflow:hidden}</style><div id="photo" style="position:absolute;left:0;top:0"></div>');
+  const [[a, b, c, d]] = await tab.evaluate(mixInPage, [uri(`${ROOT}tools/scenes/${scene}.webp`, 'image/webp'), [uri(`${WORK}shortcuts.png`, 'image/png')], wide]);
+  await tab.evaluate(() => document.querySelector('#photo > img').remove());
+  await tab.screenshot({ path: `${WORK}desk-front.png`, omitBackground: true });   // the photo with a hole for the screen
+  await context.close();
+  const film = `${WORK}desk.mkv`, place = [a, b, d, c].map(([x, y], i) => `x${i}=${x.toFixed(2)}:y${i}=${y.toFixed(2)}`).join(':');
+  // the screen's part of the film, put on the four corners, and the photo over it
+  ffmpeg('-i', film, '-loop', 1, '-i', `${WORK}desk-front.png`, '-filter_complex',
+    `[0:v]crop=1560:720:180:108,scale=${width}:${height}:flags=lanczos,format=gbrp,perspective=${place}:sense=destination:interpolation=cubic,gblur=.7,colorlevels=romax=.97:gomax=.97:bomax=.97[s];`
+    + '[s][1:v]overlay=shortest=1:format=gbrp,noise=c0s=5:c0f=u,format=yuv444p', '-r', FPS, '-c:v', 'libx264', '-crf', 8, '-preset', 'veryfast', `${WORK}alive.mkv`);
 }
 
 const lengthOf = (file) => Number(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', file]));
 
+const filmOf = (name) => `${WORK}${name === 'desk' ? 'alive' : name}.mkv`;
 function overview() {
   const fade = .45, inputs = [], filters = [];
   // a film shorter than its place here would end the whole video, so it gets no more than it has
-  const parts = OVERVIEW.map(([name, seconds]) => [name, SCENES[name] ? Math.min(seconds, lengthOf(`${WORK}${name}.mkv`) - .05) : seconds]);
+  const parts = OVERVIEW.map(([name, seconds]) => [name, SCENES[name] ? Math.min(seconds, lengthOf(filmOf(name)) - .05) : seconds]);
   parts.forEach(([name, seconds], i) => {
-    inputs.push(...(SCENES[name] ? ['-i', `${WORK}${name}.mkv`] : ['-loop', 1, '-framerate', FPS, '-t', seconds, '-i', `${WORK}${name}.png`]));
+    inputs.push(...(SCENES[name] ? ['-i', filmOf(name)] : ['-loop', 1, '-framerate', FPS, '-t', seconds, '-i', `${WORK}${name}.png`]));
     filters.push(`[${i}:v]trim=duration=${seconds},setpts=PTS-STARTPTS,fps=${FPS},scale=1920:1080,format=yuv420p,settb=AVTB[s${i}]`);
   });
   let last = 's0', at = 0;
@@ -305,10 +424,11 @@ const asked = process.argv.slice(2);
 const wants = (names) => names.filter((name) => !asked.length || asked.includes(name));
 mkdirSync(OUT, { recursive: true });
 mkdirSync(WORK, { recursive: true });
-buildDemo('media');
+buildPictures();
 const browser = await openBrowser({ flat: true });
 await each(wants(Object.keys(STILLS)), 3, (name) => still(browser, name));
 await each(wants(Object.keys(CARDS)), 2, (name) => card(browser, name));
+await each(wants(Object.keys(MIXES)), 1, (name) => mix(browser, name));
 await browser.close();
 // a browser of its own per film, and only two at once: more would stutter
 const films = wants(Object.keys(SCENES));
@@ -321,5 +441,11 @@ await each(films, 2, async (name) => {
     if (take === 4) throw new Error(`${name} stutters. Close what keeps this Mac busy and film it again.`);
   }
 });
-films.forEach(loop);
+films.filter((name) => name !== 'desk').forEach((name) => loop(name));
+if (wants(['desk']).length) {
+  const own = await openBrowser({ flat: true });
+  await alive(own);
+  await own.close();
+  loop('desk', 'alive', 'scale=1280:-2:flags=lanczos', 68);
+}
 if (wants(['overview']).length) overview();

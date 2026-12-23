@@ -2,6 +2,7 @@
 config and no network."""
 import base64
 import json
+import re
 from pathlib import Path
 
 from . import config, icons, pages, settings
@@ -12,26 +13,29 @@ DEMO_DIR = ROOT / "demo"
 
 def build(out=None):
     out = Path(out or ROOT / "build" / "demo.html")
-    roboto = "data:font/woff2;base64," + base64.b64encode((DEMO_DIR / "roboto.woff2").read_bytes()).decode()
-    font_face = f'@font-face {{ font-family: "Dekko Demo"; font-weight: 100 900; src: url({roboto}) format("woff2"); }}\n'
-    demo_config = config.check(json.loads(source("config.json")))
-    built = pages.build_pages(demo_config, icons.pictures(demo_config), font=(font_face, '"Dekko Demo", sans-serif'),
-                              head=f"<script>\n{source('inside.js')}</script>\n")
-    shortcuts = [item["id"] for item in settings.wanted(demo_config, built)["shortcuts"]]
-    parts = {
-        "__CSS__": source("demo.css").replace("__ROBOTO__", roboto),
-        "__PRELUDE__": pages.script_json(source("prelude.html")),
-        "__PAGES__": pages.script_json({name: built[name] for name in ("tasks", "shortcuts", "music")}),
-        "__SHORTCUTS__": pages.script_json(shortcuts),
-        "__MAC__": source("mac.js"),
-        "__PANEL__": source("panel.js"),
-    }
-    html = source("index.html")
-    for name, text in parts.items():
-        html = html.replace(name, text)
+    chosen = config.check(json.loads(source("config.json")))
+    html = render(chosen, icons.pictures(chosen, folder=DEMO_DIR / "icons"))
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(html, encoding="utf-8")
     return out
+
+
+def render(chosen, pictures, songs=()):
+    """The whole demo as one HTML text, with these settings and icons. The settings page shows it as its preview."""
+    roboto = "data:font/woff2;base64," + base64.b64encode((DEMO_DIR / "roboto.woff2").read_bytes()).decode()
+    font_face = f'@font-face {{ font-family: "Dekko Demo"; font-weight: 100 900; src: url({roboto}) format("woff2"); }}\n'
+    covers = {path.stem: icons.data_uri(path) for path in (DEMO_DIR / "covers").iterdir()}
+    built = pages.build_pages(chosen, pictures, font=(font_face, '"Dekko Demo", sans-serif'), head=f"<script>\n{source('inside.js')}</script>\n")
+    parts = {
+        "__CSS__": source("demo.css").replace("__ROBOTO__", roboto),
+        "__PRELUDE__": pages.script_json(source("prelude.html")),
+        "__PAGES__": pages.script_json({name: built[name] for name in ("tasks", "shortcuts", "music") if name in built}),
+        "__SHORTCUTS__": pages.script_json([item["id"] for item in settings.wanted(chosen, built)["shortcuts"]]),
+        "__MAC__": source("mac.js").replace("__COVERS__", pages.script_json(covers)).replace("__SONGS__", pages.script_json(list(songs))),
+        "__PANEL__": source("panel.js"),
+    }
+    # one pass, so that nothing in a user's own names is taken for a place to fill
+    return re.sub("|".join(parts), lambda place: parts[place.group()], source("index.html"))
 
 
 def source(name):
