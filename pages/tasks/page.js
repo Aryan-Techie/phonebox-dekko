@@ -1,0 +1,238 @@
+// Tasks: Todoist's Today and Inbox. The Mac syncs with Todoist; this page gets texts and a number for each task, and
+// sends that number back. Every change waits six seconds, so a wrong tap costs nothing.
+
+const UNDO_TIME = 6000;
+const PRIORITY = { 1: 'var(--red)', 2: 'var(--orange)', 3: 'var(--blue)', 4: null };
+
+let lists = { today: [], inbox: [] };
+const waiting = new Map();   // number -> { done or move, label, timer, send }: can still be taken back
+const sent = new Map();      // number -> { gone, due, priority }: shown until Todoist's own answer is in
+
+// ---- texts
+
+/** Todoist text without its marks: [label](url) is label, **bold** is bold. A bare link reads as its site. */
+function plain(text) {
+  const clean = String(text || '').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/\*\*|__/g, '').replace(/[\u2068\u2069]/g, '').trim();
+  const link = clean.match(/^https?:\/\/(?:www\.)?([^\/\s?#]+)(?:\/([^\/\s?#]*))?\S*$/i);
+  return link ? link[1] + (link[2] ? ' / ' + link[2].slice(0, 40) : '') : clean;
+}
+
+const isoDay = (date) => date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate());
+
+function dueFacts(due) {
+  if (!due) return null;
+  const timed = due.length > 10, date = new Date(timed ? due : due + 'T00:00:00');
+  const days = daysBetween(Date.now(), date), time = timed ? clockTime(date) : '';
+  const day = { '-1': 'Yesterday', 0: 'Today', 1: 'Tomorrow' }[days] || dayStart(date).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short' });
+  return { late: days < 0 || (timed && date < Date.now()), now: days === 0, label: days === 0 && time ? time : (day + ' ' + time).trim() };
+}
+
+/** Weekend and next week are the coming Saturday and Monday, as in dekko-tasks on the Mac. */
+function dayFor(choice) {
+  if (choice === 'no-date') return null;
+  const date = dayStart(Date.now()), weekday = (date.getDay() + 6) % 7;
+  date.setDate(date.getDate() + { today: 0, tomorrow: 1, weekend: ((5 - weekday + 7) % 7) || 7, 'next-week': 7 - weekday }[choice]);
+  return date;
+}
+
+// ---- lists
+
+const withSent = (task) => Object.assign({}, task, sent.get(task.n));
+const current = (list) => list.map(withSent).filter((task) => !task.gone);
+const taskByNumber = (n) => current(lists.today.concat(lists.inbox)).find((task) => task.n === n);
+
+function taskNode(task, showProject) {
+  const change = waiting.get(task.n), due = dueFacts(task.due), facts = [];
+  if (change && change.move) facts.push(el('span', { class: 'move' }, glyph('calendar'), change.label));
+  else if (due) facts.push(el('span', { class: due.late ? 'late' : due.now ? 'now' : null }, glyph('calendar'), due.label,
+    task.again ? el('span', { class: 'again' }, glyph('repeat')) : null));
+  if (showProject && task.project) facts.push(el('span', {}, el('i', { style: { background: task.colour } }), plain(task.project)));
+  if (task.labels && task.labels.length) facts.push(el('span', {}, task.labels.map((label) => '#' + label).join(' ')));
+  const state = !change ? '' : change.move ? ' moving' : ' ticked';
+  return el('div', { class: 'task' + (task.child ? ' child' : '') + state, 'data-n': task.n, style: { '--tint': PRIORITY[task.priority] } },
+    el('div', { class: 'tick' }, glyph(change && change.move ? 'arrow' : 'check')),
+    el('div', { class: 'words' },
+      el('h2', {}, plain(task.text)),
+      task.note ? el('p', { class: 'clip' }, plain(task.note)) : null,
+      facts.length ? el('div', { class: 'facts' }, facts) : null));
+}
+
+const listOf = (id) => $(id).querySelector('.list');
+const changes = () => Array.from(waiting, ([n, change]) => [n, change.label]);
+
+function paint() {
+  const day = isoDay(new Date());
+  const today = current(lists.today).filter((task) => task.due && task.due.slice(0, 10) <= day);
+  const late = today.filter((task) => task.due.slice(0, 10) < day), now = today.filter((task) => !late.includes(task));
+  const inbox = current(lists.inbox);
+
+  render(listOf('today'), [today, changes(), day, new Date().getHours()], () => (!today.length
+    ? el('div', { class: 'empty' }, glyph('done'), 'All done for today')
+    : [
+      late.length ? el('div', { class: 'group late' }, 'Overdue') : '',
+      late.map((task) => taskNode(task, true)),
+      late.length && now.length ? el('div', { class: 'group' }, 'Today') : '',
+      now.map((task) => taskNode(task, true)),
+    ].flat()));
+  render(listOf('inbox'), [inbox, changes(), day], () => (inbox.length ? inbox.map((task) => taskNode(task, false)) : el('div', { class: 'empty' }, glyph('done'), 'Inbox zero')));
+
+  setText($('today').querySelector('.count'), today.length + (lists.moreToday || 0) || '');
+  setText($('inbox').querySelector('.count'), inbox.length + (lists.moreInbox || 0) || '');
+  setText($('date'), new Date().toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' }));
+}
+
+onPush('tasks', (value) => {
+  if (!value || !value.today) return;
+  lists = value;
+  const numbers = new Set(value.today.concat(value.inbox).map((task) => task.n));
+  sent.forEach((change, n) => { if (change.gone && !numbers.has(n)) sent.delete(n); });
+  document.querySelectorAll('.syncing').forEach((pane) => pane.classList.remove('syncing'));
+  paint();
+});
+whileVisible(60000, paint);
+
+// ---- changes
+
+const nodesOf = (n, root = document) => root.querySelectorAll('.task[data-n="' + n + '"]');
+
+/** Shows a change that is on its way to Todoist. If it was refused, the old value comes back after 45 seconds. */
+function showSent(n, change) {
+  const merged = Object.assign({}, sent.get(n), change);
+  sent.set(n, merged);
+  paint();
+  setTimeout(() => { if (sent.get(n) === merged) { sent.delete(n); paint(); } }, 45000);
+}
+
+function wait(n, change) {
+  const send = () => {
+    clearTimeout(change.timer);
+    waiting.delete(n);
+    run(change.shortcut, n);
+    if (change.leaves) nodesOf(n, change.leaves).forEach((node) => node.classList.add('leaving'));
+    setTimeout(() => showSent(n, change.after), change.leaves ? 700 : 0);
+  };
+  waiting.set(n, Object.assign(change, { send, timer: setTimeout(send, UNDO_TIME) }));
+}
+
+function takeBack(n) {
+  clearTimeout(waiting.get(n).timer);
+  waiting.delete(n);
+}
+
+function toggleDone(n) {
+  const undo = waiting.has(n), wasMove = undo && waiting.get(n).move;
+  if (undo) takeBack(n);
+  else wait(n, { done: true, label: 'done', shortcut: 'task-done', leaves: document, after: { gone: true } });
+  if (wasMove) paint();
+  else nodesOf(n).forEach((node) => node.classList.toggle('ticked', !undo));   // in place, so the tick can animate
+}
+
+const MOVES = {
+  today: ['Today', 'today', 'var(--green)', 'Moving to today'],
+  tomorrow: ['Tomorrow', 'sun', 'var(--orange)', 'Moving to tomorrow'],
+  weekend: ['Weekend', 'sofa', 'var(--blue)', 'Moving to the weekend'],
+  'next-week': ['Next week', 'nextweek', 'var(--purple)', 'Moving to next week'],
+  'no-date': ['No date', 'nodate', '#98989d', 'Removing the date'],
+};
+
+function move(task, choice) {
+  const day = dayFor(choice), leavesToday = !day || day > Date.now();
+  if (waiting.has(task.n)) takeBack(task.n);
+  wait(task.n, {
+    move: true, label: MOVES[choice][3], shortcut: 'task-' + choice,
+    leaves: leavesToday ? $('today') : null,
+    after: { due: day && isoDay(day) + (task.due || '').slice(10) },
+  });
+  paint();
+}
+
+// a page that goes away (PhoneBox rebuilds it when its settings change) sends what was still waiting
+addEventListener('pagehide', () => waiting.forEach((change) => change.send()));
+
+// ---- the menu behind a hold
+
+let menuTask = null;
+
+function openMenu(n) {
+  const task = taskByNumber(n);
+  if (!task || waiting.has(n)) return false;
+  menuTask = task;
+  const due = dueFacts(task.due), day = (task.due || '').slice(0, 10);
+  setText($('menu-title'), plain(task.text));
+  setText($('menu-text'), [due ? 'Due ' + due.label : 'No date', task.again ? 'repeats ' + task.again : '', plain(task.project)].filter(Boolean).join(' · '));
+
+  $('days').textContent = $('actions').textContent = '';
+  for (const choice in MOVES) {
+    if (choice === 'no-date' && (task.again || !day)) continue;
+    const [label, picture, tint] = MOVES[choice], date = dayFor(choice);
+    $('days').append(el('div', { class: 'choice' + (date && isoDay(date) === day ? ' current' : ''), 'data-move': choice, style: { '--tint': tint } },
+      glyph(picture), el('b', {}, label), el('span', {}, date ? date.toLocaleDateString(LOCALE, { weekday: 'short', day: 'numeric', month: 'short' }) : 'Clear')));
+  }
+  for (const priority of [1, 2, 3, 4]) {
+    $('actions').append(el('div', { class: 'choice priority' + (task.priority === priority ? ' current' : ''), 'data-priority': priority, style: { '--tint': PRIORITY[priority] || '#8e8e93' } }, glyph('flag'), priority));
+  }
+  $('actions').append(el('div', { class: 'choice', 'data-do': 'done' }, glyph('done'), 'Complete'), el('div', { class: 'choice', 'data-do': 'open' }, glyph('open'), 'Open'));
+  $('menu').classList.add('show');
+  return true;
+}
+
+function closeMenu() {
+  menuTask = null;
+  $('menu').classList.remove('show');
+}
+onVisible((on) => { if (!on) closeMenu(); });
+
+pressable($('menu'), '.choice, #menu', {
+  tap(node, event) {
+    const task = menuTask;
+    if (!task || (node === $('menu') && event.target.closest('#sheet'))) return;
+    closeMenu();
+    const choice = node.dataset;
+    if (choice.move) {
+      const day = dayFor(choice.move);
+      if ((day ? isoDay(day) : '') !== (task.due || '').slice(0, 10)) move(task, choice.move);
+    } else if (choice.priority && Number(choice.priority) !== task.priority) {
+      run('task-p' + choice.priority, task.n);
+      showSent(task.n, { priority: Number(choice.priority) });
+    } else if (choice.do === 'done') toggleDone(task.n);
+    else if (choice.do === 'open') run('task-open', task.n);
+  },
+});
+
+pressable($('tasks'), '.task', {
+  tap(node, event) {
+    const n = Number(node.dataset.n);
+    if (event.target.closest('.tick')) return toggleDone(n);
+    run('task-open', n);
+    node.classList.add('opened');
+    setTimeout(() => node.classList.remove('opened'), 500);
+  },
+  hold: (node) => openMenu(Number(node.dataset.n)),
+});
+
+// ---- pull a list down to sync now
+
+document.querySelectorAll('.pane').forEach((pane) => {
+  const list = pane.querySelector('.list'), room = pane.querySelector('.pull'), arrow = room.querySelector('.glyph');
+  let from = null, pulled = 0;
+  list.addEventListener('touchstart', (event) => { from = list.scrollTop <= 0 ? event.touches[0].clientY : null; pulled = 0; }, { passive: true });
+  list.addEventListener('touchmove', (event) => {
+    if (from == null || menuTask) return;
+    pulled = Math.max(0, event.touches[0].clientY - from) * .45;   // the list resists the finger
+    pane.classList.add('pulling');
+    room.style.height = Math.min(innerHeight * .11, pulled) + 'px';
+    arrow.style.transform = 'rotate(' + pulled * 2.6 + 'deg)';
+  }, { passive: true });
+  const end = () => {
+    if (from == null) return;
+    from = null;
+    pane.classList.remove('pulling');
+    room.style.height = arrow.style.transform = '';
+    if (pulled < innerHeight * .07 || menuTask) return;
+    pane.classList.add('syncing');
+    run('task-sync');
+    setTimeout(() => pane.classList.remove('syncing'), 6000);
+  };
+  list.addEventListener('touchend', end);
+  list.addEventListener('touchcancel', end);
+});

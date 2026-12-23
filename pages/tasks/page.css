@@ -1,0 +1,84 @@
+#tasks { height: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap); padding: var(--gap); }
+
+.pane { display: flex; flex-direction: column; }
+/* the fade at the bottom is a plain cover: a mask makes a page stutter while it slides in */
+.pane::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: .8rem; background: linear-gradient(rgba(28, 28, 30, 0), var(--card) 75%); pointer-events: none; }
+
+.pane header { flex: none; display: flex; align-items: center; padding: .38rem .44rem .14rem; }
+.pane h1 { font-size: .58rem; font-weight: 800; letter-spacing: -.025em; line-height: 1; }
+.pane header p { margin-top: .06rem; font-size: .28rem; font-weight: 500; color: var(--text-3); }
+.pane .lead { flex: none; margin-right: .18rem; font-size: .56rem; }
+.pane .count { margin-left: auto; font-size: .58rem; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+#today .lead, #today .count { color: var(--yellow); }
+#inbox .lead, #inbox .count { color: var(--blue); }
+
+.pull { flex: none; height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; font-size: .36rem; color: var(--text-3); transition: height .3s ease; }
+.pulling .pull { transition: none; }
+.syncing .pull { height: .8rem; }
+.syncing .pull .glyph { animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.list { flex: 1; min-height: 0; padding: .06rem .26rem .5rem; }
+.group { padding: .22rem .18rem .08rem; font-size: .26rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--text-3); }
+.group:first-child { padding-top: .06rem; }
+.group.late { color: var(--red); }
+.empty { padding: 1.3rem .4rem 0; text-align: center; font-size: .32rem; font-weight: 600; color: var(--text-3); }
+.empty .glyph { margin: 0 auto .16rem; font-size: 1.1rem; stroke-width: 1.5; color: var(--green); }
+
+.task {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  max-height: 3rem;
+  padding: .2rem .18rem;
+  border-radius: .24rem;
+  transition: opacity .35s ease, transform .45s var(--glide), max-height .45s ease .25s, padding .45s ease .25s, background .3s;
+}
+.task::after { content: ""; position: absolute; left: .9rem; right: .18rem; bottom: 0; height: 1px; background: var(--line); }
+.task:last-child::after { display: none; }
+.task.child { padding-left: .64rem; }
+.task.down { transform: scale(.97); background: rgba(255, 255, 255, .09); }
+.task.opened { background: rgba(255, 255, 255, .09); }
+.task.leaving { max-height: 0; padding-top: 0; padding-bottom: 0; opacity: 0; transform: translateX(.4rem); }
+
+.tick { position: relative; flex: none; display: grid; place-items: center; width: .5rem; height: .5rem; margin: .03rem .2rem 0 0; border: .034rem solid var(--tint, rgba(235, 235, 245, .4)); border-radius: 50%; transition: background .25s, border-color .25s, transform .25s var(--spring); }
+.tick::before { content: ""; position: absolute; left: -.24rem; right: -.2rem; top: -.22rem; bottom: -.3rem; }   /* a thumb needs more than the circle */
+.tick .glyph { font-size: .32rem; stroke-width: 3.2; opacity: 0; transform: scale(.4); transition: opacity .2s, transform .3s var(--spring); }
+.ticked .tick { background: var(--tint, var(--blue)); border-color: var(--tint, var(--blue)); transform: scale(1.08); }
+.moving .tick { background: var(--orange); border-color: var(--orange); }
+.ticked .tick .glyph, .moving .tick .glyph { opacity: 1; transform: none; }
+
+.words { flex: 1; min-width: 0; }
+.words h2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: .42rem; font-weight: 500; line-height: 1.25; letter-spacing: -.01em; transition: color .25s; }
+.ticked h2, .moving h2 { color: var(--text-3); }
+.words p { margin-top: .04rem; font-size: .29rem; color: var(--text-3); }
+.facts { display: flex; flex-wrap: wrap; align-items: center; font-size: .29rem; font-weight: 500; color: var(--text-2); }
+.facts > * { display: flex; align-items: center; margin: .07rem .18rem 0 0; }
+.facts .glyph { font-size: .28rem; margin-right: .06rem; }
+.facts .again { margin: 0 0 0 .07rem; }
+.facts .late { color: var(--red); }
+.facts .now { color: var(--green); }
+.facts .move { color: var(--orange); }
+.facts i { width: .13rem; height: .13rem; margin-right: .07rem; border-radius: 50%; }
+
+/* hold a task */
+#menu { position: fixed; left: 0; right: 0; top: 0; bottom: 0; z-index: 40; display: grid; place-items: center; background: rgba(0, 0, 0, .64); opacity: 0; visibility: hidden; transition: opacity .2s, visibility 0s .2s; touch-action: none; }
+#menu.show { opacity: 1; visibility: visible; transition-delay: 0s; }
+#sheet { width: 88vw; padding: .42rem .42rem .4rem; border-radius: .56rem; background: var(--raised); transform: scale(.9); transition: transform .32s cubic-bezier(.2, .9, .25, 1.15); }
+#menu.show #sheet { transform: none; }
+#menu-title { padding: 0 .1rem; font-size: .48rem; font-weight: 700; letter-spacing: -.015em; }
+#menu-text { margin: .04rem 0 .28rem; padding: 0 .1rem; font-size: .31rem; font-weight: 500; color: var(--text-2); }
+#days, #actions { display: grid; grid-auto-flow: column; gap: .18rem; }
+#days { grid-auto-columns: 1fr; }
+#actions { grid-template-columns: repeat(4, .56fr) 1fr 1fr; margin-top: .18rem; }
+.choice { min-width: 0; border-radius: .34rem; background: var(--pressed); text-align: center; transition: transform .15s, background .15s; }
+.choice.down { transform: scale(.95); background: #48484a; }
+#days .choice { padding: .26rem .1rem .22rem; }
+#days .choice .glyph { margin: 0 auto .1rem; font-size: .72rem; color: var(--tint); }
+#days .choice b { display: block; font-size: .35rem; font-weight: 600; white-space: nowrap; }
+#days .choice span { display: block; margin-top: .03rem; font-size: .28rem; font-weight: 500; color: var(--text-2); }
+#days .choice.current { box-shadow: inset 0 0 0 .05rem var(--tint); }
+#actions .choice { display: flex; align-items: center; justify-content: center; height: 1.2rem; font-size: .35rem; font-weight: 600; }
+#actions .glyph { margin-right: .1rem; font-size: .46rem; }
+#actions .priority { color: var(--tint); }
+#actions .priority.current { background: var(--tint); color: #fff; }
