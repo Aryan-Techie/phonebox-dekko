@@ -48,7 +48,8 @@ export async function openDeck(browser, { page = 'shortcuts', width = 780, heigh
   const tab = await context.newPage();
   const errors = [], requests = [];
   tab.on('pageerror', (error) => errors.push(String(error)));
-  tab.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
+  // a hold vibrates; the browser says so when it will not, which on a busy computer happens in slow drags too
+  tab.on('console', (message) => { if (message.type() === 'error' && !message.text().includes('navigator.vibrate')) errors.push(message.text()); });
   tab.on('request', (request) => { if (/^https?:/.test(request.url())) requests.push(request.url()); });
   await tab.goto(pathToFileURL(demoFile).href + '?' + look + '&page=' + page);
   const touch = await context.newCDPSession(tab);
