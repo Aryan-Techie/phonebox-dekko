@@ -306,7 +306,7 @@ const wants = (names) => names.filter((name) => !asked.length || asked.includes(
 mkdirSync(OUT, { recursive: true });
 mkdirSync(WORK, { recursive: true });
 buildDemo('media');
-const browser = await openBrowser();
+const browser = await openBrowser({ flat: true });
 await each(wants(Object.keys(STILLS)), 3, (name) => still(browser, name));
 await each(wants(Object.keys(CARDS)), 2, (name) => card(browser, name));
 await browser.close();
@@ -314,7 +314,7 @@ await browser.close();
 const films = wants(Object.keys(SCENES));
 await each(films, 2, async (name) => {
   for (let take = 1; ; take++) {
-    const own = await openBrowser();
+    const own = await openBrowser({ flat: true });
     try {
       if (await record(own, name) < 80) return;
     } finally { await own.close(); }

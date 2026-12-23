@@ -42,7 +42,7 @@ const layers = [['controls', 1], ['standby', -1]].map(([name, at]) => {
 });
 const layerNamed = (name) => layers.find((item) => item.name === name);
 
-let position = 0, resting = 0, height = innerHeight, frameRequest = 0, settling = 0;
+let position = 0, resting = 0, frameRequest = 0, settling = 0;
 
 function send(item, message) {
   if (item.ready) item.frame.contentWindow.postMessage(message, '*');
@@ -61,12 +61,12 @@ function tellVisible() {
 }
 
 function draw(ms) {
-  const move = (node, y) => {
+  const move = (node, at) => {
     node.style.transition = ms ? 'transform ' + ms + 'ms cubic-bezier(.2, .9, .25, 1)' : 'none';
-    node.style.transform = y ? 'translateY(' + y + 'px)' : 'none';
+    node.style.transform = at ? 'translateY(' + at * 100 + '%)' : 'none';
   };
-  move($('deck'), position * height);
-  layers.forEach((item) => move(item.frame, (position - item.at) * height));
+  move($('deck'), position);
+  layers.forEach((item) => move(item.frame, position - item.at));
 }
 
 function showLayers(isShown) {
@@ -96,12 +96,11 @@ function settle(to, ms) {
 const swipe = {
   start() {
     clearTimeout(settling);
-    height = innerHeight;
     resting = position;
     $('deck').style.visibility = '';
   },
   move(dy) {
-    position = clamp(resting + dy / height, resting > 0 ? 0 : -1, resting < 0 ? 0 : 1);
+    position = clamp(resting + dy / innerHeight, resting > 0 ? 0 : -1, resting < 0 ? 0 : 1);
     cancelAnimationFrame(frameRequest);
     frameRequest = requestAnimationFrame(() => {
       showLayers((item) => position * item.at > 0 || resting === item.at);
@@ -142,7 +141,6 @@ KINDS.forEach((kind) => panel.on(kind, (value) => {
   layers.forEach((item) => { if (item.told) sendData(item, kind); });
 }));
 onVisible(tellVisible);
-addEventListener('resize', () => { height = innerHeight; draw(0); });
 
 // The Mac locks: Standby until it is unlocked.
 let locked = false;

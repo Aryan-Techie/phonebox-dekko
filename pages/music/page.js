@@ -50,7 +50,7 @@ panel.on('state', (state) => {
   }
   if (visible) paintSong();
 });
-onVisible((on) => { if (on) paintSong(); });
+onVisible((on) => { if (on) { paintSong(); followSong(songPosition(), true); } });
 
 pressable($('keys'), '.key', {
   tap(node) {
@@ -236,16 +236,10 @@ function scrollLines(top) {
 
 // ---- the two layouts change behind a quick fade, so only opacity and transform move
 
-function size() {
-  const cover = lyricsOpen ? Math.min(innerHeight * .5, innerWidth * .32) : Math.min(innerHeight * .78, innerWidth * .38);
-  document.documentElement.style.setProperty('--cover', cover + 'px');
-}
-
 function openLyrics(open, instantly) {
   lyricsOpen = open;
   const apply = () => {
     document.body.classList.toggle('with-lyrics', open);
-    size();
     loadLyrics();
     followSong(songPosition(), true);
   };
@@ -261,8 +255,7 @@ pressable(document.body, '#toggle', { tap: () => { openLyrics(!lyricsOpen); run(
 $('toggle').hidden = !CONFIG.lyrics;
 if (CONFIG.lyrics) onPush('lyrics', (open) => { if (!!open !== lyricsOpen) openLyrics(!!open, !visible); });   // kept on the Mac, so it survives a reload
 
-addEventListener('resize', () => { size(); followSong(songPosition(), true); });
-size();
+addEventListener('resize', () => followSong(songPosition(), true));
 paintSong();
 whileVisible(250, () => {
   if (freeUntil && Date.now() > freeUntil) { freeUntil = 0; followSong(songPosition(), true); }

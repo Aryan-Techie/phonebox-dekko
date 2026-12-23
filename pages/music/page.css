@@ -16,6 +16,8 @@
 #volume.muted #level { opacity: .35; }
 
 /* cover left of the panel; above it once lyrics take the right half */
+body { --cover: min(78vh, 38vw); }
+body.with-lyrics { --cover: min(50vh, 32vw); }
 #now { flex: 1; display: flex; align-items: center; padding: 0 .9rem 0 .4rem; min-width: 0; }
 #cover { flex: none; width: var(--cover); height: var(--cover); border-radius: calc(var(--cover) * .05); background: var(--raised) center / cover; box-shadow: 0 .26rem .7rem rgba(0, 0, 0, .5); transition: transform .5s var(--spring); }
 .paused #cover { transform: scale(.9); }

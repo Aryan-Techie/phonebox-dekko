@@ -21,11 +21,12 @@ export function buildDemo(name) {
   execFileSync('python3', [ROOT + 'dekko', 'demo', '--build-only', '--out', demoFile], { stdio: 'pipe' });
 }
 
-export async function openBrowser() {
+/** `flat`: for pictures. With sandboxed frames in a process of their own, as browsers have them, Chromium's emulated
+ *  pixel density is applied to them twice. Tests keep the browser as it is: such frames start without a size. */
+export async function openBrowser({ flat = false } = {}) {
   const executablePath = BROWSERS.find(existsSync);
   if (!executablePath) throw new Error('No Chromium browser found. Set DEKKO_BROWSER to the path of one.');
-  // With sandboxed frames in their own process, Chromium's emulated pixel density is applied to them twice.
-  return chromium.launch({ executablePath, args: ['--disable-features=IsolateSandboxedIframes'] });
+  return chromium.launch({ executablePath, args: flat ? ['--disable-features=IsolateSandboxedIframes'] : [] });
 }
 
 /** One phone. `time` moves the clock of every frame, so pictures do not depend on when they were taken. */

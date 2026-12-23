@@ -332,7 +332,7 @@ pressable($('calendars'), '.event[data-n]', { tap: (node) => run('join', Number(
 
 nextQuote(true);
 stay(QUOTE);
-onVisible((on) => { if (on) stay(extras.index); });
+onVisible((on) => { if (on) { stay(extras.index); fitQuote(); } });   // before it was seen, it may have had no size to fit
 whileVisible(1000, () => { paintClock(); paintMusic(); turnCard(); });
 whileVisible(30000, () => { paintMeetings(); paintProgress(); });
 addEventListener('resize', fitQuote);

@@ -34,11 +34,8 @@ onPush('running', (ids) => {
   appNodes.forEach((node, id) => node.classList.toggle('running', ids.includes(id)));
 });
 
-function size() {
-  const columns = Math.max(4, Math.ceil(grid.length / 2));
-  const icon = Math.min(innerHeight * (dock.length ? .2 : .25), innerWidth / Math.max(columns, dock.length) * .5);
-  document.documentElement.style.setProperty('--columns', columns);
-  document.documentElement.style.setProperty('--icon', icon + 'px');
-}
-size();
-addEventListener('resize', size);
+// Only counts, no sizes: a frame can start without a size, so anything measured here could be 0. page.css does the rest.
+const columns = Math.max(4, Math.ceil(grid.length / 2));
+document.documentElement.style.setProperty('--columns', columns);
+document.documentElement.style.setProperty('--widest', Math.max(columns, dock.length));
+document.documentElement.classList.toggle('no-dock', !dock.length);

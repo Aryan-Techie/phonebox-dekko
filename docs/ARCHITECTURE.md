@@ -39,6 +39,7 @@ PhoneBox shows a Custom HTML widget in a frame with `sandbox="allow-scripts"`: n
 PhoneBox keeps the page on screen and its neighbours alive. So:
 
 - **A page that cannot be seen stops its timers.** `whileVisible()` in `base.js` is the only way to start a repeating one.
+- **A page can start without a size.** Its frame may get one only later, and without a `resize` event. Sizes belong in CSS; a script measures when something is shown or touched, not when it starts.
 - **Old news is not news.** A page that comes back gets all values again. `onPush(key, fn)` tells `fn` whether a value is *fresh*, under ten seconds old. Popups and hotkeys act on fresh ones only.
 - **Mac controls and Standby** are frames inside Shortcuts, since PhoneBox only knows left and right. `layers.js` hands them the same bridge, moves them with the finger, and tells each one with a real `true` or `false` whether it is on screen.
 
