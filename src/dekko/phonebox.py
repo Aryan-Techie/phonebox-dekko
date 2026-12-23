@@ -1,0 +1,75 @@
+"""PhoneBox's settings and push API, as far as Dekko needs them. Only this Mac is ever asked: config.py refuses any
+other address."""
+import json
+import urllib.error
+import urllib.request
+
+TESTED = ("0.13",)     # PhoneBox versions this release was tried with
+
+
+class PhoneBoxError(Exception):
+    """PhoneBox did not do what was asked. The text is for the user."""
+
+
+class Conflict(PhoneBoxError):
+    """The settings changed between reading and saving."""
+
+
+class PhoneBox:
+    def __init__(self, address):
+        self.address = address.rstrip("/")
+
+    def _ask(self, path, method="GET", body=None, headers=None):
+        data = None if body is None else json.dumps(body, ensure_ascii=False).encode()
+        request = urllib.request.Request(f"{self.address}/api/{path}", data=data, method=method, headers=headers or {})
+        if data is not None:
+            request.add_header("Content-Type", "application/json; charset=utf-8")
+        try:
+            return urllib.request.urlopen(request, timeout=20)
+        except urllib.error.HTTPError as error:
+            if error.code == 409:
+                raise Conflict("PhoneBox's settings changed while Dekko was reading them. Nothing was saved. Run the command again.") from None
+            raise PhoneBoxError(f"PhoneBox refused ({error.code}): {_reason(error)}") from None
+        except (urllib.error.URLError, OSError):
+            raise PhoneBoxError(f"PhoneBox does not answer at {self.address}. Is it running?") from None
+
+    def _json(self, path):
+        with self._ask(path) as answer:
+            return json.load(answer)
+
+    def version(self):
+        return str(self._json("info").get("version") or "unknown")
+
+    def phones(self):
+        return self._json("phones")
+
+    def settings(self):
+        """(the settings, their version). The version goes back with `save`, so a change by someone else is noticed."""
+        with self._ask("settings") as answer:
+            version = answer.headers.get("X-Config-Version")
+            if not version:
+                raise PhoneBoxError("PhoneBox sent its settings without a version, so they cannot be changed safely.")
+            return json.load(answer), version
+
+    def save(self, settings, version):
+        self._ask("settings", "PUT", settings, {"X-Config-Version": version}).close()
+
+    def push(self, key, value):
+        self._ask("push/" + key, "POST", value).close()
+
+    def forget(self, prefix):
+        """Takes back every pushed value whose key starts with `prefix`."""
+        for key in self._json("push").get("items") or {}:
+            if key.startswith(prefix):
+                self._ask("push/" + key, "DELETE").close()
+
+
+def is_tested(version):
+    return any(version == known or version.startswith(known + ".") for known in TESTED)
+
+
+def _reason(error):
+    try:
+        return json.load(error).get("error") or "no reason given"
+    except (ValueError, AttributeError):
+        return "no reason given"
