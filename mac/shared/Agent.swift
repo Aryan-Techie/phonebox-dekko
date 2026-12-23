@@ -1,0 +1,102 @@
+// What all three tools share: where Dekko keeps its files, its settings, and PhoneBox's local API.
+import Foundation
+
+enum Files {
+    /// DEKKO_HOME lets the tests run everything in a folder of their own.
+    static let home = URL(fileURLWithPath: ProcessInfo.processInfo.environment["DEKKO_HOME"]
+        ?? NSHomeDirectory() + "/.local/share/dekko", isDirectory: true)
+    static let config = home.appendingPathComponent("config.json")
+    static let state = home.appendingPathComponent("state", isDirectory: true)
+    static let meetingLinks = state.appendingPathComponent("meeting-links.json")
+    static let recorderPid = state.appendingPathComponent("recorder.pid")
+
+    /// "~/Movies" as a full path.
+    static func expand(_ path: String) -> String { NSString(string: path).expandingTildeInPath }
+}
+
+/// config.json as the installer checked it: every value is there.
+struct Config: Decodable {
+    struct Item: Decodable {
+        let id: String, name: String
+        let app: String?
+        let url: String?, match: String?, browser: String?
+    }
+    struct Shortcuts: Decodable { let grid: [Item], dock: [Item] }
+    struct Controls: Decodable { let hideOutputs: [String], screenshot: String, screenshotFolder: String, focusShortcut: String? }
+    struct Music: Decodable { let lyrics: Bool, openPage: Bool, coverSearch: String? }
+    struct Standby: Decodable { let onLock: Bool }
+    struct Recorder: Decodable { let enabled: Bool, folder: String, microphone: Bool }
+    struct Meetings: Decodable {
+        struct Group: Decodable { let name: String, include: [String] }
+        struct Link: Decodable { let name: String, host: String }
+        let enabled: Bool, calendars: [Group], minutesBefore: Int, links: [Link]
+    }
+    let phonebox: String, clock: String, browsers: [String]
+    let shortcuts: Shortcuts, controls: Controls, music: Music, standby: Standby, recorder: Recorder, meetings: Meetings
+
+    var items: [Item] { shortcuts.grid + shortcuts.dock }
+
+    static func load() -> Config {
+        do { return try JSONDecoder().decode(Config.self, from: Data(contentsOf: Files.config)) }
+        catch { fail("\(Files.config.path) cannot be read. Run ./dekko install again. (\(error.localizedDescription))") }
+    }
+}
+
+/// PhoneBox on this Mac. Short waits: a helper must never hang because PhoneBox is not running.
+struct Agent {
+    let address: String
+
+    @discardableResult
+    func request(_ path: String, method: String = "GET", body: Data? = nil) -> Data? {
+        guard let url = URL(string: address + "/api/" + path) else { return nil }
+        var request = URLRequest(url: url, timeoutInterval: 3)
+        request.httpMethod = method
+        request.httpBody = body
+        if body != nil { request.setValue("application/json", forHTTPHeaderField: "Content-Type") }
+        var answer: Data?
+        let done = DispatchSemaphore(value: 0)
+        URLSession.shared.dataTask(with: request) { data, response, _ in
+            if (response as? HTTPURLResponse)?.statusCode == 200 { answer = data ?? Data() }
+            done.signal()
+        }.resume()
+        _ = done.wait(timeout: .now() + 4)
+        return answer
+    }
+
+    func json(_ path: String) -> Any? {
+        request(path).flatMap { try? JSONSerialization.jsonObject(with: $0) }
+    }
+
+    /// Puts a value under one of Dekko's push keys. The pages read it from there.
+    @discardableResult
+    func push(_ key: String, _ value: Any) -> Bool {
+        guard let body = try? JSONSerialization.data(withJSONObject: value, options: [.fragmentsAllowed, .sortedKeys]) else { return false }
+        return request("push/dekko-" + key, method: "POST", body: body) != nil
+    }
+}
+
+/// A small number that always stands for the same text. The phone can only send numbers, so tasks, meetings and sound
+/// outputs go by one, and the real id never leaves the Mac.
+func number(for text: String) -> Int {
+    var hash: UInt32 = 5381
+    for byte in text.utf8 { hash = (hash &* 33) ^ UInt32(byte) }
+    return Int(hash % 900_000) + 1
+}
+
+func log(_ text: String) {
+    FileHandle.standardError.write(Data("\(ISO8601DateFormatter().string(from: Date())) \(text)\n".utf8))
+}
+
+func fail(_ text: String) -> Never {
+    FileHandle.standardError.write(Data((text + "\n").utf8))
+    exit(1)
+}
+
+@discardableResult
+func start(_ program: String, _ arguments: [String]) -> Process? {
+    let process = Process()
+    process.executableURL = URL(fileURLWithPath: program)
+    process.arguments = arguments
+    do { try process.run() } catch { log("\(program): \(error.localizedDescription)"); return nil }
+    return process
+}

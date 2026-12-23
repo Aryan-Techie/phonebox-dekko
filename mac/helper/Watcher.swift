@@ -1,0 +1,241 @@
+// The part that keeps running. It tells the phone what changed on the Mac: open apps and tabs, sound outputs, the lock,
+// music and its cover.
+//
+// It costs little because it mostly waits: macOS says when apps, sound devices or the lock change. Only two things have
+// to be asked for, browser tabs (while a browser is in front) and the song (from PhoneBox, every 2 s). With no phone
+// connected, or nobody at the Mac or the phone for two minutes, it asks for next to nothing.
+import AppKit
+import CoreAudio
+
+extension Notification.Name {
+    /// Sent by every `dekko-mac` a tap on the phone starts, so the dots follow at once.
+    static let dekkoTap = Notification.Name("io.github.aryan-techie.dekko.tap")
+}
+
+final class Watcher {
+    private let config: Config, agent: Agent
+    private let workspace = NSWorkspace.shared
+    private let network = DispatchQueue(label: "dekko.network", qos: .utility)   // covers only: they may take seconds
+
+    private let appOf: [String: URL]          // shortcut id -> app
+    private let browsers: [String: Browser]   // name in config.json -> browser
+    private var tabs: [String: [String]] = [:]
+    private var glances: [String: String] = [:]
+    private var sent: [String: String] = [:]  // push key -> the value the phone has
+    private var phoneOnline = false
+    private var locked = false
+    private var lastTap = Date()
+    private var ticks = 0
+
+    init(_ config: Config) {
+        self.config = config
+        agent = Agent(address: config.phonebox)
+        appOf = Dictionary(uniqueKeysWithValues: config.items.compactMap { item in item.app.flatMap(Apps.find).map { (item.id, $0) } })
+        let names = Set(config.items.compactMap(\.browser) + config.browsers)
+        browsers = Dictionary(uniqueKeysWithValues: names.compactMap { name in Browser(name).map { (name, $0) } })
+    }
+
+    // MARK: sending
+
+    /// Pushes a value only when it differs from what the phone has.
+    private func send(_ key: String, _ value: Any) {
+        guard let data = try? JSONSerialization.data(withJSONObject: value, options: [.fragmentsAllowed, .sortedKeys]) else { return }
+        let text = String(decoding: data, as: UTF8.self)
+        guard sent[key] != text, agent.push(key, value) else { return }
+        sent[key] = text
+    }
+
+    /// PhoneBox forgets pushed values when it restarts, so now and then everything goes out again.
+    private func sendAll() {
+        sent = [:]
+        readTabs(of: Array(browsers.keys))
+        sendRunning()
+        sendOutputs()
+        send("locked", locked)
+        checkSong()
+    }
+
+    private func sendRunning() {
+        send("running", config.items.filter(isOpen).map(\.id))
+    }
+
+    private func sendOutputs() {
+        send("outputs", Sound.list(hidden: config.controls.hideOutputs))
+    }
+
+    private func isOpen(_ item: Config.Item) -> Bool {
+        if let match = item.match, let browser = item.browser { return (tabs[browser] ?? []).contains { $0.contains(match) } }
+        guard let app = appOf[item.id] else { return false }
+        return Apps.isFinder(app) ? Apps.finderHasWindow() : Apps.running(app) != nil
+    }
+
+    // MARK: tabs
+
+    /// Only browsers that a shortcut uses are ever asked for their tabs.
+    private lazy var used = Set(config.items.compactMap(\.browser))
+
+    private func readTabs(of names: [String]) {
+        for name in names where used.contains(name) { tabs[name] = browsers[name]?.addresses() ?? [] }
+    }
+
+    private var browserInFront: String? {
+        let front = workspace.frontmostApplication?.bundleIdentifier
+        return browsers.first { $0.value.id == front }?.key
+    }
+
+    private func lookAtBrowser() {
+        guard let name = browserInFront, used.contains(name), let glance = browsers[name]?.glance(), glances[name] != glance else { return }
+        glances[name] = glance
+        readTabs(of: [name])
+        sendRunning()
+    }
+
+    // MARK: song
+
+    private static let musicSites = ["music.youtube.com", "open.spotify.com", "soundcloud.com", "music.apple.com", "music.amazon.", "jiosaavn.com",
+                                     "gaana.com", "deezer.com", "tidal.com", "bandcamp.com"]
+    private static let videoApps = ["quicktime player", "vlc", "iina", "infuse", "tv", "photos", "safari", "firefox", "arc", "zen", "orion"]
+    private var song = "", songIsMusic = false
+
+    /// The Music page opens for music, not for any video. In a browser the address of the playing tab decides.
+    private func isMusic(app: String, title: String) -> Bool {
+        let name = app.lowercased()
+        if let browser = browsers.first(where: { $0.key.lowercased() == name || $0.key.lowercased().hasPrefix(name + " ") || $0.key.lowercased().hasSuffix(" " + name) })?.value {
+            let address = browser.address(ofTabNamed: title) ?? ""
+            return Watcher.musicSites.contains { address.contains($0) }
+        }
+        return !Watcher.videoApps.contains(name)
+    }
+
+    private func checkSong() {
+        guard let state = agent.json("state") as? [String: Any] else { return }
+        let media = state["media"] as? [String: Any]
+        let title = media?["title"] as? String ?? "", artist = media?["artist"] as? String ?? "", app = media?["app"] as? String ?? ""
+        let art = (media?["artId"] as? NSNumber)?.stringValue ?? ""
+        let now = [app, title, artist].joined(separator: "|")
+        if now != song {
+            song = now
+            songIsMusic = !title.isEmpty && isMusic(app: app, title: title)
+        }
+        send("music", songIsMusic && media?["playing"] as? Bool == true)
+        sendCover(title: title, artist: artist, art: art, length: media?["durMs"] as? Double ?? 0)
+    }
+
+    // MARK: cover
+
+    private var coverFor = ""
+    private func sendCover(title: String, artist: String, art: String, length: Double) {
+        let wanted = [title, artist, art].joined(separator: "|")
+        guard wanted != coverFor || sent["cover"] == nil else { return }
+        coverFor = wanted
+        sent["cover"] = wanted   // asked for; a song change while it loads asks again
+        let country = songIsMusic ? config.music.coverSearch : nil
+        network.async { [agent] in
+            var cover: String?
+            if let country { cover = CoverSearch.link(title: title, artist: artist, length: length, country: country) }
+            if cover == nil, !art.isEmpty { cover = agent.request("art?id=\(art)").flatMap(Pictures.cover) }
+            DispatchQueue.main.async {
+                guard wanted == self.coverFor else { return }
+                if !agent.push("cover", cover ?? "none") { self.sent["cover"] = nil }
+            }
+        }
+    }
+
+    // MARK: is anybody there
+
+    private var idle: Bool {
+        let mac = CGEventSource.secondsSinceLastEventType(.hidSystemState, eventType: CGEventType(rawValue: ~0)!)
+        return min(mac, -lastTap.timeIntervalSinceNow) > 120
+    }
+
+    private func lookForPhone() {
+        let phones = agent.json("phones") as? [[String: Any]] ?? []
+        let now = Date().timeIntervalSince1970 * 1000
+        let online = phones.contains { now - (($0["lastSeen"] as? Double) ?? 0) < 20_000 }
+        let isBack = online && !phoneOnline
+        phoneOnline = online
+        if isBack { sendAll() }
+    }
+
+    // MARK: waiting
+
+    private func watch(_ center: NotificationCenter, _ names: [Notification.Name], _ action: @escaping (Notification) -> Void) {
+        for name in names { center.addObserver(forName: name, object: nil, queue: .main, using: action) }
+    }
+
+    private func watchApps() {
+        watch(workspace.notificationCenter, [NSWorkspace.didLaunchApplicationNotification, NSWorkspace.didTerminateApplicationNotification]) { [self] _ in
+            guard phoneOnline else { return }
+            readTabs(of: tabs.keys.filter { browsers[$0]?.isRunning == false })   // a closed browser has no tabs
+            sendRunning()
+        }
+        var before: String?
+        watch(workspace.notificationCenter, [NSWorkspace.didActivateApplicationNotification]) { [self] _ in
+            guard phoneOnline else { return }
+            let now = browserInFront
+            readTabs(of: Set([before, now].compactMap { $0 }).sorted())   // the browser you left and the one you came to
+            before = now
+            sendRunning()
+        }
+    }
+
+    private func watchTaps() {
+        watch(DistributedNotificationCenter.default(), [.dekkoTap]) { [self] _ in
+            lastTap = Date()
+            // an app takes a moment to open or quit
+            for delay in [0.3, 1.5] {
+                DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [self] in
+                    readTabs(of: Array(browsers.keys))
+                    sendRunning()
+                }
+            }
+        }
+    }
+
+    private func watchLock() {
+        let center = DistributedNotificationCenter.default()
+        for (name, value) in [("com.apple.screenIsLocked", true), ("com.apple.screenIsUnlocked", false)] {
+            watch(center, [Notification.Name(name)]) { [self] _ in
+                locked = value
+                send("locked", locked)
+            }
+        }
+    }
+
+    private func watchSound() {
+        var waiting: DispatchWorkItem?
+        for selector in [kAudioHardwarePropertyDevices, kAudioHardwarePropertyDefaultOutputDevice] {
+            var place = Sound.address(selector)
+            AudioObjectAddPropertyListenerBlock(AudioObjectID(kAudioObjectSystemObject), &place, .main) { [self] _, _ in
+                waiting?.cancel()   // one change is announced several times
+                let work = DispatchWorkItem { self.sendOutputs() }
+                waiting = work
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.4, execute: work)
+            }
+        }
+    }
+
+    private func every(_ seconds: Double, _ action: @escaping () -> Void) {
+        let timer = Timer.scheduledTimer(withTimeInterval: seconds, repeats: true) { _ in action() }
+        timer.tolerance = seconds / 4   // lets macOS do it together with other work
+    }
+
+    func run() -> Never {
+        watchApps()
+        watchTaps()
+        if config.standby.onLock { watchLock() }
+        watchSound()
+        every(2) { [self] in
+            ticks += 1
+            guard phoneOnline, !idle || ticks % 5 == 0 else { return }
+            checkSong()
+            if ticks % 2 == 0 { lookAtBrowser() }
+        }
+        every(10) { [self] in lookForPhone() }
+        every(60) { [self] in if phoneOnline && !idle { sendAll() } }
+        lookForPhone()
+        log("watching \(config.items.count) shortcuts")
+        RunLoop.main.run()
+        exit(0)
+    }
+}
