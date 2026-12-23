@@ -11,6 +11,9 @@ Another window or tool saved in the same second. Nothing was changed. Run the co
 **"This is PhoneBox 0.14"**
 Dekko does not know that version yet. Look for a newer Dekko, or try `./dekko install --untested`; a copy of your settings is saved first.
 
+**Dekko is installed, but the phone looks the same**
+In PhoneBox, *Settings > Phones* can give a phone a choice of pages. Add Dekko's pages to it.
+
 **A tap does nothing**
 Try it on the Mac: `~/.local/share/dekko/bin/dekko-mac open mail`, with the shortcut's name in small letters. If that works, it is a permission: *System Settings > Privacy & Security > Automation > PhoneBox*.
 
@@ -18,7 +21,7 @@ Try it on the Mac: `~/.local/share/dekko/bin/dekko-mac open mail`, with the shor
 Allow PhoneBox to control *System Events* in the same place.
 
 **A site opens a new tab each time**
-Its address changes after it loads. Set `match` to a part that stays, such as `"docs.example.com"`.
+Its address changes to another site or path after it loads. Set `match` to a part that stays, such as `"docs.example.com"`.
 
 **Dots for sites do not light up**
 Allow *dekko-mac* to control your browser, under *Automation*.
@@ -46,6 +49,9 @@ Allow *Dekko Recorder* under *Screen & System Audio Recording* and *Microphone*.
 
 **A swipe up or down does nothing**
 In PhoneBox's settings, *Shortcuts* has to be a page of Dekko's. A widget added to that page takes the swipes that start on it.
+
+**PhoneBox is gone from this Mac, Dekko is not**
+`./dekko uninstall --without-phonebox` stops and deletes Dekko's own programs.
 
 **Back to the start**
 `./dekko uninstall`, then `./dekko install`. To put back all of PhoneBox's settings as they were at some moment, use a file from `~/.config/dekko/backups`.

@@ -27,6 +27,8 @@ PhoneBox makes requests of its own, such as the weather from Open-Meteo for the 
 | `~/.config/dekko/backups/` | PhoneBox's settings before each change, the last ten. PhoneBox leaves its keys and tokens out of what it hands over, so they are not in there |
 | `~/.local/share/dekko/` | The programs, a checked copy of your settings, which number stands for which task and meeting link, and logs of what went wrong |
 
+PhoneBox itself keeps the last values it was given, in `data.json` beside its own config: titles of tasks and meetings, names of open apps, the cover. Switching a part off and installing again deletes its values; uninstalling deletes all of Dekko's.
+
 The logs hold error texts. They do not record what you opened, played or typed.
 
 ## What the phone gets

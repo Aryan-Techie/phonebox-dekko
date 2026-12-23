@@ -28,6 +28,7 @@ def main(words=None):
     command = commands.add_parser("uninstall", help="take Dekko out of PhoneBox and off this Mac")
     command.add_argument("--dry-run", action="store_true", help="only say what would change")
     command.add_argument("--purge", action="store_true", help="also delete your config, token and backups")
+    command.add_argument("--without-phonebox", action="store_true", help="when PhoneBox is gone from this Mac: stop and delete Dekko's own programs only")
 
     options = parser.parse_args(words)
     try:
@@ -63,5 +64,5 @@ def run(options):
         installer.write_private(installer.TOKEN_FILE, token + "\n")
         print(f"Saved in {installer.tilde(installer.TOKEN_FILE)}, readable only by you.")
     elif options.command == "uninstall":
-        installer.uninstall(options.purge, options.dry_run)
+        installer.uninstall(options.purge, options.dry_run, options.without_phonebox)
     return 0

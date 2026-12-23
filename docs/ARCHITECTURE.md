@@ -68,7 +68,7 @@ It waits for macOS to say that an app opened, the lock changed or a sound device
 1. Read and check the config, PhoneBox's version, and what the Mac has.
 2. Build what changed, all compilers at once.
 3. Build the pages, with icons read from the Mac.
-4. `GET /api/settings` with its version. Add or update items whose id starts with `dekko-`; every other item, field and order stays.
+4. `GET /api/settings` with its version. Add Dekko's items or update them where they are; every other item, field and order stays, also a widget you put on one of Dekko's pages. Only ids that Dekko wrote down as its own are ever removed.
 5. Save the old settings to `~/.config/dekko/backups` (the last ten are kept).
 6. `PUT /api/settings` with the same version. If the settings changed since step 4, PhoneBox refuses and nothing is saved.
 7. Start the LaunchAgents.

@@ -53,8 +53,9 @@ def install(recommended=False, untested=False, dry_run=False, say=print):
     built = pages.build_pages(chosen, icons.pictures(chosen, helper, say))
 
     before, revision = box.settings()
-    after = settings.apply(before, settings.wanted(chosen, built))
-    display_before = read_state().get("displayBefore") or {}
+    want, state = settings.wanted(chosen, built), read_state()
+    after = settings.apply(before, want, state.get("items"))
+    display_before = state.get("displayBefore") or {}
     if recommended:
         after, changed = settings.recommend(after)
         display_before = {**changed, **display_before}      # the oldest values are the user's own
@@ -66,15 +67,28 @@ def install(recommended=False, untested=False, dry_run=False, say=print):
 
     write_private(SHARE / "config.json", json.dumps(chosen, ensure_ascii=False, indent=1))
     copy_file(ROOT / "src/dekko/tasks.py", SHARE / "lib/dekko_tasks.py")
+    items, old = settings.ids(want), state.get("items") or {}
     if changes:
         say(f"Saved PhoneBox's settings from before to {tilde(back_up(before))}")
-        # written first: if the Mac stops here, uninstall still knows what to put back
-        write_private(STATE_FILE, json.dumps({"version": __version__, "displayBefore": display_before}))
+        # written first, with the old items too: if the Mac stops here, uninstall still knows what to take out and put back
+        both = {part: sorted({*items[part], *(old.get(part) or [])}) for part in items}
+        write_private(STATE_FILE, json.dumps({"version": __version__, "displayBefore": display_before, "items": both}))
         box.save(after, revision)
-    else:
-        write_private(STATE_FILE, json.dumps({"version": __version__, "displayBefore": display_before}))
+    write_private(STATE_FILE, json.dumps({"version": __version__, "displayBefore": display_before, "items": items}))
     start_agents(chosen)
+    unused = unused_values(chosen)
+    if unused:
+        box.forget(unused)
     say("Dekko is installed.")
+    for name in settings.phones_without(after, want):
+        say(f"“{name}” shows a choice of pages, and Dekko's are not in it. Add them in PhoneBox: Settings > Phones.")
+
+
+def unused_values(chosen):
+    """Push keys of parts that are off. PhoneBox keeps pushed values, so titles of tasks or meetings would stay with it."""
+    parts = {"tasks": chosen["tasks"]["enabled"], "meetings": chosen["meetings"]["enabled"], "recording": chosen["recorder"]["enabled"],
+             "dnd": chosen["controls"]["focusShortcut"], "lyrics": chosen["music"]["lyrics"]}
+    return tuple(settings.PREFIX + key for key, on in parts.items() if not on)
 
 
 def check_mac(chosen):
@@ -198,7 +212,7 @@ def stop_agents():
 
 # ---- uninstall
 
-def uninstall(purge=False, dry_run=False, say=print):
+def uninstall(purge=False, dry_run=False, without_phonebox=False, say=print):
     address = config.DEFAULTS["phonebox"]
     for file in (SHARE / "config.json", config.CONFIG_FILE):
         try:
@@ -206,19 +220,26 @@ def uninstall(purge=False, dry_run=False, say=print):
             break
         except (OSError, ValueError):
             continue
-    box = phonebox.PhoneBox(address)
-    before, revision = box.settings()
-    after = settings.remove(settings.restore(before, read_state().get("displayBefore") or {}))
-    changes = settings.summary(before, after)
-    say("PhoneBox: " + ("; ".join(changes) if changes else "nothing to remove"))
+    box, state = phonebox.PhoneBox(address), read_state()
+    if without_phonebox:
+        say("PhoneBox: left as it is")
+    else:
+        try:
+            before, revision = box.settings()
+        except phonebox.PhoneBoxError as error:
+            raise phonebox.PhoneBoxError(f"{error}\nNothing was removed. If PhoneBox is no longer on this Mac, add --without-phonebox.") from None
+        after = settings.remove(settings.restore(before, state.get("displayBefore") or {}), state.get("items"))
+        changes = settings.summary(before, after)
+        say("PhoneBox: " + ("; ".join(changes) if changes else "nothing to remove"))
     if dry_run:
         say("This was a dry run. Nothing was changed.")
         return
     stop_agents()
-    if changes:
-        say(f"Saved PhoneBox's settings from before to {tilde(back_up(before))}")
-        box.save(after, revision)
-    box.forget(settings.PREFIX)
+    if not without_phonebox:
+        if changes:
+            say(f"Saved PhoneBox's settings from before to {tilde(back_up(before))}")
+            box.save(after, revision)
+        box.forget(settings.PREFIX)
     if SHARE.exists():
         shutil.rmtree(SHARE)
     if purge and CONFIG_DIR.exists():

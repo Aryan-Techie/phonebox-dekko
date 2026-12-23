@@ -81,6 +81,38 @@ class Install(unittest.TestCase):
         self.assertEqual([page["id"] for page in self.box.settings["pages"]], ["home", "system", "dekko-shortcuts", "dekko-music", "later"])
         self.assertFalse(self.box.settings["pages"][3]["enabled"], "a page the user switched off came back on")
 
+    def test_what_the_user_added_stays(self):
+        home = self.home(CONFIG)
+        home.dekko("install")
+        pages = self.box.settings["pages"]
+        music = pages.pop()
+        music["widgets"][0]["options"]["html"] = "old"
+        music["widgets"].append({"id": "clock-2", "type": "clock"})
+        pages += [{"id": "between", "title": "Between"}, music, {"id": "dekko-music-2", "title": "A copy"}]
+        self.assertEqual(home.dekko("install"), 0, home.said)
+        self.assertEqual([page["id"] for page in self.box.settings["pages"]], ["home", "system", "dekko-shortcuts", "between", "dekko-music", "dekko-music-2"])
+        widgets = self.box.settings["pages"][4]["widgets"]
+        self.assertEqual([widget["id"] for widget in widgets], ["dekko-music-page", "clock-2"])
+        self.assertNotEqual(widgets[0]["options"]["html"], "old")
+        home.dekko("uninstall")
+        self.assertEqual([page["id"] for page in self.box.settings["pages"]], ["home", "system", "between", "dekko-music-2"])
+
+    def test_never_goes_through_a_proxy(self):
+        home = self.home(CONFIG)
+        nowhere = "http://127.0.0.1:9"
+        self.assertEqual(home.dekko("install", http_proxy=nowhere, HTTP_PROXY=nowhere), 0, home.said)
+
+    def test_a_phone_with_its_own_choice_of_pages(self):
+        self.box.settings["phones"][0]["pages"] = ["home"]
+        home = self.home(CONFIG)
+        home.dekko("install")
+        self.assertIn("“Desk phone” shows a choice of pages", home.said)
+        self.box.settings["phones"][0]["pages"] = ["home", "dekko-music"]
+        home.dekko("install")
+        self.assertNotIn("choice of pages", home.said)
+        home.dekko("uninstall")
+        self.assertEqual(self.box.settings["phones"][0]["pages"], ["home"])
+
     def test_everything_on(self):
         home = self.home(FULL, token=True)
         self.assertEqual(home.dekko("install"), 0, home.said)
@@ -97,8 +129,10 @@ class Install(unittest.TestCase):
     def test_optional_parts_go_when_switched_off(self):
         home = self.home(FULL, token=True)
         home.dekko("install")
+        self.box.pushed = {"dekko-tasks": {"data": 1}, "dekko-meetings": {"data": 1}, "dekko-running": {"data": []}, "weather": {"data": 1}}
         home.write_config({"phonebox": self.box.address, **CONFIG})
         self.assertEqual(home.dekko("install"), 0, home.said)
+        self.assertEqual(sorted(self.box.pushed), ["dekko-running", "weather"], "titles stayed behind in PhoneBox")
         self.assertNotIn("dekko-tasks", [page["id"] for page in self.box.settings["pages"]])
         self.assertFalse((home.share / "Dekko Recorder.app").exists())
         self.assertEqual(len(list(home.agents.iterdir())), 1)
@@ -223,6 +257,11 @@ class Uninstall(Install):
         (home.share / "config.json").write_text(json.dumps({"phonebox": "http://127.0.0.1:9"}))
         self.assertEqual(home.dekko("uninstall"), 1)
         self.assertTrue(home.share.exists())
+        self.assertIn("--without-phonebox", home.said)
+        self.assertEqual(home.dekko("uninstall", "--without-phonebox"), 0, home.said)
+        self.assertFalse(home.share.exists())
+        self.assertEqual(list(home.agents.iterdir()), [])
+        self.assertTrue(home.config.exists())
 
     def test_status_changes_nothing(self):
         home = self.home(CONFIG)

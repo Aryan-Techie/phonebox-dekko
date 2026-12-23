@@ -47,8 +47,8 @@ class Home:
         self.config.parent.mkdir(parents=True, exist_ok=True)
         self.config.write_text(json.dumps(value))
 
-    def dekko(self, *words):
-        env = {"HOME": str(self.path), "PATH": f"{ROOT}/tests/fakes/bin:/usr/bin:/bin:/usr/sbin", "PYTHONDONTWRITEBYTECODE": "1",
+    def dekko(self, *words, **more):
+        env = {**more, "HOME": str(self.path), "PATH": f"{ROOT}/tests/fakes/bin:/usr/bin:/bin:/usr/sbin", "PYTHONDONTWRITEBYTECODE": "1",
                "DEKKO_TEST_LOG": str(self.log), "DEKKO_TEST_RUNNING": str(self.running), "DEKKO_TEST_BROKEN": str(self.broken), "LANG": os.environ.get("LANG", "en_US.UTF-8")}
         done = subprocess.run([sys.executable, str(ROOT / "dekko"), *words], env=env, capture_output=True, text=True, timeout=60)
         self.said = done.stdout + done.stderr

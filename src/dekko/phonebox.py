@@ -5,6 +5,7 @@ import urllib.error
 import urllib.request
 
 TESTED = ("0.13",)     # PhoneBox versions this release was tried with
+DIRECT = urllib.request.build_opener(urllib.request.ProxyHandler({}))      # a proxy for the internet must never see this
 
 
 class PhoneBoxError(Exception):
@@ -25,7 +26,7 @@ class PhoneBox:
         if data is not None:
             request.add_header("Content-Type", "application/json; charset=utf-8")
         try:
-            return urllib.request.urlopen(request, timeout=20)
+            return DIRECT.open(request, timeout=20)
         except urllib.error.HTTPError as error:
             if error.code == 409:
                 raise Conflict("PhoneBox's settings changed while Dekko was reading them. Nothing was saved. Run the command again.") from None
@@ -58,7 +59,7 @@ class PhoneBox:
         self._ask("push/" + key, "POST", value).close()
 
     def forget(self, prefix):
-        """Takes back every pushed value whose key starts with `prefix`."""
+        """Takes back every pushed value whose key starts with `prefix`, or with one of several."""
         for key in self._json("push").get("items") or {}:
             if key.startswith(prefix):
                 self._ask("push/" + key, "DELETE").close()

@@ -115,49 +115,80 @@ def _rules(config):
 
 # ---- adding and removing
 
+PARTS = ("pages", "shortcuts", "rules")
+
+
+def ids(want):
+    """What the installer writes down, so that later only these are taken for Dekko's: {part: [ids]}."""
+    return {part: [item["id"] for item in want[part]] for part in PARTS}
+
+
 def is_ours(item):
     return isinstance(item, dict) and str(item.get("id", "")).startswith(PREFIX)
+
+
+def _by_id(items):
+    return {item["id"]: item for item in items or [] if isinstance(item, dict) and "id" in item}
 
 
 def _overlay(old, new):
     """`new` laid over `old`: fields only PhoneBox knows about stay, so a second install finds nothing to change."""
     if isinstance(old, dict) and isinstance(new, dict):
         return {**old, **{key: _overlay(old.get(key), value) for key, value in new.items()}}
+    if isinstance(old, list) and isinstance(new, list) and new and len(_by_id(new)) == len(new):
+        wanted, there = _by_id(new), _by_id(old)      # widgets: Dekko's own is brought up to date, one the user added stays
+        return [_overlay(item, wanted[item["id"]]) if isinstance(item, dict) and item.get("id") in wanted else item for item in old] \
+            + [deepcopy(item) for item in new if item["id"] not in there]
     if isinstance(old, list) and isinstance(new, list) and len(old) == len(new):
         return [_overlay(a, b) for a, b in zip(old, new)]
     return deepcopy(new)
 
 
-def apply(settings, want):
-    """A copy of the settings with Dekko's items added or brought up to date. Other items are not touched or moved."""
+def apply(settings, want, installed=None):
+    """A copy of the settings with Dekko's items added, or brought up to date where they are. `installed` is what `ids`
+    gave the last time: of those, the ones no longer wanted go. Nothing else is touched or moved."""
     result = deepcopy(settings)
     for part, items in want.items():
-        current = result.get(part) or []
-        ours = {item["id"]: item for item in current if is_ours(item)}
+        wanted, old = _by_id(items), set((installed or {}).get(part) or [])
         merged = []
-        for item in items:
-            old = ours.get(item["id"])
-            new = _overlay(old, item) if old else deepcopy(item)
-            if old and "enabled" in old:
-                new["enabled"] = old["enabled"]         # switched off in PhoneBox stays off
-            merged.append(new)
-        first = next((i for i, item in enumerate(current) if is_ours(item)), None)
-        others = [item for item in current if not is_ours(item)]
-        at = len(others) if first is None else sum(1 for item in current[:first] if not is_ours(item))
-        result[part] = others[:at] + merged + others[at:]
+        for item in result.get(part) or []:
+            id = item.get("id") if isinstance(item, dict) else None
+            if id in wanted:
+                new = _overlay(item, wanted.pop(id))
+                if "enabled" in item:
+                    new["enabled"] = item["enabled"]         # switched off in PhoneBox stays off
+                merged.append(new)
+            elif id not in old:
+                merged.append(item)
+        at = max((i + 1 for i, item in enumerate(merged) if isinstance(item, dict) and item.get("id") in _by_id(items)), default=len(merged))
+        result[part] = merged[:at] + deepcopy(list(wanted.values())) + merged[at:]
     return result
 
 
-def remove(settings):
-    """A copy of the settings without Dekko's items, and without a home page that pointed at one of them."""
+def remove(settings, installed=None):
+    """A copy of the settings without Dekko's items, and without a home page or page choice that names one of them. Without
+    a record of what was installed, everything with Dekko's prefix goes."""
+    def gone(part, id):
+        return str(id or "").startswith(PREFIX) if installed is None else id in (installed.get(part) or [])
+
     result = deepcopy(settings)
-    for part in ("pages", "shortcuts", "rules"):
+    for part in PARTS:
         if part in result:
-            result[part] = [item for item in result[part] or [] if not is_ours(item)]
+            result[part] = [item for item in result[part] or [] if not (isinstance(item, dict) and gone(part, item.get("id")))]
+    for phone in result.get("phones") or []:
+        if isinstance(phone, dict) and phone.get("pages"):
+            phone["pages"] = [id for id in phone["pages"] if not gone("pages", id)]
     for holder in [result.get("display"), *(result.get("phones") or [])]:
-        if isinstance(holder, dict) and str(holder.get("homePage") or "").startswith(PREFIX):
+        if isinstance(holder, dict) and gone("pages", holder.get("homePage")):
             holder["homePage"] = None
     return result
+
+
+def phones_without(settings, want):
+    """Names of phones that show a choice of pages made in PhoneBox's settings, with none of Dekko's in it."""
+    pages = set(ids(want)["pages"])
+    return [str(phone.get("name") or phone.get("id") or "a phone") for phone in settings.get("phones") or []
+            if isinstance(phone, dict) and phone.get("pages") and not pages & set(phone["pages"])]
 
 
 def recommend(settings):
@@ -182,9 +213,8 @@ def restore(settings, before):
 def summary(before, after):
     """What changes, in words: lines for the terminal."""
     lines = []
-    for part in ("pages", "shortcuts", "rules"):
-        old = {item["id"]: item for item in before.get(part) or [] if is_ours(item)}
-        new = {item["id"]: item for item in after.get(part) or [] if is_ours(item)}
+    for part in PARTS:
+        old, new = _by_id(before.get(part)), _by_id(after.get(part))
         counts = [
             (len(new.keys() - old.keys()), "added"),
             (sum(1 for key in new.keys() & old.keys() if new[key] != old[key]), "updated"),
