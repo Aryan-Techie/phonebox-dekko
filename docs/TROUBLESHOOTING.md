@@ -1,0 +1,51 @@
+# Troubleshooting
+
+Start with `./dekko status`. It says what is installed, what runs, and the last thing that went wrong.
+
+**"PhoneBox does not answer"**
+PhoneBox is not running, or uses another port. Set `phonebox` in the config to the address its settings page has.
+
+**"PhoneBox's settings changed while Dekko was reading them"**
+Another window or tool saved in the same second. Nothing was changed. Run the command again.
+
+**"This is PhoneBox 0.14"**
+Dekko does not know that version yet. Look for a newer Dekko, or try `./dekko install --untested`; a copy of your settings is saved first.
+
+**A tap does nothing**
+Try it on the Mac: `~/.local/share/dekko/bin/dekko-mac open mail`, with the shortcut's name in small letters. If that works, it is a permission: *System Settings > Privacy & Security > Automation > PhoneBox*.
+
+**An app opens but does not hide**
+Allow PhoneBox to control *System Events* in the same place.
+
+**A site opens a new tab each time**
+Its address changes after it loads. Set `match` to a part that stays, such as `"docs.example.com"`.
+
+**Dots for sites do not light up**
+Allow *dekko-mac* to control your browser, under *Automation*.
+
+**No song, or only from the Music app and Spotify**
+`brew install nowplaying-cli`, then restart PhoneBox.
+
+**Music does not open by itself**
+It opens for music apps, and in a browser for music sites. A video on YouTube does not count.
+
+**Tasks stay empty**
+`./dekko status` shows whether the token was refused. If so, run `./dekko token` again.
+
+**No meetings**
+Allow *Dekko Meetings* under *Privacy & Security > Calendars*, then run `./dekko install`. With `calendars` set, the names have to be the ones the Calendar app shows.
+
+**Do Not Disturb never shows "On"**
+The shortcut needs its last two steps, see [SETUP.md](SETUP.md#do-not-disturb).
+
+**The volume does not move**
+Some monitors and interfaces have no volume macOS can change.
+
+**The recording is silent or black**
+Allow *Dekko Recorder* under *Screen & System Audio Recording* and *Microphone*. Films from some streaming services stay black for every recorder.
+
+**A swipe up or down does nothing**
+In PhoneBox's settings, *Shortcuts* has to be a page of Dekko's. A widget added to that page takes the swipes that start on it.
+
+**Back to the start**
+`./dekko uninstall`, then `./dekko install`. To put back all of PhoneBox's settings as they were at some moment, use a file from `~/.config/dekko/backups`.
