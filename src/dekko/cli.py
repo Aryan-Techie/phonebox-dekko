@@ -5,7 +5,7 @@ import shutil
 import subprocess
 import sys
 
-from . import __version__, config, demo, installer, phonebox
+from . import __version__, config, demo, icons, installer, phonebox
 
 
 def main(words=None):
@@ -22,12 +22,15 @@ def main(words=None):
     command.add_argument("--dry-run", action="store_true", help="only say what would change")
     command.add_argument("--untested", action="store_true", help="go on with a PhoneBox version Dekko was not tested with")
 
+    command = commands.add_parser("icons", help="say where each icon comes from, and how to use your own")
+    command.add_argument("--open", action="store_true", help="also open the icons folder and macosicons.com")
+
     commands.add_parser("status", help="say what is installed and running")
     commands.add_parser("token", help="save your Todoist token for the Tasks page")
 
     command = commands.add_parser("uninstall", help="take Dekko out of PhoneBox and off this Mac")
     command.add_argument("--dry-run", action="store_true", help="only say what would change")
-    command.add_argument("--purge", action="store_true", help="also delete your config, token and backups")
+    command.add_argument("--purge", action="store_true", help="also delete your config, icons, token and backups")
     command.add_argument("--without-phonebox", action="store_true", help="when PhoneBox is gone from this Mac: stop and delete Dekko's own programs only")
 
     options = parser.parse_args(words)
@@ -53,6 +56,15 @@ def run(options):
             print(f"Made {installer.tilde(config.CONFIG_FILE)} from the example. Put your own apps in it, then run ./dekko install again.")
             return 0
         installer.install(options.recommended, options.untested, options.dry_run)
+    elif options.command == "icons":
+        chosen = config.load()
+        config.ICONS_DIR.mkdir(parents=True, exist_ok=True)
+        print("\n".join(icons.overview(chosen, config.ICONS_DIR)))
+        print(f"\nFor another icon, save a PNG or ICNS with the shortcut's name in {installer.tilde(config.ICONS_DIR)}, such as "
+              f"“{chosen['shortcuts']['grid'][0]['name'] if chosen['shortcuts']['grid'] else chosen['shortcuts']['dock'][0]['name']}.icns”, "
+              "and run ./dekko install.\nhttps://macosicons.com has many, made by its community, free for personal use.")
+        if options.open:
+            subprocess.run(["open", str(config.ICONS_DIR), "https://macosicons.com"], check=False)
     elif options.command == "status":
         installer.status()
     elif options.command == "token":

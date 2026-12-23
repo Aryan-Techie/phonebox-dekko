@@ -68,6 +68,16 @@ class MacTools(unittest.TestCase):
         self.assertEqual(out.read_bytes()[:8], b"\x89PNG\r\n\x1a\n")
         self.assertEqual(self.run_helper("icon", "No Such App", str(out), "168").returncode, 1)
 
+    def test_a_picture_file_is_cut_to_its_edge(self):
+        source, out = self.home / "big.icns", self.home / "icon.png"
+        finder = "/System/Library/CoreServices/Finder.app/Contents/Resources/Finder.icns"
+        source.write_bytes(Path(finder).read_bytes())
+        self.assertEqual(self.run_helper("icon", str(source), str(out), "168").returncode, 0)
+        size = subprocess.run(["sips", "-g", "pixelWidth", "-g", "pixelHeight", str(out)], capture_output=True, text=True).stdout
+        self.assertEqual(size.count("168"), 2, size)
+        source.write_bytes(b"not a picture")
+        self.assertEqual(self.run_helper("icon", str(source), str(out), "168").returncode, 1)
+
     def test_pages_and_media(self):
         self.assertEqual(self.run_helper("page", "standby").returncode, 0)
         self.assertEqual(self.pushed("go")["to"], "standby")

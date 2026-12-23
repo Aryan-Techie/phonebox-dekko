@@ -23,6 +23,7 @@ PhoneBox makes requests of its own, such as the weather from Open-Meteo for the 
 | | |
 |---|---|
 | `~/.config/dekko/config.json` | Your settings |
+| `~/.config/dekko/icons/` | Icons you put there |
 | `~/.config/dekko/todoist-token` | Your token. Readable only by you |
 | `~/.config/dekko/backups/` | PhoneBox's settings before each change, the last ten. PhoneBox leaves its keys and tokens out of what it hands over, so they are not in there |
 | `~/.local/share/dekko/` | The programs, a checked copy of your settings, which number stands for which task and meeting link, and logs of what went wrong |

@@ -11,7 +11,7 @@ usage: dekko-mac <command>
   dnd   screenshot   screenshots-folder   record   lock   screen-saver   sleep
   join <n>                      open a meeting's link
   page <name>                   tasks, shortcuts, music, controls, standby, next or previous
-  icon <app> <file.png> <size>  write an app's icon
+  icon <app or picture> <file.png> <size>
 """
 
 let words = Array(CommandLine.arguments.dropFirst())
@@ -19,7 +19,8 @@ guard let command = words.first else { fail(usage) }
 let word = words.count > 1 ? words[1] : ""
 
 if command == "icon" {   // needs no settings: the installer runs it before they are in place
-    guard words.count == 4, let size = Int(words[3]), let app = Apps.find(word), let icon = Pictures.icon(of: app, size: size) else { fail("no icon for “\(word)”") }
+    guard words.count == 4, let size = Int(words[3]), let file = word.hasPrefix("/") ? URL(fileURLWithPath: word) : Apps.find(word),
+          let image = Pictures.image(at: file), let icon = Pictures.icon(image, size: size) else { fail("no icon for “\(word)”") }
     do { try icon.write(to: URL(fileURLWithPath: words[2])) } catch { fail(error.localizedDescription) }
     exit(0)
 }

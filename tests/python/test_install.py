@@ -1,4 +1,5 @@
 """./dekko install, status and uninstall as a user runs them, against a fake PhoneBox."""
+import base64
 import copy
 import json
 import plistlib
@@ -188,6 +189,22 @@ class Install(unittest.TestCase):
         home = self.home({**CONFIG, "shortcuts": {"grid": [{"name": "Gone", "app": "No Such App"}]}})
         self.assertEqual(home.dekko("install"), 0, home.said)
         self.assertIn("no app called “No Such App”", home.said)
+
+    def test_icons_from_the_folder(self):
+        home = self.home(CONFIG)
+        folder = home.config.parent / "icons"
+        self.assertEqual(home.dekko("icons"), 0, home.said)
+        self.assertRegex(home.said, r"Mail +the app's own\n +Reader +its first letter")
+        for name in ("reader.icns", "MAIL.png", "Old.png", "notes.txt"):
+            (folder / name).write_bytes(b"x")
+        self.assertEqual(home.dekko("install"), 0, home.said)
+        html = next(page for page in self.box.settings["pages"] if page["id"] == "dekko-shortcuts")["widgets"][0]["options"]["html"]
+        for name in ("reader.icns", "MAIL.png"):
+            self.assertIn(base64.b64encode(f"icon-of-{folder / name}".encode()).decode(), html)
+        self.assertIn("icons/Old.png has the name of no shortcut", home.said)
+        self.assertNotIn("notes.txt", home.said)
+        home.dekko("icons")
+        self.assertRegex(home.said, r"Reader +icons/reader.icns")
 
     def test_files_are_private(self):
         home = self.home(CONFIG)

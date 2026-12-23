@@ -28,11 +28,17 @@ Everything is in `~/.config/dekko/config.json`. Leave out what you do not need: 
 | `url` | A site. A tap shows its tab, or opens it. A hold closes that one tab |
 | `match` | A part of an address that means "this site is open", wherever it stands in the address. Left out, every page of the same site at or below the path of `url` counts |
 | `browser` | The browser for this site, if not the first of `browsers` |
-| `icon` | A picture of yours: PNG, JPEG or WebP, square, about 200 px |
+| `icon` | The path of a picture of yours: PNG, ICNS, JPEG or WebP, any size. Mostly easier: the icons folder, below |
 | `glyph` | One of the drawings below, on a coloured tile |
 | `colours` | The tile's two colours, top and bottom: `["#5e5ce6", "#3634a3"]` |
 
-Apps bring their own icon. A site without `icon` or `glyph` shows its first letter.
+Apps bring their own icon. A site without a picture or `glyph` shows its first letter.
+
+### Your own icons
+
+Put a picture with the shortcut's name into `~/.config/dekko/icons`, such as `GitHub.png` or `Safari.icns`, and run `./dekko install`. It is cut to its visible edge and resized, so icons from different places sit in one line. It goes before the app's own icon and before a `glyph`; only `icon` goes before it. `./dekko icons` says where each icon comes from, and `./dekko icons --open` opens the folder and [macOSicons](https://macosicons.com).
+
+macOSicons is a good place to look, above all for sites: thousands of icons in the shape macOS uses, made by its community. They belong to the people who made them and are [free for personal use](https://macosicons.com/terms). That is why Dekko does not ship any or fetch them for you, and why you should ask the maker before you publish pictures or a copy of your deck with them. Dekko has nothing to do with macOSicons.
 
 **Drawings:** `message` `chat` `mail` `globe` `terminal` `code` `notes` `calendar` `tasks` `music` `photos` `folder` `pen` `book` `sliders` `cloud` `chart` `camera` `home` `heart` `pin` `bag` `game` `feather`
 

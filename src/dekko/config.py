@@ -6,6 +6,7 @@ from urllib.parse import urlsplit
 
 CONFIG_DIR = Path("~/.config/dekko").expanduser()
 CONFIG_FILE = CONFIG_DIR / "config.json"
+ICONS_DIR = CONFIG_DIR / "icons"
 
 GRID_MAX, DOCK_MAX = 12, 6
 TILE_COLOURS = ["#5e5ce6", "#3634a3"]

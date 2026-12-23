@@ -1,4 +1,4 @@
-"""The picture of each shortcut: the app's own icon read from this Mac, a file of yours, or a drawn tile.
+"""The picture of each shortcut: a file of yours, the app's own icon read from this Mac, or a drawn tile.
 
 No icon ships with Dekko. They are read when you install and stay between your Mac and your phone.
 """
@@ -12,6 +12,7 @@ from .config import ConfigError, TILE_COLOURS
 
 SIZE = 168          # px: sharp on a phone, small in the settings
 PICTURE_TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp"}
+FILE_TYPES = {*PICTURE_TYPES, ".icns"}      # what the Mac helper reads
 MAX_PICTURE = 200 * 1024
 
 
@@ -34,27 +35,64 @@ def tile(item):
     return look
 
 
-def picture(item, helper=None, say=print):
+def own_file(item, folder):
+    """The picture in the icons folder that has the shortcut's name, or its id: "GitHub.png" for "GitHub"."""
+    names = {item["name"].casefold(), item["id"]}
+    return next((path for path in icon_files(folder) if path.stem.casefold() in names), None)
+
+
+def icon_files(folder):
+    found = sorted(folder.iterdir()) if folder and folder.is_dir() else []
+    return [path for path in found if path.suffix.lower() in FILE_TYPES and not path.name.startswith(".")]
+
+
+def small(helper, source):
+    """The picture as the page needs it: cut to its visible edge and SIZE px wide. None when it cannot be read."""
+    with tempfile.TemporaryDirectory() as folder:
+        out = Path(folder) / "icon.png"
+        done = subprocess.run([str(helper), "icon", str(source), str(out), str(SIZE)], capture_output=True, text=True)
+        return data_uri(out) if done.returncode == 0 and out.is_file() else None
+
+
+def picture(item, helper=None, say=print, folder=None):
     """What the page needs to draw one shortcut. Without `helper` (the demo) an app gets a drawn tile."""
     shown = {"id": item["id"], "name": item["name"]}
-    if item["icon"]:
-        path = Path(item["icon"]).expanduser()
+    path = Path(item["icon"]).expanduser().absolute() if item["icon"] else own_file(item, folder)
+    if path:
         if not path.is_file():
             raise ConfigError(f"The icon of “{item['name']}” is missing: {path}")
-        return {**shown, "icon": data_uri(path)}
+        if path.suffix.lower() not in FILE_TYPES:
+            raise ConfigError(f"{path}: icons can be PNG, ICNS, JPEG or WebP.")
+        icon = small(helper, path) if helper else data_uri(path)
+        if not icon:
+            raise ConfigError(f"The icon of “{item['name']}” cannot be read: {path}")
+        return {**shown, "icon": icon}
     if "app" in item and helper and not item["glyph"]:
-        with tempfile.TemporaryDirectory() as folder:
-            out = Path(folder) / "icon.png"
-            done = subprocess.run([str(helper), "icon", item["app"], str(out), str(SIZE)], capture_output=True, text=True)
-            if done.returncode == 0 and out.is_file():
-                return {**shown, "icon": data_uri(out)}
+        icon = small(helper, item["app"])
+        if icon:
+            return {**shown, "icon": icon}
         say(f"There is no app called “{item['app']}” on this Mac. “{item['name']}” gets a drawn tile and will not open anything.")
     return {**shown, **tile(item)}
 
 
-def pictures(config, helper=None, say=print):
+def pictures(config, helper=None, say=print, folder=None):
     known = set(re.findall(r"^  '?([\w-]+)'?: '", (Path(__file__).resolve().parents[2] / "pages/shared/glyphs.js").read_text(encoding="utf-8"), re.M))
     for item in config["shortcuts"]["grid"] + config["shortcuts"]["dock"]:
         if item["glyph"] and item["glyph"] not in known:
             raise ConfigError(f"“{item['name']}”: there is no glyph “{item['glyph']}”. See docs/CONFIGURATION.md for the list.")
-    return {part: [picture(item, helper, say) for item in config["shortcuts"][part]] for part in ("grid", "dock")}
+    items = config["shortcuts"]["grid"] + config["shortcuts"]["dock"]
+    used = {own_file(item, folder) for item in items}
+    for path in icon_files(folder):
+        if path not in used:
+            say(f"icons/{path.name} has the name of no shortcut and is not used.")
+    return {part: [picture(item, helper, say, folder) for item in config["shortcuts"][part]] for part in ("grid", "dock")}
+
+
+def overview(config, folder):
+    """One line for each shortcut: where its picture comes from."""
+    lines = []
+    for item in config["shortcuts"]["grid"] + config["shortcuts"]["dock"]:
+        own = own_file(item, folder)
+        source = item["icon"] or (f"icons/{own.name}" if own else "a drawing" if item["glyph"] else "the app's own" if "app" in item else "its first letter")
+        lines.append(f"  {item['name']:<20} {source}")
+    return lines

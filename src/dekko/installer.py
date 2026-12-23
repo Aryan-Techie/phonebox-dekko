@@ -1,7 +1,7 @@
 """Puts Dekko in place, says how it is, and takes it out again.
 
 Everything it writes is in two folders and up to three LaunchAgents:
-  ~/.config/dekko              yours: config.json, the Todoist token, backups of PhoneBox's settings
+  ~/.config/dekko              yours: config.json, icons, the Todoist token, backups of PhoneBox's settings
   ~/.local/share/dekko         Dekko's: programs, its copy of the checked config, state. `uninstall` deletes it.
   ~/Library/LaunchAgents/io.github.aryan-techie.dekko.*.plist
 In PhoneBox it touches only items whose id starts with "dekko-" (settings.py).
@@ -50,7 +50,7 @@ def install(recommended=False, untested=False, dry_run=False, say=print):
 
     say("Building the Mac tools" + ("" if HELPER.exists() else " (the first time takes a minute)"))
     helper = build_tools(chosen, dry_run)
-    built = pages.build_pages(chosen, icons.pictures(chosen, helper, say))
+    built = pages.build_pages(chosen, icons.pictures(chosen, helper, say, config.ICONS_DIR))
 
     before, revision = box.settings()
     want, state = settings.wanted(chosen, built), read_state()
@@ -246,7 +246,7 @@ def uninstall(purge=False, dry_run=False, without_phonebox=False, say=print):
         shutil.rmtree(CONFIG_DIR)
         say("Dekko is gone, with your config, token and backups.")
     else:
-        say(f"Dekko is gone. Your config, token and backups are still in {tilde(CONFIG_DIR)}.")
+        say(f"Dekko is gone. Your config, icons, token and backups are still in {tilde(CONFIG_DIR)}.")
 
 
 # ---- status

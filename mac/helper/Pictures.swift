@@ -1,4 +1,4 @@
-// Two pictures: an app's icon for the Shortcuts page, and the cover of the song that plays.
+// Two pictures: an icon for the Shortcuts page, and the cover of the song that plays.
 import AppKit
 
 enum Pictures {
@@ -7,15 +7,20 @@ enum Pictures {
                   bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
     }
 
-    /// An app's own icon as a PNG, cut to its visible edge: icons carry an empty border of different widths.
-    static func icon(of app: URL, size: Int) -> Data? {
+    /// A picture file (PNG, ICNS, JPEG, WebP), or the icon of anything else.
+    static func image(at file: URL) -> NSImage? {
+        ["png", "icns", "jpg", "jpeg", "webp"].contains(file.pathExtension.lowercased()) ? NSImage(contentsOf: file) : NSWorkspace.shared.icon(forFile: file.path)
+    }
+
+    /// An icon as a PNG, cut to its visible edge: icons carry an empty border of different widths.
+    static func icon(_ icon: NSImage, size: Int) -> Data? {
         let big = 512
         guard let context = canvas(big, big) else { return nil }
         NSGraphicsContext.saveGraphicsState()
         NSGraphicsContext.current = NSGraphicsContext(cgContext: context, flipped: false)
-        let icon = NSWorkspace.shared.icon(forFile: app.path)
-        icon.size = NSSize(width: big, height: big)
-        icon.draw(in: NSRect(x: 0, y: 0, width: big, height: big))
+        let scale = CGFloat(big) / max(icon.size.width, icon.size.height, 1)
+        let width = icon.size.width * scale, height = icon.size.height * scale
+        icon.draw(in: NSRect(x: (CGFloat(big) - width) / 2, y: (CGFloat(big) - height) / 2, width: width, height: height))
         NSGraphicsContext.restoreGraphicsState()
         guard let whole = context.makeImage(), let pixels = context.data else { return nil }
 

@@ -113,6 +113,8 @@ One file, `~/.config/dekko/config.json`. This is a complete one:
 }
 ```
 
+Sites look best with an icon of their own: save one from [macOSicons](https://macosicons.com) as `Docs.png` in `~/.config/dekko/icons`. `./dekko icons` shows what each shortcut uses.
+
 Run `./dekko install` after a change. Every setting is in [docs/CONFIGURATION.md](docs/CONFIGURATION.md).
 
 ## Privacy
