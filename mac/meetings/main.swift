@@ -68,12 +68,14 @@ func announce(_ event: EKEvent, number: Int, group: String, call: (name: String,
 func update() {
     let now = Date()
     let calendars = store.calendars(for: .event).filter { group(of: $0) != nil }
-    var rows: [[String: Any]] = [], found: [String: String] = [:]
+    var rows: [[String: Any]] = [], found: [String: String] = [:], used = Set<Int>()
     let events = calendars.isEmpty ? [] : store.events(matching: store.predicateForEvents(withStart: now.addingTimeInterval(-6 * 3600), end: now.addingTimeInterval(7 * 86400), calendars: calendars))
     let coming = events.filter { $0.endDate > now && $0.status != .canceled && $0.startDate != nil }.sorted { $0.startDate < $1.startDate }.prefix(60)
     for event in coming {
         let key = event.calendarItemIdentifier + "@\(Int(event.startDate.timeIntervalSince1970))"
-        let id = number(for: key), group = group(of: event.calendar) ?? "", call = call(in: event)
+        var id = number(for: key)
+        while !used.insert(id).inserted { id = id % 900_000 + 1 }   // two meetings never share a number
+        let group = group(of: event.calendar) ?? "", call = call(in: event)
         var row: [String: Any] = [
             "n": id, "title": String((event.title ?? "Busy").prefix(120)), "calendar": group, "colour": hex(event.calendar.cgColor), "allDay": event.isAllDay,
             "start": Int(event.startDate.timeIntervalSince1970 * 1000), "end": Int(event.endDate.timeIntervalSince1970 * 1000),
@@ -96,7 +98,7 @@ func update() {
     let names = groups.isEmpty ? (calendars.isEmpty ? [] : ["All calendars"]) : groups.map(\.name)
     let value: [String: Any] = ["calendars": names, "events": rows]
     guard let data = try? JSONSerialization.data(withJSONObject: value, options: .sortedKeys) else { return }
-    if data == lastSent && now.timeIntervalSince(lastSentAt) < 300 { return }   // again every 5 min, in case PhoneBox restarted
+    if data == lastSent && now.timeIntervalSince(lastSentAt) < 300 { return }   // again every 5 min, in case one got lost
     if agent.push("meetings", value) {
         lastSent = data
         lastSentAt = now

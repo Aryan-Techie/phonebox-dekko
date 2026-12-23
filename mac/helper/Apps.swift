@@ -78,10 +78,15 @@ enum Script {
         "\"" + text.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"") + "\""
     }
 
+    /// Whether the last script got no answer in time.
+    private(set) static var timedOut = false
+
+    /// AppleScript itself waits two minutes for an app that hangs. `seconds` is enough for one that does not.
     @discardableResult
-    static func run(_ source: String) -> NSAppleEventDescriptor? {
+    static func run(_ source: String, seconds: Int = 20) -> NSAppleEventDescriptor? {
         var error: NSDictionary?
-        let result = NSAppleScript(source: source)?.executeAndReturnError(&error)
+        let result = NSAppleScript(source: "with timeout of \(seconds) seconds\n\(source)\nend timeout")?.executeAndReturnError(&error)
+        timedOut = (error?[NSAppleScript.errorNumber] as? Int) == -1712
         if let error {
             log("AppleScript: \(error[NSAppleScript.errorMessage] ?? error)")
             return nil

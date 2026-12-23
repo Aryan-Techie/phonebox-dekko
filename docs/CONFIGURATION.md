@@ -25,8 +25,8 @@ Everything is in `~/.config/dekko/config.json`. Leave out what you do not need: 
 |---|---|
 | `name` | The words under the icon |
 | `app` | An app's name, path or bundle id. Web apps you installed from a browser count as apps |
-| `url` | A site. A tap shows its tab, or opens it |
-| `match` | The part of an address that means "this site is open". Left out, it is the address without `https://` |
+| `url` | A site. A tap shows its tab, or opens it. A hold closes that one tab |
+| `match` | A part of an address that means "this site is open", wherever it stands in the address. Left out, every page of the same site at or below the path of `url` counts |
 | `browser` | The browser for this site, if not the first of `browsers` |
 | `icon` | A picture of yours: PNG, JPEG or WebP, square, about 200 px |
 | `glyph` | One of the drawings below, on a coloured tile |

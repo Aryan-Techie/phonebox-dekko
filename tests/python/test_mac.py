@@ -40,6 +40,13 @@ class MacTools(unittest.TestCase):
                 raise AssertionError(f"{program.name}:\n{output}")
         cls.helper = jobs[0][0]
 
+    def test_which_tabs_belong_to_a_site(self):
+        program = self.folder / "sites"
+        sources = [*(ROOT / "mac/shared").glob("*.swift"), ROOT / "mac/helper/Apps.swift", ROOT / "mac/helper/Sites.swift", ROOT / "tests/mac/main.swift"]
+        subprocess.run(["swiftc", "-swift-version", "5", "-Onone", "-o", str(program), *map(str, sources)], check=True, capture_output=True)
+        done = subprocess.run([str(program)], capture_output=True, text=True, timeout=20)
+        self.assertEqual(done.returncode, 0, done.stderr)
+
     def setUp(self):
         self.box = FakePhoneBox().__enter__()
         self.addCleanup(self.box.__exit__)

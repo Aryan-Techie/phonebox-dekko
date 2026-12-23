@@ -45,6 +45,12 @@ struct Config: Decodable {
 /// PhoneBox on this Mac. Short waits: a helper must never hang because PhoneBox is not running.
 struct Agent {
     let address: String
+    /// Never through a proxy: what goes to PhoneBox is for this Mac only.
+    private static let session: URLSession = {
+        let settings = URLSessionConfiguration.ephemeral
+        settings.connectionProxyDictionary = [:]
+        return URLSession(configuration: settings)
+    }()
 
     @discardableResult
     func request(_ path: String, method: String = "GET", body: Data? = nil) -> Data? {
@@ -55,7 +61,7 @@ struct Agent {
         if body != nil { request.setValue("application/json", forHTTPHeaderField: "Content-Type") }
         var answer: Data?
         let done = DispatchSemaphore(value: 0)
-        URLSession.shared.dataTask(with: request) { data, response, _ in
+        Agent.session.dataTask(with: request) { data, response, _ in
             if (response as? HTTPURLResponse)?.statusCode == 200 { answer = data ?? Data() }
             done.signal()
         }.resume()

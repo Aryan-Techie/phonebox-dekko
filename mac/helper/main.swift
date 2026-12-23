@@ -81,10 +81,10 @@ case "watch":
     Watcher(config).run()
 case "open":
     let item = item()
-    if let app = item.app { Apps.toggle(app) } else { browser(item).toggle(item.url!, matching: item.match!) }
+    if let app = item.app { Apps.toggle(app) } else { browser(item).toggle(Site(address: item.url!, match: item.match)) }
 case "close":
     let item = item()
-    if let app = item.app { Apps.quit(app) } else { browser(item).close(matching: item.match!) }
+    if let app = item.app { Apps.quit(app) } else { browser(item).close(Site(address: item.url!, match: item.match)) }
 case "volume":
     Sound.setVolume(value())
 case "output":

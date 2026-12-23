@@ -27,7 +27,7 @@ Three pages side by side, with two more above and below the middle one:
 
 <img src="docs/media/loop-apps.webp" width="620" alt="Tapping icons opens apps, holding one quits it">
 
-Your apps and websites, with their own icons, read from your Mac when you install. Tap to open or bring to the front, tap again to hide, hold to quit. A dot shows what is running. A website finds its open tab instead of opening another one.
+Your apps and websites, with their own icons, read from your Mac when you install. Tap to open or bring to the front, tap again to hide, hold to quit an app or close a site's tab. A dot shows what is running. A website finds its open tab instead of opening another one.
 
 ### Two layers
 

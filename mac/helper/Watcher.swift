@@ -45,14 +45,14 @@ final class Watcher {
         sent[key] = text
     }
 
-    /// PhoneBox forgets pushed values when it restarts, so now and then everything goes out again.
+    /// Now and then everything goes out again, in case PhoneBox lost something. Tabs last: a browser may be slow to answer.
     private func sendAll() {
         sent = [:]
+        send("locked", locked)
+        sendOutputs()
+        checkSong()
         readTabs(of: Array(browsers.keys))
         sendRunning()
-        sendOutputs()
-        send("locked", locked)
-        checkSong()
     }
 
     private func sendRunning() {
@@ -64,7 +64,7 @@ final class Watcher {
     }
 
     private func isOpen(_ item: Config.Item) -> Bool {
-        if let match = item.match, let browser = item.browser { return (tabs[browser] ?? []).contains { $0.contains(match) } }
+        if let url = item.url, let browser = item.browser { return (tabs[browser] ?? []).contains(where: Site(address: url, match: item.match).fits) }
         guard let app = appOf[item.id] else { return false }
         return Apps.isFinder(app) ? Apps.finderHasWindow() : Apps.running(app) != nil
     }
@@ -75,7 +75,10 @@ final class Watcher {
     private lazy var used = Set(config.items.compactMap(\.browser))
 
     private func readTabs(of names: [String]) {
-        for name in names where used.contains(name) { tabs[name] = browsers[name]?.addresses() ?? [] }
+        for name in names where used.contains(name) {
+            guard let addresses = browsers[name]?.addresses() else { continue }   // no answer: what was known still counts
+            tabs[name] = addresses
+        }
     }
 
     private var browserInFront: String? {
@@ -123,11 +126,16 @@ final class Watcher {
 
     // MARK: cover
 
-    private var coverFor = ""
+    private var coverFor = "", coverLoaded: String?   // kept, so that sending it again asks nobody again
     private func sendCover(title: String, artist: String, art: String, length: Double) {
         let wanted = [title, artist, art].joined(separator: "|")
         guard wanted != coverFor || sent["cover"] == nil else { return }
+        if wanted == coverFor, let coverLoaded {
+            if agent.push("cover", coverLoaded) { sent["cover"] = wanted }
+            return
+        }
         coverFor = wanted
+        coverLoaded = nil
         sent["cover"] = wanted   // asked for; a song change while it loads asks again
         let country = songIsMusic ? config.music.coverSearch : nil
         network.async { [agent] in
@@ -136,6 +144,7 @@ final class Watcher {
             if cover == nil, !art.isEmpty { cover = agent.request("art?id=\(art)").flatMap(Pictures.cover) }
             DispatchQueue.main.async {
                 guard wanted == self.coverFor else { return }
+                self.coverLoaded = cover ?? "none"
                 if !agent.push("cover", cover ?? "none") { self.sent["cover"] = nil }
             }
         }

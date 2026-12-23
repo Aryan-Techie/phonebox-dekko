@@ -57,6 +57,7 @@ def check(raw):
     _need(config["browsers"] and all(_is_name(name) for name in config["browsers"]), "browsers", "must name at least one Chromium browser")
     _need(config["controls"]["screenshot"] == "macos" or _is_app_link(config["controls"]["screenshot"]), "controls.screenshot",
           'must be "macos" or an app link such as "shottr://grab/area"')
+    _need(_is_names(config["controls"]["hideOutputs"]), "controls.hideOutputs", "must be a list of names")
     _need(0 <= config["meetings"]["minutesBefore"] <= 30, "meetings.minutesBefore", "must be 0 to 30")
     country = config["music"]["coverSearch"]
     _need(country is None or re.fullmatch(r"[A-Z]{2}", country), "music.coverSearch", 'must be null or a country code such as "US"')
@@ -123,6 +124,8 @@ def _shortcut(item, where, first_browser, taken):
     while slug in taken:
         slug, number = f"{base}-{number}", number + 1
     taken.add(slug)
+    for key in ("icon", "glyph"):
+        _need(item.get(key) is None or _is_name(item[key]), f"{where}.{key}", "must be a text")
     result = {"id": slug, "name": item["name"], "icon": item.get("icon"), "glyph": item.get("glyph"), "colours": item.get("colours")}
     if result["colours"] is not None:
         _need(isinstance(result["colours"], list) and len(result["colours"]) == 2 and all(isinstance(c, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", c) for c in result["colours"]),
@@ -135,7 +138,9 @@ def _shortcut(item, where, first_browser, taken):
     parts = urlsplit(item["url"]) if isinstance(item["url"], str) else None
     _need(parts and parts.scheme in ("http", "https") and parts.netloc, f"{where}.url", "must start with https:// or http://")
     result["url"] = item["url"]
-    result["match"] = item.get("match") or parts.netloc.split("@")[-1] + parts.path.rstrip("/")
+    for key in ("match", "browser"):
+        _need(item.get(key) is None or _is_name(item[key]), f"{where}.{key}", "must be a text")
+    result["match"] = item.get("match")
     result["browser"] = item.get("browser") or first_browser
     return result
 

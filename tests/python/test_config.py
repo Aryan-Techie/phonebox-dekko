@@ -23,7 +23,7 @@ class Config(unittest.TestCase):
 
     def test_site_matches_on_its_address(self):
         site = config.check({**CONFIG, "shortcuts": {"grid": [{"name": "A", "url": "https://docs.example.com/u/1/"}]}})["shortcuts"]["grid"][0]
-        self.assertEqual((site["match"], site["browser"]), ("docs.example.com/u/1", "Example Browser"))
+        self.assertEqual((site["match"], site["browser"]), (None, "Example Browser"))
 
     def test_only_this_mac(self):
         self.refused({"phonebox": "http://192.168.1.4:8765"}, "phonebox")
@@ -37,6 +37,9 @@ class Config(unittest.TestCase):
         self.refused({"shortcuts": {"grid": [{"name": "A", "url": "javascript:alert(1)"}]}}, "https://")
         self.refused({"shortcuts": {"grid": [{"name": str(i), "app": "A"} for i in range(13)]}}, "at most 12")
         self.refused({"shortcuts": {}}, "at least one")
+        self.refused({"controls": {"hideOutputs": [5]}}, "controls.hideOutputs must be a list")
+        for key, value in {"match": 5, "browser": 7, "icon": 5, "glyph": ["x"]}.items():
+            self.refused({"shortcuts": {"grid": [{"name": "A", "url": "https://example.com", key: value}]}}, f"grid[0].{key} must be a text")
         self.refused({"font": "a'); @import url("}, "font")
         self.refused({"controls": {"screenshot": "file:///etc/passwd"}}, "controls.screenshot")
 
