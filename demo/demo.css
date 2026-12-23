@@ -29,3 +29,9 @@ button:focus-visible { outline: 2px solid #0a84ff; outline-offset: 2px; }
 .bare #screen { width: 100%; height: 100%; border-radius: 0; }
 
 @media (max-width: 860px), (max-height: 620px) { body:not(.bare) { overflow: auto; } body:not(.bare) #phone { zoom: .5; } }
+
+/* ?stage: the phone alone on 960x540 with room for a line under it, for the videos */
+.stage { background: #0c0c0e; }
+.stage main { justify-content: flex-start; padding-top: 42px; }
+.stage header, .stage nav { display: none; }
+.stage #phone { zoom: 1 !important; box-shadow: 0 0 0 1.5px #3b3b41, 0 0 0 4px #202024; }

@@ -6,7 +6,7 @@ const SLIDE = 'transform 420ms cubic-bezier(.25, .8, .3, 1)';
 const names = Object.keys(PAGES);
 const screen_ = document.getElementById('screen');
 const query = new URLSearchParams(location.search);
-document.body.classList.toggle('bare', query.has('bare'));
+for (const look of ['bare', 'stage']) document.body.classList.toggle(look, query.has(look));
 
 let current = Math.max(0, names.indexOf(query.get('page') || 'shortcuts'));
 

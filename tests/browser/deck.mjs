@@ -29,22 +29,21 @@ export async function openBrowser() {
 }
 
 /** One phone. `time` moves the clock of every frame, so pictures do not depend on when they were taken. */
-export async function openDeck(browser, { page = 'shortcuts', width = 780, height = 360, scale = 1, time, video, bare = true } = {}) {
+export async function openDeck(browser, { page = 'shortcuts', width = 780, height = 360, scale = 1, time, look = 'bare', init } = {}) {
   const context = await browser.newContext({
     viewport: { width, height }, deviceScaleFactor: scale, hasTouch: true, isMobile: false, locale: 'en-GB',
-    ...(video ? { recordVideo: { dir: video, size: { width: width * scale, height: height * scale } } } : {}),
   });
   if (time) await context.addInitScript((offset) => {
     const Real = Date;
-    // eslint-disable-next-line no-global-assign
     Date = class extends Real { constructor(...args) { super(...(args.length ? args : [Real.now() + offset])); } static now() { return Real.now() + offset; } };
   }, new Date(time) - Date.now());
+  if (init) await context.addInitScript(...init);
   const tab = await context.newPage();
   const errors = [], requests = [];
   tab.on('pageerror', (error) => errors.push(String(error)));
   tab.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
   tab.on('request', (request) => { if (/^https?:/.test(request.url())) requests.push(request.url()); });
-  await tab.goto(pathToFileURL(demoFile).href + (bare ? '?bare&' : '?') + 'page=' + page);
+  await tab.goto(pathToFileURL(demoFile).href + '?' + look + '&page=' + page);
   const touch = await context.newCDPSession(tab);
   const deck = {
     tab, context, errors, requests,
