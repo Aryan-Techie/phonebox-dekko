@@ -1,0 +1,141 @@
+// Popups: a finished AI session (seen by this page in PhoneBox's own session list) and whatever a Mac tool pushes under
+// "dekko-notify", such as a meeting about to start. Only the page on screen shows one.
+
+const POPUP_TIME = 10000;      // ms a pill stays
+const POPUP_CARD_TIME = 30000; // ms it stays once opened
+const POPUP_LOOKS = {          // lead glyph and its colour, by kind
+  session: ['spark', 'var(--indigo)'],
+  meeting: ['calendar', 'var(--red)'],
+  note: ['bell', 'var(--blue)'],
+};
+const POPUP_BADGES = { done: ['check', 'var(--green)'], video: ['video', 'var(--green)'], alert: ['alert', 'var(--orange)'] };
+
+const popup = el('div', { id: 'popup' });
+document.body.append(popup);
+const popupQueue = [];
+let popupNow = null, popupTimers = [];
+
+const popupLater = (ms, fn) => { popupTimers.push(setTimeout(fn, ms)); };
+const popupClear = () => { popupTimers.forEach(clearTimeout); popupTimers = []; };
+
+/** note: { kind, badge, title, text, details: [[name, value]], join: number, joinLabel, ms } */
+function showPopup(note) {
+  if (!visible) return;
+  popupQueue.push(note);
+  nextPopup();
+}
+
+function nextPopup() {
+  if (popupNow || !popupQueue.length) return;
+  const note = popupNow = popupQueue.shift();
+  const [lead, leadColour] = POPUP_LOOKS[note.kind] || POPUP_LOOKS.note;
+  const [badge, badgeColour] = POPUP_BADGES[note.badge] || [];
+  const rows = (note.details || []).filter((row) => row && row[1] != null && row[1] !== '');
+  popup.textContent = '';
+  popup.append(
+    el('div', { class: 'lead', style: { background: leadColour } }, glyph(lead)),
+    el('div', { class: 'words' }, el('div', { class: 'title clip' }, note.title || ''), el('div', { class: 'text clip' }, note.text || '')),
+    ...(badge ? [el('div', { class: 'badge', style: { background: badgeColour } }, glyph(badge))] : []),
+    el('div', { class: 'more' },
+      rows.map(([name, value]) => el('div', { class: 'detail' }, el('span', {}, name), el('span', {}, value))),
+      note.join ? el('div', { class: 'action' }, note.joinLabel || 'Join') : null,
+      el('div', { class: 'hint' }, 'Tap to close, swipe to dismiss')),
+  );
+  popup.classList.add('show');
+  popupLater(360, () => popup.classList.add('open'));
+  popupLater(360 + (note.ms || POPUP_TIME), () => closePopup());
+}
+
+/** `side` is how far a finger threw it sideways, 0 when it just goes. */
+function closePopup(side = 0) {
+  popupClear();
+  popup.classList.remove('open');
+  if (side) {
+    popup.style.opacity = 0;
+    popup.style.transform = 'translate(calc(-50% + ' + (side > 0 ? 100 : -100) + 'vw), 0)';
+  }
+  popup.classList.remove('show');
+  popupLater(560, () => {
+    popup.classList.add('drag');   // back to its start without moving across the screen
+    popup.classList.remove('card-view');
+    popup.style.transform = popup.style.opacity = '';
+    void popup.offsetWidth;
+    popup.classList.remove('drag');
+    popupNow = null;
+    nextPopup();
+  });
+}
+
+function dropPopups() {
+  popupQueue.length = 0;
+  if (popupNow) closePopup();
+}
+onVisible((on) => { if (!on) dropPopups(); });
+
+{ // tap opens the card, a second tap closes it; a swipe sideways or down throws it away
+  let start = null, far = 0;
+  popup.addEventListener('pointerdown', (event) => {
+    if (!popupNow) return;
+    start = { x: event.clientX, y: event.clientY, target: event.target };
+    far = 0;
+    popup.setPointerCapture(event.pointerId);
+  });
+  popup.addEventListener('pointermove', (event) => {
+    if (!start) return;
+    const dx = event.clientX - start.x, dy = Math.max(0, event.clientY - start.y);
+    far = Math.max(far, Math.abs(dx), dy);
+    if (far < 8) return;
+    popup.classList.add('drag');
+    popup.style.transform = 'translate(calc(-50% + ' + dx + 'px), ' + dy + 'px)';
+  });
+  popup.addEventListener('pointerup', (event) => {
+    if (!start) return;
+    const dx = event.clientX - start.x, dy = event.clientY - start.y, target = start.target;
+    start = null;
+    popup.classList.remove('drag');
+    if (Math.abs(dx) > 60) return closePopup(dx);
+    popup.style.transform = '';
+    if (dy > 50) return closePopup();
+    if (far > MOVE_LIMIT) return;
+    if (target.closest('.action')) { run('join', popupNow.join); return closePopup(); }
+    if (popup.classList.contains('card-view')) return closePopup();
+    popupClear();
+    popup.classList.add('open', 'card-view');
+    popupLater(POPUP_CARD_TIME, () => closePopup());
+  });
+  popup.addEventListener('pointercancel', () => { start = null; popup.classList.remove('drag'); popup.style.transform = ''; });
+}
+
+onPush('notify', (note, fresh) => { if (fresh && note) showPopup(note); });
+
+// ---- AI sessions: one that was working and is now idle has finished
+
+const TOOL_NAMES = { claude: 'Claude Code', codex: 'Codex', cursor: 'Cursor', grok: 'Grok', opencode: 'OpenCode', antigravity: 'Antigravity' };
+const sessionsBefore = new Map();
+const isWorking = (status) => status === 'busy' || status === 'shell';
+
+if (CONFIG.sessionPopups) panel.on('work', (work) => {
+  for (const session of (work && work.sessions) || []) {
+    const before = sessionsBefore.get(session.id);
+    const from = isWorking(session.status) ? (before && before.from) || session.turnStartedAt || session.since || macNow() : 0;
+    sessionsBefore.set(session.id, { status: session.status, from });
+    const finished = before && isWorking(before.status) && session.status === 'idle';
+    // `since` is when the status changed: an old one means this page only now caught up
+    if (!finished || macNow() - (session.since || macNow()) > 20000) continue;
+    const took = before.from ? macNow() - before.from : 0;
+    const tool = TOOL_NAMES[session.tool] || session.tool;
+    showPopup({
+      kind: 'session', badge: 'done',
+      title: (session.name || session.title || 'Session') + ' finished',
+      text: [took > 60000 ? 'Done in ' + shortTime(took) : 'Done', tool].filter(Boolean).join(' · '),
+      details: [
+        ['Project', session.project],
+        ['Tool', tool],
+        ['Finished', clockTime(macNow())],
+        ['Model', session.model],
+        ['Last step', session.lastTool || session.activity],
+        ['Tokens', session.totalTokens ? Number(session.totalTokens).toLocaleString('en-US') : ''],
+      ],
+    });
+  }
+});

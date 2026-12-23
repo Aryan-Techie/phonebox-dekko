@@ -1,0 +1,78 @@
+/* Values every page shares. docs/DESIGN.md explains them.
+   1rem is a tenth of the screen height (on squarer screens a twentieth of the width), so one layout fits every phone. */
+:root {
+  font-size: min(10vh, 5vw);
+
+  --bg: #000;
+  --card: #1c1c1e;
+  --raised: #2c2c2e;
+  --pressed: #3a3a3c;
+  --fill: rgba(255, 255, 255, .14);
+  --line: rgba(84, 84, 88, .55);
+
+  --text: #fff;
+  --text-2: rgba(235, 235, 245, .62);
+  --text-3: rgba(235, 235, 245, .42);
+
+  --blue: #0a84ff;
+  --green: #30d158;
+  --orange: #ff9f0a;
+  --red: #ff453a;
+  --yellow: #ffd60a;
+  --purple: #bf5af2;
+  --indigo: #5e5ce6;
+  --cyan: #64d2ff;
+
+  --gap: .3rem;
+  --radius: .46rem;
+
+  --glide: cubic-bezier(.2, .9, .25, 1);     /* moves that stop where they should */
+  --spring: cubic-bezier(.2, .9, .25, 1.2);  /* small things that may overshoot */
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: __FONT__;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, p { margin: 0; font: inherit; }
+
+.card {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: var(--card);
+}
+
+.scroll { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+.scroll::-webkit-scrollbar { display: none; }
+
+.clip { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+.glyph {
+  display: block;
+  width: 1em;
+  height: 1em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.glyph .solid { fill: currentColor; }

@@ -1,0 +1,134 @@
+// The small runtime every page starts with. The builder puts the shared files and a page's own script
+// into one function, so these names never leave the page.
+
+const PREFIX = 'dekko-';
+const panel = window.phonebox;
+const layer = window.dekkoLayer;   // set when this page is a layer inside Shortcuts (Mac controls, Standby)
+
+// ---- elements. Text from outside always goes in as text, never as HTML.
+
+const $ = (id) => document.getElementById(id);
+
+function el(tag, props, ...children) {
+  const node = document.createElement(tag);
+  for (const name in props) {
+    const value = props[name];
+    if (value == null || value === false) continue;
+    if (name === 'style') for (const key in value) node.style.setProperty(key, value[key]);
+    else node.setAttribute(name, value === true ? '' : value);
+  }
+  node.append(...children.flat().filter((child) => child != null && child !== false && child !== ''));
+  return node;
+}
+
+/** One of the drawings in glyphs.js. */
+function glyph(name) {
+  const holder = document.createElement('template');
+  holder.innerHTML = '<svg class="glyph" viewBox="0 0 24 24" aria-hidden="true">' + (GLYPHS[name] || '') + '</svg>';
+  return holder.content.firstChild;
+}
+
+/** Replaces a node's children only when `key` changed, and keeps its scroll position. */
+function render(node, key, build) {
+  const stamp = JSON.stringify(key);
+  if (node.dekkoStamp === stamp) return;
+  node.dekkoStamp = stamp;
+  const top = node.scrollTop;
+  node.textContent = '';
+  node.append(...[build()].flat());
+  node.scrollTop = top;
+}
+
+/** Writes text only when it changed: a clock that rewrites itself every second costs battery. */
+function setText(node, text) {
+  if (node.textContent !== String(text)) node.textContent = text;
+}
+
+// ---- the panel
+
+/** Runs one of Dekko's own PhoneBox shortcuts. Only its id and, at most, one number leave the page. */
+const run = (id, value) => panel.run(PREFIX + id, value);
+const openPage = (name) => panel.goto(PREFIX + name);
+
+let skew = 0;   // the Mac's clock minus the phone's
+panel.on('state', (state) => { if (state && state.ts) skew = state.ts - Date.now(); });
+const macNow = () => Date.now() + skew;
+
+/**
+ * Calls fn(value, fresh) when the value under one of Dekko's push keys changes. `fresh` is false for a value that was
+ * already there when the page loaded or that is older than ten seconds: worth drawing, too late to act on.
+ */
+function onPush(key, fn) {
+  let seen = null, first = true;
+  panel.on('push', (all) => {
+    if (!all) return;
+    const item = all[PREFIX + key];
+    const stamp = item ? item.at + JSON.stringify(item.data) : '';
+    if (stamp === seen) return;
+    const fresh = !first && !!item && macNow() - item.at < 10000;
+    seen = stamp;
+    first = false;
+    if (item) fn(item.data, fresh);
+  });
+}
+
+// ---- on screen or not. A page that cannot be seen stops all its timers.
+
+let visible = false;
+const visibleListeners = [];
+
+function setVisible(now) {
+  now = !!now;
+  if (now === visible) return;
+  visible = now;
+  visibleListeners.forEach((fn) => fn(now));
+}
+
+const onVisible = (fn) => { visibleListeners.push(fn); };
+
+/** Runs fn now and every `ms`, only while the page is on screen, and at once when it comes back. */
+function whileVisible(ms, fn) {
+  let timer = 0;
+  const update = (on) => {
+    clearInterval(timer);
+    if (!on) return;
+    fn();
+    timer = setInterval(fn, ms);
+  };
+  onVisible(update);
+  if (visible) update(true);
+}
+
+if (layer) {
+  layer.onVisible(setVisible);
+} else {
+  let inView = true;
+  const update = () => setVisible(inView && !document.hidden);
+  new IntersectionObserver((entries) => {
+    inView = entries[entries.length - 1].intersectionRatio > .05;
+    update();
+  }, { threshold: [0, .05, .6] }).observe(document.documentElement);
+  document.addEventListener('visibilitychange', update);
+}
+
+// ---- words and times
+
+const HOUR = 3600e3, DAY = 24 * HOUR;
+const LOCALE = CONFIG.locale || undefined;
+const dayStart = (time) => { const d = new Date(time); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); };
+const daysBetween = (from, to) => Math.round((dayStart(to) - dayStart(from)) / DAY);
+const clockTime = (time) => new Date(time).toLocaleTimeString(CONFIG.clock24 ? 'en-GB' : 'en-US', { hour: 'numeric', minute: '2-digit' });
+const pad = (n) => String(n).padStart(2, '0');
+const minSec = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)); return Math.floor(s / 60) + ':' + pad(s % 60); };
+
+function shortTime(ms) {
+  const minutes = Math.max(0, Math.round(ms / 60e3));
+  if (minutes < 60) return minutes + 'm';
+  return Math.floor(minutes / 60) + 'h' + (minutes % 60 ? ' ' + (minutes % 60) + 'm' : '');
+}
+
+const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
+const buzz = () => { try { navigator.vibrate(12); } catch (_) { /* no motor, or not allowed */ } };
+
+document.addEventListener('contextmenu', (event) => event.preventDefault());
+document.querySelectorAll('[data-glyph]').forEach((node) => node.prepend(glyph(node.dataset.glyph)));
