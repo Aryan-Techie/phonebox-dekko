@@ -1,0 +1,4 @@
+#!/bin/sh
+# Stands in for macOS's launchctl: writes down what it was asked and starts nothing.
+echo "$@" >> "$DEKKO_TEST_LOG"
+case "$1" in print) [ -e "$DEKKO_TEST_RUNNING" ] && exit 0; exit 113 ;; esac

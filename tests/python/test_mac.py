@@ -1,0 +1,107 @@
+"""The real Swift tools, built and run against a fake PhoneBox. They only read this Mac: nothing is opened, played or
+changed, and no browser is asked for its tabs."""
+import base64
+import json
+import os
+import platform
+import shutil
+import subprocess
+import tempfile
+import time
+import unittest
+from pathlib import Path
+
+from helpers import ROOT
+from phonebox import FakePhoneBox
+
+from dekko import config
+
+CHOSEN = {"browsers": ["No Such Browser"], "shortcuts": {"grid": [{"name": "Finder", "app": "Finder"}, {"name": "Dock", "app": "Dock"}, {"name": "Gone", "app": "No Such App"}]}}
+
+
+def build(folder, part, oldest):
+    program = folder / part
+    sources = [*(ROOT / "mac/shared").glob("*.swift"), *(ROOT / "mac" / part).glob("*.swift")]
+    return program, subprocess.Popen(["swiftc", "-swift-version", "5", "-Onone", "-warnings-as-errors", "-target", f"{platform.machine()}-apple-macos{oldest}",
+                                      "-o", str(program), *map(str, sources)], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+
+
+@unittest.skipUnless(platform.system() == "Darwin" and shutil.which("swiftc"), "needs a Mac with swiftc")
+class MacTools(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.temporary = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(cls.temporary.cleanup)
+        cls.folder = Path(cls.temporary.name)
+        jobs = [build(cls.folder, "helper", "14.0"), build(cls.folder, "meetings", "14.0"), build(cls.folder, "recorder", "15.0")]
+        for program, job in jobs:
+            output, _ = job.communicate()
+            if job.returncode:
+                raise AssertionError(f"{program.name}:\n{output}")
+        cls.helper = jobs[0][0]
+
+    def setUp(self):
+        self.box = FakePhoneBox().__enter__()
+        self.addCleanup(self.box.__exit__)
+        self.home = Path(tempfile.mkdtemp(dir=self.folder))
+        (self.home / "state").mkdir()
+        chosen = config.check({**CHOSEN, "phonebox": self.box.address, "recorder": {"enabled": True}, "meetings": {"enabled": True, "calendars": [{"name": "A", "include": ["B"]}]}})
+        (self.home / "config.json").write_text(json.dumps(chosen))
+        self.env = {**os.environ, "DEKKO_HOME": str(self.home)}
+
+    def run_helper(self, *words):
+        return subprocess.run([str(self.helper), *words], env=self.env, capture_output=True, text=True, timeout=20)
+
+    def pushed(self, key):
+        return self.box.pushed.get("dekko-" + key, {}).get("data")
+
+    def test_icon(self):
+        out = self.home / "icon.png"
+        self.assertEqual(self.run_helper("icon", "Finder", str(out), "168").returncode, 0)
+        self.assertEqual(out.read_bytes()[:8], b"\x89PNG\r\n\x1a\n")
+        self.assertEqual(self.run_helper("icon", "No Such App", str(out), "168").returncode, 1)
+
+    def test_pages_and_media(self):
+        self.assertEqual(self.run_helper("page", "standby").returncode, 0)
+        self.assertEqual(self.pushed("go")["to"], "standby")
+        self.assertIn(("POST", "/api/goto/dekko-shortcuts"), self.box.asked)
+        self.run_helper("media", "next")
+        self.assertIn(("POST", "/api/media/next"), self.box.asked)
+        self.run_helper("seek", "61000")
+        self.assertIn(("POST", "/api/media/seek?ms=61000"), self.box.asked)
+        self.run_helper("lyrics", "1")
+        self.assertIs(self.pushed("lyrics"), True)
+
+    def test_refuses_what_it_does_not_know(self):
+        for words in (["open", "nothing"], ["volume", "loud"], ["page", "../x"], ["media", "stop"], ["join", "1"], ["rm"], []):
+            self.assertEqual(self.run_helper(*words).returncode, 1, words)
+
+    def test_watcher(self):
+        self.box.phones = [{"id": "p", "lastSeen": time.time() * 1000 + 60000}]
+        self.box.art = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAIAAAB7QOjdAAAAD0lEQVR4nGP4z8DAAMQACf4B/8hXyFkAAAAASUVORK5CYII=")
+        self.box.state = {"media": {"app": "Music", "title": "Slow Tide", "artist": "The Quiet Meridian", "playing": True, "artId": 1, "durMs": 1000}}
+        watcher = subprocess.Popen([str(self.helper), "watch"], env=self.env, stderr=subprocess.PIPE, text=True)
+        try:
+            end = time.time() + 10
+            while time.time() < end and self.pushed("cover") is None:
+                time.sleep(.1)
+            self.assertIn("dock", self.pushed("running"))
+            self.assertNotIn("gone", self.pushed("running"))
+            self.assertIs(self.pushed("locked"), False)
+            self.assertIs(self.pushed("music"), True)
+            self.assertTrue(self.pushed("cover").startswith("data:image/jpeg;base64,"), self.pushed("cover"))
+            self.assertIsInstance(self.pushed("outputs"), list)
+            for output in self.pushed("outputs"):
+                self.assertEqual(sorted(output), ["kind", "n", "name", "on"])
+            asked = len(self.box.asked)
+            self.box.state["media"]["playing"] = False
+            time.sleep(3)
+            self.assertIs(self.pushed("music"), False)
+            self.assertLess(len(self.box.asked) - asked, 8, "it asks too often")
+        finally:
+            watcher.terminate()
+            watcher.communicate()
+
+
+if __name__ == "__main__":
+    unittest.main()

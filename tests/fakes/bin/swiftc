@@ -1,0 +1,7 @@
+#!/bin/sh
+# Stands in for the compiler: makes a program that can write an icon, at once.
+echo "swiftc" >> "$DEKKO_TEST_LOG"
+[ -e "$DEKKO_TEST_BROKEN" ] && { echo "error: made to fail"; exit 1; }
+while [ $# -gt 0 ]; do [ "$1" = -o ] && out="$2"; shift; done
+printf '%s\n' '#!/bin/sh' '[ "$1" = icon ] && [ "$2" != "No Such App" ] && printf icon-of-%s "$2" > "$3"' > "$out"
+chmod +x "$out"
