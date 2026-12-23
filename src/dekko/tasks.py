@@ -31,6 +31,8 @@ API = os.environ.get("DEKKO_TODOIST") or "https://api.todoist.com/api/v1"     # 
 SHOWN = 60               # rows per list; the page counts the rest
 KEPT_IDS = 2000
 FAST, SLOW, IDLE = 30, 120, 120     # seconds
+MOST_BYTES = 60_000      # PhoneBox takes 64 KB per value
+DIRECT = urllib.request.build_opener(urllib.request.ProxyHandler({}))      # PhoneBox is on this Mac: never through a proxy
 COLOURS = {
     "berry_red": "#b8256f", "red": "#db4035", "orange": "#ff9933", "yellow": "#fad000", "olive_green": "#afb83b",
     "lime_green": "#7ecc49", "green": "#299438", "mint_green": "#6accbc", "teal": "#158fad", "sky_blue": "#14aaf5",
@@ -73,11 +75,11 @@ def number(text):
     return value % 900000 + 1
 
 
-def row(task, projects):
+def row(task, projects, n):
     due, project = task.get("due") or {}, projects.get(task.get("project_id")) or {}
     is_inbox = bool(project.get("inbox_project") or project.get("is_inbox_project"))
     return {
-        "n": number(task["id"]),
+        "n": n,
         "text": task.get("content", "")[:300],
         "note": (task.get("description") or "").strip().split("\n")[0][:140],
         "priority": 5 - task.get("priority", 1),      # Todoist's own apps call the highest 1, its API calls it 4
@@ -98,12 +100,20 @@ def lists():
     waiting = ask_all("/tasks", {"project_id": inbox}) if inbox else []
     today.sort(key=lambda task: ((task.get("due") or {}).get("date") or "", -task.get("priority", 1), task.get("day_order") or 0))
     waiting.sort(key=lambda task: task.get("child_order") or 0)
-    remember([task["id"] for task in today + waiting])
-    shown = {"today": [row(task, projects) for task in today[:SHOWN]], "inbox": [row(task, projects) for task in waiting[:SHOWN]]}
-    for name, everything in (("moreToday", today), ("moreInbox", waiting)):
-        if len(everything) > SHOWN:
-            shown[name] = len(everything) - SHOWN
+    numbers = remember([task["id"] for task in today[:SHOWN] + waiting[:SHOWN]])
+    rows = {"today": [row(task, projects, numbers[task["id"]]) for task in today[:SHOWN]],
+            "inbox": [row(task, projects, numbers[task["id"]]) for task in waiting[:SHOWN]]}
+    while len(packed(rows)) > MOST_BYTES:      # long texts: the longer list gives way
+        max(rows.values(), key=len).pop()
+    shown = dict(rows)
+    for name, everything, some in (("moreToday", today, rows["today"]), ("moreInbox", waiting, rows["inbox"])):
+        if len(everything) > len(some):
+            shown[name] = len(everything) - len(some)
     return shown
+
+
+def packed(value):
+    return json.dumps(value, ensure_ascii=False).encode()
 
 
 # ---- number -> task, on this Mac only
@@ -116,12 +126,20 @@ def known_ids():
 
 
 def remember(ids):
+    """Gives every task a number of its own and keeps the list. A task keeps the number it has."""
     known = known_ids()
-    new = {str(number(task)): task for task in ids}
-    if all(known.get(key) == task for key, task in new.items()):
-        return
-    merged = {**{key: task for key, task in known.items() if key not in new}, **new}     # the newest go last
-    write_private(IDS_FILE, json.dumps(dict(list(merged.items())[-KEPT_IDS:])))
+    numbers, merged = {task: int(n) for n, task in known.items()}, dict(known)
+    for task in ids:
+        if task not in numbers:
+            n = number(task)
+            while str(n) in merged:      # taken by another task: a tap must never reach the wrong one
+                n = n % 900000 + 1
+            numbers[task] = n
+        merged.pop(str(numbers[task]), None)
+        merged[str(numbers[task])] = task      # the newest go last
+    if merged.keys() != known.keys():
+        write_private(IDS_FILE, json.dumps(dict(list(merged.items())[-KEPT_IDS:])))
+    return {task: numbers[task] for task in ids}
 
 
 def write_private(path, text):
@@ -200,8 +218,8 @@ def act(what, n):
 
 def push(value):
     address = json.loads((HOME / "config.json").read_text())["phonebox"]
-    request = urllib.request.Request(address + "/api/push/dekko-tasks", data=json.dumps(value).encode(), headers={"Content-Type": "application/json"})
-    urllib.request.urlopen(request, timeout=5).close()
+    request = urllib.request.Request(address + "/api/push/dekko-tasks", data=packed(value), headers={"Content-Type": "application/json"})
+    DIRECT.open(request, timeout=5).close()
 
 
 def idle_seconds():
@@ -220,7 +238,7 @@ def watch():
         if now >= next_at:      # by the clock, so it runs at once when the Mac wakes up
             try:
                 value = lists()
-                if value != sent or now - sent_at > 300:      # again every 5 min, in case PhoneBox restarted
+                if value != sent or now - sent_at > 300:      # again every 5 min, in case one got lost
                     push(value)
                     sent, sent_at = value, now
                 if trouble:

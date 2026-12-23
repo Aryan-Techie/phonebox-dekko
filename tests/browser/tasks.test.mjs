@@ -33,6 +33,35 @@ describe('Tasks', { concurrency: 3 }, () => {
     assert.deepEqual(await deck.state('runs'), ['dekko-task-done 1']);
   }));
 
+  it('several ticks all reach the Mac when the page leaves the screen', at(async (deck, page) => {
+    for (const n of [1, 2, 3]) await deck.press(page, `.task[data-n="${n}"] .tick`);
+    await until(async () => (await page.locator('.task.ticked').count()) === 3, 'three ticks');
+    await deck.mac('go', 'music');
+    await until(async () => (await deck.state('runs')).length === 3, 'three changes', 4000);
+    assert.deepEqual((await deck.state('runs')).sort(), ['dekko-task-done 1', 'dekko-task-done 2', 'dekko-task-done 3']);
+  }));
+
+  it('says that it waits, and not that all is done, until the Mac sent the lists', at(async (deck) => {
+    await deck.tab.evaluate(() => {      // the page starts again, on a Mac that has no lists yet
+      delete window.demo.mac.data.push['dekko-tasks'];
+      const frame = document.querySelector('iframe[title="tasks"]');
+      frame.srcdoc = frame.srcdoc;
+    });
+    const text = async () => (await deck.frame('tasks')).locator('#today .list').innerText({ timeout: 1000 }).catch(() => '');
+    await until(async () => /Waiting for Todoist/.test(await text()), 'it says so');
+    await deck.mac('push', 'tasks', { today: [], inbox: [] });
+    await until(async () => /All done for today/.test(await text()), 'the lists');
+  }));
+
+  it('puts a time in UTC on its day here', () => withDeck(browser, { page: 'tasks', time: '2026-09-15T10:09:00', zone: 'Asia/Tokyo' }, async (deck) => {
+    const page = await deck.frame('tasks');
+    const due = await page.evaluate(() => new Date(new Date().setHours(5, 0, 0, 0)).toISOString().slice(0, 19) + 'Z');   // yesterday, in UTC
+    await deck.mac('push', 'tasks', { today: [{ n: 1, text: 'Early call', due, priority: 4, labels: [] }], inbox: [] });
+    await until(async () => (await page.locator('#today .task').count()) === 1, 'the task');
+    assert.equal(await page.locator('#today .group.late').count(), 0);
+    assert.match(await page.locator('#today .task').innerText(), /5:00|05:00/);
+  }));
+
   it('a tap opens the task on the Mac', at(async (deck, page) => {
     await deck.press(page, '.task[data-n="11"] h2');
     await until(async () => (await deck.state('runs')).length, 'open');

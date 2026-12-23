@@ -30,9 +30,9 @@ export async function openBrowser({ flat = false } = {}) {
 }
 
 /** One phone. `time` moves the clock of every frame, so pictures do not depend on when they were taken. */
-export async function openDeck(browser, { page = 'shortcuts', width = 780, height = 360, scale = 1, time, look = 'bare', init } = {}) {
+export async function openDeck(browser, { page = 'shortcuts', width = 780, height = 360, scale = 1, time, zone, look = 'bare', init } = {}) {
   const context = await browser.newContext({
-    viewport: { width, height }, deviceScaleFactor: scale, hasTouch: true, isMobile: false, locale: 'en-GB',
+    viewport: { width, height }, deviceScaleFactor: scale, hasTouch: true, isMobile: false, locale: 'en-GB', timezoneId: zone,
   });
   if (time) await context.addInitScript((offset) => {
     const Real = Date;

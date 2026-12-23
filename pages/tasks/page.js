@@ -4,7 +4,7 @@
 const UNDO_TIME = 6000;
 const PRIORITY = { 1: 'var(--red)', 2: 'var(--orange)', 3: 'var(--blue)', 4: null };
 
-let lists = { today: [], inbox: [] };
+let lists = null;            // nothing heard from the Mac yet
 const waiting = new Map();   // number -> { done or move, label, timer, send }: can still be taken back
 const sent = new Map();      // number -> { gone, due, priority }: shown until Todoist's own answer is in
 
@@ -17,6 +17,8 @@ function plain(text) {
   return link ? link[1] + (link[2] ? ' / ' + link[2].slice(0, 40) : '') : clean;
 }
 
+/** The day a task is due, here: a time in a fixed zone comes in UTC and may fall on another day. */
+const dayOf = (due) => (!due ? '' : due.length > 10 ? isoDay(new Date(due)) : due);
 const isoDay = (date) => date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate());
 
 function dueFacts(due) {
@@ -39,7 +41,7 @@ function dayFor(choice) {
 
 const withSent = (task) => Object.assign({}, task, sent.get(task.n));
 const current = (list) => list.map(withSent).filter((task) => !task.gone);
-const taskByNumber = (n) => current(lists.today.concat(lists.inbox)).find((task) => task.n === n);
+const taskByNumber = (n) => current(lists ? lists.today.concat(lists.inbox) : []).find((task) => task.n === n);
 
 function taskNode(task, showProject) {
   const change = waiting.get(task.n), due = dueFacts(task.due), facts = [];
@@ -61,9 +63,14 @@ const listOf = (id) => $(id).querySelector('.list');
 const changes = () => Array.from(waiting, ([n, change]) => [n, change.label]);
 
 function paint() {
+  setText($('date'), new Date().toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' }));
+  if (!lists) {
+    ['today', 'inbox'].forEach((id) => render(listOf(id), 'waiting', () => el('div', { class: 'empty' }, glyph('refresh'), 'Waiting for Todoist')));
+    return;
+  }
   const day = isoDay(new Date());
-  const today = current(lists.today).filter((task) => task.due && task.due.slice(0, 10) <= day);
-  const late = today.filter((task) => task.due.slice(0, 10) < day), now = today.filter((task) => !late.includes(task));
+  const today = current(lists.today).filter((task) => task.due && dayOf(task.due) <= day);
+  const late = today.filter((task) => dayOf(task.due) < day), now = today.filter((task) => !late.includes(task));
   const inbox = current(lists.inbox);
 
   render(listOf('today'), [today, changes(), day, new Date().getHours()], () => (!today.length
@@ -78,7 +85,6 @@ function paint() {
 
   setText($('today').querySelector('.count'), today.length + (lists.moreToday || 0) || '');
   setText($('inbox').querySelector('.count'), inbox.length + (lists.moreInbox || 0) || '');
-  setText($('date'), new Date().toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' }));
 }
 
 onPush('tasks', (value) => {
@@ -103,11 +109,24 @@ function showSent(n, change) {
   setTimeout(() => { if (sent.get(n) === merged) { sent.delete(n); paint(); } }, 45000);
 }
 
+/** PhoneBox passes on only the last value of a shortcut within 300 ms, so several ticks at once go one by one. */
+const outbox = [];
+let sending = 0;
+function sendChange(shortcut, n) {
+  outbox.push([shortcut, n]);
+  if (!sending) nextChange();
+}
+function nextChange() {
+  const change = outbox.shift();
+  sending = change ? setTimeout(nextChange, 350) : 0;
+  if (change) run(...change);
+}
+
 function wait(n, change) {
   const send = () => {
     clearTimeout(change.timer);
     waiting.delete(n);
-    run(change.shortcut, n);
+    sendChange(change.shortcut, n);
     if (change.leaves) nodesOf(n, change.leaves).forEach((node) => node.classList.add('leaving'));
     setTimeout(() => showSent(n, change.after), change.leaves ? 700 : 0);
   };
@@ -135,19 +154,30 @@ const MOVES = {
   'no-date': ['No date', 'nodate', '#98989d', 'Removing the date'],
 };
 
+/** The due value on another day, at the same local time. */
+function dueOn(due, day) {
+  if (!due || due.length <= 10) return isoDay(day);
+  const moment = new Date(due);
+  moment.setFullYear(day.getFullYear(), day.getMonth(), day.getDate());
+  return due.endsWith('Z') ? moment.toISOString() : isoDay(day) + due.slice(10);
+}
+
 function move(task, choice) {
   const day = dayFor(choice), leavesToday = !day || day > Date.now();
   if (waiting.has(task.n)) takeBack(task.n);
   wait(task.n, {
     move: true, label: MOVES[choice][3], shortcut: 'task-' + choice,
     leaves: leavesToday ? $('today') : null,
-    after: { due: day && isoDay(day) + (task.due || '').slice(10) },
+    after: { due: day && dueOn(task.due, day) },
   });
   paint();
 }
 
-// a page that goes away (PhoneBox rebuilds it when its settings change) sends what was still waiting
-addEventListener('pagehide', () => waiting.forEach((change) => change.send()));
+// Off the screen nobody can take a change back, so it goes out while the page is still there. A page that PhoneBox rebuilds
+// is gone at once: then one change of each kind still gets through, and the others show again as not done.
+const sendWaiting = () => waiting.forEach((change) => change.send());
+onVisible((on) => { if (!on) sendWaiting(); });
+addEventListener('pagehide', sendWaiting);
 
 // ---- the menu behind a hold
 
@@ -157,7 +187,7 @@ function openMenu(n) {
   const task = taskByNumber(n);
   if (!task || waiting.has(n)) return false;
   menuTask = task;
-  const due = dueFacts(task.due), day = (task.due || '').slice(0, 10);
+  const due = dueFacts(task.due), day = dayOf(task.due);
   setText($('menu-title'), plain(task.text));
   setText($('menu-text'), [due ? 'Due ' + due.label : 'No date', task.again ? 'repeats ' + task.again : '', plain(task.project)].filter(Boolean).join(' · '));
 
@@ -190,7 +220,7 @@ pressable($('menu'), '.choice, #menu', {
     const choice = node.dataset;
     if (choice.move) {
       const day = dayFor(choice.move);
-      if ((day ? isoDay(day) : '') !== (task.due || '').slice(0, 10)) move(task, choice.move);
+      if ((day ? isoDay(day) : '') !== dayOf(task.due)) move(task, choice.move);
     } else if (choice.priority && Number(choice.priority) !== task.priority) {
       run('task-p' + choice.priority, task.n);
       showSent(task.n, { priority: Number(choice.priority) });

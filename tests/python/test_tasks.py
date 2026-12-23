@@ -69,6 +69,23 @@ class Sync(unittest.TestCase):
         self.assertEqual((len(shown["inbox"]), shown["moreInbox"]), (60, 70))
         self.assertNotIn("moreToday", shown)
 
+    def test_long_texts_in_any_script_fit(self):
+        self.todoist.tasks = [task(f"t{i}", "Задача " + "ж" * 280, child_order=i, today=True, description="з" * 140, due={"date": "2026-01-03"}) for i in range(80)]
+        shown = self.run_tool("sync")
+        self.assertGreater(len(shown["today"]), 20)
+        self.assertEqual(len(shown["today"]) + shown["moreToday"], 80)
+        self.assertEqual(len(shown["inbox"]) + shown["moreInbox"], 80)
+
+    def test_two_tasks_never_share_a_number(self):
+        n = tasks.number("a")
+        (self.home / "state").mkdir()
+        (self.home / "state/task-ids.json").write_text(json.dumps({str(n): "another task"}))
+        first = {row["text"]: row["n"] for row in self.run_tool("sync")["today"]}
+        self.assertEqual(first["Late"], n + 1)
+        self.assertEqual({row["text"]: row["n"] for row in self.run_tool("sync")["today"]}, first, "a task keeps its number")
+        self.run_tool("done", str(first["Late"]))
+        self.assertNotIn("a", [task["id"] for task in self.todoist.tasks])
+
     def test_done(self):
         n = next(row["n"] for row in self.run_tool("sync")["today"] if row["text"] == "Now")
         self.assertEqual([row["text"] for row in self.run_tool("done", str(n))["today"]], ["Late"])
