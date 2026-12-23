@@ -3,10 +3,11 @@ import base64
 import copy
 import json
 import plistlib
+import shutil
 import stat
 import unittest
 
-from helpers import CONFIG, THEIRS, Home
+from helpers import CONFIG, ROOT, THEIRS, Home
 from phonebox import FakePhoneBox
 
 FULL = {**CONFIG, "tasks": {"enabled": True}, "meetings": {"enabled": True}, "recorder": {"enabled": True}}
@@ -158,6 +159,7 @@ class Install(unittest.TestCase):
         self.assertEqual(home.dekko("install", "--untested"), 0, home.said)
 
     def test_dry_run_changes_nothing(self):
+        self.addCleanup(shutil.rmtree, ROOT / "build/dry-run", True)      # the fake compiler's work must not pass for a real one
         home = self.home(CONFIG)
         self.assertEqual(home.dekko("install", "--dry-run"), 0, home.said)
         self.assertIn("shortcuts:", home.said)

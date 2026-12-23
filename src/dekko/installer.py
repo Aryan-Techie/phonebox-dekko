@@ -244,7 +244,7 @@ def uninstall(purge=False, dry_run=False, without_phonebox=False, say=print):
         shutil.rmtree(SHARE)
     if purge and CONFIG_DIR.exists():
         shutil.rmtree(CONFIG_DIR)
-        say("Dekko is gone, with your config, token and backups.")
+        say("Dekko is gone, with your config, icons, token and backups.")
     else:
         say(f"Dekko is gone. Your config, icons, token and backups are still in {tilde(CONFIG_DIR)}.")
 

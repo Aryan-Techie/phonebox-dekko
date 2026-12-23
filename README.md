@@ -144,7 +144,7 @@ Dekko adds pages, shortcuts and rules to PhoneBox, all with ids that start with 
 
 ## Questions
 
-**Which phone?** PhoneBox itself runs on Android 5 and later. An earlier, private version of Dekko ran on Android 10. The pages keep to what a WebView from 2020 (Chromium 80) understands, without heavy effects, so that old phones keep up.
+**Which phone?** PhoneBox itself runs on Android 5 and later. Dekko was tried on one with Android 10. The pages keep to what a WebView from 2020 (Chromium 80) understands, without heavy effects, so that old phones keep up.
 
 **iPhone or iPad?** Dekko has not been tried there.
 
