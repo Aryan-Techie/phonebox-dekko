@@ -1,10 +1,11 @@
 # Changelog
 
-## 1.1.0 (not released yet)
+## 1.1.0 (2026-12-23)
 
 - `./dekko settings`: a page in your browser that changes every setting, with a live preview of the phone. Pick from the apps on your Mac, add websites, drag to reorder, drop in icons, then press Apply
 - Icons of apps that are links on macOS, such as Safari, no longer have an arrow
 - `install --dry-run` builds in `~/Library/Caches/dekko` and leaves nothing in the folder of the repository
+- The privacy page now says what the copies of PhoneBox's settings hold: no keys, but the addresses of calendars and feeds
 - New pictures: photos of a real phone
 
 ## 1.0.0 (2026-12-23)
