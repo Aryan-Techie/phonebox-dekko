@@ -1,0 +1,25 @@
+{
+  "$comment": "Copy to ~/.config/dekko/config.json (./dekko install does it for you). Every setting: docs/CONFIGURATION.md",
+  "browsers": ["Google Chrome"],
+  "shortcuts": {
+    "grid": [
+      { "name": "Messages", "app": "Messages" },
+      { "name": "Mail", "app": "Mail" },
+      { "name": "Calendar", "app": "Calendar" },
+      { "name": "Notes", "app": "Notes" },
+      { "name": "Photos", "app": "Photos" },
+      { "name": "Terminal", "app": "Terminal" },
+      { "name": "Maps", "app": "Maps" },
+      { "name": "Reader", "url": "https://example.com/reader", "glyph": "book", "colours": ["#59dccb", "#128f86"] }
+    ],
+    "dock": [
+      { "name": "Finder", "app": "Finder" },
+      { "name": "Chrome", "app": "Google Chrome" },
+      { "name": "Music", "app": "Music" },
+      { "name": "Settings", "app": "System Settings" }
+    ]
+  },
+  "tasks": { "enabled": false },
+  "meetings": { "enabled": false },
+  "recorder": { "enabled": false }
+}

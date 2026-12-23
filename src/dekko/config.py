@@ -1,0 +1,169 @@
+"""Reads config.json: fills in what is left out and says clearly what is wrong with the rest."""
+import json
+import re
+from pathlib import Path
+from urllib.parse import urlsplit
+
+CONFIG_DIR = Path("~/.config/dekko").expanduser()
+CONFIG_FILE = CONFIG_DIR / "config.json"
+
+GRID_MAX, DOCK_MAX = 12, 6
+TILE_COLOURS = ["#5e5ce6", "#3634a3"]
+
+DEFAULTS = {
+    "phonebox": "http://127.0.0.1:8765",
+    "clock": "12h",
+    "locale": "en-GB",
+    "font": None,
+    "browsers": ["Google Chrome"],
+    "shortcuts": {"grid": [], "dock": []},
+    "tasks": {"enabled": False},
+    "meetings": {"enabled": False, "calendars": [], "minutesBefore": 2, "links": []},
+    "recorder": {"enabled": False, "folder": "~/Movies", "microphone": True},
+    "controls": {
+        "hideOutputs": [],
+        "screenshot": "macos",
+        "screenshotFolder": "~/Desktop",
+        "focusShortcut": None,
+    },
+    "music": {"lyrics": True, "openPage": True, "coverSearch": None},
+    "standby": {"onLock": True, "quotes": "built-in"},
+    "popups": {"sessions": True},
+}
+
+
+class ConfigError(Exception):
+    """Something in config.json that the user has to fix. The text says where and what."""
+
+
+def load(path=CONFIG_FILE):
+    path = Path(path).expanduser()
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        raise ConfigError(f"{path} does not exist. Copy config.example.json there and edit it.") from None
+    except json.JSONDecodeError as error:
+        raise ConfigError(f"{path}, line {error.lineno}: not valid JSON ({error.msg}).") from None
+    return check(raw)
+
+
+def check(raw):
+    """The full config: DEFAULTS with the user's values on top, every value checked."""
+    config = _merge(DEFAULTS, raw, "")
+    _need(_is_local(config["phonebox"]), "phonebox", "must be an address on this Mac, such as http://127.0.0.1:8765")
+    _need(config["clock"] in ("12h", "24h"), "clock", 'must be "12h" or "24h"')
+    _need(re.fullmatch(r"[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*", config["locale"]), "locale", 'must be a language tag such as "en-GB"')
+    _need(config["font"] is None or re.fullmatch(r"[A-Za-z0-9 ]{2,40}", config["font"]), "font", "must be null or the name of a Google font")
+    _need(config["browsers"] and all(_is_name(name) for name in config["browsers"]), "browsers", "must name at least one Chromium browser")
+    _need(config["controls"]["screenshot"] == "macos" or _is_app_link(config["controls"]["screenshot"]), "controls.screenshot",
+          'must be "macos" or an app link such as "shottr://grab/area"')
+    _need(0 <= config["meetings"]["minutesBefore"] <= 30, "meetings.minutesBefore", "must be 0 to 30")
+    country = config["music"]["coverSearch"]
+    _need(country is None or re.fullmatch(r"[A-Z]{2}", country), "music.coverSearch", 'must be null or a country code such as "US"')
+    quotes = config["standby"]["quotes"]
+    _need(quotes == "built-in" or (isinstance(quotes, list) and all(_is_quote(quote) for quote in quotes)), "standby.quotes",
+          'must be "built-in" or a list of ["text", "author"]')
+    for i, group in enumerate(config["meetings"]["calendars"]):
+        where = f"meetings.calendars[{i}]"
+        _need(isinstance(group, dict) and set(group) == {"name", "include"} and _is_name(group["name"]) and _is_names(group["include"]),
+              where, 'must be {"name": "...", "include": ["calendar or account name", ...]}')
+    for i, pattern in enumerate(config["meetings"]["links"]):
+        where = f"meetings.links[{i}]"
+        _need(isinstance(pattern, dict) and set(pattern) == {"name", "host"} and all(_is_name(value) for value in pattern.values()),
+              where, 'must be {"name": "...", "host": "meet.example.com"}')
+    config["shortcuts"] = _shortcuts(config["shortcuts"], config["browsers"][0])
+    return config
+
+
+def _merge(defaults, raw, where):
+    _need(isinstance(raw, dict), where or "config.json", "must be an object { }")
+    unknown = [key for key in raw if key not in defaults and key != "$comment"]
+    if unknown:
+        raise ConfigError(f"{_path(where, unknown[0])}: no such setting. Known here: {', '.join(defaults)}.")
+    merged = {}
+    for key, default in defaults.items():
+        value = raw.get(key, default)
+        place = _path(where, key)
+        if isinstance(default, dict):
+            value = _merge(default, value, place)
+        elif isinstance(default, bool):
+            _need(isinstance(value, bool), place, "must be true or false")
+        elif isinstance(default, int):
+            _need(isinstance(value, int) and not isinstance(value, bool), place, "must be a whole number")
+        elif isinstance(default, list):
+            _need(isinstance(value, list), place, "must be a list [ ]")
+        elif default is None:
+            _need(value is None or isinstance(value, str), place, "must be a text or null")
+        elif key != "quotes":
+            _need(isinstance(value, str) and value, place, "must be a text")
+        merged[key] = value
+    return merged
+
+
+def _shortcuts(lists, first_browser):
+    """Gives every app and site an id of its own. An id comes from its name, so it stays the same between installs."""
+    taken, result = set(), {}
+    for part, most in (("grid", GRID_MAX), ("dock", DOCK_MAX)):
+        items = lists[part]
+        _need(len(items) <= most, f"shortcuts.{part}", f"holds at most {most} items")
+        result[part] = [_shortcut(item, f"shortcuts.{part}[{i}]", first_browser, taken) for i, item in enumerate(items)]
+    _need(result["grid"] or result["dock"], "shortcuts", "needs at least one app or site")
+    return result
+
+
+def _shortcut(item, where, first_browser, taken):
+    _need(isinstance(item, dict), where, "must be an object { }")
+    known = {"name", "app", "url", "match", "browser", "icon", "glyph", "colours"}
+    unknown = [key for key in item if key not in known]
+    _need(not unknown, where, f"has no setting “{unknown[0] if unknown else ''}”. Known: {', '.join(sorted(known))}")
+    _need(_is_name(item.get("name")), where, 'needs a "name"')
+    _need(("app" in item) != ("url" in item), where, 'needs either "app" or "url"')
+    slug = re.sub(r"[^a-z0-9]+", "-", item["name"].lower()).strip("-") or "item"
+    number, base = 2, slug
+    while slug in taken:
+        slug, number = f"{base}-{number}", number + 1
+    taken.add(slug)
+    result = {"id": slug, "name": item["name"], "icon": item.get("icon"), "glyph": item.get("glyph"), "colours": item.get("colours")}
+    if result["colours"] is not None:
+        _need(isinstance(result["colours"], list) and len(result["colours"]) == 2 and all(isinstance(c, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", c) for c in result["colours"]),
+              f"{where}.colours", 'must be two colours, such as ["#5e5ce6", "#3634a3"]')
+    if "app" in item:
+        _need(_is_name(item["app"]), f"{where}.app", "must be the name or path of an app")
+        _need("match" not in item and "browser" not in item, where, '"match" and "browser" belong to a "url"')
+        result["app"] = item["app"]
+        return result
+    parts = urlsplit(item["url"]) if isinstance(item["url"], str) else None
+    _need(parts and parts.scheme in ("http", "https") and parts.netloc, f"{where}.url", "must start with https:// or http://")
+    result["url"] = item["url"]
+    result["match"] = item.get("match") or parts.netloc.split("@")[-1] + parts.path.rstrip("/")
+    result["browser"] = item.get("browser") or first_browser
+    return result
+
+
+def _path(where, key):
+    return f"{where}.{key}" if where else key
+
+
+def _need(ok, where, problem):
+    if not ok:
+        raise ConfigError(f"{where} {problem}.")
+
+
+def _is_name(value):
+    return isinstance(value, str) and 0 < len(value) <= 200 and "\n" not in value
+
+
+def _is_names(value):
+    return isinstance(value, list) and all(_is_name(item) for item in value)
+
+
+def _is_quote(value):
+    return isinstance(value, list) and len(value) == 2 and all(isinstance(part, str) for part in value)
+
+
+def _is_local(value):
+    return re.fullmatch(r"http://(127\.0\.0\.1|localhost)(:\d{1,5})?", value) is not None
+
+
+def _is_app_link(value):
+    return re.fullmatch(r"[a-z][a-z0-9+.-]+://\S+", value) is not None and not value.startswith(("http:", "https:", "file:", "javascript:"))
