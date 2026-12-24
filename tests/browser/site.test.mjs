@@ -25,6 +25,7 @@ describe('The website', () => {
 
   it('shows the demo, follows the pointer, and asks nobody else for anything', async () => {
     const tab = await browser.newPage({ viewport: { width: 1280, height: 800 } }), wrong = [];
+    await tab.addInitScript(() => { delete window.Touch; delete window.TouchEvent; });      // as in Safari and Firefox on a computer
     tab.on('pageerror', (error) => wrong.push(String(error)));
     tab.on('response', (response) => { if (!response.url().startsWith(address) && !response.url().startsWith('data:') || response.status() >= 400) wrong.push(response.url()); });
     await tab.goto(address);
@@ -47,6 +48,21 @@ describe('The website', () => {
     await press('Open the controls');
     assert.equal(await demo('mac.locked'), false, 'a page to look at wakes it');
     assert.equal(await tab.locator('#eyes.asleep').count(), 0);
+
+    await tab.evaluate(() => document.getElementById('demo').contentWindow.demo.mac.run('lock'));      // the phone's own button
+    assert.equal(await tab.locator('#eyes.asleep').count(), 1);
+    await press('Unlock the computer');
+    assert.equal(await demo('mac.locked'), false);
+
+    await press('Play some music');
+    await tab.locator('#phone').scrollIntoViewIfNeeded();
+    await tab.waitForTimeout(700);
+    const box = await tab.locator('#demo').boundingBox(), y = box.y + box.height * .9;
+    await tab.mouse.move(box.x + box.width * .4, y);
+    await tab.mouse.down();
+    await tab.mouse.move(box.x + box.width * .7, y, { steps: 5 });
+    await tab.mouse.up();
+    await tab.waitForFunction(() => document.getElementById('demo').contentWindow.demo.page === 'shortcuts', null, { timeout: 5000 });      // a mouse swipes too
 
     const colour = () => tab.evaluate(() => document.documentElement.style.getPropertyValue('--sky'));
     await press('Gruvbox');

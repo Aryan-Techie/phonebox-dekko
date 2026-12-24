@@ -71,7 +71,9 @@ button('pages', 'Controls', () => mac.go('controls'));
 button('pages', 'Standby', () => mac.go('standby'));
 button('scenes', 'Finish an AI session', () => mac.finishSession());
 button('scenes', 'Meeting in two minutes', () => mac.announceMeeting());
-button('scenes', 'Lock the computer', (event) => { mac.lock(!mac.locked); event.target.textContent = mac.locked ? 'Unlock the computer' : 'Lock the computer'; });
+button('scenes', 'Lock the computer', () => mac.lock(!mac.locked));
+const lockButton = document.getElementById('scenes').lastChild;
+mac.onLock = (on) => { lockButton.textContent = on ? 'Unlock the computer' : 'Lock the computer'; };
 
 for (const [id, theme] of [['dekko', { name: 'Dekko', background: '#000000', accent: '#0a84ff', foreground: '#ffffff' }], ...Object.entries(THEMES)]) {
   button('themes', '', (event) => {

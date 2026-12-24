@@ -72,7 +72,7 @@ figcaption { margin-top: 12px; font-weight: 600; }
 .command { grid-column: 2; margin-top: 14px; display: flex; align-items: center; gap: 12px; padding: 11px 12px 11px 22px; border-radius: 24px; background: #050506; color: #fff; }
 .command code { flex: 1; padding-top: 5px; overflow-x: auto; white-space: nowrap; font-weight: 500; scrollbar-width: none; }
 .command button { flex: none; background: var(--sky); color: var(--ink); }
-.command button:hover { background: #fff; }
+.command button:hover { background: #fff; color: #04121c; }
 
 footer { padding-bottom: 56px; font-size: 17px; }
 footer p { max-width: 44em; margin: 0 0 10px; }

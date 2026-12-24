@@ -53,17 +53,15 @@ function button(parent, label, action) {
 
 function start() {
   const { mac, themes } = frame.contentWindow.demo;
-  const go = (page) => () => { if (mac.locked) lock(false); mac.go(page); };
-  let lockButton;
-  function lock(on) {
-    mac.lock(on);
-    eyes.classList.toggle('asleep', on);
-    lockButton.textContent = on ? 'Unlock the computer' : 'Lock the computer';
-  }
+  const go = (page) => () => { if (mac.locked) mac.lock(false); mac.go(page); };
   button($('try'), 'Play some music', go('music'));
   button($('try'), 'Finish an AI session', () => mac.finishSession());
   button($('try'), 'Announce a meeting', () => mac.announceMeeting());
-  lockButton = button($('try'), 'Lock the computer', () => lock(!mac.locked));
+  const lockButton = button($('try'), 'Lock the computer', () => mac.lock(!mac.locked));
+  mac.onLock = (on) => {      // also when it was the phone that locked it
+    eyes.classList.toggle('asleep', on);
+    lockButton.textContent = on ? 'Unlock the computer' : 'Lock the computer';
+  };
   button($('try'), 'Open the controls', go('controls'));
 
   for (const [id, theme] of [['dekko', null], ...Object.entries(themes)]) {

@@ -1,6 +1,7 @@
 // Runs in every demo page before the page's own script. It never exists on a real phone.
 // 1. No request leaves the demo: lyrics come from here, anything else fails.
-// 2. A mouse counts as a finger, so the swipes work on a computer too.
+// 2. Safari cannot blur inside a canvas, which the Music page does. No phone has Safari, but visitors of the demo do.
+// 3. A mouse counts as a finger, so the swipes work on a computer too.
 (() => {
   const known = __LINES__;      // by title, for songs tools/pictures.py adds
   const own = [
@@ -20,12 +21,18 @@
     return { ok: true, json: async () => ({ syncedLyrics: synced, plainLyrics: lines.join('\n') }) };
   };
 
-  if (typeof TouchEvent !== 'function' || typeof Touch !== 'function') return;
+  if (!('filter' in CanvasRenderingContext2D.prototype)) addEventListener('DOMContentLoaded', () => {
+    const style = document.createElement('style');
+    style.textContent = '#backdrop { filter: blur(24px) saturate(150%) brightness(52%); }';
+    document.head.append(style);
+  });
+
+  // a plain event with the same parts: Safari and Firefox on a computer let nobody make a TouchEvent
   let target = null;
   const send = (type, event) => {
-    const touch = new Touch({ identifier: 1, target, clientX: event.clientX, clientY: event.clientY, screenX: event.screenX, screenY: event.screenY });
+    const touch = { identifier: 1, target, clientX: event.clientX, clientY: event.clientY, screenX: event.screenX, screenY: event.screenY };
     const down = type === 'touchend' ? [] : [touch];
-    target.dispatchEvent(new TouchEvent(type, { bubbles: true, cancelable: true, touches: down, targetTouches: down, changedTouches: [touch] }));
+    target.dispatchEvent(Object.assign(new Event(type, { bubbles: true, cancelable: true }), { touches: down, targetTouches: down, changedTouches: [touch] }));
   };
   addEventListener('pointerdown', (event) => { if (event.pointerType === 'mouse' && event.button === 0) { target = event.target; send('touchstart', event); } }, true);
   addEventListener('pointermove', (event) => { if (target && event.pointerType === 'mouse') send('touchmove', event); }, true);

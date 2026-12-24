@@ -126,7 +126,8 @@ const mac = {
     this.push('cover', SONGS[this.song].cover);
   },
 
-  lock(on) { this.locked = on; this.push('locked', on); if (on) this.openPage('shortcuts'); },
+  lock(on) { this.locked = on; this.push('locked', on); if (on) this.openPage('shortcuts'); this.onLock(on); },
+  onLock() {},
   go(page) { this.push('go', { to: page, id: Date.now() }); },
   finishSession() {
     const sessions = this.data.work.sessions, busy = sessions.find((item) => item.status === 'busy');
@@ -141,8 +142,9 @@ const mac = {
     this.onChange('work');
   },
   announceMeeting() {
+    const clock = (minutes) => new Date(Date.now() + minutes * MINUTE).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
     this.push('notify', { id: Date.now(), kind: 'meeting', badge: 'video', title: 'Design review', text: 'Starts in 2 min', ms: 15000, join: 21, joinLabel: 'Join Meet',
-      details: [['Calendar', 'Work'], ['With', 'Maya, Theo'], ['Where', 'Meet']] });
+      details: [['Time', clock(2) + ' to ' + clock(32)], ['Calendar', 'Work'], ['Where', 'Meet']] });
   },
 
   run(id, value) {
