@@ -82,7 +82,7 @@ On Linux it listens to the window manager (Hyprland's, Sway's or niri's socket) 
 1. Read and check the config, PhoneBox's version, and what the computer has.
 2. Build what changed, all compilers at once. On Linux there is nothing to build.
 3. Build the pages, with icons read from the computer.
-4. `GET /api/settings` with its version. Add Dekko's items or update them where they are; every other item, field and order stays, also a widget you put on one of Dekko's pages. Only ids that Dekko wrote down as its own are ever removed. One thing of yours is touched: PhoneBox's own grid of shortcuts shows every shortcut there is unless it is told which, and would fill with Dekko's. It is told to keep showing yours, and uninstalling undoes that.
+4. `GET /api/settings` with its version. Add Dekko's items or update them where they are; every other item, field and order stays, also a widget you put on one of Dekko's pages. Only ids that Dekko wrote down as its own are ever removed. Two things of yours are touched. With `--recommended`, which the settings page offers the first time, seven display settings get the values in `RECOMMENDED` (`settings.py`). And PhoneBox's own grid of shortcuts shows every shortcut there is unless it is told which, and would fill with Dekko's. It is told to keep showing yours; those you make later join at the next `install`. Uninstalling undoes both, except where you changed something since.
 5. Save the old settings to `~/.config/dekko/backups` (the last ten are kept).
 6. `PUT /api/settings` with the same version. If the settings changed since step 4, PhoneBox refuses and nothing is saved.
 7. Start the LaunchAgents, or the systemd user services.

@@ -38,7 +38,12 @@ The logs hold error texts. They do not record what you opened, played or typed.
 
 ## What the phone gets
 
-Names of your shortcuts and their icons, titles of tasks and meetings, sound outputs, the song and its cover, and PhoneBox's own readings. It does not get your sites' addresses, your commands, meeting links, Todoist ids, or any token.
+- **Shortcuts:** their names and icons, and which are running
+- **Tasks:** title, the first line of the description, project, labels, date and how it repeats. A link you typed into a task is part of that text
+- **Meetings:** title, times, the name and colour of the calendar or group, and in the popup the place
+- **The rest:** sound outputs, the song and its cover, your theme, how a command ended, and PhoneBox's own readings
+
+It does not get the addresses of your shortcuts, your commands, the links your meetings are joined with, Todoist ids, or any token.
 
 Whoever can see the phone can read what is on it. Standby stays readable while the computer is locked: that is its purpose. If your meetings should not show then, leave `meetings` off or set `standby.onLock` to `false`.
 

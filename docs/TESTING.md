@@ -14,6 +14,7 @@ Dekko says only what was tried. This is the state of version 1.2.0.
 | Todoist | Against a stand-in for its API |
 | The Mac programs | They build without warnings. The helper reads icons, sends its values to the stand-in, and runs and stops commands |
 | The Linux programs | Against stand-ins for Hyprland, the sound server and the desktop's tools: opening, showing, closing, sound, locking, themes, meetings, commands, and that the watcher hears of changes and asks for little |
+| The website | In Chromium with every run. Once by hand in the engines of Safari and Firefox, as wide as a computer and as a phone: the demo's taps, swipes and lyrics |
 | `install.sh` and `update` | With a repository of their own: from nothing, again, with news, and with files the user changed |
 | Python 3.9 | The version that comes with Apple's tools |
 

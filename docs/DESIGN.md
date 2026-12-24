@@ -73,7 +73,7 @@ Only `transform` and `opacity` move on pages. There is no live blur and no mask,
 | A hold counts after | 480 ms | With a short buzz, so you can lift your finger |
 | A swipe is vertical when | 10 px far and 1.3 times taller than wide | |
 | A layer opens when let go | above .15 px/ms, or past 25 % of the height | A flick is enough, and so is a slow drag |
-| Volume and the song start from | where they are | Not from where the finger lands, so touching it never makes a jump |
+| Dragging the volume or the song starts from | where it is | Not from where the finger lands. Only a tap on the song's bar jumps there |
 | Lines follow the song again | 4 s after you let go | |
 
 **Tap** does the likely thing, **hold** the second or stronger one: quit instead of open, a menu instead of the task. What cannot be undone asks once more or waits: *Sleep* wants a second tap within 3 s, a ticked task waits 6 s.

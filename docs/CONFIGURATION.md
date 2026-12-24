@@ -21,7 +21,7 @@ Everything is in `~/.config/dekko/config.json`. Leave out what you do not need: 
 
 - `"dekko"`: black, with the colours of the pictures in the README
 - `"tokyo-night"` `"catppuccin"` `"gruvbox"` `"nord"` `"rose-pine"` `"everforest"` `"kanagawa"` `"latte"`
-- `"desktop"`, on Linux: the colours of your desktop. The phone changes with it, within a few seconds. Read from [Omarchy](https://omarchy.org)'s current theme, or from what pywal and wallust write. Any other tool can write `~/.config/dekko/theme.json`, an object like the one below. Without any of these it is `"dekko"`
+- `"desktop"`, on Linux: the colours of your desktop. The phone changes with it, within a few seconds. Read from [Omarchy](https://omarchy.org)'s current theme, or from `~/.cache/wal/colors.json`, which pywal writes and other tools can. Any other tool can write `~/.config/dekko/theme.json`, an object like the one below. Without any of these it is `"dekko"`
 - colours of your own: `{ "background": "#1a1b26", "foreground": "#c0caf5" }`. You can add `accent`, `red`, `orange`, `yellow`, `green`, `cyan` and `purple`. The shades between are made from the first two, so light themes work as well
 
 Music keeps the colours of the cover in every theme.
@@ -48,7 +48,7 @@ Music keeps the colours of the cover in every theme.
 | `shortcut` | The name of a shortcut in Apple's Shortcuts app (Mac only). It runs like a command |
 | `match` | A part of an address that means "this site is open", wherever it stands in the address. Left out, every page of the same site at or below the path of `url` counts |
 | `browser` | The browser for this site, if not the first of `browsers` |
-| `icon` | The path of a picture of yours: PNG, ICNS, JPEG or WebP, any size. Mostly easier: the icons folder, below |
+| `icon` | The path of a picture of yours: PNG, JPEG, WebP, ICNS on a Mac or SVG on Linux, any size. Mostly easier: the icons folder, below |
 | `glyph` | One of the drawings below, on a coloured tile |
 | `colours` | The tile's two colours, top and bottom: `["#5e5ce6", "#3634a3"]` |
 
@@ -79,12 +79,12 @@ The drawings of the pages themselves work too: `speaker` `muted` `moon` `capture
 |---|---|---|
 | `tasks.enabled` | `false` | The Tasks page. Needs a [Todoist token](SETUP.md#tasks) |
 | `meetings.enabled` | `false` | Meetings on Standby, and a popup before one starts |
-| `meetings.calendars` | `[]` | Groups of calendars: `{ "name": "Work", "include": ["Team"] }`. Empty shows all of them together |
+| `meetings.calendars` | `[]` | Groups of calendars: `{ "name": "Work", "include": ["Team"] }`, on a Mac also whole accounts. Empty shows all of them together |
 | `meetings.minutesBefore` | `2` | When the popup comes. `0` turns it off |
 | `meetings.links` | `[]` | More video calls to recognise: `{ "name": "Huddle", "host": "huddle.example.com" }`. Meet, Zoom, Teams, Webex, FaceTime, Whereby and Jitsi are known |
 | `recorder.enabled` | `false` | The Record button. Needs macOS 15, or `gpu-screen-recorder` or `wf-recorder` on Linux |
 | `recorder.folder` | `"~/Movies"`, on Linux `"~/Videos"` | Where recordings go |
-| `recorder.microphone` | `true` | Record your voice as well |
+| `recorder.microphone` | `true` | Record your voice as well. `wf-recorder` takes one source: with this on it records your voice and not the computer's sound |
 
 ## Controls
 

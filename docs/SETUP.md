@@ -91,11 +91,11 @@ Set `"meetings": { "enabled": true }` and run `./dekko install`. On a Mac it sho
 }
 ```
 
-`include` takes names of calendars or of whole accounts, as Calendar shows them. Each group is a card of its own on Standby; swipe between them.
+`include` takes names of calendars, on a Mac also of whole accounts, as Calendar shows them. Each group is a card of its own on Standby; swipe between them.
 
 ## Do Not Disturb
 
-On Linux there is nothing to set up. macOS gives this switch only to the Shortcuts app, so you make a small shortcut once:
+On Linux there is nothing to set up, except with mako: its config has to say what the mode does, with a section `[mode=do-not-disturb]` and `invisible=1` in it. macOS gives this switch only to the Shortcuts app, so you make a small shortcut once:
 
 1. Open *Shortcuts*, make a new shortcut and call it `Toggle Do Not Disturb`.
 2. Add the action **Set Focus**: *Toggle* *Do Not Disturb*.

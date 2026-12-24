@@ -20,7 +20,7 @@ your apps, tasks, music and controls, always one look away.</p>
 
 - **Nothing to buy, nothing to sign up for.** Free, open source, no account, no server, no statistics.
 - **Feels like part of the computer.** The icons are your own, a tap answers at once, and it changes by itself when music starts, a meeting is near or you lock the screen.
-- **Easy to try, easy to leave.** One line installs it, a page in your browser sets it up, and `dekko uninstall` takes all of it out again.
+- **Easy to try, easy to leave.** One line installs it, a page in your browser sets it up, and `dekko uninstall` puts PhoneBox back as it was.
 
 *Dekko* is British slang for a quick look, from the Hindi *dekho*. It is an add-on for [PhoneBox](https://github.com/ersinkoc/phonebox), the open source desk panel that connects the phone to your computer. PhoneBox does the connecting. Dekko brings its own pages, a small helper for your computer, and an installer.
 
@@ -61,7 +61,7 @@ Three pages side by side, with two more above and below the middle one:
 
 <img src="docs/media/loop-apps.webp" width="620" alt="Tapping icons opens apps, holding one quits it">
 
-Your apps and websites, with their own icons, read from your computer when you install. Tap to open or bring to the front, tap again to hide, hold to quit an app or close a site. A dot shows what is running. A website finds its open tab instead of opening another one.
+Your apps and websites, with their own icons, read from your computer when you install. Tap to open or bring to the front, tap again to hide it (on Linux: to go back to where you were), hold to quit an app or close a site. A dot shows what is running. On a Mac a website finds its open tab instead of opening another one; on Linux it has a window of its own.
 
 ### Buttons that do something
 
@@ -73,7 +73,7 @@ A tile can run a command of yours, a shortcut from Apple's Shortcuts app, or ope
 
 <img src="docs/media/loop-themes.webp" width="620" alt="The page changes from black to Tokyo Night, Gruvbox, Rosé Pine and Latte">
 
-Black by default. Or Tokyo Night, Catppuccin, Gruvbox, Nord, Rosé Pine, Everforest, Kanagawa, Latte, or a few colours of your own. On Linux the phone wears your desktop's theme: change it in Omarchy, and the phone changes too. pywal and wallust work as well.
+Black by default. Or Tokyo Night, Catppuccin, Gruvbox, Nord, Rosé Pine, Everforest, Kanagawa, Latte, or a few colours of your own. On Linux the phone wears your desktop's theme: change it in Omarchy, and the phone changes too. pywal works as well.
 
 ### Controls
 
@@ -152,16 +152,16 @@ After a change by hand, run `dekko install`; with `--dry-run` it only says what 
 
 ## Privacy
 
-Out of the box one thing leaves your home: when you open the lyrics, the phone asks `lrclib.net` for them by artist, title and length. Everything else that talks to the internet is off until you turn it on. There is no account, no server and no statistics. The phone only ever gets names and small numbers; your links, tokens and commands stay on the computer. [docs/PRIVACY.md](docs/PRIVACY.md) lists every request.
+Out of the box one thing leaves your home: when you open the lyrics, the phone asks `lrclib.net` for them by artist, title and length. Everything else that talks to the internet is off until you turn it on. There is no account, no server and no statistics. The phone gets what it shows, such as names, titles and covers. Your tokens, your commands, the addresses of your shortcuts and the links to your meetings stay on the computer. [docs/PRIVACY.md](docs/PRIVACY.md) lists every request.
 
 ## What it changes, and how to undo it
 
-Dekko adds pages, shortcuts and rules to PhoneBox, all with ids that start with `dekko-`, and changes none of yours, with one exception: PhoneBox's own page of shortcuts is told to keep showing only yours. It saves a copy of PhoneBox's settings first, and stops if someone else changed them in the meantime. Its own files are in `~/.config/dekko` and `~/.local/share/dekko`, plus up to three LaunchAgents or systemd user services, and `~/.dekko` if you used the script.
+Dekko adds pages, shortcuts and rules to PhoneBox, all with ids that start with `dekko-`, and changes none of yours. Two settings are different: PhoneBox's own page of shortcuts is told to keep showing only yours, and its display gets the look Dekko was made for (black, no page bar, Shortcuts first), unless you untick that when you apply for the first time. Uninstalling puts both back. It saves a copy of PhoneBox's settings first, and stops if someone else changed them in the meantime. Its own files are in `~/.config/dekko` and `~/.local/share/dekko`, plus up to three LaunchAgents or systemd user services, and `~/.dekko` if you used the script.
 
 ```sh
 dekko status      # what is installed and running
 dekko update      # the newest version
-dekko uninstall   # takes all of it out; keeps your config, token and backups
+dekko uninstall   # takes it out of PhoneBox and off your computer; keeps your config, icons, token and backups
 ```
 
 `uninstall --purge` deletes those as well.
