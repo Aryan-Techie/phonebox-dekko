@@ -36,7 +36,12 @@ main() {
     stop "$place is there already and is not Dekko. Set DEKKO_DIR to another folder."
   else
     say "Getting Dekko into $place"
-    git clone --quiet --depth 1 "$from" "$place"
+    # without the website, its pictures and the tests: they are nearly all of it, and nothing here needs them
+    git clone --quiet --depth 1 --no-checkout --filter=blob:none "$from" "$place" 2> /dev/null || git clone --quiet --depth 1 --no-checkout "$from" "$place"
+    git -C "$place" config core.sparseCheckout true
+    mkdir -p "$place/.git/info"
+    printf '%s\n' '/*' '!/docs/media/' '!/site/' '!/tests/' > "$place/.git/info/sparse-checkout"
+    git -C "$place" checkout --quiet
   fi
 
   place=$(CDPATH='' cd "$place" && pwd)

@@ -8,6 +8,7 @@ From what people asked for after the first posts.
 - **The screen rests when you do.** Ten minutes after you leave, Standby comes by itself, and after thirty a dim night clock. Not while something plays or you are in a call. Both times can be changed or turned off
 - **Against burn-in:** Standby moves by a few pixels every other minute, and a new setup turns on PhoneBox's pixel shift. [How to take care of the screen](docs/CONFIGURATION.md#take-care-of-the-screen)
 - **A new logo,** and a new [website](https://dekko.aroice.in) made of old phones, with one that works in front of them. [Look up yours](https://dekko.aroice.in/phones/) among 91, or read a [guide](https://dekko.aroice.in/guides/)
+- Installing fetches 2 MB, not 30
 - The demo opens on Controls or Standby on slow computers too
 
 ## 1.2.0 (2026-12-24)

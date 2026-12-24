@@ -49,6 +49,8 @@ class Update(unittest.TestCase):
         self.assertIn("It needs PhoneBox", self.said)
         self.assertIn("\n  1. Install PhoneBox", self.said)
         self.assertEqual(os.path.realpath(self.link), os.path.realpath(self.place / "dekko"))
+        only_what_runs = lambda: self.assertEqual([part for part in ("docs/media", "site", "tests") if (self.place / part).exists()], [])  # noqa: E731
+        only_what_runs()
         self.program("curl", "exit 0")
         self.assertEqual(self.run_it("bash", ROOT / "install.sh", DEKKO_NO_OPEN="1"), 0, self.said)      # again: nothing breaks
         self.assertIn("Updating", self.said)
@@ -63,6 +65,7 @@ class Update(unittest.TestCase):
         self.commit()
         self.assertEqual(self.run_it(self.link, "update"), 0, self.said)
         self.assertIn("- Something new", self.said)
+        only_what_runs()
         self.assertEqual(self.said.count("## "), 1, "only what is new")
         self.run_it(self.link, "status")
         self.assertIn("Dekko 99.0.0, installed: 99.0.0", self.said)
