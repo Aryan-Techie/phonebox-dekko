@@ -18,7 +18,10 @@ Dekko does not know that version yet. Look for a newer Dekko, or try `./dekko in
 In PhoneBox, *Settings > Phones* can give a phone a choice of pages. Add Dekko's pages to it.
 
 **A tap does nothing**
-Try it on the Mac: `~/.local/share/dekko/bin/dekko-mac open mail`, with the shortcut's name in small letters. If that works, it is a permission: *System Settings > Privacy & Security > Automation > PhoneBox*.
+Try it on the computer: `~/.local/share/dekko/bin/dekko-mac open mail` (`dekko-linux` on Linux), with the shortcut's name in small letters. If that works on a Mac, it is a permission: *System Settings > Privacy & Security > Automation > PhoneBox*.
+
+**A command shows a cross**
+`~/.local/share/dekko/state/run-<name>.log` has what it printed. A program that is found in your terminal but not here is on the path only in `~/.zshrc` or `~/.bashrc`, which are read by terminals alone. Name its full path, or move that line to `~/.zprofile` or `~/.profile`.
 
 **An app opens but does not hide**
 Allow PhoneBox to control *System Events* in the same place.
@@ -29,8 +32,14 @@ Its address changes to another site or path after it loads. Set `match` to a par
 **Dots for sites do not light up**
 Allow *dekko-mac* to control your browser, under *Automation*.
 
+**No dots on Linux, and a second tap opens a second window**
+Your desktop does not say which windows are open. [Which ones do](SETUP.md#3-programs-on-linux).
+
+**The phone does not follow the desktop's theme**
+`theme` has to be `"desktop"`, and Dekko has to know where your theme is: [Themes](CONFIGURATION.md#themes).
+
 **No song, or only from the Music app and Spotify**
-`brew install nowplaying-cli`, then restart PhoneBox.
+On a Mac `brew install nowplaying-cli`, on Linux the package `playerctl`. Then restart PhoneBox.
 
 **Music does not open by itself**
 It opens for music apps, and in a browser for music sites. A video on YouTube does not count.
@@ -39,7 +48,7 @@ It opens for music apps, and in a browser for music sites. A video on YouTube do
 `./dekko status` shows whether the token was refused. If so, run `./dekko token` again.
 
 **No meetings**
-Allow *Dekko Meetings* under *Privacy & Security > Calendars*, then run `./dekko install`. With `calendars` set, the names have to be the ones the Calendar app shows.
+On Linux, look whether PhoneBox's own Agenda shows them. On a Mac, allow *Dekko Meetings* under *Privacy & Security > Calendars*, then run `./dekko install`. With `calendars` set, the names have to be the ones the Calendar app shows.
 
 **Do Not Disturb never shows "On"**
 The shortcut needs its last two steps, see [SETUP.md](SETUP.md#do-not-disturb).
@@ -53,7 +62,7 @@ Allow *Dekko Recorder* under *Screen & System Audio Recording* and *Microphone*.
 **A swipe up or down does nothing**
 In PhoneBox's settings, *Shortcuts* has to be a page of Dekko's. A widget added to that page takes the swipes that start on it.
 
-**PhoneBox is gone from this Mac, Dekko is not**
+**PhoneBox is gone from this computer, Dekko is not**
 `./dekko uninstall --without-phonebox` stops and deletes Dekko's own programs.
 
 **Back to the start**

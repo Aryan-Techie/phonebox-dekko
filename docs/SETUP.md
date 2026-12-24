@@ -2,12 +2,21 @@
 
 ## 1. PhoneBox
 
-Install [PhoneBox](https://github.com/ersinkoc/phonebox) on the Mac and its app on the phone, and connect the two. Its own pages should show on the phone before you go on. Then:
+Install [PhoneBox](https://github.com/ersinkoc/phonebox) on the computer and its app on the phone, and connect the two. Its own pages should show on the phone before you go on. Then:
 
-- For Music: `brew install nowplaying-cli`. Without it PhoneBox sees only the Music and Spotify apps.
+- For Music on a Mac: `brew install nowplaying-cli`. Without it PhoneBox sees only the Music and Spotify apps.
+- For Music on Linux: the package `playerctl`.
 - For the weather on Standby: set your place in PhoneBox's settings.
 
 ## 2. Dekko
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/Aryan-Techie/phonebox-dekko/main/install.sh | bash
+```
+
+[The script](../install.sh) puts Dekko in `~/.dekko`, makes a command `dekko` in `~/.local/bin`, and opens the settings page. Pick your apps and websites there and press *Apply*. If your shell does not find `dekko` afterwards, `~/.local/bin` is not on its path: use `~/.dekko/dekko`.
+
+Or with git, which is the same without the command:
 
 ```sh
 git clone https://github.com/Aryan-Techie/phonebox-dekko
@@ -15,7 +24,7 @@ cd phonebox-dekko
 ./dekko settings
 ```
 
-Pick your apps and websites on the page that opens, and press *Apply*.
+The rest of these pages writes `./dekko`. With the script it is `dekko`.
 
 By hand it is `./dekko install`. The first run only makes `~/.config/dekko/config.json`. Put your own apps and sites in it ([every setting](CONFIGURATION.md)) and run `./dekko install --recommended`.
 
@@ -23,7 +32,7 @@ By hand it is `./dekko install`. The first run only makes `~/.config/dekko/confi
 
 Keep the folder: you need it to change, update or uninstall.
 
-## 3. Permissions
+## 3. Permissions on a Mac
 
 macOS asks the first time something needs one. If you said no by accident, change it in *System Settings > Privacy & Security*.
 
@@ -37,6 +46,31 @@ macOS asks the first time something needs one. If you said no by accident, chang
 
 Rebuilt programs have to ask again. Dekko only rebuilds one when its source changed.
 
+## 3. Programs on Linux
+
+Dekko runs as a systemd user service and uses what your desktop has. `./dekko install` says what is missing.
+
+| For | One of these |
+|---|---|
+| Sound outputs, volume | `pactl` (`libpulse` on Arch, `pulseaudio-utils` elsewhere) |
+| Music | `playerctl` |
+| Sharp icons and covers | ImageMagick |
+| Do Not Disturb | Omarchy, SwayNC, dunst, mako or GNOME |
+| Lock | Omarchy, GNOME, KDE and others by themselves; else hyprlock, swaylock, gtklock, waylock or i3lock |
+| Screenshot | Omarchy, hyprshot, Spectacle, GNOME, Xfce, Flameshot, `grim` with `slurp`, or maim |
+| Record | `gpu-screen-recorder` or `wf-recorder` |
+
+**Which desktop?** Knowing which apps are open, and bringing one to the front, is different everywhere:
+
+| | Opens apps | Dots, to the front, back again, close |
+|---|---|---|
+| Hyprland, and with it Omarchy | yes | yes |
+| Sway, i3 | yes | yes |
+| niri | yes | made, not tried yet |
+| GNOME, KDE and others | yes | no: they let no other program ask or do this |
+
+**Websites** open in a window of their own with a Chromium browser. Firefox opens a tab, which Dekko cannot find again.
+
 ## Tasks
 
 1. Copy your token from Todoist: *Settings > Integrations > Developer*.
@@ -45,7 +79,7 @@ Rebuilt programs have to ask again. Dekko only rebuilds one when its source chan
 
 ## Meetings
 
-Set `"meetings": { "enabled": true }` and run `./dekko install`. It shows the calendars of the Mac's Calendar app. To choose or group them:
+Set `"meetings": { "enabled": true }` and run `./dekko install`. On a Mac it shows the calendars of the Calendar app; on Linux those you added in PhoneBox's settings. To choose or group them:
 
 ```json
 "meetings": {
@@ -61,7 +95,7 @@ Set `"meetings": { "enabled": true }` and run `./dekko install`. It shows the ca
 
 ## Do Not Disturb
 
-macOS gives this switch only to the Shortcuts app, so you make a small shortcut once:
+On Linux there is nothing to set up. macOS gives this switch only to the Shortcuts app, so you make a small shortcut once:
 
 1. Open *Shortcuts*, make a new shortcut and call it `Toggle Do Not Disturb`.
 2. Add the action **Set Focus**: *Toggle* *Do Not Disturb*.
@@ -70,13 +104,12 @@ macOS gives this switch only to the Shortcuts app, so you make a small shortcut 
 
 ## Lock
 
-*Lock* shows the login screen at once. *Screens off* only turns the screens off; whether that locks the Mac is up to *System Settings > Lock Screen*.
+*Lock* shows the login screen at once. *Screens off* only turns the screens off; whether that locks a Mac is up to *System Settings > Lock Screen*.
 
 ## Updating
 
 ```sh
-git pull
-./dekko install
+./dekko update
 ```
 
-Running it again is always safe: it changes only what is different.
+It gets the newest version, says what is new, and installs it. Running `install` or `update` again is always safe: they change only what is different.

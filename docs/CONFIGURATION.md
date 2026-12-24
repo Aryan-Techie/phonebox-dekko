@@ -1,6 +1,6 @@
 # Configuration
 
-The easy way is `./dekko settings`, a page in your browser with a preview of the phone. It runs only while it is open and only on your Mac. It writes the file below, keeps what you wrote there by hand, and saves the version before as `config.before.json`.
+The easy way is `./dekko settings`, a page in your browser with a preview of the phone. It runs only while it is open and only on your computer. It writes the file below, keeps what you wrote there by hand, and saves the version before as `config.before.json`.
 
 Everything is in `~/.config/dekko/config.json`. Leave out what you do not need: the value in the table is used instead. Run `./dekko install` after a change. A mistake is named with its place, and nothing is installed.
 
@@ -8,33 +8,60 @@ Everything is in `~/.config/dekko/config.json`. Leave out what you do not need: 
 
 | Setting | Default | |
 |---|---|---|
-| `phonebox` | `"http://127.0.0.1:8765"` | PhoneBox's address on this Mac. Other computers are refused |
+| `phonebox` | `"http://127.0.0.1:8765"` | PhoneBox's address on this computer. Others are refused |
 | `clock` | `"12h"` | or `"24h"` |
 | `locale` | `"en-GB"` | How dates are written, as a language tag |
 | `font` | `null` | `null` uses the phone's own font. The name of a [Google font](https://fonts.google.com), such as `"Inter"`, makes the phone load it from Google |
-| `browsers` | `["Google Chrome"]` | Your Chromium browsers, by the name of the app. The first one opens the sites that name no other |
+| `theme` | `"dekko"`, on Linux `"desktop"` | The colours of every page, see below |
+| `browsers` | `["Google Chrome"]`, on Linux `["default"]` | Your Chromium browsers, by the name of the app. The first one opens the sites that name no other. `"default"` is the desktop's own choice (Linux only) |
+
+### Themes
+
+`theme` is one of these:
+
+- `"dekko"`: black, with the colours of the pictures in the README
+- `"tokyo-night"` `"catppuccin"` `"gruvbox"` `"nord"` `"rose-pine"` `"everforest"` `"kanagawa"` `"latte"`
+- `"desktop"`, on Linux: the colours of your desktop. The phone changes with it, within a few seconds. Read from [Omarchy](https://omarchy.org)'s current theme, or from what pywal and wallust write. Any other tool can write `~/.config/dekko/theme.json`, an object like the one below. Without any of these it is `"dekko"`
+- colours of your own: `{ "background": "#1a1b26", "foreground": "#c0caf5" }`. You can add `accent`, `red`, `orange`, `yellow`, `green`, `cyan` and `purple`. The shades between are made from the first two, so light themes work as well
+
+Music keeps the colours of the cover in every theme.
 
 ## Shortcuts
 
-`shortcuts.grid` holds up to 12 items, `shortcuts.dock` up to 6. An item is an app or a site:
+`shortcuts.grid` holds up to 12 items, `shortcuts.dock` up to 6. An item opens or runs one thing:
 
 ```json
 { "name": "Notes", "app": "Notes" }
 { "name": "Mail", "url": "https://mail.example.com/inbox", "match": "mail.example.com" }
+{ "name": "Publish", "run": "cd ~/Projects/site && make publish", "glyph": "rocket" }
+{ "name": "Projects", "path": "~/Projects" }
+{ "name": "Focus", "shortcut": "Start Focus Time" }
 ```
 
 | In an item | |
 |---|---|
 | `name` | The words under the icon |
-| `app` | An app's name, path or bundle id. Web apps you installed from a browser count as apps |
-| `url` | A site. A tap shows its tab, or opens it. A hold closes that one tab |
+| `app` | An app's name, path or bundle id; on Linux its name or the name of its `.desktop` file. Web apps you installed from a browser count as apps |
+| `url` | A site. A tap shows its tab, or opens it. A hold closes that one tab. On Linux a Chromium browser gives each site a window of its own instead |
+| `run` | A command in one line, see below |
+| `path` | A file or folder, opened in its usual app |
+| `shortcut` | The name of a shortcut in Apple's Shortcuts app (Mac only). It runs like a command |
 | `match` | A part of an address that means "this site is open", wherever it stands in the address. Left out, every page of the same site at or below the path of `url` counts |
 | `browser` | The browser for this site, if not the first of `browsers` |
 | `icon` | The path of a picture of yours: PNG, ICNS, JPEG or WebP, any size. Mostly easier: the icons folder, below |
 | `glyph` | One of the drawings below, on a coloured tile |
 | `colours` | The tile's two colours, top and bottom: `["#5e5ce6", "#3634a3"]` |
 
-Apps bring their own icon. A site without a picture or `glyph` shows its first letter.
+Apps and folders bring their own icon. A site without a picture or `glyph` shows its first letter, a command a bolt.
+
+### Commands
+
+A tap runs the command in your own shell, in your home folder, as if you had just logged in. The phone shows a dot while it runs, then a tick, or a cross if it failed. A second tap does nothing until it has ended; a hold stops it and all it has started. So a server you develop with is a switch: tap for on, hold for off.
+
+- Nobody can type an answer to it: a command that asks something fails or waits.
+- What it printed is in `~/.local/share/dekko/state/run-<name>.log` until the next time.
+- It goes on when PhoneBox ends or restarts.
+- The phone and PhoneBox know only its name. The command stays in this file, so keep passwords out of it, as you would with any script.
 
 ### Your own icons
 
@@ -42,9 +69,9 @@ Put a picture with the shortcut's name into `~/.config/dekko/icons`, such as `Gi
 
 macOSicons is a good place to look, above all for sites: thousands of icons in the shape macOS uses, made by its community. They belong to the people who made them and are [free for personal use](https://macosicons.com/terms). That is why Dekko does not ship any or fetch them for you, and why you should ask the maker before you publish pictures or a copy of your deck with them. Dekko has nothing to do with macOSicons.
 
-**Drawings:** `message` `chat` `mail` `globe` `terminal` `code` `notes` `calendar` `tasks` `music` `photos` `folder` `pen` `book` `sliders` `cloud` `chart` `camera` `home` `heart` `pin` `bag` `game` `feather`
+**Drawings:** `message` `chat` `mail` `globe` `terminal` `code` `notes` `calendar` `tasks` `music` `photos` `folder` `pen` `book` `sliders` `cloud` `chart` `camera` `home` `heart` `pin` `bag` `game` `feather` `bolt` `rocket` `timer` `server`
 
-The drawings of the pages themselves work too: `speaker` `muted` `moon` `capture` `record` `lock` `screens` `power` `laptop` `headphones` `monitor` `star` `inbox` `check` `arrow` `repeat` `flag` `today` `sun` `sofa` `nextweek` `nodate` `done` `open` `refresh` `play` `pause` `previous` `next` `lyrics` `bell` `spark` `video` `clock` `alert`
+The drawings of the pages themselves work too: `speaker` `muted` `moon` `capture` `record` `lock` `screens` `power` `laptop` `headphones` `monitor` `star` `inbox` `check` `arrow` `repeat` `flag` `today` `sun` `sofa` `nextweek` `nodate` `done` `open` `refresh` `cross` `play` `pause` `previous` `next` `lyrics` `bell` `spark` `video` `clock` `alert`
 
 ## Parts you can switch on
 
@@ -55,18 +82,18 @@ The drawings of the pages themselves work too: `speaker` `muted` `moon` `capture
 | `meetings.calendars` | `[]` | Groups of calendars: `{ "name": "Work", "include": ["Team"] }`. Empty shows all of them together |
 | `meetings.minutesBefore` | `2` | When the popup comes. `0` turns it off |
 | `meetings.links` | `[]` | More video calls to recognise: `{ "name": "Huddle", "host": "huddle.example.com" }`. Meet, Zoom, Teams, Webex, FaceTime, Whereby and Jitsi are known |
-| `recorder.enabled` | `false` | The Record button. Needs macOS 15 |
-| `recorder.folder` | `"~/Movies"` | Where recordings go |
+| `recorder.enabled` | `false` | The Record button. Needs macOS 15, or `gpu-screen-recorder` or `wf-recorder` on Linux |
+| `recorder.folder` | `"~/Movies"`, on Linux `"~/Videos"` | Where recordings go |
 | `recorder.microphone` | `true` | Record your voice as well |
 
-## Mac controls
+## Controls
 
 | Setting | Default | |
 |---|---|---|
 | `controls.hideOutputs` | `[]` | Sound outputs you never use, by a part of their name |
-| `controls.screenshot` | `"macos"` | `"macos"` opens the Mac's own screenshot tool. An app link starts another one, for example `"shottr://grab/area"` |
-| `controls.screenshotFolder` | `"~/Desktop"` | What a hold on Screenshot opens |
-| `controls.focusShortcut` | `null` | The name of your [Do Not Disturb shortcut](SETUP.md#do-not-disturb). `null` hides the button |
+| `controls.screenshot` | `"system"` | `"system"` opens the computer's own screenshot tool. An app link starts another one, for example `"shottr://grab/area"` |
+| `controls.screenshotFolder` | `"~/Desktop"`, on Linux `"~/Pictures"` | What a hold on Screenshot opens |
+| `controls.focusShortcut` | `null`, on Linux `"auto"` | Mac: the name of your [Do Not Disturb shortcut](SETUP.md#do-not-disturb). Linux: `"auto"` uses your desktop's own switch. `null` hides the button |
 
 ## Music
 
@@ -80,13 +107,13 @@ The drawings of the pages themselves work too: `speaker` `muted` `moon` `capture
 
 | Setting | Default | |
 |---|---|---|
-| `standby.onLock` | `true` | Show Standby while the Mac is locked |
+| `standby.onLock` | `true` | Show Standby while the computer is locked |
 | `standby.quotes` | `"built-in"` | or your own: `[["Text", "Who said it"]]`. An empty list `[]` shows none |
 | `popups.sessions` | `true` | Say when an AI session has finished |
 
 ## Your own popups
 
-Anything on your Mac can show one, through PhoneBox's push API:
+Anything on your computer can show one, through PhoneBox's push API:
 
 ```sh
 curl -H 'Content-Type: application/json' http://127.0.0.1:8765/api/push/dekko-notify -d '{

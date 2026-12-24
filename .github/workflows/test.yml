@@ -22,6 +22,14 @@ jobs:
       - name: Test with the Python that comes with macOS
         run: /usr/bin/python3 -m unittest discover -s tests/python
 
+  linux:
+    name: Installer and Linux tools
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - run: /usr/bin/python3 -m unittest discover -s tests/python
+
   pages:
     name: Pages in a browser
     runs-on: ubuntu-latest

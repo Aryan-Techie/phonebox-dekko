@@ -8,7 +8,7 @@ import shutil
 import stat
 import unittest
 
-from helpers import CONFIG, ROOT, THEIRS, Home
+from helpers import CONFIG, THEIRS, Home
 from phonebox import FakePhoneBox
 
 FULL = {**CONFIG, "tasks": {"enabled": True}, "meetings": {"enabled": True}, "recorder": {"enabled": True}}

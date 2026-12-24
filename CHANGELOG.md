@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.2.0 (unreleased)
+
+**Dekko runs on Linux.** Everything the Mac has, made for Hyprland, Sway and i3 and tried on [Omarchy](https://omarchy.org). Other desktops open apps and websites, but have no dots. [What it needs](docs/SETUP.md#3-programs-on-linux)
+
+- **Themes** for every page: Tokyo Night, Catppuccin, Gruvbox, Nord, Rosé Pine, Everforest, Kanagawa, Latte, or colours of your own. On Linux the phone wears your desktop's theme and changes with it
+- **Shortcuts that do something:** a command of yours, a shortcut from Apple's Shortcuts app, or a file or folder. The phone shows a dot while a command runs and a tick or a cross at the end, and a hold stops it
+- **The progress bar can be moved.** Tap it to jump, drag it to seek
+- **One line installs it,** and `dekko update` brings the newest version
+- PhoneBox's own page of shortcuts no longer fills with Dekko's. After updating, run `install` once
+- Dekko has a logo
+- `controls.screenshot` is now `"system"`. `"macos"` still works
+
 ## 1.1.0 (2026-12-23)
 
 - `./dekko settings`: a page in your browser that changes every setting, with a live preview of the phone. Pick from the apps on your Mac, add websites, drag to reorder, drop in icons, then press Apply

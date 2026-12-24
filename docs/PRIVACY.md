@@ -1,20 +1,22 @@
 # Privacy
 
-Dekko has no server, no account and no statistics. It runs on your Mac and your phone.
+Dekko has no server, no account and no statistics. It runs on your computer and your phone.
 
 ## Everything that leaves them
 
 | Who asks | Where | What is sent | When | Off with |
 |---|---|---|---|---|
 | Phone | `lrclib.net` | Artist, title and length of the song | Once per song, **only while the lyrics are open** | `music.lyrics: false`. This is the only one that is on from the start |
-| Mac | `api.todoist.com` | Your token, and the changes you make on the phone | Every 30 s, every 2 min while nobody is at the Mac | `tasks.enabled: false` (default) |
-| Mac | `itunes.apple.com` | Artist, title and your country code | Once per song | `music.coverSearch: null` (default) |
+| Computer | `api.todoist.com` | Your token, and the changes you make on the phone | Every 30 s, every 2 min while nobody is at the computer | `tasks.enabled: false` (default) |
+| Computer | `itunes.apple.com` | Artist, title and your country code | Once per song | `music.coverSearch: null` (default) |
+| Computer, on Linux | The calendars you added in PhoneBox | What PhoneBox sends as well: their address | Every 15 min, to find the links to video calls | `meetings.enabled: false` (default) |
+| Computer | `github.com` | Nothing about you | Only when you run `dekko update` | |
 | Phone | `*.mzstatic.com` (Apple) | Loads the cover found there | Once per song | the same setting |
 | Phone | `fonts.googleapis.com`, `fonts.gstatic.com` | Loads the font you named | When a page loads | `font: null` (default) |
 
 As with any request, the other side also sees your internet address.
 
-Apps, sites and meeting links you tap open on the Mac as if you had clicked them there.
+Apps, sites and meeting links you tap open on the computer as if you had clicked them there. A command of yours does whatever it does in the terminal.
 
 PhoneBox makes requests of its own, such as the weather from Open-Meteo for the place you set. Its [privacy page](https://github.com/ersinkoc/phonebox/blob/main/PRIVACY.md) lists them.
 
@@ -27,8 +29,8 @@ PhoneBox makes requests of its own, such as the weather from Open-Meteo for the 
 | `~/.config/dekko/icons/` | Icons you put there, and in `chosen/` those you picked on the settings page |
 | `~/.config/dekko/todoist-token` | Your token. Readable only by you |
 | `~/.config/dekko/backups/` | PhoneBox's settings before each change, the last ten. PhoneBox leaves its keys and tokens out of what it hands over. Addresses of your calendars and feeds and the commands of your shortcuts are in there, so do not share these files. Readable only by you |
-| `~/.local/share/dekko/` | The programs, a checked copy of your settings, which number stands for which task and meeting link, and logs of what went wrong |
-| `~/Library/Caches/dekko/` | The programs again, built for a dry run or for the icons on the settings page |
+| `~/.local/share/dekko/` | The programs, a checked copy of your settings, which number stands for which task and meeting link, what each of your commands printed the last time, and logs of what went wrong |
+| `~/Library/Caches/dekko/`, on Linux `~/.cache/dekko/` | The programs again, built for a dry run or for the icons on the settings page |
 
 PhoneBox itself keeps the last values it was given, in `data.json` beside its own config: titles of tasks and meetings, names of open apps, the cover. Switching a part off and installing again deletes its values; uninstalling deletes all of Dekko's.
 
@@ -36,14 +38,14 @@ The logs hold error texts. They do not record what you opened, played or typed.
 
 ## What the phone gets
 
-Names of your shortcuts and their icons, titles of tasks and meetings, sound outputs, the song and its cover, and PhoneBox's own readings. It does not get your sites' addresses, meeting links, Todoist ids, or any token.
+Names of your shortcuts and their icons, titles of tasks and meetings, sound outputs, the song and its cover, and PhoneBox's own readings. It does not get your sites' addresses, your commands, meeting links, Todoist ids, or any token.
 
-Whoever can see the phone can read what is on it. Standby stays readable while the Mac is locked: that is its purpose. If your meetings should not show then, leave `meetings` off or set `standby.onLock` to `false`.
+Whoever can see the phone can read what is on it. Standby stays readable while the computer is locked: that is its purpose. If your meetings should not show then, leave `meetings` off or set `standby.onLock` to `false`.
 
-## What Dekko can do on your Mac
+## What Dekko can do on your computer
 
-Only what its buttons do. Any program that runs as you could already do the same, and Dekko opens no port for others.
+Only what its buttons do, and that includes the commands you gave it: someone who can touch the phone can start them, as they can start your apps. The phone cannot change them. Any program that runs as you could already do the same, and Dekko opens no port for others.
 
-`./dekko settings` serves its page to this Mac only, on `127.0.0.1`, and ends about three minutes after you close it. Requests need a key that is made at each start and is part of the page's address, so other websites cannot use it. The page loads nothing from the internet.
+`./dekko settings` serves its page to this computer only, on `127.0.0.1`, and ends about three minutes after you close it. Requests need a key that is made at each start and is part of the page's address, so other websites cannot use it. The page loads nothing from the internet.
 
-The permissions it asks for are in [SETUP.md](SETUP.md#3-permissions).
+The permissions it asks for are in [SETUP.md](SETUP.md#3-permissions-on-a-mac).

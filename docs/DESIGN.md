@@ -4,9 +4,9 @@ Dekko sits at the edge of your view while you work on something else. That decid
 
 1. **One job per screen.** Shortcuts opens things, Tasks shows what is due, Music plays. Nothing is on a page because there was room.
 2. **Glance first, touch second.** The one thing a page is for is its largest thing: the clock, the cover, the sung line.
-3. **Black is the background.** Not dark grey: black. On an OLED screen the panel has no edge, and at night it does not light the room.
+3. **Black is the background.** Not dark grey: black. On an OLED screen the panel has no edge, and at night it does not light the room. A theme may choose otherwise; it is then the user's desk that decides.
 4. **Follow the finger.** Whatever is dragged moves with the finger from the first pixel, and can be sent back halfway.
-5. **Say it happened.** Every tap changes something at once. What takes the Mac a moment shows as done and is corrected if the Mac disagrees.
+5. **Say it happened.** Every tap changes something at once. What takes the computer a moment shows as done and is corrected if the computer disagrees.
 6. **Nothing for decoration.** Colour means something. Movement shows where a thing came from or went.
 
 ## Size
@@ -48,6 +48,8 @@ Size and weight carry the order. There are three shades of text and no fourth: w
 
 Accents each keep one meaning: green for go, on and joined; red for overdue, recording and right now; orange for soon; blue for chosen; purple, indigo, yellow and cyan only to tell neighbours apart, as the four rings do.
 
+**Themes** change the values, not the meanings. A theme names a background, a foreground and accents; the shades between are mixed from the first two (8 % for a card, 14 % raised, 21 % pressed), so seven dark themes and a light one need no rules of their own. What is drawn on a cover stays white on dark in all of them.
+
 **Music** takes its colours from the cover. The cover is drawn once into a canvas of 96×54 px, blurred, darkened to 52 %, and laid over with 60 % of its own average colour. That last step is there because dark yellow looks olive; with it a cover keeps one mood. After that it is a still picture and costs nothing.
 
 ## Movement
@@ -71,16 +73,16 @@ Only `transform` and `opacity` move on pages. There is no live blur and no mask,
 | A hold counts after | 480 ms | With a short buzz, so you can lift your finger |
 | A swipe is vertical when | 10 px far and 1.3 times taller than wide | |
 | A layer opens when let go | above .15 px/ms, or past 25 % of the height | A flick is enough, and so is a slow drag |
-| Volume starts from | where it is | Not from where the finger lands, so touching it never makes a jump |
+| Volume and the song start from | where they are | Not from where the finger lands, so touching it never makes a jump |
 | Lines follow the song again | 4 s after you let go | |
 
 **Tap** does the likely thing, **hold** the second or stronger one: quit instead of open, a menu instead of the task. What cannot be undone asks once more or waits: *Sleep* wants a second tap within 3 s, a ticked task waits 6 s.
 
-Neighbours are always on the same side. Tasks is left, Music right, Mac controls above and Standby below, so the hand learns the way.
+Neighbours are always on the same side. Tasks is left, Music right, Controls above and Standby below, so the hand learns the way.
 
 ## Drawings
 
-All made for this project on a grid of 24, line 2 (1.7 on icon tiles), round ends. Icons of real apps are never redrawn or shipped: they are read from your Mac. The ones in the demo are invented. The pictures in the README show a few real ones, from the Mac they were made on.
+All made for this project on a grid of 24, line 2 (1.7 on icon tiles), round ends. Icons of real apps are never redrawn or shipped: they are read from your computer. The ones in the demo are invented. The pictures in the README show a few real ones, from the Mac they were made on.
 
 ## When you add something
 
