@@ -113,7 +113,7 @@ class Install(OnLinux):
         self.assertEqual(home.dekko("install"), 0, home.said)
         self.assertEqual(sorted(place.name for place in home.agents.iterdir()), ["dekko-tasks.service", "dekko-watcher.service"])
         self.assertIn(f'ExecStart="{home.share}/bin/dekko-linux" watch', (home.agents / "dekko-watcher.service").read_text())
-        self.assertIn(f"systemctl --user enable --now {home.agents}/dekko-watcher.service", home.log.read_text())
+        self.assertIn(f"systemctl --user enable {home.agents}/dekko-watcher.service\nsystemctl --user start dekko-watcher.service", home.log.read_text())
         shortcuts = {item["id"]: item for item in self.box.settings["shortcuts"]}
         self.assertEqual(shortcuts["dekko-open-editor"]["cmd"], "~/.local/share/dekko/bin/dekko-linux")
         self.assertIn("dekko-dnd", shortcuts)

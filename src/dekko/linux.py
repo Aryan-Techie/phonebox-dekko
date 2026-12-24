@@ -148,7 +148,9 @@ WantedBy=default.target
 """)
     systemctl("daemon-reload")
     for name in names:
-        done = systemctl("enable", "--now", str(place_of(name)))      # by its path: systemd may look for its files elsewhere than this terminal
+        done = systemctl("enable", str(place_of(name)))      # by its path: systemd may look for its files elsewhere than this terminal
+        if not done.returncode:
+            done = systemctl("start", place_of(name).name)
         if done.returncode:
             raise InstallError(f"systemd did not start {place_of(name).name}: {done.stderr.strip()}")
 
