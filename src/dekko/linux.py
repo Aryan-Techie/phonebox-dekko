@@ -33,7 +33,7 @@ def check(chosen):
         raise InstallError("Dekko needs Python 3.9 or later.")
     if not shutil.which("systemctl") or systemctl("show-environment").returncode:
         raise InstallError("Dekko runs as a systemd user service, and systemctl --user does not answer here.")
-    if chosen["recorder"]["enabled"] and not system.recorder():
+    if chosen["recorder"]["enabled"] and not system.has_recorder():
         raise InstallError("Screen recording needs gpu-screen-recorder or wf-recorder. Install one, or set recorder.enabled to false in config.json.")
     hints = []
     if not shutil.which("pactl"):
@@ -46,7 +46,11 @@ def check(chosen):
 
 
 def open(what):      # the same word as on the Mac
-    subprocess.run(["xdg-open", str(what)], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    """Not waited for: without a desktop that has its own way, xdg-open lasts as long as the browser it starts."""
+    try:
+        subprocess.Popen(["xdg-open", str(what)], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    except OSError:
+        pass      # the address is in the terminal too
 
 
 # what the first page shows, of the apps that are there: one of each group, the most likely first
@@ -64,7 +68,7 @@ def first_config():
     ask = lambda *words: (apps.output(words) or "").strip().removesuffix(".desktop").split(":")[0]      # noqa: E731
     browser = apps.browser()
     dock = [("Terminal", ask("xdg-terminal-exec", "--print-id")), ("Files", ask("xdg-mime", "query", "default", "inode/directory")), ("Browser", browser and browser.id)]
-    grid = [(name, next((id for id in ids if id in known), None)) for name, *ids in USUAL]
+    grid = [(name, next(id for id in ids if id in known)) for name, *ids in USUAL if known.keys() & set(ids)]
     shortcuts = {part: [{"name": name, "app": id} for name, id in items if id in known] for part, items in (("grid", grid[:12]), ("dock", dock))}
     if len(shortcuts["grid"]) < 4:      # few of those: then what there is
         taken = {item["app"] for items in shortcuts.values() for item in items}
@@ -144,7 +148,7 @@ WantedBy=default.target
 """)
     systemctl("daemon-reload")
     for name in names:
-        done = systemctl("enable", "--now", place_of(name).name)
+        done = systemctl("enable", "--now", str(place_of(name)))      # by its path: systemd may look for its files elsewhere than this terminal
         if done.returncode:
             raise InstallError(f"systemd did not start {place_of(name).name}: {done.stderr.strip()}")
 

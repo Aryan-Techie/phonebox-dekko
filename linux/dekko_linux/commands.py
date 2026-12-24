@@ -15,6 +15,10 @@ import time
 from .common import HOME, launch
 
 
+def _private(path, flags):
+    return os.open(path, flags, 0o600)
+
+
 def _file(id, ending):
     return HOME / "state" / f"run-{id}.{ending}"
 
@@ -58,10 +62,9 @@ def stop(id):
 def run(item, agent, changed):
     """Runs it and waits. `changed` is called when it has started and when it has ended. The command goes through the
     user's own shell as at login, so that it finds the programs it finds in the terminal."""
-    os.umask(0o077)
     _file(item["id"], "lock").parent.mkdir(parents=True, exist_ok=True)
     stopped = []
-    with open(_file(item["id"], "lock"), "a+", encoding="ascii") as lock:
+    with open(_file(item["id"], "lock"), "a+", encoding="ascii", opener=_private) as lock:
         for _ in range(10):      # somebody who looks whether it runs holds the lock for a moment too
             try:
                 fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -76,7 +79,7 @@ def run(item, agent, changed):
         signal.signal(signal.SIGTERM, lambda *_: stopped.append(True))      # meant for the command. This one still has to say that it ended
         changed()
         shell = pwd.getpwuid(os.getuid()).pw_shell or "/bin/sh"
-        with open(_file(item["id"], "log"), "w", encoding="utf-8") as log:
+        with open(_file(item["id"], "log"), "w", encoding="utf-8", opener=_private) as log:
             try:
                 ok = subprocess.run([shell, "-lc", item["run"]], cwd=os.path.expanduser("~"), stdin=subprocess.DEVNULL, stdout=log, stderr=log, check=False).returncode == 0
             except OSError as error:

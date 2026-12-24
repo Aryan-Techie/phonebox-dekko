@@ -11,12 +11,14 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from helpers import COMMANDS, CONFIG, ROOT, THEIRS, Home, RunsCommands, until
+from helpers import COMMANDS, CONFIG, ROOT, THEIRS, Home, RunsCommands, sleeping, until
 from hyprland import FakeHyprland
 from phonebox import FakePhoneBox
 
+from dekko import icons, linux
+
 sys.path.insert(0, str(ROOT / "linux"))
-from dekko_linux import apps, meetings, pictures, sound, theme  # noqa: E402
+from dekko_linux import apps, meetings, pictures, sound, system, theme  # noqa: E402
 
 TOOLS = ("pactl", "makoctl", "loginctl", "systemd-run", "xdg-open", "editor", "chromium", "xdg-settings", "gsettings", "xdg-terminal-exec", "foot", "hyprlock", "playerctl")
 SINKS = [
@@ -111,7 +113,7 @@ class Install(OnLinux):
         self.assertEqual(home.dekko("install"), 0, home.said)
         self.assertEqual(sorted(place.name for place in home.agents.iterdir()), ["dekko-tasks.service", "dekko-watcher.service"])
         self.assertIn(f'ExecStart="{home.share}/bin/dekko-linux" watch', (home.agents / "dekko-watcher.service").read_text())
-        self.assertIn("systemctl --user enable --now dekko-watcher.service", home.log.read_text())
+        self.assertIn(f"systemctl --user enable --now {home.agents}/dekko-watcher.service", home.log.read_text())
         shortcuts = {item["id"]: item for item in self.box.settings["shortcuts"]}
         self.assertEqual(shortcuts["dekko-open-editor"]["cmd"], "~/.local/share/dekko/bin/dekko-linux")
         self.assertIn("dekko-dnd", shortcuts)
@@ -139,6 +141,24 @@ class Install(OnLinux):
         home = self.home({**CONFIG, "theme": "pink"})
         self.assertEqual(home.dekko("install"), 1)
         self.assertIn("tokyo-night", home.said)
+
+    def test_the_browser_is_not_waited_for(self):
+        """Without a desktop of its own way, xdg-open ends when the browser does, and the settings page would never answer."""
+        with tempfile.TemporaryDirectory() as folder, mock.patch.dict(os.environ, {"PATH": f"{folder}:/usr/bin:/bin"}):
+            browser, asked = Path(folder) / "xdg-open", Path(folder) / "asked"
+            browser.write_text(f'#!/bin/sh\necho "$1" > "{asked}"\nexec sleep 3\n')
+            browser.chmod(0o755)
+            start = time.monotonic()
+            linux.open("http://127.0.0.1:1/")
+            self.assertLess(time.monotonic() - start, 1)
+            self.assertTrue(until(lambda: asked.exists() and asked.read_text() == "http://127.0.0.1:1/\n"))
+
+    def test_the_first_page_looks_at_every_usual_app(self):
+        there = [mock.Mock(id=id, is_shown=lambda: True) for id in ("gimp", "steam", "org.gnome.Calculator", "LocalSend", "mpv")]
+        for app, name in zip(there, ("GIMP", "Steam", "Calculator", "LocalSend", "mpv")):
+            app.name = name
+        with mock.patch.object(linux.apps, "everything", return_value=there), mock.patch.object(linux.apps, "browser", return_value=None), mock.patch.object(linux.apps, "output", return_value=None):
+            self.assertEqual([item["name"] for item in linux.first_config()["shortcuts"]["grid"]], ["mpv", "GIMP", "Steam", "Calculator", "LocalSend"])
 
 
 class Taps(OnLinux):
@@ -252,6 +272,14 @@ class Commands(OnLinux, RunsCommands):
         self.act("open", "letters")
         self.assertTrue(self.computer.ran(f"xdg-open {self.computer.path}/state.json"))
 
+    def test_uninstalling_ends_what_still_runs(self):
+        self.act("open", "long")
+        self.assertTrue(until(lambda: len(sleeping()) == 2))
+        self.assertEqual(self.computer.dekko("uninstall"), 0, self.computer.said)
+        self.assertEqual(sleeping(), [])
+        time.sleep(.3)
+        self.assertEqual([key for key in self.box.pushed if key.startswith("dekko-")], [])
+
     def test_the_commands_stay_on_the_computer(self):
         self.assertNotIn("no such thing", json.dumps(self.box.settings))
 
@@ -327,6 +355,32 @@ class Parts(unittest.TestCase):
             self.assertNotIn("zoom.us", json.dumps([shown, popup]), "a link went to the phone")
             self.assertEqual(json.loads((self.path / "links.json").read_text()), {str(popup["join"]): "https://zoom.us/j/7"})
             self.assertIsNone(reader.read()[1], "announced twice")
+
+    def test_a_slow_calendar_holds_up_nothing(self):
+        config = {"clock": "24h", "meetings": {"calendars": [], "minutesBefore": 2, "links": []}}
+        agent = mock.Mock(json=lambda path: {"calendars": [{"url": "https://slow.example.com/a.ics"}]})
+        reader, start = meetings.Meetings(config, agent), time.monotonic()
+        with mock.patch("urllib.request.urlopen", side_effect=lambda *_, **__: time.sleep(3)):
+            reader._read_feeds()
+            self.assertLess(time.monotonic() - start, 2)
+
+    def test_recorders(self):
+        tools = self.path / "bin"
+        self.write("bin/pactl", "#!/bin/sh\necho speakers\n").chmod(0o755)
+        self.write("bin/wf-recorder", "").chmod(0o755)
+        with mock.patch.dict(os.environ, {"PATH": str(tools)}):
+            self.assertEqual(system.recorder("a.mp4", False, "DP-1"), ["wf-recorder", "-o", "DP-1", "--audio=speakers.monitor", "-f", "a.mp4"])
+            self.assertEqual(system.recorder("a.mp4", True, None), ["wf-recorder", "-a", "-f", "a.mp4"])
+            self.write("bin/gpu-screen-recorder", "").chmod(0o755)
+            self.assertEqual(system.recorder("a.mp4", False, None)[:3], ["gpu-screen-recorder", "-w", "screen"])
+
+    def test_a_large_icon_is_left_out_where_nothing_can_make_it_smaller(self):
+        def helper(words, **_):
+            Path(words[3]).write_bytes(b"x" * (icons.MAX_PICTURE + 1))
+            return mock.Mock(returncode=0)
+        item = {"id": "big", "name": "Big", "app": "Big", "icon": None, "glyph": None, "colours": None}
+        with mock.patch.object(icons.subprocess, "run", side_effect=helper):
+            self.assertEqual(icons.picture(item, "helper")["letter"], "B")
 
     def test_sound_kinds(self):
         self.assertEqual([sound._kind(sink) for sink in SINKS], ["laptop", "headphones", "monitor", "speaker"])

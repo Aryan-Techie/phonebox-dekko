@@ -7,6 +7,7 @@ computer: the phone gets a number and asks for the meeting by it.
 import json
 import os
 import re
+import threading
 import time
 import urllib.request
 from datetime import datetime
@@ -14,7 +15,7 @@ from datetime import datetime
 from .common import HOME, launch, number
 
 LINKS = HOME / "state" / "meeting-links.json"
-SERVICES = (("Meet", "meet.google.com"), ("Zoom", "zoom.us"), ("Teams", "teams.microsoft.com"), ("Teams", "teams.live.com"), ("Webex", "webex.com"),
+SERVICES = (("Meet", "meet.google.com"), ("Zoom", "zoom.us"), ("Teams", "teams.microsoft.com"), ("Teams", "teams.live.com"), ("Webex", "webex.com"), ("FaceTime", "facetime.apple.com"),
             ("Whereby", "whereby.com"), ("Jitsi", "meet.jit.si"))
 READ_FEEDS_EVERY = 15 * 60      # s
 MOST_BYTES = 20_000_000
@@ -49,9 +50,15 @@ class Meetings:
         self.feeds, self.feeds_at, self.announced = {}, -READ_FEEDS_EVERY, set()
 
     def _read_feeds(self):
+        """Beside the rest: a calendar whose server is slow holds up nothing. Its links are there the next time."""
         if time.monotonic() - self.feeds_at < READ_FEEDS_EVERY:
             return
         self.feeds_at = time.monotonic()
+        reading = threading.Thread(target=self._fetch, daemon=True)
+        reading.start()
+        reading.join(1)
+
+    def _fetch(self):
         for calendar in (self.agent.json("settings") or {}).get("calendars") or []:
             address = str(calendar.get("url") or "").replace("webcal://", "https://")
             if not address.startswith("https://"):

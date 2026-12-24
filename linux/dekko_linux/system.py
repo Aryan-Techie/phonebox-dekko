@@ -96,10 +96,10 @@ def toggle_quiet():
 
 # ---- pictures and videos of the screen
 
-def screenshot():
-    grim = ["sh", "-c", 'file="$0/$(date +Screenshot-%Y-%m-%d-%H%M%S.png)"; area=$(slurp) && grim -g "$area" "$file" && { command -v wl-copy && wl-copy < "$file"; }', str(screenshots())]
-    words = first(["omarchy-capture-screenshot"], ["hyprshot", "-m", "region", "-o", str(screenshots())], ["spectacle", "-r"], ["gnome-screenshot", "-a"], ["xfce4-screenshooter", "-r"],
-                  ["flameshot", "gui"], ["slurp"], ["maim", "-s", str(screenshots() / time.strftime("Screenshot-%Y-%m-%d-%H%M%S.png"))])
+def screenshot(folder):
+    grim = ["sh", "-c", 'file="$0/$(date +Screenshot-%Y-%m-%d-%H%M%S.png)"; area=$(slurp) && grim -g "$area" "$file" && { command -v wl-copy && wl-copy < "$file"; }', str(screenshots(folder))]
+    words = first(["omarchy-capture-screenshot"], ["hyprshot", "-m", "region", "-o", str(screenshots(folder))], ["spectacle", "-r"], ["gnome-screenshot", "-a"], ["xfce4-screenshooter", "-r"],
+                  ["flameshot", "gui"], ["slurp"], ["maim", "-s", str(screenshots(folder) / time.strftime("Screenshot-%Y-%m-%d-%H%M%S.png"))])
     if words == ["slurp"]:
         words = grim if first(["grim"]) else None
     if words:
@@ -115,10 +115,18 @@ def screenshots(chosen=None):
     return Path.home()
 
 
-def recorder(file=None, microphone=False):
-    file = str(file)
-    sound = ["-a", "default_output|default_input" if microphone else "default_output"]
-    return first(["gpu-screen-recorder", "-w", "screen", "-f", "60", *sound, "-o", file], ["wf-recorder", "-a", "-f", file])
+def has_recorder():
+    return bool(first(["gpu-screen-recorder"], ["wf-recorder"]))
+
+
+def recorder(file, microphone, screen):
+    """The command that records. `screen` is the name of the one in use, where it is known."""
+    if first(["gpu-screen-recorder"]):
+        return ["gpu-screen-recorder", "-w", screen or "screen", "-f", "60", "-a", "default_output|default_input" if microphone else "default_output", "-o", file]
+    # this one takes a single source, and left alone it is the microphone. With several screens and none named it asks which
+    sink = (output(["pactl", "get-default-sink"]) or "").strip()
+    sound = ["-a"] if microphone else [f"--audio={sink}.monitor"] if sink else []
+    return ["wf-recorder", *(["-o", screen] if screen else []), *sound, "-f", file]
 
 
 def recording():
@@ -131,12 +139,12 @@ def recording():
         return None
 
 
-def start_recording(folder, microphone):
+def start_recording(folder, microphone, screen=None):
     """What the phone should show."""
     folder = Path(folder).expanduser()
     folder.mkdir(parents=True, exist_ok=True)
     file = folder / time.strftime("Recording %Y-%m-%d at %H.%M.%S.mp4")
-    process = launch(recorder(file, microphone), "recorder")
+    process = launch(recorder(str(file), microphone, screen), "recorder")
     RECORDING.parent.mkdir(parents=True, exist_ok=True)
     RECORDING.write_text(f"{process.pid}\n{file}")
     time.sleep(1)      # one that may not record ends at once

@@ -83,6 +83,10 @@ class Hyprland:
         screens = json.loads(self.ask("j/monitors"))
         return bool(screens) and not any(screen.get("dpmsStatus", True) for screen in screens)
 
+    def screen(self):
+        """The name of the screen in use."""
+        return next((screen["name"] for screen in json.loads(self.ask("j/monitors")) if screen.get("focused")), None)
+
     def listen(self):
         return _connect(self.folder / ".socket2.sock")
 
@@ -144,6 +148,9 @@ class Sway:
         screens = [screen for screen in self.ask(3) if screen.get("active")]
         return bool(screens) and not any(screen.get("power", screen.get("dpms", True)) for screen in screens)
 
+    def screen(self):
+        return next((screen["name"] for screen in self.ask(3) if screen.get("focused")), None)
+
     def listen(self):
         link = _connect(self.path)
         link.sendall(self._message(2, '["window"]'))
@@ -194,6 +201,9 @@ class Niri:
 
     def is_dark(self):
         return False
+
+    def screen(self):
+        return (self.ask("FocusedOutput") or {}).get("name")
 
     def listen(self):
         link = _connect(self.path)

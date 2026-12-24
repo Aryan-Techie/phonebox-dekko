@@ -125,13 +125,18 @@ def button(command, config, agent):
     elif command == "screenshot":
         if "://" in controls["screenshot"]:
             launch(["xdg-open", controls["screenshot"]], "screenshot")
-        elif not system.screenshot():
+        elif not system.screenshot(controls["screenshotFolder"]):
             fail("There is no program for screenshots that Dekko knows.")
     elif command == "screenshots-folder":
         launch(["xdg-open", str(system.screenshots(controls["screenshotFolder"]))], "folder")
     elif command == "record":
         running = system.recording()
-        agent.push("recording", system.stop_recording(*running) if running else system.start_recording(config["recorder"]["folder"], config["recorder"]["microphone"]))
+        if running:
+            agent.push("recording", system.stop_recording(*running))
+        else:
+            from . import desktop
+            now = desktop.find()
+            agent.push("recording", system.start_recording(config["recorder"]["folder"], config["recorder"]["microphone"], now.screen() if now else None))
     elif command == "lock":
         system.lock()
     elif command == "screen-saver":

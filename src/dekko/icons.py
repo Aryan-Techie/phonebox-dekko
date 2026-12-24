@@ -64,7 +64,8 @@ def small(helper, source):
     with tempfile.TemporaryDirectory() as folder:
         out = Path(folder) / "icon.png"
         done = subprocess.run([str(helper), "icon", str(source), str(out), str(SIZE)], capture_output=True, text=True)
-        return data_uri(out) if done.returncode == 0 and out.is_file() else None
+        good = done.returncode == 0 and out.is_file() and out.stat().st_size <= MAX_PICTURE      # not scaled down, where the tool for it is missing
+        return data_uri(out) if good else None
 
 
 def picture(item, helper=None, say=print, folder=None):
@@ -78,6 +79,8 @@ def picture(item, helper=None, say=print, folder=None):
             raise ConfigError(f"{path}: icons can be PNG, {computer.ICON_FILES[0][1:].upper()}, JPEG or WebP.")
         icon = small(helper, path) if helper else data_uri(path)
         if not icon:
+            if path.suffix.lower() in PICTURE_TYPES:
+                data_uri(path)      # says so when it is too large
             raise ConfigError(f"The icon of “{item['name']}” cannot be read: {path}")
         return {**shown, "icon": icon}
     if helper and own_icon(item):

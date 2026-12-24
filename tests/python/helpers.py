@@ -32,7 +32,7 @@ CONFIG = {
 }
 
 
-COMMANDS = [{"name": "Good", "run": "echo done && true"}, {"name": "Bad", "run": "echo no such thing >&2; exit 3"}, {"name": "Long", "run": "sleep 41 & sleep 42; echo never"}]
+COMMANDS = [{"name": "Good", "run": "echo done && umask"}, {"name": "Bad", "run": "echo no such thing >&2; exit 3"}, {"name": "Long", "run": "sleep 41 & sleep 42; echo never"}]
 
 
 def until(true, seconds=6):
@@ -44,6 +44,11 @@ def until(true, seconds=6):
     return False
 
 
+def sleeping():
+    """What the command "Long" started."""
+    return [line for line in subprocess.run(["ps", "-Ao", "args"], capture_output=True, text=True).stdout.splitlines() if line in ("sleep 41", "sleep 42")]
+
+
 class RunsCommands:
     """What both helpers do with COMMANDS. A test case gives `act(*words)`, `pushed(key)` and `state`, its folder."""
 
@@ -53,7 +58,8 @@ class RunsCommands:
     def test_commands_run_and_say_how_they_ended(self):
         self.assertEqual(self.act("open", "good"), 0)
         self.assertIs(self.ran("good"), True)
-        self.assertEqual((self.state / "run-good.log").read_text(), "done\n")
+        done, umask = (self.state / "run-good.log").read_text().split()
+        self.assertEqual((done, int(umask, 8)), ("done", 0o022), "files a command makes are as private as from the terminal, not more")
         self.act("open", "bad")
         self.assertIs(self.ran("bad"), False)
         self.assertIn("no such thing", (self.state / "run-bad.log").read_text())
@@ -62,8 +68,6 @@ class RunsCommands:
             self.assertEqual(self.act(*words), 1, words)
 
     def test_a_hold_ends_a_command_and_all_it_started(self):
-        def sleeping():
-            return [line for line in subprocess.run(["ps", "-Ao", "args"], capture_output=True, text=True).stdout.splitlines() if line in ("sleep 41", "sleep 42")]
         self.act("open", "long")
         self.assertTrue(until(lambda: len(sleeping()) == 2))
         self.act("open", "long")      # a second tap starts no second one

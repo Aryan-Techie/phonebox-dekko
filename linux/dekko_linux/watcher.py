@@ -36,7 +36,7 @@ class Watcher:
     def __init__(self):
         self.config = Config()
         self.agent = Agent(self.config["phonebox"])
-        self.app_of = {item["id"]: apps.find(item["app"]) for item in self.config.items if item.get("app")}
+        self.app_of = {}
         self.meetings = meetings.Meetings(self.config, self.agent) if self.config["meetings"]["enabled"] else None
         self.sent, self.jobs = {}, {}      # push key -> the value the phone has; name of a job -> when it is due
         self.phone_online, self.sound = False, None
@@ -184,7 +184,8 @@ class Watcher:
         """At login this may run before the desktop does, and a desktop can end and start again."""
         if self.desktop:
             return
-        join_session()
+        join_session()      # it also says where apps are
+        self.app_of = {item["id"]: apps.find(item["app"]) for item in self.config.items if item.get("app")}
         self.desktop = desktop.find()
         if self.desktop:
             try:
