@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <title>Dekko</title>
+  <defs>
+    <linearGradient id="tile" x2="0" y2="1"><stop stop-color="#2b2b31"/><stop offset=".45" stop-color="#1a1a1f"/><stop offset="1" stop-color="#0d0d11"/></linearGradient>
+    <linearGradient id="rim" x2="0" y2="1"><stop stop-color="#fff" stop-opacity=".34"/><stop offset=".3" stop-color="#fff" stop-opacity=".12"/><stop offset="1" stop-color="#fff" stop-opacity=".1"/></linearGradient>
+    <linearGradient id="out" gradientUnits="userSpaceOnUse" x1="640" y1="252" x2="640" y2="772"><stop stop-color="#fff"/><stop offset=".1" stop-color="#f3f3f4"/><stop offset=".5" stop-color="#9d9da0"/><stop offset=".9" stop-color="#69696c"/><stop offset="1" stop-color="#626265"/></linearGradient>
+    <linearGradient id="face" gradientUnits="userSpaceOnUse" x1="420" y1="273" x2="600" y2="751"><stop stop-color="#e0e0e1"/><stop offset=".5" stop-color="#c9c9cb"/><stop offset="1" stop-color="#b2b2b4"/></linearGradient>
+    <linearGradient id="in" gradientUnits="userSpaceOnUse" x1="570" y1="378" x2="570" y2="646"><stop stop-color="#77777a"/><stop offset=".12" stop-color="#808083"/><stop offset=".55" stop-color="#b9b9bb"/><stop offset=".9" stop-color="#f4f4f5"/><stop offset="1" stop-color="#fdfdfd"/></linearGradient>
+    <linearGradient id="lit" gradientUnits="userSpaceOnUse" x1="510" y1="399" x2="510" y2="625"><stop stop-color="#f9ae38"/><stop offset=".3" stop-color="#ffb84a"/><stop offset="1" stop-color="#ffbf59"/></linearGradient>
+    <linearGradient id="deep" gradientUnits="userSpaceOnUse" x1="510" y1="399" x2="510" y2="425"><stop stop-color="#7a4300" stop-opacity=".5"/><stop offset="1" stop-color="#7a4300" stop-opacity="0"/></linearGradient>
+    <filter id="soft" x="-20%" y="-20%" width="140%" height="150%"><feGaussianBlur stdDeviation="20"/></filter>
+    <path id="d" d="M202 252H586A260 260 0 0 1 586 772H202A24 24 0 0 1 178 748V276A24 24 0 0 1 202 252Z"/>
+    <clipPath id="within"><use href="#d"/></clipPath>
+  </defs>
+  <rect width="1024" height="1024" rx="230" fill="url(#tile)"/>
+  <rect x="3" y="3" width="1018" height="1018" rx="227" fill="none" stroke="url(#rim)" stroke-width="6"/>
+  <use href="#d" y="26" fill="#000" opacity=".62" filter="url(#soft)"/>
+  <use href="#d" fill="url(#out)"/>
+  <path d="M178 252 199 273V751L178 772Z" fill="#a3a3a6" clip-path="url(#within)"/>
+  <path d="M209 273H586A239 239 0 0 1 586 751H209A10 10 0 0 1 199 741V283A10 10 0 0 1 209 273Z" fill="url(#face)"/>
+  <path d="M328 378H570A134 134 0 0 1 570 646H328A14 14 0 0 1 314 632V392A14 14 0 0 1 328 378Z" fill="url(#in)"/>
+  <path d="M316 384 335 399V625L316 640A14 14 0 0 1 314 632V392A14 14 0 0 1 316 384Z" fill="#8e8e91"/>
+  <path d="M337 399H570A113 113 0 0 1 570 625H337A2 2 0 0 1 335 623V401A2 2 0 0 1 337 399Z" fill="url(#lit)"/>
+  <path d="M337 399H570A113 113 0 0 1 654 436L335 425V401A2 2 0 0 1 337 399Z" fill="url(#deep)"/>
+</svg>
