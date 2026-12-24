@@ -197,7 +197,7 @@ def handler(board, address):
         def do_POST(self):
             key = (self.headers.get("X-Dekko-Key") or "").encode()
             if not self.is_ours() or not secrets.compare_digest(key, board.key.encode()):
-                return self.answer(403, {"error": "This page is from an earlier start. Run ./dekko settings again."})
+                return self.answer(403, {"error": f"This page is from an earlier start. Run {installer.ME} settings again."})
             size = int(self.headers.get("Content-Length") or 0)
             ask = board.ASKS.get(self.path[len("/api/"):]) if self.path.startswith("/api/") else None
             if not ask or size > MOST_BYTES:

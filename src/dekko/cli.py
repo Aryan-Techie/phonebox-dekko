@@ -29,6 +29,7 @@ def main(words=None):
     command.add_argument("--open", action="store_true", help="also open the icons folder and macosicons.com")
 
     commands.add_parser("status", help="say what is installed and running")
+    commands.add_parser("update", help="get the newest version, and install it if Dekko is installed")
     commands.add_parser("token", help="save your Todoist token for the Tasks page")
 
     command = commands.add_parser("uninstall", help="take Dekko out of PhoneBox and off this computer")
@@ -55,8 +56,8 @@ def run(options):
     elif options.command == "install":
         if not config.CONFIG_FILE.exists():
             installer.write_private(config.CONFIG_FILE, json.dumps(computer.first_config(), indent=2, ensure_ascii=False) + "\n")
-            print(f"Made {installer.tilde(config.CONFIG_FILE)}. Put your own apps in it, then run ./dekko install again. "
-                  "Or do all of it on a page in your browser: ./dekko settings")
+            print(f"Made {installer.tilde(config.CONFIG_FILE)}. Put your own apps in it, then run {installer.ME} install again. "
+                  f"Or do all of it on a page in your browser: {installer.ME} settings")
             return 0
         installer.install(options.recommended, options.untested, options.dry_run)
     elif options.command == "settings":
@@ -67,12 +68,14 @@ def run(options):
         print("\n".join(icons.overview(chosen, config.ICONS_DIR)))
         print(f"\nFor another icon, save a PNG or {computer.ICON_FILES[0][1:].upper()} with the shortcut's name in {installer.tilde(config.ICONS_DIR)}, such as "
               f"“{chosen['shortcuts']['grid'][0]['name'] if chosen['shortcuts']['grid'] else chosen['shortcuts']['dock'][0]['name']}.png”, "
-              "and run ./dekko install.\nhttps://macosicons.com has many, made by its community, free for personal use.")
+              f"and run {installer.ME} install.\nhttps://macosicons.com has many, made by its community, free for personal use.")
         if options.open:
             computer.open(config.ICONS_DIR)
             computer.open("https://macosicons.com")
     elif options.command == "status":
         installer.status()
+    elif options.command == "update":
+        installer.update()
     elif options.command == "token":
         print("Todoist > Settings > Integrations > Developer > API token. What you paste here is not shown.")
         token = getpass.getpass("Token: ").strip()

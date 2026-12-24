@@ -7,11 +7,14 @@ Everything it writes is in two folders and up to three services:
 In PhoneBox it touches only items whose id starts with "dekko-" (settings.py).
 """
 import json
+import re
 import shutil
+import subprocess
+import sys
 import time
 
 from . import __version__, config, icons, pages, phonebox, settings
-from .common import CONFIG_DIR, ROOT, SHARE, TOKEN_FILE, InstallError, copy_file, tilde, write_private
+from .common import CONFIG_DIR, ME, ROOT, SHARE, TOKEN_FILE, InstallError, copy_file, tilde, write_private
 from .computer import computer
 
 BACKUPS = CONFIG_DIR / "backups"
@@ -25,7 +28,7 @@ def install(recommended=False, untested=False, dry_run=False, say=print):
     chosen = config.load()
     hints = computer.check(chosen)
     if chosen["tasks"]["enabled"] and not TOKEN_FILE.is_file():
-        raise InstallError("The Tasks page needs your Todoist token. Run: ./dekko token")
+        raise InstallError(f"The Tasks page needs your Todoist token. Run: {ME} token")
     box = phonebox.PhoneBox(chosen["phonebox"])
     version = box.version()
     if not phonebox.is_tested(version) and not untested:
@@ -76,6 +79,35 @@ def unused_values(chosen):
     parts = {"tasks": chosen["tasks"]["enabled"], "meetings": chosen["meetings"]["enabled"], "recording": chosen["recorder"]["enabled"],
              "dnd": chosen["controls"]["focusShortcut"], "theme": chosen["theme"] == "desktop", "lyrics": chosen["music"]["lyrics"]}
     return tuple(settings.PREFIX + key for key, on in parts.items() if not on)
+
+
+# ---- update
+
+def update(say=print):
+    """Brings this folder up to date, and what is installed with it."""
+    if not (ROOT / ".git").exists():
+        raise InstallError(f"{tilde(ROOT)} did not come from git, so it cannot update itself. The newest version is at https://github.com/Aryan-Techie/phonebox-dekko")
+
+    def git(*words):
+        return subprocess.run(["git", "-C", str(ROOT), *words], capture_output=True, text=True, check=False)
+    if git("status", "--porcelain", "--untracked-files=no").stdout.strip():
+        raise InstallError(f"You changed Dekko's own files in {tilde(ROOT)}. Commit them, or put them aside with `git stash`, and try again.")
+    pulled = git("pull", "--ff-only")
+    if pulled.returncode:
+        raise InstallError(f"There was no update:\n{pulled.stderr.strip()}")
+    news = news_since((ROOT / "CHANGELOG.md").read_text(encoding="utf-8"), __version__)
+    say(news or "This is the newest version.")
+    if read_state().get("version"):      # with the new code, not with what this process has loaded
+        done = subprocess.run([sys.executable, str(ROOT / "dekko"), "install"], check=False)
+        if done.returncode:
+            raise InstallError(f"The new version is here but not installed. When the above is solved: {ME} install")
+
+
+def news_since(changelog, version):
+    """The parts of the changelog above the one for this version."""
+    parts = re.split(r"^(?=## )", changelog, flags=re.M)[1:]
+    newer = [part.strip() for part in parts[:next((i for i, part in enumerate(parts) if part.startswith(f"## {version} ")), 0)]]
+    return "\n\n".join(newer)
 
 
 # ---- uninstall
@@ -134,7 +166,7 @@ def status(say=print):
     if chosen and installed:
         try:
             if json.loads((SHARE / "config.json").read_text(encoding="utf-8")) != chosen:
-                say("        It changed since the last install. Run ./dekko install to use it.")
+                say(f"        It changed since the last install. Run {ME} install to use it.")
         except (OSError, ValueError):
             pass
     box = phonebox.PhoneBox((chosen or config.DEFAULTS)["phonebox"])

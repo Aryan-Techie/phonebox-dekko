@@ -8,7 +8,7 @@ async function ask(what, body = {}) {
   let response;
   try {
     response = await fetch('/api/' + what, { method: 'POST', headers: { 'X-Dekko-Key': key }, body: JSON.stringify(body) });
-  } catch { throw new Error('This page has lost its program. Run ./dekko settings again.'); }
+  } catch { throw new Error('This page has lost its program. Open the settings from the terminal again.'); }
   const answer = await response.json();
   if (!response.ok) throw new Error(answer.error);
   return answer;

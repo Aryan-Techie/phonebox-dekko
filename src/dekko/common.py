@@ -1,6 +1,7 @@
 """Where things are, and the few file helpers the installer and both kinds of computer share."""
 import os
 import shutil
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -11,6 +12,10 @@ SHARE = Path("~/.local/share/dekko").expanduser()
 
 class InstallError(Exception):
     """Something the user has to do first. The text says what."""
+
+
+# how the user calls this: `dekko` when install.sh has put it on the path, ./dekko in the folder it was cloned to
+ME = "dekko" if Path(sys.argv[0]).is_symlink() else "./dekko"
 
 
 def write_private(path, text):
