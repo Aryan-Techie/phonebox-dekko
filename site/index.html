@@ -15,10 +15,11 @@
 <link rel="icon" href="media/logo.png">
 <link rel="canonical" href="https://dekko.aroice.in/">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="desk.css">
 </head>
 <body>
 <header>
-  <a class="name" href="#top">Dekko</a>
+  <span><a class="name" href="#top">Dekko</a> <a class="family" href="https://aroice.in">by AROICE</a></span>
   <nav aria-label="Site">
     <a href="https://github.com/Aryan-Techie/phonebox-dekko/tree/main/docs">Docs</a>
     <a href="https://github.com/Aryan-Techie/phonebox-dekko">GitHub</a>
@@ -28,21 +29,24 @@
 
 <main id="top">
   <section class="stage">
+    <div id="rings" aria-hidden="true"></div>
     <h1>Your computer at a glance</h1>
     <p class="lead">Dekko turns the old Android phone in your drawer into a calm touch panel for your Mac or Linux PC.</p>
 
     <div id="look">
-      <div id="eyes" aria-hidden="true"><i><b></b></i><i><b></b></i></div>
-      <div id="phone"><iframe id="demo" src="demo.html?bare" title="Dekko on a phone, with an invented computer behind it"></iframe></div>
+      <div id="eyes" aria-hidden="true"><i class="eye"><b></b></i><i class="eye"><b></b></i></div>
+      <div id="phone"><iframe id="demo" src="demo.html?bare" title="Dekko on a phone, and this page is its computer"></iframe><button id="listen" hidden>Tap here to hear it</button></div>
     </div>
 
-    <p class="note">This is the real thing with an invented computer behind it. Tap, hold, swipe.</p>
+    <p id="note" role="status">The phone is real Dekko, and this page is its computer. Play a song. Open Photos. Lock it.</p>
     <div class="try" id="try" role="group" aria-label="Make something happen on the computer"></div>
     <div class="dots" id="dots" role="group" aria-label="Colours"></div>
     <button id="fill" hidden>Fill this screen</button>
   </section>
 
-  <section class="does">
+  <div id="desk"></div>
+
+  <section class="does wide">
     <h2>One look, one tap, back to work</h2>
     <dl>
       <div><dt>Shortcuts</dt><dd>Your apps and websites with their own icons. Tap to open or bring to the front, tap again to go back, hold to quit. A dot shows what is running.</dd></div>
@@ -54,12 +58,12 @@
     </dl>
   </section>
 
-  <figure>
+  <figure class="wide">
     <img src="media/desk-standby.webp" width="2000" height="1200" loading="lazy" alt="An old Android phone on a desk stand shows the time, the weather and the next meetings">
     <figcaption>A phone from the drawer, on duty.</figcaption>
   </figure>
 
-  <section id="install">
+  <section id="install" class="wide">
     <h2>Install it in three steps</h2>
     <ol>
       <li><p>Install <a href="https://github.com/ersinkoc/phonebox">PhoneBox</a> on your computer and its app on the phone. It is the open source desk panel that Dekko runs on.</p></li>
@@ -70,7 +74,7 @@
     <p>On a Mac you need macOS 14 or later. On Linux it does everything with Hyprland, so Omarchy too, and with Sway. Other desktops open apps, but cannot say which are running. <a href="https://github.com/Aryan-Techie/phonebox-dekko/blob/main/docs/SETUP.md">What else it needs</a></p>
   </section>
 
-  <section class="asked">
+  <section class="asked wide">
     <h2>Good to know</h2>
     <dl>
       <div><dt>Which phone?</dt><dd>PhoneBox runs on Android 5 and later. Dekko was tried on Android 10, and its pages are light on purpose, so that old phones keep up. It has not been tried on an iPhone.</dd></div>
@@ -81,10 +85,14 @@
   </section>
 </main>
 
-<footer>
+<footer class="wide">
   <p><b lang="hi">देखो</b> is Hindi for “look”. The British took it home as “dekko”, a quick look.</p>
-  <p>By <a href="https://aroice.in">Aryan</a>. Not affiliated with Apple, PhoneBox or any app shown. The songs, tasks and meetings in the demo are invented. Set in <a href="https://github.com/EkType/Anek">Anek</a> by Ek Type.</p>
+  <p>Made by <a href="https://aryantechie.com">Aryan</a> and part of the <a href="https://aroice.in/products">AROICE family of tools</a>, with <a href="https://graphite.aroice.in">Graphite</a>, <a href="https://ashes.aroice.in">Ashes</a>, <a href="https://argon.aroice.in">Argon</a> and <a href="https://monkeybar.aroice.in">MonkeyBar</a>.</p>
+  <p>Not affiliated with Apple, PhoneBox or any app shown. The computer, its tasks and its meetings are invented. The three songs were made for this page. Set in <a href="https://github.com/EkType/Anek">Anek</a> by Ek Type.</p>
 </footer>
+<div id="night" hidden></div>
+<script src="sound.js"></script>
+<script src="desk.js"></script>
 <script src="script.js"></script>
 </body>
 </html>
