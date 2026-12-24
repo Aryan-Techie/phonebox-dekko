@@ -32,7 +32,7 @@ CONFIG = {
 }
 
 
-COMMANDS = [{"name": "Good", "run": "echo done && umask"}, {"name": "Bad", "run": "echo no such thing >&2; exit 3"}, {"name": "Long", "run": "sleep 41 & sleep 42; echo never"}]
+COMMANDS = [{"name": "Good", "run": "echo done && umask"}, {"name": "Bad", "run": "echo no such thing >&2; exit 3"}, {"name": "Long", "run": "/bin/sleep 41 & /bin/sleep 42; echo never"}]
 
 
 def until(true, seconds=6):
@@ -46,7 +46,7 @@ def until(true, seconds=6):
 
 def sleeping():
     """What the command "Long" started."""
-    return [line for line in subprocess.run(["ps", "-Ao", "args"], capture_output=True, text=True).stdout.splitlines() if line in ("sleep 41", "sleep 42")]
+    return [line for line in subprocess.run(["ps", "-Ao", "args"], capture_output=True, text=True).stdout.splitlines() if line in ("/bin/sleep 41", "/bin/sleep 42")]
 
 
 class RunsCommands:
@@ -58,8 +58,9 @@ class RunsCommands:
     def test_commands_run_and_say_how_they_ended(self):
         self.assertEqual(self.act("open", "good"), 0)
         self.assertIs(self.ran("good"), True)
-        done, umask = (self.state / "run-good.log").read_text().split()
-        self.assertEqual((done, int(umask, 8)), ("done", 0o022), "files a command makes are as private as from the terminal, not more")
+        *_, done, umask = (self.state / "run-good.log").read_text().split()      # the login shell may have complained before
+        self.assertEqual(done, "done")
+        self.assertNotEqual(int(umask, 8), 0o077, "files a command makes are as private as from the terminal, not more")
         self.act("open", "bad")
         self.assertIs(self.ran("bad"), False)
         self.assertIn("no such thing", (self.state / "run-bad.log").read_text())

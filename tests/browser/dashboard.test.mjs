@@ -14,8 +14,10 @@ const problems = [], requests = [];
 
 before(async () => {
   mkdirSync(home + '/.config/dekko', { recursive: true });
+  mkdirSync(home + '/.local/share/applications', { recursive: true });
+  writeFileSync(home + '/.local/share/applications/finder.desktop', '[Desktop Entry]\nType=Application\nName=Finder\nExec=finder\n');      // on Linux there is none
   writeFileSync(file, JSON.stringify({ phonebox: 'http://127.0.0.1:9', shortcuts: { grid: [{ name: 'One', url: 'https://one.example.com' }, { name: 'Two', url: 'https://two.example.com', glyph: 'book' }], dock: [] } }));
-  program = spawn('python3', ['-u', ROOT + 'dekko', 'settings', '--no-open'], { env: { ...process.env, HOME: home, PATH: `${ROOT}tests/fakes/bin:${process.env.PATH}`, DEKKO_TEST_LOG: home + '/log', DEKKO_TEST_BROKEN: home + '/broken' } });
+  program = spawn('python3', ['-u', ROOT + 'dekko', 'settings', '--no-open'], { env: { ...process.env, HOME: home, XDG_DATA_HOME: home + '/.local/share', PATH: `${ROOT}tests/fakes/bin:${process.env.PATH}`, DEKKO_TEST_LOG: home + '/log', DEKKO_TEST_BROKEN: home + '/broken' } });
   link = await new Promise((done) => program.stdout.once('data', (text) => done(String(text).match(/http:\S+/)[0])));
   browser = await openBrowser();
   tab = await browser.newPage({ viewport: { width: 1300, height: 1000 } });

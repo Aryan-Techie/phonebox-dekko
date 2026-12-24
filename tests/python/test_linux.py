@@ -360,7 +360,11 @@ class Parts(unittest.TestCase):
         config = {"clock": "24h", "meetings": {"calendars": [], "minutesBefore": 2, "links": []}}
         agent = mock.Mock(json=lambda path: {"calendars": [{"url": "https://slow.example.com/a.ics"}]})
         reader, start = meetings.Meetings(config, agent), time.monotonic()
-        with mock.patch("urllib.request.urlopen", side_effect=lambda *_, **__: time.sleep(3)):
+
+        def hang(*_, **__):
+            time.sleep(3)
+            raise OSError
+        with mock.patch("urllib.request.urlopen", side_effect=hang):
             reader._read_feeds()
             self.assertLess(time.monotonic() - start, 2)
 
