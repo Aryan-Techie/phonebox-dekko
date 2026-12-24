@@ -172,7 +172,7 @@ dekko uninstall   # takes it out of PhoneBox and off your computer; keeps your c
 - **PhoneBox 0.13 only.** Dekko uses PhoneBox's local settings, which can change between versions, so it refuses versions it was not tested with. `--untested` overrides that.
 - **Not with Firefox.** It opens websites, but no program can ask it for its tabs.
 - **Some monitors have no volume** of their own; the computer cannot change it either.
-- **On Linux** Dekko was tried on Omarchy with PhoneBox's panel in a browser, not yet with a phone on the cable. Please [say how it goes](https://github.com/Aryan-Techie/phonebox-dekko/issues).
+- **On Linux** Dekko was tried on one laptop with Omarchy and one phone over Wi-Fi. If yours is different, please [say how it goes](https://github.com/Aryan-Techie/phonebox-dekko/issues).
 - **Lyrics** are only as good as [LRCLIB](https://lrclib.net), which people fill in by hand.
 
 [What was tested, and what was not](docs/TESTING.md)

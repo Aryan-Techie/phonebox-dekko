@@ -44,14 +44,16 @@ Version 1.2.0, once, on a laptop with Omarchy 4 (Hyprland 0.57, Lua config) and 
 | Meetings | A public calendar, read through PhoneBox |
 | Load of the watcher | 0.4 % of one core, 27 MB |
 
+The same laptop once more with a real phone, an OPPO CPH1823 with Android 10, paired with PhoneBox over Wi-Fi: apps, a website, a command that works, one that fails and a server, each opened by a tap and ended by a hold, with their dots, ticks and crosses; the Music page with seeking, the next song and lyrics; Controls with volume and Do Not Disturb; Standby. The phone wore the desktop's theme.
+
 Safari on macOS 27, with two tabs: opening, finding the open tab, to the Dock and back, closing that tab and no other.
 
 Sway 1.12, on a screen that exists only in memory: hearing of windows, to the front, back, closing.
 
 ## Not tested yet
 
-- **On Linux:** a phone connected by cable or Wi-Fi, locking, sleep, screens off, joining a meeting, i3, niri, and desktops such as GNOME and KDE. The Tasks page runs the same program as on a Mac.
-- **On a real phone:** the Tasks page, meetings, Do Not Disturb, screen recording, lock, screens off and sleep, and Standby while the Mac is locked.
+- **On Linux:** a phone on the cable, locking, sleep, screens off, joining a meeting, i3, niri, and desktops such as GNOME and KDE. The Tasks page runs the same program as on a Mac.
+- **On a real phone:** the Tasks page, meetings, screen recording, lock, screens off and sleep, and Standby while the Mac is locked.
 - **Reading calendars**, which needs a person to give permission.
 - **A WebView as old as Chromium 80.** A test looks for features it lacks, but no such phone was used.
 - iPhone and iPad, Intel Macs, and macOS versions other than 27.
