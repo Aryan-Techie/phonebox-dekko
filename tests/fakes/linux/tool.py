@@ -21,6 +21,8 @@ if name == "pactl" and words == ["subscribe"]:
 answers = {
     "pactl get-default-sink": state["sink"],
     "pactl -f json list sinks": json.dumps(state["sinks"]),
+    "pactl -f json list sources": json.dumps(state.get("sources", [])),
+    "pactl -f json list source-outputs": json.dumps(state.get("recorders", [])),
     "pactl list short sink-inputs": "7\t1\t42\tPipeWire\tfloat32le\n8\t1\t-\tPipeWire\tfloat32le",
     "makoctl mode": "default\ndo-not-disturb" if state["quiet"] else "default",
     "loginctl show-user": "2",
@@ -31,6 +33,11 @@ answers = {
 line = " ".join([name, *words])
 if line == "makoctl mode -t do-not-disturb":
     state["quiet"] = not state["quiet"]
+    place.write_text(json.dumps(state))
+elif line.startswith("pactl set-source-mute"):
+    for source in state["sources"]:
+        if source["name"] == words[1]:
+            source["mute"] = words[2] == "1"
     place.write_text(json.dumps(state))
 elif line.startswith("pactl set-default-sink"):
     state["sink"] = words[1]

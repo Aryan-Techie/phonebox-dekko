@@ -43,7 +43,8 @@ DEFAULTS = {
         "focusShortcut": None,
     },
     "music": {"lyrics": True, "openPage": True, "coverSearch": None},
-    "standby": {"onLock": True, "quotes": "built-in"},
+    "standby": {"onLock": True, "whenAway": 10, "darkAfter": 30, "quotes": "built-in"},
+    "live": {"show": True, "ignore": []},
     "popups": {"sessions": True},
 }
 for key, value in computer.DEFAULTS.items():      # a few differ on Linux
@@ -79,6 +80,11 @@ def check(raw):
           'must be "system" or an app link such as "shottr://grab/area"')
     _need(_is_names(config["controls"]["hideOutputs"]), "controls.hideOutputs", "must be a list of names")
     _need(0 <= config["meetings"]["minutesBefore"] <= 30, "meetings.minutesBefore", "must be 0 to 30")
+    _need(_is_names(config["live"]["ignore"]), "live.ignore", "must be a list of names")
+    away, dark = config["standby"]["whenAway"], config["standby"]["darkAfter"]
+    for key, minutes in (("whenAway", away), ("darkAfter", dark)):
+        _need(0 <= minutes <= 600, f"standby.{key}", "must be 0 (never) to 600 minutes")
+    _need(not away or not dark or dark > away, "standby.darkAfter", f"must be more than standby.whenAway, which is {away}, or 0 for never")
     country = config["music"]["coverSearch"]
     _need(country is None or re.fullmatch(r"[A-Z]{2}", country), "music.coverSearch", 'must be null or a country code such as "US"')
     quotes = config["standby"]["quotes"]

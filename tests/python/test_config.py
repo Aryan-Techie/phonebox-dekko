@@ -43,8 +43,19 @@ class Config(unittest.TestCase):
         self.refused({"controls": {"hideOutputs": [5]}}, "controls.hideOutputs must be a list")
         for key, value in {"match": 5, "browser": 7, "icon": 5, "glyph": ["x"]}.items():
             self.refused({"shortcuts": {"grid": [{"name": "A", "url": "https://example.com", key: value}]}}, f"grid[0].{key} must be a text")
+        self.refused({"standby": {"whenAway": -1}}, "standby.whenAway must be 0 (never) to 600")
+        self.refused({"standby": {"whenAway": 40}}, "standby.darkAfter must be more than standby.whenAway, which is 40")
+        self.refused({"live": {"ignore": "dictation"}}, "live.ignore must be a list")
         self.refused({"font": "a'); @import url("}, "font")
         self.refused({"controls": {"screenshot": "file:///etc/passwd"}}, "controls.screenshot")
+
+    def test_what_is_off_leaves_nothing_in_phonebox(self):
+        def names(**more):
+            chosen = config.check({**CONFIG, **more})
+            return {item["id"] for part in ("rules", "shortcuts") for item in settings.wanted(chosen, {})[part]}
+        extra = {"dekko-away", "dekko-dark", "dekko-microphone"}
+        self.assertLessEqual(extra, names())
+        self.assertFalse(extra & names(standby={"whenAway": 0, "darkAfter": 0}, live={"show": False}))
 
     def test_unknown_glyph(self):
         chosen = config.check({**CONFIG, "shortcuts": {"grid": [{"name": "A", "app": "A", "glyph": "nope"}]}})

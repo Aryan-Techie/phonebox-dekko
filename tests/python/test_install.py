@@ -46,7 +46,7 @@ class Install(unittest.TestCase):
         now = self.box.settings
         self.assertEqual(without_dekko(now), THEIRS)
         self.assertEqual([page["id"] for page in now["pages"]], ["home", "system", "deck", "dekko-shortcuts", "dekko-music"])
-        self.assertEqual([rule["id"] for rule in now["rules"]], ["night", "dekko-locked", "dekko-music"])
+        self.assertEqual([rule["id"] for rule in now["rules"]], ["night", "dekko-locked", "dekko-music", "dekko-away", "dekko-dark"])
         self.assertEqual([place.name for place in home.agents.iterdir()], ["io.github.aryan-techie.dekko.watcher.plist"])
         self.assertIn("bootstrap", home.log.read_text())
 

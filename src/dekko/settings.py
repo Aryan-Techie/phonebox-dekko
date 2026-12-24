@@ -25,6 +25,7 @@ RECOMMENDED = {
     "pageEdgesCutout": True,
     "homePage": PREFIX + "shortcuts",
     "finishToast": False,
+    "pixelShift": True,
 }
 
 
@@ -88,6 +89,8 @@ def _shortcuts(config):
     yield _shortcut("sleep", "sleep", HELPER, "sleep")
     if config["controls"]["focusShortcut"]:
         yield _shortcut("dnd", "Do Not Disturb", HELPER, "dnd")
+    if config["live"]["show"]:
+        yield _shortcut("microphone", "microphone on or off", HELPER, "microphone")
     if config["recorder"]["enabled"]:
         yield _shortcut("record", "record the screen", HELPER, "record")
     if config["meetings"]["enabled"]:
@@ -104,15 +107,20 @@ def _shortcuts(config):
 
 def _rules(config):
     def rule(name, title, page, priority):
+        then = {"then": "goto", "page": PREFIX + page} if page else {"then": "night"}
         return {
             "id": PREFIX + name, "name": "Dekko: " + title, "enabled": True, "when": "push", "match": PREFIX + name,
-            "then": "goto", "page": PREFIX + page, "whileActive": True, "priority": priority, "forSec": 0, "cooldownMin": 0,
+            **then, "whileActive": True, "priority": priority, "forSec": 0, "cooldownMin": 0,
             "countdownSec": 0, "sound": False,
         }
     if config["standby"]["onLock"]:
         yield rule("locked", f"Standby while the {computer.NAME} is locked", "shortcuts", 9)
     if config["music"]["openPage"]:
         yield rule("music", "Music page while music plays", "music", 6)
+    if config["standby"]["whenAway"]:
+        yield rule("away", "Standby while nobody is there", "shortcuts", 5)
+    if config["standby"]["darkAfter"]:
+        yield rule("dark", "dark screen while nobody is there for long", None, 4)      # PhoneBox's night clock, at its own low brightness
 
 
 # ---- adding and removing

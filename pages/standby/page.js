@@ -96,6 +96,13 @@ function paintClock() {
   paintNext();
 }
 
+/** The page stands still for hours, so it moves a few pixels every other minute: no line stays on the same spot. */
+const DRIFT = [[0, 0], [2, 1], [4, 0], [3, -2], [1, -4], [-1, -2], [-3, -3], [-4, 0], [-2, 2], [0, 4], [2, 3], [1, 1]];
+function drift() {
+  const [x, y] = DRIFT[Math.floor(Date.now() / 120e3) % DRIFT.length];
+  $('standby').style.transform = 'translate(' + x + 'px, ' + y + 'px)';
+}
+
 // ---- quote
 
 const quotes = CONFIG.quotes;
@@ -338,6 +345,7 @@ pressable($('calendars'), '.event[data-n]', { tap: (node) => run('join', Number(
 nextQuote(true);
 stay(QUOTE);
 onVisible((on) => { if (on) { stay(extras.index); fitQuote(); } });   // before it was seen, it may have had no size to fit
+whileVisible(60000, drift);
 whileVisible(1000, () => { paintClock(); paintMusic(); turnCard(); });
 whileVisible(30000, () => { paintMeetings(); paintProgress(); });
 addEventListener('resize', fitQuote);

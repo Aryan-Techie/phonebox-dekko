@@ -108,8 +108,29 @@ The drawings of the pages themselves work too: `speaker` `muted` `moon` `capture
 | Setting | Default | |
 |---|---|---|
 | `standby.onLock` | `true` | Show Standby while the computer is locked |
+| `standby.whenAway` | `10` | Minutes without a touch of the computer until Standby comes by itself. Not while something plays or you are in a call. `0` turns it off |
+| `standby.darkAfter` | `30` | Minutes until the screen goes dark: PhoneBox's night clock, as dim as PhoneBox's settings say under Night mode. A touch wakes it for a moment. `0` turns it off |
 | `standby.quotes` | `"built-in"` | or your own: `[["Text", "Who said it"]]`. An empty list `[]` shows none |
 | `popups.sessions` | `true` | Say when an AI session has finished |
+
+On Linux the two times need a Wayland desktop that tells programs about them: Hyprland, Sway, niri and KDE Plasma do, GNOME does not.
+
+### Take care of the screen
+
+A phone that is on all day wears: an OLED screen keeps a shadow of what never moves, and an LCD loses brightness. Dekko does this about it:
+
+- When you leave, Standby comes, and later the dark screen. Both are above.
+- Standby moves by a few pixels every other minute.
+- PhoneBox can move every page a little (pixel shift). `./dekko install --recommended` turns it on, and the settings page does when you install from there for the first time. If you have Dekko already: PhoneBox, Settings, General, OLED burn-in protection. There you can also dim the phone after a time without a touch, whether you are at the computer or not.
+
+## Microphone and camera
+
+| Setting | Default | |
+|---|---|---|
+| `live.show` | `true` | A red light at the upper edge of every page while an app uses a microphone or a camera. A tap mutes the microphone |
+| `live.ignore` | `[]` | Apps that may listen without a light, by a part of their name: `["dictation"]` |
+
+A tap mutes every microphone in use, for all apps at once, whatever the app itself shows. When the last app stops listening Dekko takes the mute back, so the next call never starts muted. Nothing is recorded for this: Dekko asks the computer the same question as the dots in the menu bar. To name the app that listens, a Mac needs macOS 14.2.
 
 ## Your own popups
 

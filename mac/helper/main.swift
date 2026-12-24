@@ -9,7 +9,7 @@ usage: dekko-mac <command>
   run <id>                      its command, and wait for it
   volume <0-100>                output <n>          refresh
   media prev|playpause|next     seek <ms>           lyrics 0|1
-  dnd   screenshot   screenshots-folder   record   lock   screen-saver   sleep
+  dnd   microphone   screenshot   screenshots-folder   record   lock   screen-saver   sleep
   join <n>                      open a meeting's link
   page <name>                   tasks, shortcuts, music, controls, standby, next or previous
   icon <app or picture> <file.png> <size>
@@ -114,6 +114,8 @@ case "lyrics":
     agent.push("lyrics", value() == 1)
 case "dnd":
     if let name = config.controls.focusShortcut { toggleFocus(name) }
+case "microphone":
+    Live.toggleMute()
 case "screenshot":
     start("/usr/bin/open", config.controls.screenshot.contains("://") ? [config.controls.screenshot] : ["-b", "com.apple.screenshot.launcher"])
 case "screenshots-folder":
@@ -138,4 +140,4 @@ default:
     fail(usage)
 }
 
-if ["open", "close", "volume", "output", "media"].contains(command) { tellWatcher() }
+if ["open", "close", "volume", "output", "media", "microphone"].contains(command) { tellWatcher() }

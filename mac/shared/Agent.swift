@@ -9,6 +9,7 @@ enum Files {
     static let state = home.appendingPathComponent("state", isDirectory: true)
     static let meetingLinks = state.appendingPathComponent("meeting-links.json")
     static let recorderPid = state.appendingPathComponent("recorder.pid")
+    static let mutedMicrophones = state.appendingPathComponent("muted-microphones.json")
 
     /// "~/Movies" as a full path.
     static func expand(_ path: String) -> String { NSString(string: path).expandingTildeInPath }
@@ -24,7 +25,8 @@ struct Config: Decodable {
     struct Shortcuts: Decodable { let grid: [Item], dock: [Item] }
     struct Controls: Decodable { let hideOutputs: [String], screenshot: String, screenshotFolder: String, focusShortcut: String? }
     struct Music: Decodable { let lyrics: Bool, openPage: Bool, coverSearch: String? }
-    struct Standby: Decodable { let onLock: Bool }
+    struct Standby: Decodable { let onLock: Bool, whenAway: Int, darkAfter: Int }
+    struct Live: Decodable { let show: Bool, ignore: [String] }
     struct Recorder: Decodable { let enabled: Bool, folder: String, microphone: Bool }
     struct Meetings: Decodable {
         struct Group: Decodable { let name: String, include: [String] }
@@ -32,7 +34,7 @@ struct Config: Decodable {
         let enabled: Bool, calendars: [Group], minutesBefore: Int, links: [Link]
     }
     let phonebox: String, clock: String, browsers: [String]
-    let shortcuts: Shortcuts, controls: Controls, music: Music, standby: Standby, recorder: Recorder, meetings: Meetings
+    let shortcuts: Shortcuts, controls: Controls, music: Music, standby: Standby, live: Live, recorder: Recorder, meetings: Meetings
 
     var items: [Item] { shortcuts.grid + shortcuts.dock }
 

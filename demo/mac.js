@@ -57,6 +57,7 @@ const mac = {
   locked: false,
   song: 0, playing: true, position: 61000, since: Date.now(),
   volume: 42, muted: false,
+  live: { microphone: [], camera: false, muted: false, canMute: false },
 
   start() {
     this.running = new Set([   // of demo/config.json and of tools/pictures.json
@@ -78,6 +79,8 @@ const mac = {
     this.push('lyrics', false);
     this.push('outputs', this.outputs);
     this.push('dnd', { on: false });
+    this.push('live', this.live);
+    this.push('away', false);
     this.push('recording', { on: false });
     this.push('tasks', this.tasks);
     const event = (n, calendar, colour, title, start, minutes, join) => ({ n, calendar, colour, title, start, end: start + minutes * MINUTE, allDay: false, join });
@@ -128,6 +131,14 @@ const mac = {
 
   lock(on) { this.locked = on; this.push('locked', on); if (on) this.openPage('shortcuts'); this.onLock(on); },
   onLock() {},
+  leave(on) { this.push('away', on); if (on) this.openPage('shortcuts'); },
+  /** A call begins or ends: its app uses the microphone and, if it is one with pictures, the camera. */
+  call(on, camera = true) {
+    this.live = on ? { microphone: ['Meet'], camera, muted: false, canMute: true } : { microphone: [], camera: false, muted: false, canMute: false };
+    this.push('live', this.live);
+    this.onCall(on);
+  },
+  onCall() {},
   go(page) { this.push('go', { to: page, id: Date.now() }); },
   finishSession() {
     const sessions = this.data.work.sessions, busy = sessions.find((item) => item.status === 'busy');
@@ -171,6 +182,7 @@ const mac = {
       case 'lyrics': this.push('lyrics', value === 1); break;
       case 'output': this.outputs = this.outputs.map((item) => Object.assign({}, item, { on: item.n === value })); this.push('outputs', this.outputs); break;
       case 'dnd': this.push('dnd', { on: !this.data.push['dekko-dnd'].data.on }); break;
+      case 'microphone': this.live = Object.assign({}, this.live, { muted: !this.live.muted }); this.push('live', this.live); break;
       case 'record': {
         const on = this.data.push['dekko-recording'].data.on;
         this.push('recording', on ? { on: false, saved: true } : { on: true, since: Date.now(), microphone: true });

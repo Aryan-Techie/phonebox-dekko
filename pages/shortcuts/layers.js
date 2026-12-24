@@ -143,12 +143,22 @@ KINDS.forEach((kind) => panel.on(kind, (value) => {
 onPush('theme', () => layers.forEach((item) => sendData(item, 'push')));   // also while out of sight, so that a layer never comes in in the wrong colours
 onVisible(tellVisible);
 
-// The Mac locks: Standby until it is unlocked.
-let locked = false;
+// The computer locks: Standby until it is unlocked.
+let locked = false, away = false;
 if (CONFIG.standbyOnLock) onPush('locked', (value) => {
   if (value === locked) return;
   locked = value === true;
+  away = false;
   settle(locked ? -1 : 0, visible ? 380 : 0);
+});
+
+// Nobody is there: Standby too, until somebody is. If it was open already, it stays.
+if (CONFIG.standbyWhenAway) onPush('away', (value) => {
+  if (locked || (value === true) === away) return;
+  if (value === true && position === -1) return;
+  if (value !== true && position !== -1) { away = false; return; }   // someone went on from there with a finger
+  away = value === true;
+  settle(away ? -1 : 0, visible ? 380 : 0);
 });
 
 // Hotkeys: a second press of the same one goes back to Shortcuts.

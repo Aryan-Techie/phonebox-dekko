@@ -288,6 +288,7 @@ function flick(path, name, hint, then) {
   return el('label', { class: 'switch' }, el('span', {}, el('b', {}, name), el('small', {}, hint)), input);
 }
 const text = (path, label, hint, more = {}) => field(label, el('input', { value: get(path) ?? '', ...more, onchange: (event) => set(path, event.target.value.trim() || (more.empty === undefined ? null : more.empty)) }), hint);
+const minutes = (path, label, hint, most) => field(label, el('input', { type: 'number', min: '0', max: String(most), value: String(get(path)), onchange: (event) => set(path, Number(event.target.value)) }), hint);
 const list = (path, label, hint) => field(label, el('input', { value: get(path).join(', '), onchange: (event) => set(path, event.target.value.split(',').map((part) => part.trim()).filter(Boolean)) }), hint);
 const choice = (path, label, options) => field(label, el('select', { onchange: (event) => set(path, event.target.value) }, ...options.map(([value, name]) => el('option', { value, selected: get(path) === value }, name))));
 const section = (name, ...children) => fill(el('section', {}), el('h2', {}, name), ...children);
@@ -345,12 +346,17 @@ function drawParts() {
     section('Meetings',
       flick('meetings.enabled', 'Meetings', 'On Standby, with a popup before one starts. ' + (state.linux ? 'From the calendars in PhoneBox’s settings' : 'macOS asks for your calendars once'), drawParts),
       ...on('meetings.enabled',
-        field('Popup before a meeting', el('input', { type: 'number', min: '0', max: '30', value: String(get('meetings.minutesBefore')), onchange: (event) => set('meetings.minutesBefore', Number(event.target.value)) }), 'In minutes. 0 turns it off.'),
+        minutes('meetings.minutesBefore', 'Popup before a meeting', 'In minutes. 0 turns it off.', 30),
         calendars())),
     section('Standby and popups',
       flick('standby.onLock', `Standby while the ${state.computer} is locked`, 'The phone turns into a clock'),
+      minutes('standby.whenAway', 'Standby when you are away', `In minutes without a touch of the ${state.computer}, and not while something plays or you are in a call. 0 turns it off.`, 600),
+      minutes('standby.darkAfter', 'Dark screen after', 'In minutes. The phone shows a dim clock, which saves its screen. A touch wakes it. 0 turns it off.', 600),
       flick('popups.sessions', 'AI sessions', 'Say when one has finished'),
       ...quotes()),
+    section('Microphone and camera',
+      flick('live.show', 'Light while they are in use', 'Red, at the upper edge of every page. A tap mutes the microphone for all apps', drawParts),
+      ...on('live.show', list('live.ignore', 'No light for', 'Apps that may listen, such as one for dictation, with commas between them'))),
     section(state.linux ? 'Controls' : 'Mac controls',
       flick('recorder.enabled', 'Record button', 'Screen and sound. Needs ' + (state.linux ? 'gpu-screen-recorder or wf-recorder' : 'macOS 15'), drawParts),
       ...on('recorder.enabled', flick('recorder.microphone', 'Record your voice too', 'With the microphone in use'), text('recorder.folder', 'Recordings go to', null, { empty: state.defaults.recorder.folder })),

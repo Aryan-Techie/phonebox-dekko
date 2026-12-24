@@ -1,8 +1,9 @@
 // The part that keeps running. It tells the phone what changed on the Mac: open apps and tabs, sound outputs, the lock,
-// music and its cover.
+// music and its cover, a microphone or camera in use, and whether anybody is there.
 //
-// It costs little because it mostly waits: macOS says when apps, sound devices or the lock change. Only two things have
-// to be asked for, browser tabs (while a browser is in front) and the song (from PhoneBox, every 2 s). With no phone
+// It costs little because it mostly waits: macOS says when apps, sound devices or the lock change. Only a few
+// things have to be asked for: browser tabs (while a browser is in front), the song (from PhoneBox) and the microphone,
+// every 2 s. With no phone
 // connected, or nobody at the Mac or the phone for two minutes, it asks for next to nothing.
 import AppKit
 import CoreAudio
@@ -25,6 +26,7 @@ final class Watcher {
     private var phoneOnline = false
     private var locked = false
     private var lastTap = Date()
+    private var live = Live.Now(), playing = false
     private var ticks = 0
 
     init(_ config: Config) {
@@ -51,6 +53,8 @@ final class Watcher {
         send("locked", locked)
         sendOutputs()
         checkSong()
+        checkLive()
+        checkAway()
         readTabs(of: Array(browsers.keys))
         sendRunning()
     }
@@ -121,7 +125,8 @@ final class Watcher {
             song = now
             songIsMusic = !title.isEmpty && isMusic(app: app, title: title)
         }
-        send("music", songIsMusic && media?["playing"] as? Bool == true)
+        playing = media?["playing"] as? Bool == true
+        send("music", songIsMusic && playing)
         sendCover(title: title, artist: artist, art: art, length: media?["durMs"] as? Double ?? 0)
     }
 
@@ -151,11 +156,32 @@ final class Watcher {
         }
     }
 
+    // MARK: microphone and camera
+
+    private func checkLive() {
+        guard config.live.show else { return }
+        live = Live.look(ignored: config.live.ignore)
+        if live.microphone.isEmpty, !Live.muted().isEmpty { Live.unmute() }
+        send("live", live.value)
+    }
+
     // MARK: is anybody there
 
-    private var idle: Bool {
+    /// Seconds since somebody touched the Mac, or something on the phone that the Mac heard of.
+    private var quiet: Double {
         let mac = CGEventSource.secondsSinceLastEventType(.hidSystemState, eventType: CGEventType(rawValue: ~0)!)
-        return min(mac, -lastTap.timeIntervalSinceNow) > 120
+        return min(mac, -lastTap.timeIntervalSinceNow)
+    }
+
+    private var idle: Bool { quiet > 120 }
+
+    /// First Standby, then a dark screen. Never while something plays or in a call: then somebody sits there and only
+    /// listens.
+    private func checkAway() {
+        let quiet = playing || live.inUse ? 0 : quiet
+        for (key, minutes) in [("away", config.standby.whenAway), ("dark", config.standby.darkAfter)] where minutes > 0 {
+            send(key, quiet >= Double(minutes) * 60)
+        }
     }
 
     private func lookForPhone() {
@@ -192,6 +218,8 @@ final class Watcher {
     private func watchTaps() {
         watch(DistributedNotificationCenter.default(), [.dekkoTap]) { [self] _ in
             lastTap = Date()
+            checkLive()
+            checkAway()
             // an app takes a moment to open or quit
             for delay in [0.3, 1.5] {
                 DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [self] in
@@ -237,7 +265,10 @@ final class Watcher {
         watchSound()
         every(2) { [self] in
             ticks += 1
-            guard phoneOnline, !idle || ticks % 5 == 0 else { return }
+            guard phoneOnline else { return }
+            checkLive()
+            checkAway()
+            guard !idle || ticks % 5 == 0 else { return }
             checkSong()
             if ticks % 2 == 0 { lookAtBrowser() }
         }

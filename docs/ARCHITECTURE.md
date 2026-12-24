@@ -59,6 +59,8 @@ PhoneBox keeps the page on screen and its neighbours alive. So:
 | `dekko-cover` | The cover as a square JPEG in a data address, below PhoneBox's 64 KB limit |
 | `dekko-tasks` | `{ today: [...], inbox: [...] }` |
 | `dekko-meetings` | `{ calendars: [...], events: [...] }` |
+| `dekko-live` | `{ microphone: ["zoom.us"], camera, muted, canMute }`: what is in use |
+| `dekko-away`, `dekko-dark` | `true` when nobody has been there for a while. Two more rules: Standby, and PhoneBox's night screen |
 | `dekko-dnd`, `dekko-recording`, `dekko-lyrics` | How these three are |
 | `dekko-ran` | `{ id, ok }`: a command has ended |
 | `dekko-theme` | The desktop's colours, on Linux |
@@ -73,16 +75,16 @@ PhoneBox ends whatever it started after 20 seconds. So a tap starts a second hel
 
 ## The watcher
 
-On a Mac it waits for macOS to say that an app opened, the lock changed or a sound device came. Only tabs and the song have to be asked for: tabs every 4 s and only while that browser is in front, the song every 2 s from PhoneBox. With no phone connected, or nobody at the Mac and the phone for two minutes, it slows down to one look every 10 s.
+On a Mac it waits for macOS to say that an app opened, the lock changed or a sound device came. Only a few things have to be asked for: tabs every 4 s and only while that browser is in front, the song from PhoneBox and the microphone and camera every 2 s. With no phone connected, or nobody at the Mac and the phone for two minutes, it slows down to one look every 10 s.
 
-On Linux it listens to the window manager (Hyprland's, Sway's or niri's socket) and the sound server, and every 2 s asks PhoneBox for the song and looks whether the screen is locked and the theme is another one. On a laptop with Omarchy that takes 0.4 % of one processor core and 27 MB of memory.
+On Linux it listens to the window manager (Hyprland's, Sway's or niri's socket) and the sound server, and every 2 s asks PhoneBox for the song and looks whether the screen is locked, the camera is open and the theme is another one. The sound server says when an app starts to record, and the desktop itself says when nobody has touched it for a while (`idle.py`, a few lines of Wayland). On a laptop with Omarchy that takes 0.4 % of one processor core and 27 MB of memory.
 
 ## Installing
 
 1. Read and check the config, PhoneBox's version, and what the computer has.
 2. Build what changed, all compilers at once. On Linux there is nothing to build.
 3. Build the pages, with icons read from the computer.
-4. `GET /api/settings` with its version. Add Dekko's items or update them where they are; every other item, field and order stays, also a widget you put on one of Dekko's pages. Only ids that Dekko wrote down as its own are ever removed. Two things of yours are touched. With `--recommended`, which the settings page offers the first time, seven display settings get the values in `RECOMMENDED` (`settings.py`). And PhoneBox's own grid of shortcuts shows every shortcut there is unless it is told which, and would fill with Dekko's. It is told to keep showing yours; those you make later join at the next `install`. Uninstalling undoes both, except where you changed something since.
+4. `GET /api/settings` with its version. Add Dekko's items or update them where they are; every other item, field and order stays, also a widget you put on one of Dekko's pages. Only ids that Dekko wrote down as its own are ever removed. Two things of yours are touched. With `--recommended`, which the settings page offers the first time, eight display settings get the values in `RECOMMENDED` (`settings.py`). And PhoneBox's own grid of shortcuts shows every shortcut there is unless it is told which, and would fill with Dekko's. It is told to keep showing yours; those you make later join at the next `install`. Uninstalling undoes both, except where you changed something since.
 5. Save the old settings to `~/.config/dekko/backups` (the last ten are kept).
 6. `PUT /api/settings` with the same version. If the settings changed since step 4, PhoneBox refuses and nothing is saved.
 7. Start the LaunchAgents, or the systemd user services.

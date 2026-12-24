@@ -15,20 +15,20 @@ SYSTEM_FONT = '-apple-system, "SF Pro Text", Roboto, system-ui, sans-serif'
 # page -> its styles, its markup, its scripts, in order
 PARTS = {
     "shortcuts": (
-        ["shared/base.css", "shortcuts/page.css", "shortcuts/layers.css", "shared/popups.css"],
+        ["shared/base.css", "shortcuts/page.css", "shortcuts/layers.css", "shared/popups.css", "shared/live.css"],
         "shortcuts/page.html",
-        ["shared/glyphs.js", "shared/base.js", "shared/theme.js", "shared/press.js", "shortcuts/page.js", "shared/popups.js",
+        ["shared/glyphs.js", "shared/base.js", "shared/theme.js", "shared/press.js", "shortcuts/page.js", "shared/popups.js", "shared/live.js",
          "shared/hotkeys.js", "shared/swipe.js", "shortcuts/layers.js"],
     ),
     "tasks": (
-        ["shared/base.css", "tasks/page.css", "shared/popups.css"],
+        ["shared/base.css", "tasks/page.css", "shared/popups.css", "shared/live.css"],
         "tasks/page.html",
-        ["shared/glyphs.js", "shared/base.js", "shared/theme.js", "shared/press.js", "tasks/page.js", "shared/popups.js", "shared/hotkeys.js"],
+        ["shared/glyphs.js", "shared/base.js", "shared/theme.js", "shared/press.js", "tasks/page.js", "shared/popups.js", "shared/live.js", "shared/hotkeys.js"],
     ),
     "music": (
-        ["shared/base.css", "music/page.css", "shared/popups.css"],
+        ["shared/base.css", "music/page.css", "shared/popups.css", "shared/live.css"],
         "music/page.html",
-        ["shared/glyphs.js", "shared/base.js", "shared/theme.js", "shared/press.js", "shared/volume.js", "music/page.js", "shared/popups.js",
+        ["shared/glyphs.js", "shared/base.js", "shared/theme.js", "shared/press.js", "shared/volume.js", "music/page.js", "shared/popups.js", "shared/live.js",
          "shared/hotkeys.js"],
     ),
     "controls": (
@@ -98,7 +98,7 @@ def build_pages(config, apps, font=None, head=""):
         "theme": theme(config["theme"]),
     }
     options = {
-        "shortcuts": {**shared, **apps, "standbyOnLock": config["standby"]["onLock"]},
+        "shortcuts": {**shared, **apps, "standbyOnLock": config["standby"]["onLock"], "standbyWhenAway": bool(config["standby"]["whenAway"])},
         "tasks": shared,
         "music": {**shared, "lyrics": config["music"]["lyrics"]},
         "controls": {**shared, "hiddenControls": hidden_controls(config)},

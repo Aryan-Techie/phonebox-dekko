@@ -40,9 +40,9 @@ class MacTools(unittest.TestCase, RunsCommands):
                 raise AssertionError(f"{program.name}:\n{output}")
         cls.helper = jobs[0][0]
 
-    def test_which_tabs_belong_to_a_site(self):
+    def test_which_tabs_belong_to_a_site_and_which_app_listens(self):
         program = self.folder / "sites"
-        sources = [*(ROOT / "mac/shared").glob("*.swift"), ROOT / "mac/helper/Apps.swift", ROOT / "mac/helper/Sites.swift", ROOT / "tests/mac/main.swift"]
+        sources = [*(ROOT / "mac/shared").glob("*.swift"), ROOT / "mac/helper/Apps.swift", ROOT / "mac/helper/Sites.swift", ROOT / "mac/helper/Sound.swift", ROOT / "mac/helper/Live.swift", ROOT / "tests/mac/main.swift"]
         subprocess.run(["swiftc", "-swift-version", "5", "-Onone", "-o", str(program), *map(str, sources)], check=True, capture_output=True)
         done = subprocess.run([str(program)], capture_output=True, text=True, timeout=20)
         self.assertEqual(done.returncode, 0, done.stderr)
@@ -117,6 +117,9 @@ class MacTools(unittest.TestCase, RunsCommands):
             self.assertIsInstance(self.pushed("outputs"), list)
             for output in self.pushed("outputs"):
                 self.assertEqual(sorted(output), ["kind", "n", "name", "on"])
+            self.assertEqual(sorted(self.pushed("live")), ["camera", "canMute", "microphone", "muted"])
+            self.assertIs(self.pushed("away"), False)      # a song plays
+            self.assertIs(self.pushed("dark"), False)
             asked = len(self.box.asked)
             self.box.state["media"]["playing"] = False
             time.sleep(3)

@@ -3,6 +3,7 @@ it does on a real one is in docs/TESTING.md."""
 import copy
 import json
 import os
+import socket
 import subprocess
 import sys
 import tempfile
@@ -14,11 +15,12 @@ from unittest import mock
 from helpers import COMMANDS, CONFIG, ROOT, THEIRS, Home, RunsCommands, sleeping, until
 from hyprland import FakeHyprland
 from phonebox import FakePhoneBox
+from wayland import FakeWayland
 
 from dekko import icons, linux
 
 sys.path.insert(0, str(ROOT / "linux"))
-from dekko_linux import apps, meetings, pictures, sound, system, theme  # noqa: E402
+from dekko_linux import apps, idle, live, meetings, pictures, sound, system, theme  # noqa: E402
 
 TOOLS = ("pactl", "makoctl", "loginctl", "systemd-run", "xdg-open", "editor", "chromium", "xdg-settings", "gsettings", "xdg-terminal-exec", "foot", "hyprlock", "playerctl")
 SINKS = [
@@ -28,6 +30,13 @@ SINKS = [
     {"name": "alsa_output.hdmi", "description": "Desk Monitor", "active_port": "hdmi", "properties": {}, "ports": [{"name": "hdmi", "type": "HDMI", "availability": "not available"}]},
     {"name": "effects", "description": "Easy Effects", "active_port": None, "properties": {}, "ports": []},
 ]
+SOURCES = [{"index": 1, "name": "speaker.monitor", "monitor_source": "speaker", "mute": False, "properties": {}},
+           {"index": 2, "name": "usb", "monitor_source": "", "mute": False, "properties": {"device.class": "sound"}},
+           {"index": 3, "name": "internal", "monitor_source": "", "mute": False, "properties": {}}]
+RECORDERS = [{"source": 2, "corked": False, "properties": {"application.name": "Meet", "application.process.binary": "chromium"}},
+             {"source": 1, "corked": False, "properties": {"application.name": "Screen recorder"}},      # hears what the loudspeaker plays, not you
+             {"source": 2, "corked": False, "properties": {"application.name": "PulseAudio Volume Control", "application.process.binary": "pavucontrol"}},
+             {"source": 3, "corked": True, "properties": {"application.name": "Asleep"}}]
 CHOSEN = {"browsers": ["Chromium"], "theme": "desktop", "controls": {"focusShortcut": "auto", "hideOutputs": ["easy effects"]}, "shortcuts": {
     "grid": [{"name": "Editor", "app": "Text Editor"}, {"name": "Top", "app": "top"}, {"name": "Reader", "url": "https://example.com/reader"}, {"name": "Gone", "app": "No Such App"}], "dock": []}}
 DESKTOP_FILES = {
@@ -214,6 +223,14 @@ class Taps(OnLinux):
         self.computer.helper("volume", "140")
         self.assertIn("pactl set-sink-volume @DEFAULT_SINK@ 100%", self.computer.called())
 
+    def test_a_tap_mutes_every_microphone_in_use(self):
+        self.computer.write_state(sources=SOURCES, recorders=RECORDERS)
+        muted = lambda: [source["name"] for source in json.loads(self.computer.state.read_text())["sources"] if source["mute"]]      # noqa: E731
+        self.assertEqual(self.computer.helper("microphone"), 0, self.computer.said)
+        self.assertEqual(muted(), ["usb"])      # not the one nobody uses
+        self.computer.helper("microphone")
+        self.assertEqual(muted(), [])
+
     def test_buttons(self):
         self.computer.helper("dnd")
         self.assertEqual(self.pushed("dnd"), {"on": True})
@@ -240,13 +257,27 @@ class Taps(OnLinux):
         colours = self.computer.path / ".local/state/omarchy/current/theme/colors.toml"
         colours.parent.mkdir(parents=True)
         colours.write_text('background = "#1A1B26"\nforeground = "#a9b1d6"\n')
-        watcher = subprocess.Popen([str(self.computer.share / "bin/dekko-linux"), "watch"], env=self.computer.env(), stderr=subprocess.PIPE, text=True)
+        self.computer.write_state(sources=SOURCES, recorders=RECORDERS)
+        wayland = FakeWayland(self.computer.runtime)
+        self.addCleanup(wayland.close)
+        watcher = subprocess.Popen([str(self.computer.share / "bin/dekko-linux"), "watch"], env=self.computer.env(WAYLAND_DISPLAY="wayland-1"), stderr=subprocess.PIPE, text=True)
         try:
             self.assertTrue(until(lambda: self.pushed("music") is not None and self.pushed("dnd") is not None))
             self.assertEqual(self.pushed("running"), ["editor"])
             self.assertIs(self.pushed("locked"), False)
             self.assertIs(self.pushed("music"), True, "music in a browser's own window is music")
             self.assertEqual(self.pushed("theme"), {"background": "#1a1b26", "foreground": "#a9b1d6"})
+            self.assertEqual((self.pushed("live")["microphone"], self.pushed("live")["muted"]), (["Meet"], False))
+            self.assertTrue(until(lambda: sorted(wayland.waits.values()) == [600_000, 1_800_000]), "it did not ask the desktop when nobody is there")
+            wayland.tell(quiet=True)
+            time.sleep(.3)
+            self.assertIs(self.pushed("away"), False, "in a call, with music on")
+            self.computer.helper("microphone")
+            self.assertTrue(until(lambda: self.pushed("live")["muted"]), "mute")
+            self.computer.write_state(recorders=[])      # the call ends: the microphone is given back
+            self.computer.helper("dnd")      # any tap makes the watcher look
+            self.assertTrue(until(lambda: self.pushed("live")["microphone"] == []))
+            self.assertTrue(until(lambda: "pactl set-source-mute usb 0" in self.computer.log.read_text()), "it stayed muted")
             self.screen.windows.pop()
             self.screen.tell("closewindow>>2")
             self.assertTrue(until(lambda: self.pushed("running") == []), "it did not hear of a closed window")
@@ -282,6 +313,38 @@ class Commands(OnLinux, RunsCommands):
 
     def test_the_commands_stay_on_the_computer(self):
         self.assertNotIn("no such thing", json.dumps(self.box.settings))
+
+
+class NobodyThere(unittest.TestCase):
+    def desktop(self, **more):
+        folder = tempfile.TemporaryDirectory(dir="/tmp")
+        self.addCleanup(folder.cleanup)
+        fake = FakeWayland(Path(folder.name), **more)
+        self.addCleanup(fake.close)
+        with mock.patch.object(idle, "RUNTIME", Path(folder.name)), mock.patch.dict(os.environ, {"WAYLAND_DISPLAY": "wayland-1"}):
+            asks = idle.Idle({"away": 600, "dark": 1800})
+        self.addCleanup(asks.close)
+        return fake, asks
+
+    def test_says_who_is_there(self):
+        fake, asks = self.desktop()
+        self.assertFalse(asks.read())
+        self.assertTrue(until(lambda: len(fake.waits) == 2))
+        fake.tell(quiet=True, longest=600_000)
+        self.assertTrue(asks.read())
+        self.assertEqual(asks.now, {"away": True, "dark": False})
+        fake.tell(quiet=False, longest=600_000)
+        self.assertTrue(asks.read())
+        self.assertEqual(asks.now, {"away": False, "dark": False})
+
+    def test_a_desktop_without_it_and_one_that_ends(self):
+        fake, asks = self.desktop(offers=("wl_seat",))
+        self.assertFalse(asks.read())
+        self.assertEqual(asks.now, {"away": False, "dark": False})
+        fake.link.shutdown(socket.SHUT_RDWR)
+        with self.assertRaises(OSError):
+            while True:
+                asks.read()
 
 
 class Parts(unittest.TestCase):
@@ -385,6 +448,20 @@ class Parts(unittest.TestCase):
         item = {"id": "big", "name": "Big", "app": "Big", "icon": None, "glyph": None, "colours": None}
         with mock.patch.object(icons.subprocess, "run", side_effect=helper):
             self.assertEqual(icons.picture(item, "helper")["letter"], "B")
+
+    def test_who_listens(self):
+        answers = {"sources": SOURCES, "source-outputs": RECORDERS}
+        with mock.patch.object(live, "_list", answers.get):
+            self.assertEqual(live.microphone([]), {"microphone": ["Meet"], "muted": False, "canMute": True})
+            self.assertEqual(live.microphone(["CHROM"]), {"microphone": [], "muted": False, "canMute": False})
+
+    def test_who_has_the_camera(self):
+        (self.path / "proc/42/fd").mkdir(parents=True)
+        (self.path / "proc/42/fd/3").symlink_to("/dev/null")
+        self.assertFalse(live.camera_runs(self.path / "proc", self.path / "none"))
+        (self.path / "proc/42/fd/4").symlink_to("/dev/video0")
+        self.assertTrue(live.camera_runs(self.path / "proc", self.path / "none"))
+        self.assertFalse(live.camera_runs(self.path / "proc", self.write("count", "0\n")))      # the kernel's own count is asked first
 
     def test_sound_kinds(self):
         self.assertEqual([sound._kind(sink) for sink in SINKS], ["laptop", "headphones", "monitor", "speaker"])

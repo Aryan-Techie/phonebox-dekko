@@ -54,6 +54,26 @@ describe('Mac controls and Standby', { concurrency: 3 }, () => {
     await until(async () => (await shown(deck)) === 'shortcuts', 'Shortcuts');
   }));
 
+  it('Standby comes when nobody is there and goes when somebody is, but not from under a finger', at({}, async (deck) => {
+    await deck.mac('leave', true);
+    await until(async () => (await shown(deck)) === 'standby', 'Standby');
+    await deck.mac('leave', false);
+    await until(async () => (await shown(deck)) === 'shortcuts', 'Shortcuts');
+    await open(deck, 'standby');      // opened by hand: it stays
+    await deck.mac('leave', true);
+    await deck.wait(100);
+    await deck.mac('leave', false);
+    await deck.wait(500);
+    assert.equal(await shown(deck), 'standby');
+    await deck.mac('go', 'shortcuts');
+    await deck.wait(500);
+    await deck.mac('leave', true);
+    await until(async () => (await shown(deck)) === 'standby', 'Standby again');
+    await deck.mac('lock', true);      // the screen locks as well, and unlocking is enough to come back
+    await deck.mac('lock', false);
+    await until(async () => (await shown(deck)) === 'shortcuts', 'Shortcuts after the lock');
+  }));
+
   it('a hidden layer hears a real false and stops its clocks', at({}, async (deck) => {
     const page = await deck.frame('shortcuts'), standby = await open(deck, 'standby');
     await standby.evaluate(() => { window.heard = []; addEventListener('message', (event) => { if (event.data.dekko === 'visible') window.heard.push(event.data.on); }); });
@@ -155,6 +175,41 @@ describe('Mac controls and Standby', { concurrency: 3 }, () => {
     await deck.wait(600);
     await deck.mac('go', 'previous');
     await until(async () => (await deck.shown()) === 'shortcuts', 'previous');
+  }));
+});
+
+describe('The light for a microphone or camera', { concurrency: 3 }, () => {
+  let browser;
+  before(async () => { buildDemo('light'); browser = await openBrowser(); });
+  after(() => browser.close());
+  const words = (page) => page.evaluate(() => { const light = document.getElementById('live'); return light.classList.contains('show') ? (light.classList.contains('muted') ? 'grey: ' : 'red: ') + light.innerText.replace(/\s+/g, ' ').trim() : ''; });
+
+  for (const page of ['shortcuts', 'tasks', 'music']) it('hangs on ' + page + ' during a call, and a tap mutes', () => withDeck(browser, { page }, async (deck) => {
+    const frame = await deck.frame(page);
+    assert.equal(await words(frame), '');
+    await deck.mac('call', true);
+    await until(async () => (await words(frame)) === 'red: Microphone and camera are live Meet · Tap to mute', 'the light');
+    await deck.wait(500);
+    await deck.press(frame, '#live');
+    await until(async () => (await words(frame)) === 'grey: Microphone is muted Meet · Tap to speak', 'mute');
+    assert.deepEqual(await deck.state('runs'), ['dekko-microphone']);
+    assert.equal(await deck.state('mac.live.muted'), true);
+    await deck.press(frame, '#live');
+    await until(async () => !(await deck.state('mac.live.muted')), 'the sound is back');
+    await deck.mac('call', false);
+    await until(async () => (await words(frame)) === '', 'the light is off');
+  }));
+
+  it('gets short after a moment, and a camera alone cannot be muted', () => withDeck(browser, {}, async (deck) => {
+    const frame = await deck.frame('shortcuts');
+    await deck.mac('push', 'live', { microphone: [], camera: true, muted: false, canMute: false });
+    await until(async () => (await words(frame)) === 'red: Camera is on', 'the light');
+    await until(async () => (await words(frame)) === 'red: On', 'the short light', 8000);
+    await deck.press(frame, '#live');
+    await until(async () => (await words(frame)) === 'red: Camera is on', 'the words again');
+    assert.deepEqual(await deck.state('runs'), []);
+    await deck.mac('push', 'live', 'nonsense');
+    await until(async () => (await words(frame)) === '', 'nothing');
   }));
 });
 

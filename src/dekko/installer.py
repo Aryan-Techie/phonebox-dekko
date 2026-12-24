@@ -78,7 +78,8 @@ def install(recommended=False, untested=False, dry_run=False, say=print):
 def unused_values(chosen):
     """Push keys of parts that are off. PhoneBox keeps pushed values, so titles of tasks or meetings would stay with it."""
     parts = {"tasks": chosen["tasks"]["enabled"], "meetings": chosen["meetings"]["enabled"], "recording": chosen["recorder"]["enabled"],
-             "dnd": chosen["controls"]["focusShortcut"], "theme": chosen["theme"] == "desktop", "lyrics": chosen["music"]["lyrics"]}
+             "dnd": chosen["controls"]["focusShortcut"], "live": chosen["live"]["show"], "away": chosen["standby"]["whenAway"],
+             "dark": chosen["standby"]["darkAfter"], "theme": chosen["theme"] == "desktop", "lyrics": chosen["music"]["lyrics"]}
     return tuple(settings.PREFIX + key for key, on in parts.items() if not on)
 
 

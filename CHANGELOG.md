@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.3.0 (not released yet)
+
+From what people asked for after the first posts.
+
+- **A light for the microphone and camera.** Red at the upper edge of every page while an app uses one, with its name. A tap mutes the microphone for all apps at once, and the mute ends with the call. [Settings](docs/CONFIGURATION.md#microphone-and-camera)
+- **The screen rests when you do.** Ten minutes after you leave, Standby comes by itself, and after thirty a dim night clock. Not while something plays or you are in a call. Both times can be changed or turned off
+- **Against burn-in:** Standby moves by a few pixels every other minute, and a new setup turns on PhoneBox's pixel shift. [How to take care of the screen](docs/CONFIGURATION.md#take-care-of-the-screen)
+
 ## 1.2.0 (2026-12-24)
 
 **Dekko runs on Linux.** The same pages and nearly everything the Mac has, tried on [Omarchy](https://omarchy.org) with Hyprland, and with Sway. Other desktops open apps and websites, but have no dots. [What it needs](docs/SETUP.md#3-programs-on-linux)

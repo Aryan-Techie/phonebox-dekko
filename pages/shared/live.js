@@ -1,0 +1,49 @@
+// The red light at the upper edge while a microphone or camera is in use. A tap mutes the microphone for every app at
+// once, and a second one gives it back. It says what it is for a moment, then keeps to a few letters.
+
+const LIVE_WORDS = 5000;   // ms the long text stays
+
+const light = el('div', { id: 'live', role: 'status' });
+document.body.append(light);
+let live = null, liveTimer = 0;
+
+const inUse = (now) => !!now && (now.camera === true || (Array.isArray(now.microphone) && now.microphone.length > 0));
+
+function paintLive() {
+  const listens = live.microphone.length > 0, muted = listens && live.muted === true;
+  const what = !listens ? 'Camera is on' : muted ? 'Microphone is muted' : live.camera ? 'Microphone and camera are live' : 'Microphone is live';
+  const apps = live.microphone.slice(0, 2).join(', ');
+  const hint = !listens || !live.canMute ? '' : muted ? 'Tap to speak' : 'Tap to mute';
+  light.classList.toggle('muted', muted);
+  render(light, [what, apps, hint], () => [
+    listens ? glyph(muted ? 'micoff' : 'mic') : null,
+    live.camera ? el('i', {}, glyph('video')) : null,
+    el('b', { class: 'short' }, !listens ? 'On' : muted ? 'Muted' : 'Live'),
+    el('span', { class: 'long' }, el('b', {}, what), el('small', { class: 'clip' }, [apps, hint].filter(Boolean).join(' · '))),
+  ].filter(Boolean));
+}
+
+function sayLive() {
+  light.classList.add('open');
+  clearTimeout(liveTimer);
+  liveTimer = setTimeout(() => light.classList.remove('open'), LIVE_WORDS);
+}
+
+onPush('live', (now, fresh) => {
+  const before = live;
+  live = inUse(now) ? Object.assign({}, now, { microphone: Array.isArray(now.microphone) ? now.microphone : [] }) : null;
+  light.classList.toggle('show', !!live);
+  if (!live) return light.classList.remove('open');
+  paintLive();
+  if (fresh && (!before || before.muted !== live.muted || (live.camera && !before.camera))) sayLive();
+});
+
+pressable(document.body, '#live', { tap() {
+  if (!live) return;
+  if (live.microphone.length && live.canMute) {
+    live.muted = !live.muted;   // the computer says the same in a moment, or that it did not work
+    paintLive();
+    run('microphone');
+  }
+  sayLive();
+} });

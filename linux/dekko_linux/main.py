@@ -9,7 +9,7 @@ USAGE = """usage: dekko-linux <command>
   run <id>                      its command, and wait for it
   volume <0-100>                output <n>          refresh
   media prev|playpause|next     seek <ms>           lyrics 0|1
-  dnd   screenshot   screenshots-folder   record   lock   screen-saver   sleep
+  dnd   microphone   screenshot   screenshots-folder   record   lock   screen-saver   sleep
   join <n>                      open a meeting's link
   task <id>                     show a task in Todoist
   page <name>                   tasks, shortcuts, music, controls, standby, next or previous
@@ -67,6 +67,9 @@ def main(words):
             agent.push("outputs", sound.outputs(config["controls"]["hideOutputs"]))
     elif command == "media" and word in ("prev", "playpause", "next"):
         agent.request("media/" + word, "POST")
+    elif command == "microphone":
+        from . import live
+        live.toggle_mute(config["live"]["ignore"])
     elif command == "seek":
         agent.request(f"media/seek?ms={value()}", "POST")
     elif command == "lyrics":
@@ -89,7 +92,7 @@ def main(words):
     else:
         fail(USAGE)
 
-    if command in ("open", "close", "dnd", "record"):
+    if command in ("open", "close", "dnd", "record", "microphone"):
         from .watcher import tell_watcher
         tell_watcher()
 
