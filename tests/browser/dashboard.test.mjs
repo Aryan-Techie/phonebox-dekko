@@ -90,6 +90,21 @@ test('adds a command, and the preview shows how it ends', async () => {
   assert.deepEqual(read().shortcuts.grid.at(-1), { name: 'Publish', run: 'make publish && say "done"' });
 });
 
+test('a new command is asked for, not refused, and the keyboard stays where it was', async () => {
+  await tab.click('#add button:has-text("Command")');
+  await tab.locator('#status', { hasText: 'Type its command' }).waitFor();
+  assert.equal(await tab.locator('#status.wrong').count(), 0);
+  assert.ok(await tab.locator('#apply').isDisabled());
+  await tab.click('#editor button.danger');
+  const focused = () => tab.evaluate(() => document.activeElement.textContent);
+  await tab.locator('.theme', { hasText: 'Nord' }).press('Enter');
+  assert.match(await focused(), /Nord/);
+  await tab.locator('#views button', { hasText: 'Music' }).press('Enter');
+  await tab.locator('#views button[aria-pressed="true"]', { hasText: 'Music' }).waitFor();
+  assert.equal(await focused(), 'Music');
+  await tab.click('#undo');
+});
+
 test('asks nobody but its own program, and says so when that has ended', async () => {
   assert.deepEqual(requests, []);
   assert.deepEqual(problems.filter((text) => !text.includes('400')), []);      // the mistake above

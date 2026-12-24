@@ -27,6 +27,17 @@ function el(name, more = {}, ...children) {
 /** Puts these in place of what is there. Leaves out what is null. */
 function fill(node, ...children) { node.replaceChildren(...children.filter((child) => child != null)); return node; }
 
+/** Draws a part again and leaves the keyboard where it was: on what has the same name, or else in the same place. */
+function redraw(box, draw) {
+  const all = () => [...box.querySelectorAll('button, input, select, textarea')];
+  const name = (node) => node.tagName + (node.getAttribute('aria-label') || node.closest('.field')?.firstChild.textContent || node.textContent);
+  const before = all(), at = before.indexOf(document.activeElement), was = at >= 0 && name(before[at]);
+  draw();
+  if (at < 0) return;
+  const after = all(), alike = after.filter((node) => name(node) === was);
+  (alike.length === 1 ? alike[0] : after[at])?.focus({ preventScroll: true });
+}
+
 function drawing(name) {
   const box = document.createElement('template');
   box.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + GLYPHS[name] + '</svg>';   // Dekko's own drawings
@@ -59,16 +70,18 @@ function set(path, value) {
 // ---- after every change: the buttons, and the preview a moment later
 
 let waiting, asked = 0;
+const unfinished = () => [...items('grid'), ...items('dock')].find((item) => ['', 'https://'].includes(String(opens(item)).trim()));
 function changed() {
   const isNew = JSON.stringify(config) !== saved;
-  $('apply').disabled = !isNew && state.installed;
+  $('apply').disabled = (!isNew && state.installed) || Boolean(unfinished());
   $('undo').hidden = !isNew;
   clearTimeout(waiting);
   waiting = setTimeout(preview, 250);
 }
 
 async function preview() {
-  const turn = ++asked;
+  const turn = ++asked, open = unfinished();
+  if (open) return say(`“${open.name}” does nothing yet. ${KINDS[kindOf(open)].missing}`);
   try {
     const answer = await ask('preview', { config });
     if (turn !== asked) return;
@@ -84,7 +97,7 @@ async function preview() {
 
 function drawViews(tasks) {
   const views = [['shortcuts', 'Shortcuts'], tasks && ['tasks', 'Tasks'], ['music', 'Music'], ['controls', state.linux ? 'Controls' : 'Mac controls'], ['standby', 'Standby']].filter(Boolean);
-  $('views').replaceChildren(...views.map(([name, label]) => el('button', { 'aria-pressed': String(view === name), onclick: () => { view = name; preview(); } }, label)));
+  redraw($('views'), () => $('views').replaceChildren(...views.map(([name, label]) => el('button', { 'aria-pressed': String(view === name), onclick: () => { view = name; preview(); } }, label))));
 }
 
 function fitPhone() { $('preview').style.transform = `scale(${$('phone').clientWidth * .97 / 780})`; }
@@ -111,7 +124,7 @@ let dragged = null;
 function drawDeck() {
   for (const part of ['grid', 'dock']) {
     $(part + '-count').textContent = `${items(part).length} of ${state.most[part]}`;
-    $(part).replaceChildren(...items(part).map((item, at) => {
+    redraw($(part), () => $(part).replaceChildren(...items(part).map((item, at) => {
       const place = { part, at };
       const clear = () => tile.classList.remove('target', 'drop');
       const tile = el('button', {
@@ -139,7 +152,7 @@ function drawDeck() {
         },
       }, iconOf(pictures[part][at]), el('span', {}, item.name || 'No name'));
       return tile;
-    }));
+    })));
   }
 }
 for (const part of ['grid', 'dock']) {      // the free room after the last one
@@ -176,11 +189,11 @@ async function takePicture(item, file) {
 
 const KINDS = {
   app: { add: 'App' },
-  url: { add: 'Website', make: () => ({ name: 'New site', url: 'https://' }) },
-  run: { add: 'Command', make: () => ({ name: 'New command', run: '' }), label: 'Command', placeholder: 'cd ~/Projects/site && make publish',
+  url: { add: 'Website', make: () => ({ name: 'New site', url: 'https://' }), missing: 'Type its address.' },
+  run: { add: 'Command', make: () => ({ name: 'New command', run: '' }), missing: 'Type its command.', label: 'Command', placeholder: 'cd ~/Projects/site && make publish',
     hint: () => 'As you would type it in a terminal. A tap runs it, the phone shows a dot until it ends and then a tick or a cross, and a hold stops it. Only its name goes to the phone.' },
-  path: { add: 'File or folder', make: () => ({ name: 'New folder', path: '~/' }), label: 'File or folder', placeholder: '~/Projects', hint: () => 'Its full path. ~ is your home folder.' },
-  shortcut: { add: 'Apple Shortcut', mac: true, make: () => ({ name: 'New shortcut', shortcut: '' }), label: 'Shortcut', placeholder: 'Its name in the Shortcuts app', hint: () => 'A tap runs it, a hold stops it.' },
+  path: { add: 'File or folder', make: () => ({ name: 'New folder', path: '~/' }), missing: 'Type its path.', label: 'File or folder', placeholder: '~/Projects', hint: () => 'Its full path. ~ is your home folder.' },
+  shortcut: { add: 'Apple Shortcut', mac: true, make: () => ({ name: 'New shortcut', shortcut: '' }), missing: 'Type or pick its name.', label: 'Shortcut', placeholder: 'Its name in the Shortcuts app', hint: () => 'A tap runs it, a hold stops it.' },
 };
 const kindOf = (item) => Object.keys(KINDS).find((kind) => kind in item);
 const opens = (item) => item[kindOf(item)];
@@ -217,7 +230,7 @@ function drawEditor() {
   const file = el('input', { type: 'file', accept: state.iconFiles.join(), hidden: true, onchange: () => takePicture(item, file.files[0]) });
   const colours = item.colours || ['#5e5ce6', '#3634a3'];
   const colour = (i, name) => el('input', { type: 'color', value: colours[i], 'aria-label': name, oninput: (event) => { colours[i] = event.target.value; put('colours', [...colours]); } });
-  fill(box,
+  redraw(box, () => fill(box,
     field('Name', el('input', { value: item.name || '', maxLength: 200, oninput: (event) => { item.name = event.target.value; $(part).children[at].lastChild.textContent = item.name; changed(); } })),
     target(item),
     'url' in item ? field('Open when the address has', el('input', { value: item.match || '', placeholder: 'left empty: the same site', oninput: (event) => put('match', event.target.value.trim()) })) : null,
@@ -225,15 +238,15 @@ function drawEditor() {
       ...get('browsers').map((name) => el('option', { selected: name === (item.browser || get('browsers')[0]) }, name)))) : null,
     field('Icon', el('div', {}, file, el('button', { onclick: () => file.click() }, 'Choose a picture'),
       item.icon || item.glyph ? el('button', { onclick: () => { delete item.icon; delete item.glyph; delete item.colours; drawEditor(); changed(); } }, item.app ? 'Back to the app’s own' : 'Back to the usual one') : null),
-      'PNG, ICNS, JPEG or WebP, any size. macosicons.com has many, free for personal use.'),
+      `PNG, ${state.linux ? 'SVG' : 'ICNS'}, JPEG or WebP, any size. macosicons.com has many, free for personal use.`),
     field('Or a drawing', el('div', { class: 'glyphs' }, ...state.glyphs.map((name) => el('button', { title: name, 'aria-label': name, 'aria-pressed': String(item.glyph === name),
       onclick: () => { item.glyph = name; delete item.icon; drawEditor(); changed(); } }, drawing(name))))),
-    item.icon || ('app' in item && !item.glyph) ? null : field('Its colours', el('div', {}, colour(0, 'Top colour'), colour(1, 'Bottom colour'))),
+    item.icon || (('app' in item || 'path' in item) && !item.glyph) ? null : field('Its colours', el('div', {}, colour(0, 'Top colour'), colour(1, 'Bottom colour'))),
     el('div', { class: 'row' },
       el('button', { disabled: at === 0, onclick: () => move(chosen, { part, at: at - 1 }) }, 'Move left'),
       el('button', { disabled: at === items(part).length - 1, onclick: () => move(chosen, { part, at: at + 1 }) }, 'Move right'),
       el('button', { onclick: () => move(chosen, { part: other, at: items(other).length }) }, `Move to the ${other}`),
-      el('button', { class: 'danger', onclick: () => { items(part).splice(at, 1); pictures[part].splice(at, 1); chosen = null; drawDeck(); drawEditor(); changed(); } }, 'Remove')));
+      el('button', { class: 'danger', onclick: () => { items(part).splice(at, 1); pictures[part].splice(at, 1); chosen = null; drawDeck(); drawEditor(); changed(); } }, 'Remove'))));
 }
 
 // ---- the apps on this computer. An icon is read when its app comes into view, a few at a time.
@@ -291,7 +304,7 @@ function calendars() {
   const write = () => set('meetings.calendars', groups.filter((group) => group.name && group.include.length));
   const redraw = () => { rows.replaceChildren(...groups.map((group, i) => el('div', { class: 'row' },
     el('input', { value: group.name, placeholder: 'Name, such as Work', 'aria-label': 'Name of the group', style: 'flex:1', onchange: (event) => { group.name = event.target.value.trim(); write(); } }),
-    el('input', { value: group.include.join(', '), placeholder: 'Calendars or accounts, with commas', 'aria-label': 'Calendars in the group', style: 'flex:2', onchange: (event) => { group.include = event.target.value.split(',').map((part) => part.trim()).filter(Boolean); write(); } }),
+    el('input', { value: group.include.join(', '), placeholder: (state.linux ? 'Calendars' : 'Calendars or accounts') + ', with commas', 'aria-label': 'Calendars in the group', style: 'flex:2', onchange: (event) => { group.include = event.target.value.split(',').map((part) => part.trim()).filter(Boolean); write(); } }),
     el('button', { onclick: () => { groups.splice(i, 1); redraw(); write(); } }, 'Remove'))),
     el('button', { onclick: () => { groups.push({ name: '', include: [] }); redraw(); } }, 'Add a group')); };
   const rows = el('div', {});
@@ -322,7 +335,7 @@ function themes() {
 
 function drawParts() {
   const on = (path, ...more) => (get(path) ? more : []);
-  $('parts').replaceChildren(
+  redraw($('parts'), () => $('parts').replaceChildren(
     section('Colours', themes()),
     section('Tasks', flick('tasks.enabled', 'Tasks page', 'Today and Inbox from Todoist', drawParts), ...on('tasks.enabled', token())),
     section('Music',
@@ -350,7 +363,7 @@ function drawParts() {
       text('locale', 'Dates', 'A language tag, such as en-GB or de-DE', { empty: 'en-GB' }),
       list('browsers', 'Browsers', (state.linux ? '“default”, or browsers by name. A Chromium one shows each website in a window of its own.' : 'Safari and Chromium browsers, by the name of the app.') + ' The first opens your websites.'),
       text('font', 'Font', 'The name of a Google font. The phone then loads it from Google. Empty uses its own.', { placeholder: 'The phone’s own' })),
-    el('p', { class: 'hint' }, `All of this is in ${state.file}, which you can edit by hand as well.`));
+    el('p', { class: 'hint' }, `All of this is in ${state.file}, which you can edit by hand as well.`)));
 }
 
 function drawAdd() {
