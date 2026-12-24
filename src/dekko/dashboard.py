@@ -18,8 +18,9 @@ from .computer import computer
 
 FOLDER = installer.ROOT / "dashboard"
 FILES = {"/": ("index.html", "text/html"), "/dashboard.css": ("dashboard.css", "text/css"), "/dashboard.js": ("dashboard.js", "text/javascript"),
-         "/glyphs.js": ("../pages/shared/glyphs.js", "text/javascript"), "/roboto.woff2": ("../demo/roboto.woff2", "font/woff2")}
-PAGE_POLICY = ("default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src data:; font-src 'self'; connect-src 'self'; "
+         "/glyphs.js": ("../pages/shared/glyphs.js", "text/javascript"), "/roboto.woff2": ("../demo/roboto.woff2", "font/woff2"),
+         "/logo.webp": ("../demo/logo.webp", "image/webp")}
+PAGE_POLICY = ("default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; "
                "frame-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
 PREVIEW_POLICY = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; frame-ancestors 'self'"
 MOST_BYTES = 12 * 1024 * 1024

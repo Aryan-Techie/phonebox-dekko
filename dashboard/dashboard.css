@@ -26,7 +26,7 @@ button.main:hover { background: #2b94ff; }
 button:disabled { opacity: .4; cursor: default; }
 button.danger { color: var(--red); }
 :focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
-.row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; }
 
 input, select, textarea { width: 100%; padding: 8px 11px; border: 1px solid transparent; border-radius: 9px; background: var(--field); color: inherit; font: 14px "Dekko", sans-serif; }
 input::placeholder, textarea::placeholder { color: #85858c; }

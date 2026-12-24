@@ -9,6 +9,7 @@ from . import config, icons, pages, settings
 
 ROOT = Path(__file__).resolve().parents[2]
 DEMO_DIR = ROOT / "demo"
+LOGO = DEMO_DIR / "logo.webp"
 
 
 def build(out=None):
@@ -29,6 +30,7 @@ def render(chosen, pictures, songs=()):
     built = pages.build_pages(chosen, pictures, font=(font_face, '"Dekko Demo", sans-serif'), head=f"<script>\n{inside}</script>\n")
     commands = pages.script_json([item["id"] for part in ("grid", "dock") for item in chosen["shortcuts"][part] if "run" in item or "shortcut" in item])
     parts = {
+        "__LOGO__": icons.data_uri(LOGO),
         "__CSS__": source("demo.css").replace("__ROBOTO__", roboto),
         "__PRELUDE__": pages.script_json(source("prelude.html")),
         "__PAGES__": pages.script_json({name: built[name] for name in ("tasks", "shortcuts", "music") if name in built}),

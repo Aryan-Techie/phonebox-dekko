@@ -9,6 +9,7 @@ import { pathToFileURL } from 'node:url';
 import { ROOT, buildPictures, openBrowser, openDeck } from '../tests/browser/deck.mjs';
 
 const OUT = ROOT + 'docs/media/', WORK = ROOT + 'build/media/';
+const THEMES = JSON.parse(readFileSync(ROOT + 'pages/shared/themes.json', 'utf8'));
 const TIME = '2026-09-15T10:09:00', SLOW = 5, FPS = 30;
 const tool = (name, ...words) => execFileSync(name, words.map(String), { stdio: ['ignore', 'ignore', 'pipe'] });
 const ffmpeg = (...words) => tool('ffmpeg', '-loglevel', 'error', '-y', ...words);
@@ -73,7 +74,7 @@ const SCENES = {
     await d.touch(page, '.app[data-id="whatsapp"]', 650);
     await d.rest(1100);
   } },
-  layers: { page: 'shortcuts', line: 'Down for your Mac, up for Standby', async play(d) {
+  layers: { page: 'shortcuts', line: 'Down for controls, up for Standby', async play(d) {
     await d.rest(500);
     await d.slide([462, 70], [464, 270], 380);
     await d.rest(1500);
@@ -130,14 +131,29 @@ const SCENES = {
     await d.slide([x, y], [x + 230, y], 260);
     await d.rest(900);
   } },
-  standby: { page: 'shortcuts', line: 'Lock the Mac, and the phone is a clock', async play(d) {
+  commands: { page: 'shortcuts', line: 'Run a command, see how it went', async play(d) {
+    const page = await d.frame('shortcuts');
+    await d.rest(600);
+    await d.touch(page, '.app[data-id="publish"]');
+    await d.rest(4300);
+  } },
+  themes: { page: 'shortcuts', line: 'Wears the colours of your desktop', async play(d) {
+    await d.rest(900);
+    for (const name of ['tokyo-night', 'gruvbox', 'rose-pine', 'latte']) {
+      await d.mac('push', 'theme', THEMES[name]);
+      await d.rest(1000);
+    }
+    await d.mac('push', 'theme', false);
+    await d.rest(700);
+  } },
+  standby: { page: 'shortcuts', line: 'Lock the computer, and the phone is a clock', async play(d) {
     await d.rest(900);
     await d.mac('lock', true);
     await d.rest(2900);
   } },
 };
 // the overview: scene and how many of its seconds to use, from its start
-const OVERVIEW = [['title', 2.4], ['desk', 6.4], ['apps', 5], ['layers', 7], ['lyrics', 6.2], ['tasks', 9.2], ['popup', 6], ['standby', 3.8], ['end', 3]];
+const OVERVIEW = [['title', 2.4], ['desk', 6.4], ['apps', 5], ['layers', 7], ['lyrics', 6.2], ['tasks', 9.2], ['commands', 4.8], ['popup', 6], ['themes', 5.4], ['standby', 3.8], ['end', 3]];
 
 /** Clocks, timers and CSS all run slower by the same amount. */
 function slowClock([epoch, offset, slow]) {
@@ -260,8 +276,10 @@ const uri = (path, type) => `data:${type};base64,${readFileSync(path).toString('
 const font = () => `@font-face{font-family:D;font-weight:100 900;src:url(${uri(ROOT + 'demo/roboto.woff2', 'font/woff2')})}*{box-sizing:border-box}body{margin:0;background:#0c0c0e;color:#f5f5f7;font-family:D;overflow:hidden}`;
 const phone = (name, style) => `<div style="position:absolute;padding:12px;border-radius:46px;background:#050506;box-shadow:0 0 0 1.5px #44444b,0 0 0 5px #232327,0 40px 90px rgba(0,0,0,.65);${style}"><img style="display:block;width:780px;height:360px;border-radius:35px" src="${uri(WORK + name + '.png', 'image/png')}"></div>`;
 
+const logo = (size, style) => `<img style="display:block;width:${size}px;${style}" src="${uri(ROOT + 'docs/media/logo.png', 'image/png')}">`;
+
 const CARDS = {
-  title: [960, 540, 2, () => `<div style="position:absolute;inset:0;display:grid;place-content:center;text-align:center"><b style="font-size:92px;letter-spacing:-.035em">Dekko</b><span style="font-size:30px;color:#a1a1aa">Your Mac at a glance</span></div>`],
+  title: [960, 540, 2, () => `<div style="position:absolute;inset:0;display:grid;place-content:center;text-align:center">${logo(120, 'margin:0 auto 10px')}<b style="font-size:92px;letter-spacing:-.035em">Dekko</b><span style="font-size:30px;color:#a1a1aa">Your computer at a glance</span></div>`],
   end: [960, 540, 2, () => `<div style="position:absolute;inset:0;display:grid;place-content:center;text-align:center;row-gap:14px"><b style="font-size:58px;letter-spacing:-.03em">A spare phone is enough</b><span style="font-size:26px;color:#a1a1aa">Dekko is an open source add-on for PhoneBox</span></div>`],
 };
 
@@ -311,7 +329,7 @@ const MIXES = {   // picture: [scene, width, height, the photo's width and place
   'desk-standby': ['clock', 2000, 1200, [2000, 0, -120], 'standby', ''],
   'desk-music': ['desk', 2000, 1200, [2000, 0, -120], 'music', ''],
   'social-preview': ['side', 2560, 1280, [2290, 450, -6], 'shortcuts',
-    '<div style="position:absolute;inset:0;background:linear-gradient(90deg,#0c0c0e 700px,transparent 1040px)"></div><div style="position:absolute;left:56px;top:232px;zoom:2"><b style="font-size:92px;line-height:1;letter-spacing:-.035em">Dekko</b><div style="margin-top:14px;font-size:27px;color:#b9b9c0">Your Mac at a glance</div></div>'],
+    `<div style="position:absolute;inset:0;background:linear-gradient(90deg,#0c0c0e 700px,transparent 1040px)"></div><div style="position:absolute;left:56px;top:178px;zoom:2">${logo(104, 'margin-bottom:18px')}<b style="font-size:92px;line-height:1;letter-spacing:-.035em">Dekko</b><div style="margin-top:14px;font-size:27px;color:#b9b9c0">Your computer at a glance</div></div>`],
 };
 
 /** Runs in the browser. Finds the green screen, lays the still under it, and makes the green see-through above it. */
@@ -460,17 +478,17 @@ await each(wants(Object.keys(CARDS)), 2, (name) => card(browser, name));
 await each(wants(Object.keys(MIXES)), 1, (name) => mix(browser, name));
 await browser.close();
 // a browser of its own per film, and only two at once: more would stutter
-const films = wants(Object.keys(SCENES));
+const films = wants(Object.keys(SCENES)), stutters = [];
 await each(films, 2, async (name) => {
   for (let take = 1; ; take++) {
     const own = await openBrowser({ flat: true });
     try {
       if (await record(own, name) < 80) return;
     } finally { await own.close(); }
-    if (take === 4) throw new Error(`${name} stutters. Close what keeps this Mac busy and film it again.`);
+    if (take === 4) return stutters.push(name);
   }
 });
-films.filter((name) => name !== 'desk').forEach((name) => loop(name));
+films.filter((name) => name !== 'desk' && !stutters.includes(name)).forEach((name) => loop(name));
 if (wants(['desk']).length) {
   const own = await openBrowser({ flat: true });
   await alive(own);
@@ -478,3 +496,4 @@ if (wants(['desk']).length) {
   loop('desk', 'alive', 'scale=1280:-2:flags=lanczos', 68);
 }
 if (wants(['overview']).length) overview();
+if (stutters.length) throw new Error(`Close what keeps this Mac busy and film these again, they stutter: ${stutters.join(', ')}`);

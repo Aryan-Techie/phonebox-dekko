@@ -1,4 +1,4 @@
-// An invented Mac: every name, song, task and meeting here is made up. It keeps the state the pages read and reacts to
+// An invented computer: every name, song, task and meeting here is made up. It keeps the state the pages read and reacts to
 // the shortcuts they run, the way dekko-mac and PhoneBox do on a real one.
 
 const MINUTE = 60e3;

@@ -67,11 +67,11 @@ function button(parent, label, action) {
 button('pages', 'Tasks', () => mac.go('tasks'));
 button('pages', 'Shortcuts', () => mac.go('shortcuts'));
 button('pages', 'Music', () => mac.go('music'));
-button('pages', 'Mac controls', () => mac.go('controls'));
+button('pages', 'Controls', () => mac.go('controls'));
 button('pages', 'Standby', () => mac.go('standby'));
 button('scenes', 'Finish an AI session', () => mac.finishSession());
 button('scenes', 'Meeting in two minutes', () => mac.announceMeeting());
-button('scenes', 'Lock the Mac', (event) => { mac.lock(!mac.locked); event.target.textContent = mac.locked ? 'Unlock the Mac' : 'Lock the Mac'; });
+button('scenes', 'Lock the computer', (event) => { mac.lock(!mac.locked); event.target.textContent = mac.locked ? 'Unlock the computer' : 'Lock the computer'; });
 
 for (const [id, theme] of [['dekko', { name: 'Dekko', background: '#000000', accent: '#0a84ff', foreground: '#ffffff' }], ...Object.entries(THEMES)]) {
   button('themes', '', (event) => {
@@ -85,6 +85,6 @@ for (const [id, theme] of [['dekko', { name: 'Dekko', background: '#000000', acc
   dot.style.background = `linear-gradient(135deg, ${theme.background} 50%, ${theme.accent} 50%)`;
 }
 
-window.demo = { mac, show, runs, problems, frames, get page() { return names[current]; } };
+window.demo = { mac, themes: THEMES, show, runs, problems, frames, get page() { return names[current]; } };
 mac.start();
 if (['controls', 'standby'].includes(query.get('page'))) setTimeout(() => mac.go(query.get('page')), 500);   // the settings page shows them this way

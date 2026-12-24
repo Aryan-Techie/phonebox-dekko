@@ -19,7 +19,7 @@
       { "name": "VS Code", "app": "VS Code" },
       { "name": "Figma", "app": "Figma" },
       { "name": "GitHub", "url": "https://github.com", "glyph": "code" },
-      { "name": "LinkedIn", "url": "https://www.linkedin.com", "glyph": "globe" }
+      { "name": "Publish", "run": "make publish", "glyph": "rocket" }
     ],
     "dock": [
       { "name": "Safari", "app": "Safari" },
