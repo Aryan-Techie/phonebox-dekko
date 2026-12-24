@@ -1,0 +1,154 @@
+/* The things that the phone opens on the page. Each is what it is: paper, a record, a call. No windows. */
+main { position: relative; overflow-x: clip; }
+#desk { position: absolute; z-index: 6; left: 0; right: 0; top: 0; height: 0; }
+.thing { position: absolute; cursor: grab; user-select: none; -webkit-user-select: none; filter: drop-shadow(0 18px 16px rgba(0, 20, 40, .28)); }
+.thing.held { cursor: grabbing; filter: drop-shadow(0 34px 26px rgba(0, 20, 40, .32)); }
+.thing h3, .thing p, .thing ul { margin: 0; padding: 0; list-style: none; }
+.thing h3 { font-size: 24px; font-weight: 800; font-stretch: 118%; letter-spacing: -.02em; line-height: 1.15; }
+.shut { position: absolute; z-index: 2; right: -12px; top: -12px; width: 32px; height: 32px; padding: 0; background: #050506; color: #fff; opacity: 0; transition: opacity .15s; }
+.shut::before, .shut::after { content: ""; position: absolute; left: 9px; top: 15px; width: 14px; height: 2.5px; border-radius: 2px; background: currentColor; rotate: 45deg; }
+.shut::after { rotate: -45deg; }
+.thing:hover .shut, .thing:focus-within .shut { opacity: 1; }
+@media (hover: none) { .shut { opacity: 1; } }
+
+/* Photos: prints, with eyes that look at you */
+.print { margin: 0; width: clamp(150px, 15vw, 218px); padding: 9px 9px 0; background: #fff; color: #10181f; border-radius: 4px; }
+.picture { position: relative; container-type: inline-size; }
+.picture img { display: block; width: 100%; height: auto; }
+.picture .eye { position: absolute; translate: -50% -50%; --lid: #20262c; box-shadow: 0 1px 3px rgba(0, 0, 0, .35); }
+.print figcaption { padding: 9px 2px 5px; font-size: 15px; font-weight: 600; line-height: 1.2; }
+.print.done figcaption { text-decoration: line-through; text-decoration-thickness: 2px; }
+.print.done .eye::before { transform: translateY(46%); }
+
+/* Messages: nothing but the bubbles */
+.messages { width: 262px; }
+.messages h3 { color: var(--ink); margin-bottom: 8px; }
+.talk { display: flex; flex-direction: column; align-items: flex-start; gap: 7px; font-size: 18px; line-height: 1.25; }
+.talk > p { max-width: 94%; padding: 12px 16px 8px; border-radius: 22px 22px 22px 5px; background: #fff; color: #10181f; }
+.talk > .mine { align-self: flex-end; border-radius: 22px 22px 5px 22px; background: #050506; color: #fff; }
+.talk .writing { display: flex; gap: 5px; padding: 16px; }
+.writing s { width: 8px; height: 8px; border-radius: 50%; background: #9aa4ad; animation: wait 1s infinite alternate; }
+.writing s:nth-child(2) { animation-delay: .25s; } .writing s:nth-child(3) { animation-delay: .5s; }
+@keyframes wait { to { transform: translateY(-5px); } }
+.answers { display: grid; gap: 7px; justify-items: end; align-self: flex-end; }
+.answers button { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 2.5px var(--ink); }
+.answers button:hover { background: var(--ink); color: var(--sky); }
+
+/* Mail: a letter that was folded twice */
+.letter { width: 276px; padding: 26px 24px 20px; background: linear-gradient(#0000 33%, #0000000d 33.2%, #0000 36%, #0000 66%, #0000000d 66.2%, #0000 69%), #fff; color: #1b2329; font-size: 17px; line-height: 1.38; border-radius: 3px; }
+.letter p { margin-top: 10px; }
+.letter .signed { font-weight: 700; }
+.letter a { display: inline-block; margin-top: 12px; font-weight: 700; }
+
+/* Notes */
+.sticky { width: 238px; height: 238px; background: #ffdf4f; color: #2b2400; border-radius: 2px 2px 40px 2px; }
+.sticky textarea { display: block; width: 100%; height: 100%; padding: 22px 20px; border: 0; background: none; color: inherit; font: 600 18px/1.3 Anek, sans-serif; resize: none; outline: none; user-select: text; -webkit-user-select: text; }
+
+/* Terminal and Editor: these really are code */
+.terminal, .editor { background: #050506; color: #f2f4f6; border-radius: 16px; }
+.terminal { width: 288px; padding: 18px 18px 14px; }
+.terminal code { font: 500 14px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
+.terminal code::before { content: "$ "; color: #7f8a94; }
+.terminal code::after { content: ""; display: inline-block; width: 8px; height: 16px; margin-left: 3px; vertical-align: -3px; background: #fff; animation: caret 1s steps(2) infinite; }
+@keyframes caret { to { opacity: 0; } }
+.terminal p { min-height: 88px; }
+.terminal p + p { min-height: 0; margin-top: 10px; display: flex; align-items: center; gap: 12px; font-size: 15px; line-height: 1.25; }
+.terminal button { background: var(--sky); color: var(--ink); }
+.editor { width: 278px; padding: 18px 20px 14px; }
+.editor code { white-space: pre; font: 500 15px/1.9 ui-monospace, SFMono-Regular, Menlo, monospace; }
+.editor label { display: flex; align-items: center; cursor: pointer; }
+.editor input { flex: none; width: 24px; height: 24px; margin-right: 8px; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; overflow: hidden; }
+.editor input::-webkit-color-swatch-wrapper { padding: 0; } .editor input::-webkit-color-swatch { border: 2px solid #fff; border-radius: 50%; } .editor input::-moz-color-swatch { border: 2px solid #fff; border-radius: 50%; }
+.editor p { margin-top: 8px; font-size: 15px; line-height: 1.3; color: #b9c2ca; }
+
+/* Calendar: today's sheet */
+.calendar { width: 208px; padding-bottom: 16px; background: #fff; color: #10181f; text-align: center; border-radius: 6px; overflow: visible; }
+.calendar h3 { padding: 15px 10px 9px; background: #ff4d3d; color: #fff; border-radius: 6px 6px 0 0; }
+.calendar strong { display: block; font-size: 128px; font-weight: 800; font-stretch: 100%; line-height: 1; letter-spacing: -.05em; padding-top: 14px; height: 118px; }
+.calendar > p { font-weight: 700; font-size: 20px; }
+.calendar ul { margin: 10px 16px 0; text-align: left; font-size: 15px; line-height: 1.35; }
+
+/* Files */
+.folder { width: 232px; padding: 22px 22px 16px; background: #ffc94d; color: #2b1e00; border-radius: 4px 18px 18px 18px; }
+.folder::before { content: ""; position: absolute; left: 0; top: -17px; width: 92px; height: 18px; background: #ffc94d; border-radius: 12px 12px 0 0; }
+.folder li { font-weight: 600; font-size: 18px; line-height: 1.7; }
+
+/* Browser: this page, in this page */
+.browser { width: 300px; background: #050506; color: #fff; border-radius: 16px; padding: 0 8px 8px; }
+.browser p { padding: 12px 10px 5px; font-weight: 600; font-size: 16px; line-height: 1.2; }
+.browser div { height: 214px; border-radius: 9px; overflow: hidden; background: var(--sky); }
+.browser iframe { width: 1136px; height: 856px; border: 0; transform: scale(.25); transform-origin: 0 0; }
+
+/* Team chat: four people, as far as one can see */
+.call { width: 296px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 8px 8px 0; background: #050506; border-radius: 20px; }
+.call > div { position: relative; height: 104px; overflow: hidden; border-radius: 13px; background: var(--sky); color: #10181f; }
+.call span { position: absolute; left: 50%; top: 20px; translate: -50% 0; display: flex; gap: 1px; }
+.call .eye { --d: 50px; }
+.call p { position: absolute; left: 11px; bottom: 4px; font-size: 15px; font-weight: 700; line-height: 1.2; }
+.call > button:last-child { grid-column: 1 / 3; justify-self: center; margin: 4px 0 11px; background: #ff4d3d; color: #fff; }
+
+/* Music: the record goes round while the song does */
+.record { width: 268px; color: var(--ink); }
+.record > button:not(.shut) { position: relative; display: block; width: 100%; height: 190px; padding: 0; background: none; border-radius: 0; }
+.record img { position: absolute; left: 0; top: 0; width: 190px; height: 190px; border-radius: 4px; }
+.disc { position: absolute; right: 0; top: 7px; width: 176px; height: 176px; border-radius: 50%; background: radial-gradient(circle, #fff 0 4%, #050506 4.6% 5%, var(--sky) 5.5% 19%, #0000 19.6%), conic-gradient(#3a3a40, #050506 12% 38%, #3a3a40 50%, #050506 62% 88%, #3a3a40); animation: turn 1.9s linear infinite paused; }
+.playing .disc { animation-play-state: running; }
+@keyframes turn { to { rotate: 360deg; } }
+.record h3 { margin-top: 14px; }
+.record p { font-weight: 600; line-height: 1.2; }
+
+/* Charts: the sound itself, as tall as the page is wide awake */
+.bars { position: absolute; z-index: 0; inset: auto 0 0; height: 76%; display: flex; align-items: flex-end; gap: .7vw; padding: 0 1vw; pointer-events: none; }
+.bars i { flex: 1; height: 100%; background: var(--ink); opacity: .15; border-radius: 10px 10px 0 0; transform: scaleY(.1); transform-origin: 50% 100%; }
+
+/* Settings, of the eyes */
+.knobs { width: 252px; padding: 20px 22px 18px; display: grid; gap: 14px; background: #fff; color: #10181f; border-radius: 22px; }
+.knobs label { display: grid; font-size: 18px; font-weight: 700; line-height: 1.2; }
+.knobs input { width: 100%; height: 30px; margin: 0; accent-color: #050506; cursor: pointer; }
+
+/* Sketches: the page is the paper */
+.paper { position: absolute; z-index: 2; inset: 0; width: 100%; height: 100%; cursor: crosshair; touch-action: none; }
+.tools { position: fixed; z-index: 30; left: 50%; top: 16px; translate: -50% 0; display: flex; gap: 8px; padding: 8px; border-radius: 99px; background: var(--ink); }
+.tools button { background: var(--sky); color: var(--ink); white-space: nowrap; }
+
+/* Publish */
+.rocket { position: absolute; z-index: 40; pointer-events: none; }
+.rocket svg { display: block; width: 100%; overflow: visible; }
+.rocket .eye { position: absolute; left: 50%; top: 27%; translate: -50% 0; box-shadow: 0 0 0 4px #ff4d3d; }
+.flame { transform-origin: 60px 146px; animation: burn .09s infinite alternate; }
+@keyframes burn { from { transform: scaleY(.7); } to { transform: scaleY(1.12); } }
+.puff { position: absolute; border-radius: 50%; background: #fff; pointer-events: none; }
+
+/* ---- what happens to the whole page */
+#night { position: fixed; z-index: 40; inset: 0; background: #04060a; opacity: .95; cursor: pointer; animation: fall .6s; }
+[data-night="off"] #night, [data-night="asleep"] #night { opacity: 1; }
+@keyframes fall { from { opacity: 0; } }
+.night #look { z-index: 45; }
+.night #note { z-index: 45; color: #a9b5bf; pointer-events: none; }
+.night #phone { box-shadow: inset 0 0 0 calc(2.5px * var(--s)) #55575c; }
+.night #eyes .eye { filter: brightness(.62); }
+
+#saver { position: fixed; z-index: 60; inset: 0; background: #020304; cursor: pointer; overflow: hidden; --lid: #020304; }
+#saver span { position: absolute; display: flex; gap: 2px; animation: appear .5s both; }
+@keyframes appear { from { opacity: 0; } }
+#saver p { position: absolute; left: 0; right: 0; bottom: 4vh; margin: 0; text-align: center; color: #8d9aa5; font-weight: 600; }
+
+.flash { position: fixed; z-index: 80; inset: 0; background: #fff; pointer-events: none; animation: flash .5s ease-out forwards; }
+@keyframes flash { to { opacity: 0; } }
+.shot { position: fixed; z-index: 70; left: 22px; bottom: 22px; width: min(260px, 44vw); border: 6px solid #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 16px 34px rgba(0, 20, 40, .4); animation: arrive .45s .15s cubic-bezier(.2, 1.2, .4, 1) backwards; }
+.shot img { display: block; width: 100%; }
+@keyframes arrive { from { transform: translateX(-120%); } }
+.rec { position: fixed; z-index: 70; left: 50%; top: 14px; translate: -50% 0; padding: 11px 20px 6px 40px; border-radius: 99px; background: #ff3b30; color: #fff; font-weight: 600; font-variant-numeric: tabular-nums; }
+.rec::before { content: ""; position: absolute; left: 18px; top: 50%; width: 12px; height: 12px; margin-top: -6px; border-radius: 50%; background: #fff; animation: caret 1.4s steps(2) infinite; }
+.ghost { position: fixed; z-index: 75; left: 0; top: 0; width: 30px; pointer-events: none; }
+
+/* Do Not Disturb: a moon, which is an eye that looks at nobody */
+#look::before { content: ""; position: absolute; z-index: -1; right: calc(26px * var(--s)); top: calc(-34px * var(--s)); width: calc(128px * var(--s)); aspect-ratio: 1; border-radius: 50%; background: #fff3c4; opacity: 0; transform: translateY(calc(220px * var(--s))); transition: transform 1.1s cubic-bezier(.2, .8, .3, 1), opacity .5s; }
+.dusk #look::before { opacity: 1; transform: none; }
+
+@media (max-width: 760px) {
+  .family { display: none; }
+  .print { width: calc(50vw - 28px); }
+  .thing { rotate: 0deg !important; }
+}
+@media (prefers-reduced-motion: reduce) { .disc, .flame, .terminal code::after, .writing s, .rec::before, .flash, .shot, #night, #saver span { animation: none !important; } .flash { display: none; } }
