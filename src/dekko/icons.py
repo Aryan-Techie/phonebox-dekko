@@ -17,7 +17,8 @@ FILE_TYPES = {*PICTURE_TYPES, *computer.ICON_FILES}      # what the helper reads
 MAX_PICTURE = 200 * 1024
 # the drawings made for app tiles, in the order the settings page and docs/CONFIGURATION.md show them
 TILE_GLYPHS = ("message chat mail globe terminal code notes calendar tasks music photos folder pen book sliders cloud chart camera home "
-               "heart pin bag game feather").split()
+               "heart pin bag game feather bolt rocket timer server").split()
+USUAL_GLYPHS = {"path": "folder", "run": "bolt", "shortcut": "bolt"}      # for what has no icon of its own
 
 
 def data_uri(path):
@@ -32,11 +33,19 @@ def data_uri(path):
 
 def tile(item):
     look = {"colors": item["colours"] or TILE_COLOURS}
-    if item["glyph"]:
-        look["glyph"] = item["glyph"]
+    drawing = item["glyph"] or next((name for kind, name in USUAL_GLYPHS.items() if kind in item), None)
+    if drawing:
+        look["glyph"] = drawing
     else:
         look["letter"] = item["name"][0].upper()
     return look
+
+
+def own_icon(item):
+    """What the helper reads the icon of when the user chose none: the app, or the file or folder."""
+    if item["glyph"]:
+        return None
+    return str(Path(item["path"]).expanduser()) if "path" in item else item.get("app")
 
 
 def own_file(item, folder):
@@ -71,11 +80,14 @@ def picture(item, helper=None, say=print, folder=None):
         if not icon:
             raise ConfigError(f"The icon of “{item['name']}” cannot be read: {path}")
         return {**shown, "icon": icon}
-    if "app" in item and helper and not item["glyph"]:
-        icon = small(helper, item["app"])
+    if helper and own_icon(item):
+        icon = small(helper, own_icon(item))
         if icon:
             return {**shown, "icon": icon}
-        say(f"There is no app called “{item['app']}” on this {computer.NAME}. “{item['name']}” gets a drawn tile and will not open anything.")
+        if "app" in item:
+            say(f"There is no app called “{item['app']}” on this {computer.NAME}. “{item['name']}” gets a drawn tile and will not open anything.")
+    if helper and "path" in item and not Path(item["path"]).expanduser().exists():
+        say(f"There is nothing at {item['path']}. “{item['name']}” will not open anything.")
     return {**shown, **tile(item)}
 
 
@@ -101,6 +113,6 @@ def overview(config, folder):
     lines = []
     for item in config["shortcuts"]["grid"] + config["shortcuts"]["dock"]:
         own = own_file(item, folder)
-        source = item["icon"] or (f"icons/{own.name}" if own else "a drawing" if item["glyph"] else "the app's own" if "app" in item else "its first letter")
+        source = item["icon"] or (f"icons/{own.name}" if own else "a drawing" if tile(item).get("glyph") else "the app's own" if "app" in item else "its first letter")
         lines.append(f"  {item['name']:<20} {source}")
     return lines

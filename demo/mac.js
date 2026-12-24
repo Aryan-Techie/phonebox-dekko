@@ -9,6 +9,8 @@ const SONGS = __SONGS__.concat([   // before these, the songs tools/pictures.py 
   { title: 'Night Bus Home', artist: 'Juniper Statica', album: 'Last Stop, First Light', durMs: 243000, cover: COVERS.bus },
 ]);
 
+const COMMANDS = __COMMANDS__;   // shortcuts that run something and come to an end
+
 const day = (offset) => { const d = new Date(); d.setDate(d.getDate() + offset); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 const at = (minutes) => Math.ceil(Date.now() / (5 * MINUTE)) * 5 * MINUTE + minutes * MINUTE;
 
@@ -145,7 +147,15 @@ const mac = {
 
   run(id, value) {
     const task = this.tasks.today.concat(this.tasks.inbox).find((item) => item.n === value);
-    if (id.startsWith('open-')) this.running.add(id.slice(5));
+    if (id.startsWith('open-')) {
+      const name = id.slice(5);
+      if (COMMANDS.includes(name) && !this.running.has(name)) setTimeout(() => {
+        if (!this.running.delete(name)) return;   // stopped by a hold
+        this.push('running', [...this.running]);
+        this.push('ran', { id: name, ok: true });
+      }, 2600);
+      this.running.add(name);
+    }
     if (id.startsWith('close-')) this.running.delete(id.slice(6));
     if (/^(open|close)-/.test(id)) return setTimeout(() => this.push('running', [...this.running]), 250);
     if (id.startsWith('task-') && id !== 'task-open') return setTimeout(() => this.changeTask(id.slice(5), task), 500);

@@ -15,6 +15,16 @@ GRID_MAX, DOCK_MAX = 12, 6
 TILE_COLOURS = ["#5e5ce6", "#3634a3"]
 THEME_COLOURS = ("background", "foreground", "accent", "red", "orange", "yellow", "green", "cyan", "purple")
 
+# what a shortcut can open, and what is said when its value is no good
+KINDS = {
+    "app": "must be the name or path of an app",
+    "url": "must start with https:// or http://",
+    "path": 'must be the full path of a file or folder, such as "~/Projects"',
+    "run": "must be a command in one line, as you would type it in a terminal",
+}
+if computer.NAME == "Mac":
+    KINDS["shortcut"] = "must be the name of a shortcut in Apple's Shortcuts app"
+
 DEFAULTS = {
     "phonebox": "http://127.0.0.1:8765",
     "clock": "12h",
@@ -124,11 +134,13 @@ def _shortcuts(lists, first_browser):
 
 def _shortcut(item, where, first_browser, taken):
     _need(isinstance(item, dict), where, "must be an object { }")
-    known = {"name", "app", "url", "match", "browser", "icon", "glyph", "colours"}
+    known = {"name", *KINDS, "match", "browser", "icon", "glyph", "colours"}
     unknown = [key for key in item if key not in known]
     _need(not unknown, where, f"has no setting “{unknown[0] if unknown else ''}”. Known: {', '.join(sorted(known))}")
     _need(_is_name(item.get("name")), where, 'needs a "name"')
-    _need(("app" in item) != ("url" in item), where, 'needs either "app" or "url"')
+    kinds = [kind for kind in KINDS if kind in item]
+    _need(len(kinds) == 1, where, "needs one of " + ", ".join(f'"{kind}"' for kind in KINDS))
+    kind, opens = kinds[0], item[kinds[0]]
     slug = re.sub(r"[^a-z0-9]+", "-", item["name"].lower()).strip("-") or "item"
     number, base = 2, slug
     while slug in taken:
@@ -140,14 +152,14 @@ def _shortcut(item, where, first_browser, taken):
     if result["colours"] is not None:
         _need(isinstance(result["colours"], list) and len(result["colours"]) == 2 and all(isinstance(c, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", c) for c in result["colours"]),
               f"{where}.colours", 'must be two colours, such as ["#5e5ce6", "#3634a3"]')
-    if "app" in item:
-        _need(_is_name(item["app"]), f"{where}.app", "must be the name or path of an app")
+    result[kind] = opens
+    if kind != "url":
+        _need(isinstance(opens, str) and 0 < len(opens.strip()) and len(opens) <= 2000 and "\n" not in opens, f"{where}.{kind}", KINDS[kind])
+        _need(kind != "path" or opens.startswith(("/", "~")), f"{where}.path", KINDS["path"])
         _need("match" not in item and "browser" not in item, where, '"match" and "browser" belong to a "url"')
-        result["app"] = item["app"]
         return result
-    parts = urlsplit(item["url"]) if isinstance(item["url"], str) else None
-    _need(parts and parts.scheme in ("http", "https") and parts.netloc, f"{where}.url", "must start with https:// or http://")
-    result["url"] = item["url"]
+    parts = urlsplit(opens) if isinstance(opens, str) else None
+    _need(parts and parts.scheme in ("http", "https") and parts.netloc, f"{where}.url", KINDS["url"])
     for key in ("match", "browser"):
         _need(item.get(key) is None or _is_name(item[key]), f"{where}.{key}", "must be a text")
     result["match"] = item.get("match")

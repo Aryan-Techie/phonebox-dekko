@@ -6,6 +6,7 @@ let usage = """
 usage: dekko-mac <command>
   watch                         keep the phone up to date (started by launchd)
   open|close <id>               a shortcut from config.json
+  run <id>                      its command, and wait for it
   volume <0-100>                output <n>          refresh
   media prev|playpause|next     seek <ms>           lyrics 0|1
   dnd   screenshot   screenshots-folder   record   lock   screen-saver   sleep
@@ -77,15 +78,26 @@ func lockScreen() {
     start("/usr/bin/pmset", ["displaysleepnow"])
 }
 
+func tellWatcher() {
+    DistributedNotificationCenter.default().postNotificationName(.dekkoTap, object: nil, deliverImmediately: true)
+}
+
 switch command {
 case "watch":
     Watcher(config).run()
 case "open":
     let item = item()
-    if let app = item.app { Apps.toggle(app) } else { browser(item).toggle(Site(address: item.url!, match: item.match)) }
+    if let app = item.app { Apps.toggle(app) }
+    if let path = item.path { start("/usr/bin/open", [Files.expand(path)])?.waitUntilExit() }
+    if let url = item.url { browser(item).toggle(Site(address: url, match: item.match)) }
+    if item.command != nil { Commands.start(item.id) }
 case "close":
     let item = item()
-    if let app = item.app { Apps.quit(app) } else { browser(item).close(Site(address: item.url!, match: item.match)) }
+    if let app = item.app { Apps.quit(app) }
+    if let url = item.url { browser(item).close(Site(address: url, match: item.match)) }
+    if item.command != nil { Commands.stop(item.id) }
+case "run":
+    Commands.run(item(), agent, changed: tellWatcher)
 case "volume":
     Sound.setVolume(value())
 case "output":
@@ -126,6 +138,4 @@ default:
     fail(usage)
 }
 
-if ["open", "close", "volume", "output", "media"].contains(command) {
-    DistributedNotificationCenter.default().postNotificationName(.dekkoTap, object: nil, deliverImmediately: true)
-}
+if ["open", "close", "volume", "output", "media"].contains(command) { tellWatcher() }

@@ -11,7 +11,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from helpers import CONFIG, ROOT, THEIRS, Home
+from helpers import COMMANDS, CONFIG, ROOT, THEIRS, Home, RunsCommands, until
 from hyprland import FakeHyprland
 from phonebox import FakePhoneBox
 
@@ -37,15 +37,6 @@ DESKTOP_FILES = {
     "hidden": "Name=Hidden\nExec=true\nNoDisplay=true",
     "elsewhere": "Name=Elsewhere\nExec=true\nOnlyShowIn=GNOME;",
 }
-
-
-def until(true, seconds=6):
-    end = time.monotonic() + seconds
-    while time.monotonic() < end:
-        if true():
-            return True
-        time.sleep(.05)
-    return False
 
 
 class Linux(Home):
@@ -249,6 +240,20 @@ class Taps(OnLinux):
             watcher.terminate()
             said = watcher.communicate()[1]
         self.assertNotIn("Traceback", said)
+
+
+class Commands(OnLinux, RunsCommands):
+    def setUp(self):
+        super().setUp()
+        self.computer = self.installed({"browsers": ["Chromium"], "shortcuts": {"grid": [*COMMANDS, {"name": "Letters", "path": "~/state.json"}]}})
+        self.act, self.state = self.computer.helper, self.computer.share / "state"
+
+    def test_a_file_opens_in_its_usual_app(self):
+        self.act("open", "letters")
+        self.assertTrue(self.computer.ran(f"xdg-open {self.computer.path}/state.json"))
+
+    def test_the_commands_stay_on_the_computer(self):
+        self.assertNotIn("no such thing", json.dumps(self.box.settings))
 
 
 class Parts(unittest.TestCase):

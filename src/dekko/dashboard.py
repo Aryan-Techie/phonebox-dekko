@@ -107,10 +107,14 @@ class Dashboard:
                 error = str(problem)
         return {"stamp": stamp(), "lines": lines, "problem": error, "installed": installer.STATE_FILE.exists()}
 
+    def shortcuts(self, _):
+        """The names in Apple's Shortcuts app. Asked only when somebody adds one."""
+        return {"names": computer.apple_shortcuts() if computer.NAME == "Mac" else []}
+
     def here(self, _):
         return {}
 
-    ASKS = {"state": state, "preview": preview, "picture": picture, "icon": save_icon, "token": save_token, "apply": apply, "here": here}
+    ASKS = {"state": state, "preview": preview, "picture": picture, "icon": save_icon, "token": save_token, "apply": apply, "shortcuts": shortcuts, "here": here}
 
     # ---- pictures
 
@@ -141,8 +145,8 @@ class Dashboard:
             icon = None
             if helper and path and path.is_file():
                 icon = self._cached(f"{path} {path.stat().st_mtime}", path)
-            elif helper and "app" in item and not item["glyph"]:
-                icon = self._cached(item["app"], item["app"])
+            elif helper and icons.own_icon(item):
+                icon = self._cached(icons.own_icon(item), icons.own_icon(item))
             return {**shown, "icon": icon} if icon else {**shown, **icons.tile(item)}
         icons.check_glyphs(chosen)
         return {part: [one(item) for item in chosen["shortcuts"][part]] for part in ("grid", "dock")}

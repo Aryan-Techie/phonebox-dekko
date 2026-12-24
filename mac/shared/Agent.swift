@@ -18,7 +18,7 @@ enum Files {
 struct Config: Decodable {
     struct Item: Decodable {
         let id: String, name: String
-        let app: String?
+        let app: String?, path: String?, run: String?, shortcut: String?   // one of these, or a url
         let url: String?, match: String?, browser: String?
     }
     struct Shortcuts: Decodable { let grid: [Item], dock: [Item] }

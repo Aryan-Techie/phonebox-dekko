@@ -12,7 +12,7 @@ import subprocess
 import threading
 import time
 
-from . import apps, desktop, meetings, pictures, sound, system, theme
+from . import apps, commands, desktop, meetings, pictures, sound, system, theme
 from .common import RUNTIME, Agent, Config, join_session, log
 
 TAPS = RUNTIME / "dekko-taps.sock"      # every `dekko-linux` a tap on the phone starts says so here, and the dots follow at once
@@ -66,14 +66,13 @@ class Watcher:
         self.send_meetings()
 
     def send_windows(self):
-        if not self.desktop:
-            return
         try:
-            self.windows = self.desktop.windows()
+            self.windows = self.desktop.windows() if self.desktop else []
         except (OSError, ValueError):
             return self.lose_desktop()
         kinds = {window.kind for window in self.windows}
-        self.send("running", [item["id"] for item in self.config.items if any(self.owns(item, kind) for kind in kinds)])
+        self.send("running", [item["id"] for item in self.config.items
+                              if (commands.is_running(item["id"]) if item.get("run") else any(self.owns(item, kind) for kind in kinds))])
 
     def owns(self, item, kind):
         if item.get("url"):

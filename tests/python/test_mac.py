@@ -11,12 +11,12 @@ import time
 import unittest
 from pathlib import Path
 
-from helpers import ROOT
+from helpers import COMMANDS, ROOT, RunsCommands
 from phonebox import FakePhoneBox
 
 from dekko import config
 
-CHOSEN = {"browsers": ["No Such Browser"], "shortcuts": {"grid": [{"name": "Finder", "app": "Finder"}, {"name": "Dock", "app": "Dock"}, {"name": "Gone", "app": "No Such App"}]}}
+CHOSEN = {"browsers": ["No Such Browser"], "shortcuts": {"grid": [{"name": "Finder", "app": "Finder"}, {"name": "Dock", "app": "Dock"}, {"name": "Gone", "app": "No Such App"}, *COMMANDS]}}
 
 
 def build(folder, part, oldest):
@@ -27,7 +27,7 @@ def build(folder, part, oldest):
 
 
 @unittest.skipUnless(platform.system() == "Darwin" and shutil.which("swiftc"), "needs a Mac with swiftc")
-class MacTools(unittest.TestCase):
+class MacTools(unittest.TestCase, RunsCommands):
     @classmethod
     def setUpClass(cls):
         cls.temporary = tempfile.TemporaryDirectory()
@@ -58,6 +58,13 @@ class MacTools(unittest.TestCase):
 
     def run_helper(self, *words):
         return subprocess.run([str(self.helper), *words], env=self.env, capture_output=True, text=True, timeout=20)
+
+    @property
+    def state(self):
+        return self.home / "state"
+
+    def act(self, *words):
+        return self.run_helper(*words).returncode
 
     def pushed(self, key):
         return self.box.pushed.get("dekko-" + key, {}).get("data")

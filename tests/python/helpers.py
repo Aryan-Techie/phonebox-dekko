@@ -4,6 +4,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -25,6 +26,49 @@ CONFIG = {
     "browsers": ["Example Browser"],
     "shortcuts": {"grid": [{"name": "Mail", "app": "Mail"}, {"name": "Reader", "url": "https://private.example.com/u/7"}], "dock": []},
 }
+
+
+COMMANDS = [{"name": "Good", "run": "echo done && true"}, {"name": "Bad", "run": "echo no such thing >&2; exit 3"}, {"name": "Long", "run": "sleep 41 & sleep 42; echo never"}]
+
+
+def until(true, seconds=6):
+    end = time.monotonic() + seconds
+    while time.monotonic() < end:
+        if true():
+            return True
+        time.sleep(.05)
+    return False
+
+
+class RunsCommands:
+    """What both helpers do with COMMANDS. A test case gives `act(*words)`, `pushed(key)` and `state`, its folder."""
+
+    def ran(self, id):
+        return until(lambda: (self.pushed("ran") or {}).get("id") == id) and self.pushed("ran")["ok"]
+
+    def test_commands_run_and_say_how_they_ended(self):
+        self.assertEqual(self.act("open", "good"), 0)
+        self.assertIs(self.ran("good"), True)
+        self.assertEqual((self.state / "run-good.log").read_text(), "done\n")
+        self.act("open", "bad")
+        self.assertIs(self.ran("bad"), False)
+        self.assertIn("no such thing", (self.state / "run-bad.log").read_text())
+        self.assertEqual((self.state / "run-bad.log").stat().st_mode & 0o077, 0)
+        for words in (["run", "nothing"], ["run"], ["open", "../good"]):
+            self.assertEqual(self.act(*words), 1, words)
+
+    def test_a_hold_ends_a_command_and_all_it_started(self):
+        def sleeping():
+            return [line for line in subprocess.run(["ps", "-Ao", "args"], capture_output=True, text=True).stdout.splitlines() if line in ("sleep 41", "sleep 42")]
+        self.act("open", "long")
+        self.assertTrue(until(lambda: len(sleeping()) == 2))
+        self.act("open", "long")      # a second tap starts no second one
+        time.sleep(.3)
+        self.assertEqual(len(sleeping()), 2)
+        self.assertEqual(self.act("close", "long"), 0)
+        self.assertTrue(until(lambda: not sleeping()))
+        self.assertIsNone(self.pushed("ran"), "a stopped command neither worked nor failed")
+        self.act("close", "long")
 
 
 class Home:

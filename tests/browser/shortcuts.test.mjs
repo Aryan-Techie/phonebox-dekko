@@ -23,6 +23,20 @@ describe('Shortcuts', { concurrency: 3 }, () => {
     assert.deepEqual(await deck.state('runs'), ['dekko-close-mail']);
   }));
 
+  it('shows how a command ended, and a hold stops one', at({}, async (deck) => {
+    const page = await deck.frame('shortcuts'), tile = page.locator('.app[data-id="publish"]');
+    await deck.press(page, '.app[data-id="publish"]');
+    await until(() => page.locator('.app[data-id="publish"].running').count(), 'the dot while it runs');
+    await tile.locator('.badge:not(.failed)').waitFor();
+    assert.equal(await page.locator('.app[data-id="publish"].running').count(), 0);
+    await tile.locator('.badge').waitFor({ state: 'detached' });
+    await deck.mac('push', 'ran', { id: 'publish', ok: false });
+    await tile.locator('.badge.failed').waitFor();
+    await deck.press(page, '.app[data-id="publish"]');
+    await deck.press(page, '.app[data-id="publish"]', 700);
+    await until(async () => !(await page.locator('.app[data-id="publish"].running').count()), 'the dot goes out');
+  }));
+
   it('turns pages on a swipe that starts on an icon, and presses nothing', at({}, async (deck) => {
     const page = await deck.frame('shortcuts');
     const [x, y] = await deck.middle(page, '.app[data-id="files"]');

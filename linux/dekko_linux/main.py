@@ -6,6 +6,7 @@ from pathlib import Path
 USAGE = """usage: dekko-linux <command>
   watch                         keep the phone up to date (started by systemd)
   open|close <id>               a shortcut from config.json
+  run <id>                      its command, and wait for it
   volume <0-100>                output <n>          refresh
   media prev|playpause|next     seek <ms>           lyrics 0|1
   dnd   screenshot   screenshots-folder   record   lock   screen-saver   sleep
@@ -38,12 +39,24 @@ def main(words):
             fail(f"{command} needs a number")
         return int(word)
 
-    if command in ("open", "close"):
+    if command in ("open", "close", "run"):
         item = next((item for item in config.items if item["id"] == word), None)
         if not item:
             fail(f"no shortcut “{word}” in config.json")
         join_session()
-        open_or_close(command, item)
+        if item.get("run"):
+            from . import commands
+            from .watcher import tell_watcher
+            if command == "run":
+                return commands.run(item, agent, tell_watcher)
+            commands.start(word) if command == "open" else commands.stop(word)
+        elif item.get("path"):
+            if command == "open":
+                launch(["xdg-open", str(Path(item["path"]).expanduser())], word)
+        elif command == "run":
+            fail(f"“{item['name']}” is not a command")
+        else:
+            open_or_close(command, item)
     elif command in ("volume", "output", "refresh"):
         from . import sound
         if command == "volume":

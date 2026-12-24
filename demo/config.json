@@ -12,7 +12,7 @@
       { "name": "Photos", "app": "Photos", "glyph": "photos", "colours": ["#ff9ad1", "#d6418f"] },
       { "name": "Files", "app": "Files", "glyph": "folder", "colours": ["#6fd3ff", "#1596d1"] },
       { "name": "Sketches", "url": "https://sketches.example.com", "glyph": "pen", "colours": ["#ffb066", "#ee6a1f"] },
-      { "name": "Reader", "url": "https://reader.example.com", "glyph": "book", "colours": ["#59dccb", "#128f86"] }
+      { "name": "Publish", "run": "make publish", "glyph": "rocket", "colours": ["#59dccb", "#128f86"] }
     ],
     "dock": [
       { "name": "Browser", "app": "Example Browser", "glyph": "globe", "colours": ["#6aa8ff", "#2257d8"] },

@@ -115,7 +115,7 @@ function drawDeck() {
       const place = { part, at };
       const clear = () => tile.classList.remove('target', 'drop');
       const tile = el('button', {
-        class: 'tile', draggable: true, 'aria-pressed': String(Boolean(same(chosen, place))), title: item.app || item.url || '',
+        class: 'tile', draggable: true, 'aria-pressed': String(Boolean(same(chosen, place))), title: opens(item) || '',
         onclick: () => { chosen = same(chosen, place) ? null : place; drawDeck(); drawEditor(); },
         onkeydown: (event) => {
           const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
@@ -174,6 +174,33 @@ async function takePicture(item, file) {
 
 // ---- one shortcut
 
+const KINDS = {
+  app: { add: 'App' },
+  url: { add: 'Website', make: () => ({ name: 'New site', url: 'https://' }) },
+  run: { add: 'Command', make: () => ({ name: 'New command', run: '' }), label: 'Command', placeholder: 'cd ~/Projects/site && make publish',
+    hint: () => 'As you would type it in a terminal. A tap runs it, the phone shows a dot until it ends and then a tick or a cross, and a hold stops it. Only its name goes to the phone.' },
+  path: { add: 'File or folder', make: () => ({ name: 'New folder', path: '~/' }), label: 'File or folder', placeholder: '~/Projects', hint: () => 'Its full path. ~ is your home folder.' },
+  shortcut: { add: 'Apple Shortcut', mac: true, make: () => ({ name: 'New shortcut', shortcut: '' }), label: 'Shortcut', placeholder: 'Its name in the Shortcuts app', hint: () => 'A tap runs it, a hold stops it.' },
+};
+const kindOf = (item) => Object.keys(KINDS).find((kind) => kind in item);
+const opens = (item) => item[kindOf(item)];
+
+/** What a tap opens, as something to change. */
+function target(item) {
+  const kind = kindOf(item);
+  if (kind === 'app') return field('App', el('div', {}, el('span', {}, item.app), el('button', { onclick: () => pickApp((name) => { if (item.name === item.app) item.name = name; item.app = name; drawEditor(); changed(); }) }, 'Choose another')),
+    state.apps.some((app) => app.name === item.app) || /[/.]/.test(item.app) ? null : 'There is no app with this name on this ' + state.computer + '.');
+  if (kind === 'url') return field('Address', el('input', { type: 'url', value: item.url, placeholder: 'https://', oninput: (event) => { item.url = event.target.value.trim(); changed(); } }),
+    state.linux ? 'A tap shows its window, or opens it. A hold closes it.' : 'A tap shows its open tab, or opens it. A hold closes that tab.');
+  const { label, placeholder, hint } = KINDS[kind];
+  const input = el('input', { value: item[kind], placeholder, spellcheck: 'false', autocomplete: 'off', oninput: () => { item[kind] = input.value; changed(); } });
+  if (kind !== 'shortcut') return field(label, input, hint());
+  const names = el('datalist', { id: 'apple-shortcuts' });
+  input.setAttribute('list', names.id);
+  ask('shortcuts').then((answer) => names.replaceChildren(...answer.names.map((value) => el('option', { value }))), () => {});
+  return field(label, el('div', {}, input, names), hint());
+}
+
 function field(label, control, hint) {
   const name = el('label', {}, label);
   const first = control.matches('input, select, textarea') ? control : control.querySelector('input, select, textarea');
@@ -192,15 +219,12 @@ function drawEditor() {
   const colour = (i, name) => el('input', { type: 'color', value: colours[i], 'aria-label': name, oninput: (event) => { colours[i] = event.target.value; put('colours', [...colours]); } });
   fill(box,
     field('Name', el('input', { value: item.name || '', maxLength: 200, oninput: (event) => { item.name = event.target.value; $(part).children[at].lastChild.textContent = item.name; changed(); } })),
-    'url' in item
-      ? field('Address', el('input', { type: 'url', value: item.url, placeholder: 'https://', oninput: (event) => { item.url = event.target.value.trim(); changed(); } }), state.linux ? 'A tap shows its window, or opens it. A hold closes it.' : 'A tap shows its open tab, or opens it. A hold closes that tab.')
-      : field('App', el('div', {}, el('span', {}, item.app), el('button', { onclick: () => pickApp((name) => { if (item.name === item.app) item.name = name; item.app = name; drawEditor(); changed(); }) }, 'Choose another')),
-        state.apps.some((app) => app.name === item.app) || /[/.]/.test(item.app) ? null : 'There is no app with this name on this ' + state.computer + '.'),
+    target(item),
     'url' in item ? field('Open when the address has', el('input', { value: item.match || '', placeholder: 'left empty: the same site', oninput: (event) => put('match', event.target.value.trim()) })) : null,
     'url' in item && get('browsers').length > 1 ? field('Browser', el('select', { onchange: (event) => put('browser', event.target.value) },
       ...get('browsers').map((name) => el('option', { selected: name === (item.browser || get('browsers')[0]) }, name)))) : null,
     field('Icon', el('div', {}, file, el('button', { onclick: () => file.click() }, 'Choose a picture'),
-      item.icon || item.glyph ? el('button', { onclick: () => { delete item.icon; delete item.glyph; delete item.colours; drawEditor(); changed(); } }, item.app ? 'Back to the app’s own' : 'Back to its letter') : null),
+      item.icon || item.glyph ? el('button', { onclick: () => { delete item.icon; delete item.glyph; delete item.colours; drawEditor(); changed(); } }, item.app ? 'Back to the app’s own' : 'Back to the usual one') : null),
       'PNG, ICNS, JPEG or WebP, any size. macosicons.com has many, free for personal use.'),
     field('Or a drawing', el('div', { class: 'glyphs' }, ...state.glyphs.map((name) => el('button', { title: name, 'aria-label': name, 'aria-pressed': String(item.glyph === name),
       onclick: () => { item.glyph = name; delete item.icon; drawEditor(); changed(); } }, drawing(name))))),
@@ -329,6 +353,11 @@ function drawParts() {
     el('p', { class: 'hint' }, `All of this is in ${state.file}, which you can edit by hand as well.`));
 }
 
+function drawAdd() {
+  fill($('add'), el('span', { class: 'hint' }, 'Add'), ...Object.values(KINDS).filter((kind) => !kind.mac || !state.linux).map(({ add: label, make }) => el('button', {
+    onclick: () => { if (!make) return pickApp((name) => add({ name, app: name })); add(make()); $('editor').querySelector('input')?.select(); } }, label)));
+}
+
 // ---- apply, undo and the start
 
 $('apply').addEventListener('click', async () => {
@@ -354,8 +383,6 @@ $('apply').addEventListener('click', async () => {
   box.hidden = false;
 });
 $('undo').addEventListener('click', () => { config = JSON.parse(saved); chosen = null; drawParts(); drawEditor(); changed(); });
-$('add-app').addEventListener('click', () => pickApp((name) => add({ name, app: name })));
-$('add-site').addEventListener('click', () => { add({ name: 'New site', url: 'https://' }); $('editor').querySelector('input')?.select(); });
 $('search').addEventListener('input', listApps);
 addEventListener('resize', fitPhone);
 for (const name of ['dragover', 'drop']) addEventListener(name, (event) => event.preventDefault());      // a picture beside a tile must not replace the page
@@ -370,6 +397,7 @@ setInterval(() => ask('here').catch((error) => say(error.message, true)), 30e3);
     document.querySelector('main').hidden = false;
     $('suit').hidden = state.installed;
     fitPhone();
+    drawAdd();
     drawParts();
     drawDeck();
     changed();

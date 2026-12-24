@@ -27,13 +27,14 @@ def render(chosen, pictures, songs=()):
     covers = {path.stem: icons.data_uri(path) for path in (DEMO_DIR / "covers").iterdir()}
     inside = source("inside.js").replace("__LINES__", pages.script_json({song["title"]: song["lines"] for song in songs if song.get("lines")}))
     built = pages.build_pages(chosen, pictures, font=(font_face, '"Dekko Demo", sans-serif'), head=f"<script>\n{inside}</script>\n")
+    commands = pages.script_json([item["id"] for part in ("grid", "dock") for item in chosen["shortcuts"][part] if "run" in item or "shortcut" in item])
     parts = {
         "__CSS__": source("demo.css").replace("__ROBOTO__", roboto),
         "__PRELUDE__": pages.script_json(source("prelude.html")),
         "__PAGES__": pages.script_json({name: built[name] for name in ("tasks", "shortcuts", "music") if name in built}),
         "__SHORTCUTS__": pages.script_json([item["id"] for item in settings.wanted(chosen, built)["shortcuts"]]),
         "__THEMES__": pages.script_json(pages.themes()),
-        "__MAC__": source("mac.js").replace("__COVERS__", pages.script_json(covers)).replace("__SONGS__", pages.script_json(list(songs))),
+        "__MAC__": source("mac.js").replace("__COMMANDS__", commands).replace("__COVERS__", pages.script_json(covers)).replace("__SONGS__", pages.script_json(list(songs))),
         "__PANEL__": source("panel.js"),
     }
     # one pass, so that nothing in a user's own names is taken for a place to fill

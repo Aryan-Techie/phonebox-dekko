@@ -66,7 +66,7 @@ def _shortcut(name, label, cmd, args=None, value=None):
 
 def _shortcuts(config):
     for item in config["shortcuts"]["grid"] + config["shortcuts"]["dock"]:
-        yield _shortcut("open-" + item["id"], "open " + item["name"], HELPER, "open " + item["id"])
+        yield _shortcut("open-" + item["id"], "open " + item["name"], HELPER, "open " + item["id"])      # only its id: PhoneBox and the phone never hold what it opens or runs
         yield _shortcut("close-" + item["id"], "close " + item["name"], HELPER, "close " + item["id"])
 
     yield _shortcut("volume", "volume", HELPER, "volume {value}", {"min": 0, "max": 100, "step": 1})

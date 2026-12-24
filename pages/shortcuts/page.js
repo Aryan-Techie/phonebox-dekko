@@ -34,6 +34,16 @@ onPush('running', (ids) => {
   appNodes.forEach((node, id) => node.classList.toggle('running', ids.includes(id)));
 });
 
+// A command of your own has ended: a tick or a cross on it for a moment.
+onPush('ran', ({ id, ok }, fresh) => {
+  const node = appNodes.get(id);
+  if (!node || !fresh) return;
+  const badge = el('div', { class: ok ? 'badge' : 'badge failed' }, glyph(ok ? 'check' : 'cross'));
+  node.querySelectorAll('.badge').forEach((old) => old.remove());
+  node.append(badge);
+  setTimeout(() => badge.remove(), ok ? 1800 : 4000);
+});
+
 // Only counts, no sizes: a frame can start without a size, so anything measured here could be 0. page.css does the rest.
 const columns = Math.max(4, Math.ceil(grid.length / 2));
 document.documentElement.style.setProperty('--columns', columns);

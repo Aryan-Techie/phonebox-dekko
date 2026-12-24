@@ -9,7 +9,7 @@
 #dock { display: flex; justify-content: space-around; padding: .2rem .24rem; border-radius: calc(var(--icon) * .225 + .2rem); background: var(--card); }
 #dock:empty { display: none; }
 
-.app { display: flex; flex-direction: column; align-items: center; touch-action: manipulation; }
+.app { position: relative; display: flex; flex-direction: column; align-items: center; touch-action: manipulation; }
 
 .icon {
   display: grid;
@@ -31,6 +31,13 @@
 
 .name { max-width: calc(var(--icon) * 1.7); margin-top: .1rem; font-size: .28rem; font-weight: 500; line-height: 1.25; color: rgba(var(--ink), .9); }
 #dock .name { display: none; }
+
+/* how a command ended */
+.badge { position: absolute; top: 0; left: 50%; display: grid; place-items: center; width: var(--icon); height: var(--icon); margin-left: calc(var(--icon) / -2); border-radius: 22.5%;
+  background: var(--green); color: #fff; font-size: calc(var(--icon) * .6); animation: badge .35s var(--spring); }
+.badge.failed { background: var(--red); }
+.badge .glyph { stroke-width: 2.6; }
+@keyframes badge { from { transform: scale(.5); opacity: 0; } }
 
 /* running */
 .dot { width: .1111rem; height: .1111rem; margin-top: .05rem; border-radius: 50%; background: rgb(var(--ink)); opacity: 0; transform: scale(.3); transition: opacity .3s, transform .4s var(--spring); }

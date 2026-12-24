@@ -65,6 +65,7 @@ final class Watcher {
 
     private func isOpen(_ item: Config.Item) -> Bool {
         if let url = item.url, let browser = item.browser { return (tabs[browser] ?? []).contains(where: Site(address: url, match: item.match).fits) }
+        if item.command != nil { return Commands.isRunning(item.id) }
         guard let app = appOf[item.id] else { return false }
         return Apps.isFinder(app) ? Apps.finderHasWindow() : Apps.running(app) != nil
     }

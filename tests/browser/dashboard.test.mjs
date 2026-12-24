@@ -38,7 +38,7 @@ test('shows the shortcuts of config.json, here and on the preview', async () => 
 });
 
 test('adds an app, renames it, and moves it with keys and with the mouse', async () => {
-  await tab.click('#add-app');
+  await tab.click('#add button:has-text("App")');
   await tab.fill('#search', 'finder');
   await tab.locator('#found .tile', { hasText: 'Finder' }).first().click();
   await tab.getByLabel('Name', { exact: true }).fill('Files');
@@ -68,13 +68,26 @@ test('a switch shows its page, and undo takes it back', async () => {
 
 test('a mistake is named and does not reach the file', async () => {
   const before = readFileSync(file, 'utf8');
-  await tab.click('#add-site');
+  await tab.click('#add button:has-text("Website")');
   await tab.getByLabel('Address', { exact: true }).fill('javascript:alert(1)');
   await tab.locator('#status.wrong', { hasText: 'must start with https://' }).waitFor();
   await tab.click('#apply');
   await tab.locator('#status', { hasText: 'Not applied' }).waitFor();
   assert.equal(readFileSync(file, 'utf8'), before);
   await tab.click('#undo');
+});
+
+test('adds a command, and the preview shows how it ends', async () => {
+  await tab.click('#add button:has-text("Command")');
+  await tab.getByLabel('Name', { exact: true }).fill('Publish');
+  await tab.getByLabel('Command', { exact: true }).fill('make publish && say "done"');
+  const tile = phone('shortcuts').locator('.app[data-id="publish"]');
+  await tile.waitFor();
+  await tab.locator('#status', { hasText: 'Changed.' }).waitFor();
+  await tile.click();
+  await tile.locator('.badge').waitFor();
+  await apply();
+  assert.deepEqual(read().shortcuts.grid.at(-1), { name: 'Publish', run: 'make publish && say "done"' });
 });
 
 test('asks nobody but its own program, and says so when that has ended', async () => {

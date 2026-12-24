@@ -53,6 +53,10 @@ def colours():
     """The desktop's own theme. A Mac has none to offer."""
 
 
+def apple_shortcuts():
+    return sorted(subprocess.run(["shortcuts", "list"], capture_output=True, text=True).stdout.splitlines(), key=str.casefold)
+
+
 def installed_apps():
     found = {}
     for folder in map(lambda name: Path(name).expanduser(), APP_FOLDERS):
