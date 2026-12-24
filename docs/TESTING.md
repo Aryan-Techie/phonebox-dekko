@@ -1,6 +1,6 @@
 # What was tested
 
-Dekko says only what was tried. This is the state of version 1.2.0.
+Dekko says only what was tried. This is the state of version 1.3.0.
 
 ## Tested by the test suite
 
@@ -14,11 +14,19 @@ Dekko says only what was tried. This is the state of version 1.2.0.
 | Todoist | Against a stand-in for its API |
 | The Mac programs | They build without warnings. The helper reads icons, sends its values to the stand-in, and runs and stops commands |
 | The Linux programs | Against stand-ins for Hyprland, the sound server and the desktop's tools: opening, showing, closing, sound, locking, themes, meetings, commands, and that the watcher hears of changes and asks for little |
-| The website | In Chromium with every run. Once by hand in the engines of Safari and Firefox, as wide as a computer and as a phone: the demo's taps, swipes and lyrics |
+| The website | In Chromium with every run: that the phone and the crowd follow the text, taps with a mouse, taps and swipes with a finger, windows, sound, the search for a phone, words that nothing covers in six sizes of window, drawing without WebGL and after the graphics card was lost, less motion for those who ask for it, and every link, title and picture of all pages. Once by hand in the engine of Safari and with a checker for accessibility (axe). Not in Firefox, and not on a real phone |
 | `install.sh` and `update` | With a repository of their own: from nothing, again, with news, and with files the user changed |
 | Python 3.9 | The version that comes with Apple's tools |
 
 ## Tried by hand
+
+Version 1.3.0, the new parts only:
+
+| | |
+|---|---|
+| Microphone light on a Mac | A real screen recording and a dictation program were seen and named. Muting and unmuting worked on a microphone nobody used. Not tried: a real call, muting during one, and a camera that is on |
+| Microphone light on Omarchy | A recording program was named, and could be ignored |
+| Resting when you leave, on Omarchy | The desktop reported the time without a touch as it should |
 
 Version 1.0.0, once, on macOS 27 with PhoneBox 0.13.0 in daily use and a phone with Android 10 (1080×2340, WebView 160):
 

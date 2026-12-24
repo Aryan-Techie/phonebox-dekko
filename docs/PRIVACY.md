@@ -41,7 +41,7 @@ The logs hold error texts. They do not record what you opened, played or typed.
 - **Shortcuts:** their names and icons, and which are running
 - **Tasks:** title, the first line of the description, project, labels, date and how it repeats. A link you typed into a task is part of that text
 - **Meetings:** title, times, the name and colour of the calendar or group, and in the popup the place
-- **Microphone and camera:** whether one is in use, and the name of the app that listens. Never what is said or seen: Dekko does not open them
+- **Microphone and camera:** whether one is in use, and the name of the app that listens. Never what is said or seen: the light does not open them. The one part that can is the screen recorder, which is off until you turn it on and records only after a tap on *Record*
 - **The rest:** sound outputs, the song and its cover, your theme, how a command ended, and PhoneBox's own readings
 
 It does not get the addresses of your shortcuts, your commands, the links your meetings are joined with, Todoist ids, or any token.

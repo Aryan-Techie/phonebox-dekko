@@ -26,7 +26,7 @@ your apps, tasks, music and controls, always one look away.</p>
 
 ## Install
 
-1. Install [PhoneBox](https://github.com/ersinkoc/phonebox) on your computer and its app on the phone, and connect the two.
+1. Install [PhoneBox](https://github.com/ersinkoc/phonebox/releases) on your computer and its app on the phone, and connect the two. Take it from GitHub only: its makers warn of a website that uses the name.
 2. Get Dekko:
 
    ```sh
@@ -91,7 +91,15 @@ Swipe down: volume, sound output, battery, processor, memory, storage and networ
 
 Swipe up, or just lock your computer: a clock with the weather, your next meetings with a Join button, what is playing, quotes, and how far the day, month and year have come. Unlock, and Shortcuts is back.
 
+The screen rests when you do: ten minutes after you leave Standby comes by itself, after thirty a nearly dark clock, and the picture moves by a few pixels now and then so that nothing burns in. [Take care of the screen](docs/CONFIGURATION.md#take-care-of-the-screen)
+
 Quotes can be your own. The ones in the pictures come from [Ashes](https://ashes.aroice.in), a memento mori new tab by the same author.
+
+### Microphone and camera light
+
+<img src="docs/media/live.webp" width="620" alt="A red light at the upper edge of the phone says that Meet uses the microphone and the camera">
+
+Red at the edge of every page while an app uses your microphone or camera, with its name. A tap mutes the microphone for every app at once, and the mute ends with the call. The light only asks the system who uses them and never opens them.
 
 ### Tasks
 
@@ -179,7 +187,7 @@ dekko uninstall   # takes it out of PhoneBox and off your computer; keeps your c
 
 ## Questions
 
-**Which phone?** PhoneBox itself runs on Android 5 and later. Dekko was tried on one with Android 10. The pages keep to what a WebView from 2020 (Chromium 80) understands, without heavy effects, so that old phones keep up.
+**Which phone?** PhoneBox itself runs on Android 5 and later. [Look up yours](https://dekko.aroice.in/phones/) to see how large the keys would be. Dekko was tried on one with Android 10. The pages keep to what a WebView from 2020 (Chromium 80) understands, without heavy effects, so that old phones keep up.
 
 **iPhone or iPad?** Dekko has not been tried there.
 
@@ -198,8 +206,8 @@ dekko uninstall   # takes it out of PhoneBox and off your computer; keeps your c
 - [PhoneBox](https://github.com/ersinkoc/phonebox) by Ersin Koç and contributors makes all of this possible. The demo contains its widget bridge, under the [MIT licence](demo/prelude-LICENSE.txt).
 - Lyrics come from [LRCLIB](https://lrclib.net).
 - The app icons and covers in the demo were made with an image generator. They stand for no real app or album. The app icons and the cover of *Lunch Break* (Seedhe Maut) in the pictures belong to their owners; they show what Dekko looks like in use and are not part of it. The lines on the lyrics page are stand-ins, not the words of that song.
-- The demo uses [Roboto](https://github.com/googlefonts/roboto-3-classic), under the [Open Font License](demo/roboto-LICENSE.txt).
+- The demo uses [Roboto](https://github.com/googlefonts/roboto-3-classic), the website [Anek](https://github.com/EkType/Anek) by Ek Type, both under the Open Font License ([Roboto's](demo/roboto-LICENSE.txt), [Anek's](site/anek-LICENSE.txt)).
 
 Dekko is an independent project. It is not affiliated with or endorsed by Apple, PhoneBox, Todoist, Raycast or any app you put on it. Its look takes its cues from iOS; the drawings on its pages are its own.
 
-[MIT licence](LICENSE) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
+[Website](https://dekko.aroice.in) · [Guides](https://dekko.aroice.in/guides/) · [Blog](https://dekko.aroice.in/blog/) · [MIT licence](LICENSE) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
