@@ -4,6 +4,7 @@ let media = null;        // PhoneBox's last reading
 let readAt = 0;          // when that position was true
 let scrub = null;        // where the finger is on the progress bar, in ms
 let flipUntil = 0;       // after a tap on play, show the new state until the Mac confirms it
+let seekUntil = 0;       // after a jump, believe it and not a reading from before the player moved
 
 const isPlaying = () => (Date.now() < flipUntil ? !media.playing : media.playing);
 
@@ -40,10 +41,14 @@ function paintTime() {
 
 panel.on('state', (state) => {
   if (!state) return;
-  const before = media;
+  const before = media, at = songPosition();
   media = state.media || null;
   if (media) {
     readAt = Date.now() - (media.ageMs || 0);
+    if (Date.now() < seekUntil && before && before.title === media.title && Math.abs(songPosition() - at) > 1500) {
+      media = Object.assign({}, media, { posMs: at });
+      readAt = Date.now();
+    }
     if (!before || before.playing !== media.playing || before.title !== media.title) flipUntil = 0;
   }
   if (state.audio) {
@@ -63,16 +68,18 @@ pressable($('keys'), '.key', {
   },
 });
 
+function seekTo(at) {
+  media.posMs = Math.round(at);
+  readAt = Date.now();
+  seekUntil = readAt + 2500;
+  run('seek', media.posMs);
+}
+
 // ---- the progress bar: a tap jumps there, a drag moves the song from where it is
 
 {
   const bar = $('seek');
   let start = null;
-  const seekTo = (at) => {
-    media.posMs = Math.round(at);
-    readAt = Date.now();
-    run('seek', media.posMs);
-  };
   bar.addEventListener('pointerdown', (event) => {
     if (!media || !media.durMs || media.canSeek === false) return;
     start = { x: event.clientX, at: songPosition(), title: media.title };
@@ -262,10 +269,8 @@ function scrollLines(top) {
     box.classList.remove('free');
     if (moved >= 8 || !line) return;
     const at = Math.max(0, Math.round(lines[line.dataset.i].at));
-    media.posMs = at;
-    readAt = Date.now();
     freeUntil = 0;
-    run('seek', at);
+    seekTo(at);
     followSong(at, true);
   });
   box.addEventListener('pointercancel', () => { start = null; box.classList.remove('free'); });

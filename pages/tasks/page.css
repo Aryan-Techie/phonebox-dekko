@@ -46,6 +46,7 @@
 .tick .glyph { font-size: .32rem; stroke-width: 3.2; opacity: 0; transform: scale(.4); transition: opacity .2s, transform .3s var(--spring); }
 .ticked .tick { background: var(--tint, var(--blue)); border-color: var(--tint, var(--blue)); transform: scale(1.08); }
 .moving .tick { background: var(--orange); border-color: var(--orange); }
+.ticked .tick, .moving .tick { color: #fff; }
 .ticked .tick .glyph, .moving .tick .glyph { opacity: 1; transform: none; }
 
 .words { flex: 1; min-width: 0; }

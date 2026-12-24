@@ -48,7 +48,7 @@
 .button h2 { font-size: .36rem; font-weight: 600; line-height: 1.15; }
 .button p { margin-top: .05rem; font-size: .28rem; font-weight: 500; color: var(--text-2); white-space: nowrap; }
 .button.on .round { background: var(--tint, var(--blue)); color: #fff; }
-.button.ask { background: var(--red); }
+.button.ask { background: var(--red); color: #fff; }
 .button.ask p { color: #fff; }
 .button[hidden] { display: none; }
 #record.on .glyph { animation: recording 1.2s ease-in-out infinite alternate; }

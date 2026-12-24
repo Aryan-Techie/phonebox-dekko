@@ -33,10 +33,10 @@
 #dock .name { display: none; }
 
 /* how a command ended */
-.badge { position: absolute; top: 0; left: 50%; display: grid; place-items: center; width: var(--icon); height: var(--icon); margin-left: calc(var(--icon) / -2); border-radius: 22.5%;
+.app .badge { position: absolute; top: 0; left: 50%; display: grid; place-items: center; width: var(--icon); height: var(--icon); margin-left: calc(var(--icon) / -2); border-radius: 22.5%;
   background: var(--green); color: #fff; font-size: calc(var(--icon) * .6); animation: badge .35s var(--spring); }
-.badge.failed { background: var(--red); }
-.badge .glyph { stroke-width: 2.6; }
+.app .badge.failed { background: var(--red); }
+.app .badge .glyph { stroke-width: 2.6; }
 @keyframes badge { from { transform: scale(.5); opacity: 0; } }
 
 /* running */

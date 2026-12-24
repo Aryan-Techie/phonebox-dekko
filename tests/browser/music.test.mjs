@@ -47,6 +47,17 @@ describe('Music and popups', { concurrency: 3 }, () => {
     assert.equal(await page.locator('#seek.drag').count(), 0);
   }));
 
+  it('a jump holds while the player still says where it was', at('music', async (deck, page) => {
+    await deck.tab.evaluate(() => {      // a player that takes a second and a half
+      const { mac } = window.demo, run = mac.run;
+      mac.run = (id, value) => (id === 'seek' ? setTimeout(() => run.call(mac, id, value), 1500) : run.call(mac, id, value));
+    });
+    const box = await page.locator('#bar').boundingBox(), shown = async () => { const [m, s] = (await page.locator('#elapsed').innerText()).split(':'); return m * 60 + Number(s); };
+    await deck.tap(box.x + box.width * .8, box.y + box.height / 2);
+    await until(async () => await shown() > 165, 'the jump');
+    for (let i = 0; i < 12; i++) { await deck.wait(250); assert.ok(await shown() > 165, 'back at ' + await shown()); }
+  }));
+
   it('a finished session shows a pill, a tap opens the card, a swipe throws it away', at('music', async (deck, page) => {
     await deck.mac('finishSession');
     await until(() => page.locator('#popup.open').count(), 'the pill');
@@ -65,6 +76,7 @@ describe('Music and popups', { concurrency: 3 }, () => {
     await deck.mac('announceMeeting');
     await until(() => page.locator('#popup.show').count(), 'the pill');
     assert.equal(await (await deck.frame('music')).locator('#popup.show').count(), 0);
+    assert.notEqual(await page.locator('#popup .badge').evaluate((node) => getComputedStyle(node).position), 'absolute', 'the sign of a command lies on its icon, that of a popup beside its words');
     await deck.mac('go', 'music');
     await until(async () => (await deck.shown()) === 'music', 'Music');
     await deck.wait(800);
