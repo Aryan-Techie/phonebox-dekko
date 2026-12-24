@@ -1,0 +1,15 @@
+name: An idea
+description: Something Dekko should do. The light for the microphone and the resting screen began like this
+labels: [idea]
+body:
+  - type: textarea
+    id: moment
+    attributes:
+      label: When would you use it?
+      description: The moment at your desk, more than the feature.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What should the phone do then?

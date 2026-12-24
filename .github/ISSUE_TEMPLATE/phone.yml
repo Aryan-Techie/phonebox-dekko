@@ -1,0 +1,36 @@
+name: Add my phone to the website
+description: Your phone is not among those on dekko.aroice.in/phones
+labels: [phone]
+body:
+  - type: input
+    id: name
+    attributes:
+      label: Its name
+      placeholder: Nokia 7 Plus
+    validations:
+      required: true
+  - type: input
+    id: size
+    attributes:
+      label: Width, height and thickness in millimetres
+      placeholder: 75.6 x 158.4 x 8
+    validations:
+      required: true
+  - type: input
+    id: screen
+    attributes:
+      label: Screen
+      description: Diagonal in inches, pixels, and LCD or OLED if you know.
+      placeholder: 6.0 inches, 1080 x 2160, LCD
+    validations:
+      required: true
+  - type: input
+    id: colours
+    attributes:
+      label: Colours it was sold in
+      placeholder: black with copper, white with copper
+  - type: input
+    id: source
+    attributes:
+      label: Where the numbers are from
+      description: The maker's page is best.

@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Questions and answers
+    url: https://dekko.aroice.in/questions/
+    about: Which phone, which computer, what leaves your home, and what to do with the battery.
+  - name: PhoneBox itself
+    url: https://github.com/ersinkoc/phonebox/issues
+    about: The phone does not connect, or a page that is not one of Dekko's.

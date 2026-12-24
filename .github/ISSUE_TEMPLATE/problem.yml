@@ -1,0 +1,29 @@
+name: Something does not work
+description: A page, a shortcut, the light, the settings or the installer
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      description: What you tapped or typed, and what the phone or the computer did.
+    validations:
+      required: true
+  - type: input
+    id: computer
+    attributes:
+      label: Computer
+      placeholder: macOS 27 on an M4, or Omarchy with Hyprland
+    validations:
+      required: true
+  - type: input
+    id: phone
+    attributes:
+      label: Phone and its Android version
+      placeholder: Galaxy S8, Android 9, on a cable
+  - type: textarea
+    id: status
+    attributes:
+      label: What `dekko status` says
+      description: Please look it over first and take out anything private.
+      render: text

@@ -1,0 +1,23 @@
+name: It works on mine
+description: Tell which phone and computer you use. It helps the next person as much as a problem does
+labels: [works]
+body:
+  - type: input
+    id: phone
+    attributes:
+      label: Phone and its Android version
+      placeholder: Pixel 3, Android 12, over Wi-Fi
+    validations:
+      required: true
+  - type: input
+    id: computer
+    attributes:
+      label: Computer
+      placeholder: MacBook Air M2 with macOS 26, or Fedora with Sway
+    validations:
+      required: true
+  - type: textarea
+    id: how
+    attributes:
+      label: How does it go?
+      description: What you use it for, what is slow, what you changed. A photo of your desk is welcome.
