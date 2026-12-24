@@ -65,8 +65,8 @@ Dekko runs as a systemd user service and uses what your desktop has. `./dekko in
 | | Opens apps | Dots, to the front, back again, close |
 |---|---|---|
 | Hyprland, and with it Omarchy | yes | yes |
-| Sway, i3 | yes | yes |
-| niri | yes | made, not tried yet |
+| Sway | yes | yes |
+| i3, niri | yes | made, not tried yet |
 | GNOME, KDE and others | yes | no: they let no other program ask or do this |
 
 **Websites** open in a window of their own with a Chromium browser. Firefox opens a tab, which Dekko cannot find again.

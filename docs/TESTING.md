@@ -47,6 +47,7 @@ Sway 1.12, on a screen that exists only in memory: hearing of windows, to the fr
 
 ## Not tested yet
 
+- **Safari:** its scripts compile, but were not run against real windows.
 - **On Linux:** a phone connected by cable or Wi-Fi, locking, sleep, screens off, joining a meeting, i3, niri, and desktops such as GNOME and KDE. The Tasks page runs the same program as on a Mac.
 - **On a real phone:** the Tasks page, meetings, Do Not Disturb, screen recording, lock, screens off and sleep, and Standby while the Mac is locked.
 - **Reading calendars**, which needs a person to give permission.

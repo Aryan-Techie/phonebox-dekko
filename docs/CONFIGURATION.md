@@ -13,7 +13,7 @@ Everything is in `~/.config/dekko/config.json`. Leave out what you do not need: 
 | `locale` | `"en-GB"` | How dates are written, as a language tag |
 | `font` | `null` | `null` uses the phone's own font. The name of a [Google font](https://fonts.google.com), such as `"Inter"`, makes the phone load it from Google |
 | `theme` | `"dekko"`, on Linux `"desktop"` | The colours of every page, see below |
-| `browsers` | `["Google Chrome"]`, on Linux `["default"]` | Your Chromium browsers, by the name of the app. The first one opens the sites that name no other. `"default"` is the desktop's own choice (Linux only) |
+| `browsers` | `["Google Chrome"]`, on Linux `["default"]` | Your browsers, by the name of the app: Safari and those made from Chromium. The first one opens the sites that name no other. `"default"` is the desktop's own choice (Linux only) |
 
 ### Themes
 
