@@ -92,4 +92,10 @@ for (const [id, theme] of [['dekko', { name: 'Dekko', background: '#000000', acc
 
 window.demo = { mac, themes: THEMES, show, runs, problems, frames, get page() { return names[current]; } };
 mac.start();
-if (['controls', 'standby'].includes(query.get('page'))) setTimeout(() => mac.go(query.get('page')), 500);   // the settings page shows them this way
+if (['controls', 'standby'].includes(query.get('page'))) {      // the settings page shows them this way; a page that is not there yet would not hear it
+  const waiting = setInterval(() => {
+    if (!frames.every((frame) => frame.ready)) return;
+    clearInterval(waiting);
+    setTimeout(() => mac.go(query.get('page')), 300);
+  }, 100);
+}

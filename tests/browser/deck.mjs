@@ -29,21 +29,24 @@ export function buildPictures() {
 
 /** `flat`: for pictures. With sandboxed frames in a process of their own, as browsers have them, Chromium's emulated
  *  pixel density is applied to them twice. Tests keep the browser as it is: such frames start without a size. */
-export async function openBrowser({ flat = false } = {}) {
+export async function openBrowser({ flat = false, gpu = false } = {}) {
   const executablePath = BROWSERS.find(existsSync);
   if (!executablePath) throw new Error('No Chromium browser found. Set DEKKO_BROWSER to the path of one.');
-  return chromium.launch({ executablePath, args: flat ? ['--disable-features=IsolateSandboxedIframes'] : [] });
+  return chromium.launch({ executablePath, args: [...(flat ? ['--disable-features=IsolateSandboxedIframes'] : []), ...(gpu ? ['--enable-gpu', process.platform === 'darwin' ? '--use-angle=metal' : '--ignore-gpu-blocklist'] : [])] });
 }
 
-/** One phone. `time` moves the clock of every frame, so pictures do not depend on when they were taken. */
+/** Moves the clock of every frame, so pictures do not depend on when they were taken. */
+export const moveClock = (context, time) => context.addInitScript((offset) => {
+  const Real = Date;
+  Date = class extends Real { constructor(...args) { super(...(args.length ? args : [Real.now() + offset])); } static now() { return Real.now() + offset; } };
+}, new Date(time) - Date.now());
+
+/** One phone, at another `time` if asked. */
 export async function openDeck(browser, { page = 'shortcuts', width = 780, height = 360, scale = 1, time, zone, look = 'bare', init } = {}) {
   const context = await browser.newContext({
     viewport: { width, height }, deviceScaleFactor: scale, hasTouch: true, isMobile: false, locale: 'en-GB', timezoneId: zone,
   });
-  if (time) await context.addInitScript((offset) => {
-    const Real = Date;
-    Date = class extends Real { constructor(...args) { super(...(args.length ? args : [Real.now() + offset])); } static now() { return Real.now() + offset; } };
-  }, new Date(time) - Date.now());
+  if (time) await moveClock(context, time);
   if (init) await context.addInitScript(...init);
   const tab = await context.newPage();
   const errors = [], requests = [];
