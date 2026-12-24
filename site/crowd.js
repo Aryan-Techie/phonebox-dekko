@@ -298,8 +298,19 @@ export function viewed(table) {
   return { eye, spot, corners };
 }
 
+let card;
+/** Asked on a canvas of its own. A processor that plays graphics card takes seconds for a picture: the flat crowd is better then. */
+function hasCard() {
+  const gl = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true });
+  if (!gl) return false;
+  const more = gl.getExtension('WEBGL_debug_renderer_info'), name = String(more ? gl.getParameter(more.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
+  gl.getExtension('WEBGL_lose_context')?.loseContext();
+  return !/swiftshader|llvmpipe|softpipe|software|basic render/i.test(name);
+}
+
 export function makeCrowd(canvas, { count, layers, pageWidth = 768, pageHeight = 354 }) {
-  const gl = canvas.getContext('webgl2', { alpha: true, antialias: false, depth: false, powerPreference: 'high-performance' });
+  card ??= hasCard();
+  const gl = card && canvas.getContext('webgl2', { alpha: true, antialias: false, depth: false, powerPreference: 'high-performance' });
   if (!gl) return makeFlat(canvas, { count, pageWidth, pageHeight });
   const deep = !!gl.getExtension('EXT_color_buffer_float') || !!gl.getExtension('EXT_color_buffer_half_float');
   const sharp = gl.getExtension('EXT_texture_filter_anisotropic');

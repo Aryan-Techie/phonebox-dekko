@@ -19,7 +19,7 @@ export function makeStage(canvas, { count = 48, layers = 44, calm = false }) {
   const first = new Float32Array(all * 8), second = new Float32Array(all * 8);      // each phone chases a chaser: it starts softly and lands softly, wherever it was sent from
   const follows = new Array(all).fill(null), since = new Float32Array(all).fill(-9), o = empty(), pages = new Int16Array(all).fill(-2);
   const context = { count, time: 0, now: new Date(), w: 1, h: 1, area: null, music: null, t: 0 };
-  let scene = null, before = null, changed = -9, seen = null, density = 1, best = 1, slow = 0, moments = 9, running = true, dirty = 9, pointer = null, last = 0, view = null;
+  let scene = null, before = null, changed = -9, seen = null, density = 1, best = 1, slow = 0, pace = 16, tried = false, born = 0, moments = 9, running = true, dirty = 9, pointer = null, last = 0, view = null;
 
   /** Gives phone i the body of a model. */
   function dress(i, made) {
@@ -99,20 +99,27 @@ export function makeStage(canvas, { count = 48, layers = 44, calm = false }) {
     dirty = 9;
   }
 
-  /** Slower than the screen for a while: fewer pixels, then fewer moments. */
+  /** Slower than the screen for a while: fewer pixels, fewer moments. If nothing helped, the browser is saving power and it was not the drawing. */
+  const LIGHTER = [() => density > 1.2 && (density = Math.max(1, density - .35)), () => !crowd.flat && moments > 5 && (moments = 5), () => density > .8 && (density = .75), () => !crowd.flat && moments > 1 && (moments = 1), () => density > .5 && (density = .5)];
   function watch(ms) {
-    slow = ms > 21 ? slow + 1 : Math.max(0, slow - .5);
+    if (tried) return;
+    slow = ms > 21 ? slow + (ms > 60 ? 4 : 1) : Math.max(0, slow - .5);
+    pace += (ms - pace) * .1;
     if (slow < 26) return;
     slow = 0;
-    if (density > 1.2) density = Math.max(1, density - .35); else if (moments > 5) moments = 5; else if (density > .8) density = .75; else return;
+    if (!LIGHTER.some((step) => step())) {
+      tried = true;
+      if (pace > 30 && pace < 37) { density = best; moments = 9; }
+    }
     crowd.size(context.w, context.h, density);
   }
 
   function frame(stamp) {
     if (!running) return;
     requestAnimationFrame(frame);
-    const time = stamp / 1000, step = Math.min(.05, time - last || .016);
-    if (last && step < .05) watch(step * 1000);
+    const time = stamp / 1000, gone = time - last || .016, step = Math.min(.05, gone);
+    born ||= time;
+    if (last && gone < 1 && time - born > 1) watch(gone * 1000);      // longer than a second: it was away
     last = time;
     if (!scene || document.hidden) return;
     context.time = time; context.now = new Date();

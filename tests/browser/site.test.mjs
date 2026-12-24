@@ -91,12 +91,12 @@ describe('The website', { concurrency: 3 }, () => {
     const { tab, until, demo, end } = await visit('/', HAND);
     await tab.waitForTimeout(2600);
     const touch = await tab.context().newCDPSession(tab), finger = async (...spots) => {
-      for (const [i, [x, y]] of spots.entries()) await touch.send('Input.dispatchTouchEvent', { type: i ? 'touchMove' : 'touchStart', touchPoints: [{ x, y }] });
+      for (const [i, [x, y]] of spots.entries()) { await touch.send('Input.dispatchTouchEvent', { type: i ? 'touchMove' : 'touchStart', touchPoints: [{ x, y }] }); await tab.waitForTimeout(40); }
       await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     };
     await finger(await onGlass(tab, 90, 180));
     await tab.locator('.window[data-app="calendar"]').waitFor();
-    await finger(...await Promise.all([600, 500, 400, 300, 200].map((x) => onGlass(tab, x, 230))));
+    await finger(...await Promise.all([600, 540, 480, 400, 320, 240, 180].map((x) => onGlass(tab, x, 230))));
     await until('page', 'music');
     assert.equal(await tab.evaluate(() => scrollY), 0, 'the website stays where it is');
     assert.deepEqual(await demo('problems'), []);
