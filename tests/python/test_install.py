@@ -18,6 +18,7 @@ def without_dekko(settings):
     left = copy.deepcopy(settings)
     for part in ("pages", "shortcuts", "rules"):
         left[part] = [item for item in left[part] if not item["id"].startswith("dekko-")]
+    left["pages"][2] = THEIRS["pages"][2]      # its grids: see test_phonebox_grids_leave_dekko_out
     return left
 
 
@@ -44,10 +45,25 @@ class Install(unittest.TestCase):
         self.assertEqual(home.dekko("install"), 0, home.said)
         now = self.box.settings
         self.assertEqual(without_dekko(now), THEIRS)
-        self.assertEqual([page["id"] for page in now["pages"]], ["home", "system", "dekko-shortcuts", "dekko-music"])
+        self.assertEqual([page["id"] for page in now["pages"]], ["home", "system", "deck", "dekko-shortcuts", "dekko-music"])
         self.assertEqual([rule["id"] for rule in now["rules"]], ["night", "dekko-locked", "dekko-music"])
         self.assertEqual([place.name for place in home.agents.iterdir()], ["io.github.aryan-techie.dekko.watcher.plist"])
         self.assertIn("bootstrap", home.log.read_text())
+
+    def test_phonebox_grids_leave_dekko_out(self):
+        home = self.home(CONFIG)
+        home.dekko("install")
+        every, bare, stack, some = self.box.settings["pages"][2]["widgets"]
+        self.assertEqual((every["options"], bare["options"]), ({"columns": 4, "ids": ["terminal"]}, {"ids": ["terminal"]}))
+        self.assertEqual(stack["options"]["items"][0]["options"], {"ids": ["terminal"]})
+        self.assertEqual(some, THEIRS["pages"][2]["widgets"][3])
+        bare["options"]["ids"] = ["terminal", "dekko-lock"]      # the user wants this one there
+        home.dekko("install")
+        self.assertEqual(bare["options"]["ids"], ["terminal", "dekko-lock"])
+        home.dekko("uninstall")
+        every, bare, stack, some = self.box.settings["pages"][2]["widgets"]
+        self.assertEqual((every, stack, some), tuple(THEIRS["pages"][2]["widgets"][i] for i in (0, 2, 3)))
+        self.assertEqual(bare["options"]["ids"], ["terminal", "dekko-lock"])
 
     def test_no_address_or_home_path_reaches_phonebox_outside_a_page(self):
         home = self.home(CONFIG)
@@ -82,7 +98,7 @@ class Install(unittest.TestCase):
         ids = [item["id"] for item in self.box.settings["shortcuts"]]
         self.assertIn("dekko-open-notes", ids)
         self.assertNotIn("dekko-open-mail", ids)
-        self.assertEqual([page["id"] for page in self.box.settings["pages"]], ["home", "system", "dekko-shortcuts", "dekko-music", "later"])
+        self.assertEqual([page["id"] for page in self.box.settings["pages"]], ["home", "system", "deck", "dekko-shortcuts", "dekko-music", "later"])
         self.assertFalse(self.box.settings["pages"][3]["enabled"], "a page the user switched off came back on")
 
     def test_what_the_user_added_stays(self):
@@ -94,12 +110,12 @@ class Install(unittest.TestCase):
         music["widgets"].append({"id": "clock-2", "type": "clock"})
         pages += [{"id": "between", "title": "Between"}, music, {"id": "dekko-music-2", "title": "A copy"}]
         self.assertEqual(home.dekko("install"), 0, home.said)
-        self.assertEqual([page["id"] for page in self.box.settings["pages"]], ["home", "system", "dekko-shortcuts", "between", "dekko-music", "dekko-music-2"])
-        widgets = self.box.settings["pages"][4]["widgets"]
+        self.assertEqual([page["id"] for page in self.box.settings["pages"]], ["home", "system", "deck", "dekko-shortcuts", "between", "dekko-music", "dekko-music-2"])
+        widgets = self.box.settings["pages"][5]["widgets"]
         self.assertEqual([widget["id"] for widget in widgets], ["dekko-music-page", "clock-2"])
         self.assertNotEqual(widgets[0]["options"]["html"], "old")
         home.dekko("uninstall")
-        self.assertEqual([page["id"] for page in self.box.settings["pages"]], ["home", "system", "between", "dekko-music-2"])
+        self.assertEqual([page["id"] for page in self.box.settings["pages"]], ["home", "system", "deck", "between", "dekko-music-2"])
 
     def test_never_goes_through_a_proxy(self):
         home = self.home(CONFIG)

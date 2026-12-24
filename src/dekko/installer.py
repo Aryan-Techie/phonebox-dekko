@@ -39,7 +39,7 @@ def install(recommended=False, untested=False, dry_run=False, say=print):
 
     before, revision = box.settings()
     want, state = settings.wanted(chosen, built), read_state()
-    after = settings.apply(before, want, state.get("items"))
+    after, grids = settings.keep_grids(settings.apply(before, want, state.get("items")), state.get("grids") or [])
     display_before = state.get("displayBefore") or {}
     if recommended:
         after, changed = settings.recommend(after)
@@ -57,9 +57,9 @@ def install(recommended=False, untested=False, dry_run=False, say=print):
         say(f"Saved PhoneBox's settings from before to {tilde(back_up(before))}")
         # written first, with the old items too: if the computer stops here, uninstall still knows what to take out and put back
         both = {part: sorted({*items[part], *(old.get(part) or [])}) for part in items}
-        write_private(STATE_FILE, json.dumps({"version": __version__, "displayBefore": display_before, "items": both}))
+        write_private(STATE_FILE, json.dumps({"version": __version__, "displayBefore": display_before, "items": both, "grids": grids}))
         box.save(after, revision)
-    write_private(STATE_FILE, json.dumps({"version": __version__, "displayBefore": display_before, "items": items}))
+    write_private(STATE_FILE, json.dumps({"version": __version__, "displayBefore": display_before, "items": items, "grids": grids}))
     computer.start_agents(chosen)
     unused = unused_values(chosen)
     if unused:
@@ -97,6 +97,7 @@ def uninstall(purge=False, dry_run=False, without_phonebox=False, say=print):
         except phonebox.PhoneBoxError as error:
             raise phonebox.PhoneBoxError(f"{error}\nNothing was removed. If PhoneBox is no longer on this computer, add --without-phonebox.") from None
         after = settings.remove(settings.restore(before, state.get("displayBefore") or {}), state.get("items"))
+        after = settings.free_grids(after, state.get("grids") or [])
         changes = settings.summary(before, after)
         say("PhoneBox: " + ("; ".join(changes) if changes else "nothing to remove"))
     if dry_run:

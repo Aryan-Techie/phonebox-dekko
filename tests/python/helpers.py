@@ -16,6 +16,10 @@ THEIRS = {      # PhoneBox settings of someone who has pages, shortcuts and rule
     "pages": [
         {"id": "home", "title": "Home", "enabled": True, "widgets": [{"id": "clock-1", "type": "clock", "options": {"note": "uni©ode"}}]},
         {"id": "system", "title": "System", "enabled": False, "widgets": []},
+        {"id": "deck", "title": "Shortcuts", "enabled": True, "widgets": [
+            {"id": "all", "type": "shortcuts", "options": {"columns": 4}}, {"id": "bare", "type": "shortcuts"},
+            {"id": "stack", "type": "stack", "options": {"items": [{"id": "inner", "type": "shortcuts", "options": {"ids": []}}]}},
+            {"id": "some", "type": "shortcuts", "options": {"ids": ["terminal"], "note": "chosen"}}]},
     ],
     "shortcuts": [{"id": "terminal", "label": "Terminal", "cmd": "open", "args": "-a Terminal"}],
     "rules": [{"id": "night", "name": "Night", "when": "time", "then": "goto", "page": "home"}],

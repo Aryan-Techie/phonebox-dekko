@@ -34,6 +34,19 @@ describe('Music and popups', { concurrency: 3 }, () => {
     assert.match(runs[1], /^dekko-seek \d+$/);
   }));
 
+  it('the progress bar: a tap jumps, a drag moves the song, and the page stays', at('music', async (deck, page) => {
+    const box = await page.locator('#bar').boundingBox(), y = box.y + box.height / 2, last = async () => Number((await deck.state('runs')).at(-1).split(' ')[1]);
+    await deck.tap(box.x + box.width / 2, y);
+    await until(async () => (await deck.state('runs')).length === 1, 'the tap');
+    assert.ok(Math.abs(await last() - 107000) < 1500, 'half of 3:34, not ' + await last());
+    await deck.drag([box.x + 40, y + 6], [box.x + 40 + box.width / 4, y], { ms: 240 });      // from where the song is, wherever the finger starts
+    await until(async () => (await deck.state('runs')).length === 2, 'the drag');
+    assert.ok(Math.abs(await last() - 160500) < 9000, 'a quarter further, not ' + await last());
+    await until(async () => /^2:[34]/.test(await page.locator('#elapsed').innerText()), 'the time follows');
+    assert.equal(await deck.shown(), 'music');
+    assert.equal(await page.locator('#seek.drag').count(), 0);
+  }));
+
   it('a finished session shows a pill, a tap opens the card, a swipe throws it away', at('music', async (deck, page) => {
     await deck.mac('finishSession');
     await until(() => page.locator('#popup.open').count(), 'the pill');

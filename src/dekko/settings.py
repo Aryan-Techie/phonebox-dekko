@@ -186,6 +186,50 @@ def remove(settings, installed=None):
     return result
 
 
+# PhoneBox's own Shortcuts page shows every shortcut there is, unless it is told which. It would fill with Dekko's, which
+# are of no use there. So a grid without a choice gets one: the user's own shortcuts, the same as it showed before.
+
+def _grids(node):
+    if isinstance(node, dict):
+        if node.get("type") == "shortcuts" and node.get("id"):
+            yield node
+        node = list(node.values())
+    for part in node if isinstance(node, list) else []:
+        yield from _grids(part)
+
+
+def keep_grids(settings, kept=()):
+    """(settings in which PhoneBox's grids leave Dekko's shortcuts out, what `free_grids` needs to undo it). `kept` is what
+    it gave the last time."""
+    result = deepcopy(settings)
+    own = [item["id"] for item in result.get("shortcuts") or [] if isinstance(item, dict) and "id" in item and not is_ours(item)]
+    kept = [grid for grid in kept if any(widget["id"] == grid["widget"] for widget in _grids(result.get("pages")))]
+    for widget in _grids(result.get("pages")):
+        options = widget.get("options") or {}
+        if options.get("ids"):
+            continue
+        kept = [grid for grid in kept if grid["widget"] != widget["id"]]
+        kept.append({"widget": widget["id"], "ids": own or [PREFIX + "none"], "before": widget.get("options")})
+        widget["options"] = {**options, "ids": list(kept[-1]["ids"])}
+    return result, kept
+
+
+def free_grids(settings, kept):
+    """Undoes `keep_grids`. A grid whose choice was changed since then keeps it."""
+    result = deepcopy(settings)
+    for widget in _grids(result.get("pages")):
+        grid = next((grid for grid in kept if grid["widget"] == widget["id"]), None)
+        options = widget.get("options") or {}
+        if not grid or options.get("ids") != grid["ids"]:
+            continue
+        before = grid["before"] or {}
+        options = {key: value for key, value in options.items() if key != "ids"}
+        widget["options"] = {**options, **({"ids": before["ids"]} if "ids" in before else {})}
+        if grid["before"] is None and not widget["options"]:
+            del widget["options"]
+    return result
+
+
 def phones_without(settings, want):
     """Names of phones that show a choice of pages made in PhoneBox's settings, with none of Dekko's in it."""
     pages = set(ids(want)["pages"])

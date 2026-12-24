@@ -2,12 +2,14 @@
 
 let media = null;        // PhoneBox's last reading
 let readAt = 0;          // when that position was true
+let scrub = null;        // where the finger is on the progress bar, in ms
 let flipUntil = 0;       // after a tap on play, show the new state until the Mac confirms it
 
 const isPlaying = () => (Date.now() < flipUntil ? !media.playing : media.playing);
 
 function songPosition() {
   if (!media) return 0;
+  if (scrub != null) return scrub;
   const passed = media.playing ? (Date.now() - readAt) * (media.playbackRate || 1) : 0;
   return Math.min((media.posMs || 0) + passed, media.durMs || Infinity);
 }
@@ -60,6 +62,41 @@ pressable($('keys'), '.key', {
     paintSong();
   },
 });
+
+// ---- the progress bar: a tap jumps there, a drag moves the song from where it is
+
+{
+  const bar = $('seek');
+  let start = null;
+  const seekTo = (at) => {
+    media.posMs = Math.round(at);
+    readAt = Date.now();
+    run('seek', media.posMs);
+  };
+  bar.addEventListener('pointerdown', (event) => {
+    if (!media || !media.durMs || media.canSeek === false) return;
+    start = { x: event.clientX, at: songPosition(), title: media.title };
+    bar.setPointerCapture(event.pointerId);
+  });
+  bar.addEventListener('pointermove', (event) => {
+    if (!start || (scrub == null && Math.abs(event.clientX - start.x) < 6)) return;
+    if (scrub == null) start.x = event.clientX;
+    bar.classList.add('drag');
+    scrub = clamp(start.at + (event.clientX - start.x) / bar.clientWidth * media.durMs, 0, media.durMs - 1000);
+    paintTime();
+  });
+  const end = (event) => {
+    if (!start) return;
+    const { left, width } = bar.getBoundingClientRect(), lifted = event.type === 'pointerup' && media && media.title === start.title;   // not in the next song
+    const at = scrub != null ? scrub : clamp((event.clientX - left) / width, 0, 1) * (media ? media.durMs : 0);
+    start = scrub = null;
+    bar.classList.remove('drag');
+    if (lifted) seekTo(at);
+    paintTime();
+  };
+  bar.addEventListener('pointerup', end);
+  bar.addEventListener('pointercancel', end);
+}
 
 // ---- cover: the Mac sends it as a picture, square and small enough for a push
 
