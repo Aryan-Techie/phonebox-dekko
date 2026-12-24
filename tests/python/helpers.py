@@ -1,6 +1,7 @@
 """Paths, and one run of ./dekko in a home folder of its own."""
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -112,4 +113,5 @@ class Home:
         return done.returncode
 
     def close(self):
+        until(lambda: shutil.rmtree(self.path, ignore_errors=True) or not self.path.exists())      # a compiler may still be writing
         self.folder.cleanup()

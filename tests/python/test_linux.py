@@ -3,6 +3,7 @@ it does on a real one is in docs/TESTING.md."""
 import copy
 import json
 import os
+import select
 import socket
 import subprocess
 import sys
@@ -328,8 +329,8 @@ class NobodyThere(unittest.TestCase):
 
     def test_says_who_is_there(self):
         fake, asks = self.desktop()
-        self.assertFalse(asks.read())
-        self.assertTrue(until(lambda: len(fake.waits) == 2))
+        self.assertTrue(until(lambda: len(fake.waits) == 2 or select.select([asks], [], [], .01)[0] and asks.read()))      # it answers in pieces
+        self.assertEqual(asks.now, {"away": False, "dark": False})
         fake.tell(quiet=True, longest=600_000)
         self.assertTrue(asks.read())
         self.assertEqual(asks.now, {"away": True, "dark": False})
