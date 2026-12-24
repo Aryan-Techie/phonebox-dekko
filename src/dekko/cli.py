@@ -1,7 +1,7 @@
 """./dekko and its commands."""
 import argparse
 import getpass
-import shutil
+import json
 import sys
 
 from . import __version__, config, dashboard, demo, icons, installer, phonebox
@@ -54,9 +54,8 @@ def run(options):
             computer.open(page)
     elif options.command == "install":
         if not config.CONFIG_FILE.exists():
-            config.CONFIG_DIR.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(installer.ROOT / "config.example.json", config.CONFIG_FILE)
-            print(f"Made {installer.tilde(config.CONFIG_FILE)} from the example. Put your own apps in it, then run ./dekko install again. "
+            installer.write_private(config.CONFIG_FILE, json.dumps(computer.first_config(), indent=2, ensure_ascii=False) + "\n")
+            print(f"Made {installer.tilde(config.CONFIG_FILE)}. Put your own apps in it, then run ./dekko install again. "
                   "Or do all of it on a page in your browser: ./dekko settings")
             return 0
         installer.install(options.recommended, options.untested, options.dry_run)

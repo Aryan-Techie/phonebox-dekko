@@ -136,11 +136,11 @@ addEventListener('message', (event) => {
   }
 });
 
-onPush('theme', () => layers.forEach((item) => sendData(item, 'push')));   // before it is seen, so that it never shows in the wrong colours
 KINDS.forEach((kind) => panel.on(kind, (value) => {
   latest[kind] = value;
   layers.forEach((item) => { if (item.told) sendData(item, kind); });
 }));
+onPush('theme', () => layers.forEach((item) => sendData(item, 'push')));   // also while out of sight, so that a layer never comes in in the wrong colours
 onVisible(tellVisible);
 
 // The Mac locks: Standby until it is unlocked.

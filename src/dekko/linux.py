@@ -49,6 +49,35 @@ def open(what):      # the same word as on the Mac
     subprocess.run(["xdg-open", str(what)], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
+# what the first page shows, of the apps that are there: one of each group, the most likely first
+USUAL = (("Mail", "org.mozilla.Thunderbird", "thunderbird", "org.gnome.Geary", "org.kde.kmail2", "org.gnome.Evolution"), ("Calendar", "org.gnome.Calendar", "org.kde.merkuro.calendar"),
+         ("Notes", "obsidian", "md.obsidian.Obsidian", "org.gnome.Notes", "typora"), ("Code", "code", "code-oss", "codium", "dev.zed.Zed", "cursor", "nvim"),
+         ("Text Editor", "org.gnome.TextEditor", "org.kde.kate", "org.kde.kwrite"), ("Spotify", "spotify", "com.spotify.Client"), ("Discord", "discord", "com.discordapp.Discord", "vesktop"),
+         ("Telegram", "org.telegram.desktop"), ("Signal", "signal-desktop", "signal", "org.signal.Signal"), ("WhatsApp", "WhatsApp"), ("Photos", "org.gnome.Loupe", "org.kde.gwenview", "org.gnome.eog"),
+         ("mpv", "mpv"), ("GIMP", "gimp", "org.gimp.GIMP"), ("Steam", "steam", "com.valvesoftware.Steam"), ("Calculator", "org.gnome.Calculator", "org.kde.kalc", "omacalc"),
+         ("LocalSend", "LocalSend", "org.localsend.localsend_app"))
+
+
+def first_config():
+    """A start made of this computer's own apps: its terminal, files and browser in the dock, and what is well known above."""
+    known = {app.id: app for app in apps.everything() if app.is_shown()}
+    ask = lambda *words: (apps.output(words) or "").strip().removesuffix(".desktop").split(":")[0]      # noqa: E731
+    browser = apps.browser()
+    dock = [("Terminal", ask("xdg-terminal-exec", "--print-id")), ("Files", ask("xdg-mime", "query", "default", "inode/directory")), ("Browser", browser and browser.id)]
+    grid = [(name, next((id for id in ids if id in known), None)) for name, *ids in USUAL]
+    shortcuts = {part: [{"name": name, "app": id} for name, id in items if id in known] for part, items in (("grid", grid[:12]), ("dock", dock))}
+    if len(shortcuts["grid"]) < 4:      # few of those: then what there is
+        taken = {item["app"] for items in shortcuts.values() for item in items}
+        dull = {"Development", "System", "Settings", "TerminalEmulator", "WebBrowser"}
+        more = [app for app in known.values() if app.id not in taken and app.icon and app.values.get("Terminal") != "true" and not dull & set(app.values.get("Categories", "").split(";"))]
+        shortcuts["grid"] += [{"name": app.name, "app": app.id} for app in more[:8 - len(shortcuts["grid"])]]
+    names = [app.name for app in known.values()]
+    for item in [*shortcuts["grid"], *shortcuts["dock"]]:      # by name where that is clear: it reads better in a file that is edited by hand
+        if names.count(known[item["app"]].name) == 1:
+            item["app"] = known[item["app"]].name
+    return {"shortcuts": shortcuts, "tasks": {"enabled": False}, "meetings": {"enabled": False}, "recorder": {"enabled": False}}
+
+
 def colours():
     """The desktop's own theme, or None."""
     return theme.read()

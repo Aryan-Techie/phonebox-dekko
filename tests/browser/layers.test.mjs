@@ -157,3 +157,22 @@ describe('Mac controls and Standby', { concurrency: 3 }, () => {
     await until(async () => (await deck.shown()) === 'shortcuts', 'previous');
   }));
 });
+
+describe('Themes', { concurrency: 3 }, () => {
+  let browser;
+  before(async () => { buildDemo('themes'); browser = await openBrowser(); });
+  after(() => browser.close());
+  const look = (page) => page.evaluate(() => ['--bg', '--text', '--blue'].map((name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim()));
+
+  it('all pages change at once, also the ones out of sight, and change back', () => withDeck(browser, { page: 'shortcuts' }, async (deck) => {
+    const push = (value) => deck.tab.evaluate((theme) => window.demo.mac.push('theme', theme), value);
+    const shortcuts = await deck.frame('shortcuts'), own = await look(shortcuts);
+    await push({ background: '#eff1f5', foreground: '#4c4f69', accent: '#1e66f5' });
+    await until(async () => (await look(shortcuts))[0] === 'rgb(239, 241, 245)', 'the light theme');
+    assert.deepEqual(await look(shortcuts), ['rgb(239, 241, 245)', 'rgb(76, 79, 105)', '#1e66f5']);
+    await until(async () => (await look(await deck.frame('standby')))[0] === 'rgb(239, 241, 245)', 'Standby, before anybody sees it');
+    await push({ background: 'url(//example.com)', foreground: '#ffffff' });      // not a colour: nothing of it is used
+    await until(async () => (await look(shortcuts))[0] === own[0], 'Dekko\'s own colours');
+    assert.deepEqual(await look(shortcuts), own);
+  }));
+});

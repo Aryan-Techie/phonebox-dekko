@@ -2,6 +2,7 @@
 import base64
 import copy
 import json
+import platform
 import plistlib
 import shutil
 import stat
@@ -20,6 +21,7 @@ def without_dekko(settings):
     return left
 
 
+@unittest.skipUnless(platform.system() == "Darwin", "installs for macOS; test_linux.py does it for Linux")
 class Install(unittest.TestCase):
     def setUp(self):
         self.box = FakePhoneBox(copy.deepcopy(THEIRS)).__enter__()

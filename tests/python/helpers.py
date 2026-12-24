@@ -28,16 +28,18 @@ CONFIG = {
 
 
 class Home:
-    """A throwaway home folder in which ./dekko can do what it wants."""
+    """A throwaway home folder in which ./dekko can do what it wants. The installer takes itself to be on `computer`, so
+    both kinds are tested wherever the tests run."""
 
-    def __init__(self, box, chosen=None, token=False):
+    def __init__(self, box, chosen=None, token=False, computer="Darwin"):
+        self.computer = computer
         self.folder = tempfile.TemporaryDirectory()
         self.path = Path(self.folder.name).resolve()
         self.log, self.running, self.broken = self.path / "log", self.path / "running", self.path / "broken"
         self.log.write_text("")
         self.config = self.path / ".config/dekko/config.json"
         self.share = self.path / ".local/share/dekko"
-        self.agents = self.path / "Library/LaunchAgents"
+        self.agents = self.path / ("Library/LaunchAgents" if computer == "Darwin" else ".config/systemd/user")
         if chosen is not None:
             self.write_config({"phonebox": box.address, **chosen})
         if token:
@@ -49,7 +51,7 @@ class Home:
 
     def env(self, **more):
         return {**more, "HOME": str(self.path), "PATH": f"{ROOT}/tests/fakes/bin:/usr/bin:/bin:/usr/sbin", "PYTHONDONTWRITEBYTECODE": "1",
-               "DEKKO_TEST_LOG": str(self.log), "DEKKO_TEST_RUNNING": str(self.running), "DEKKO_TEST_BROKEN": str(self.broken), "LANG": os.environ.get("LANG", "en_US.UTF-8")}
+               "DEKKO_TEST_LOG": str(self.log), "DEKKO_TEST_RUNNING": str(self.running), "DEKKO_TEST_BROKEN": str(self.broken), "DEKKO_COMPUTER": self.computer, "LANG": os.environ.get("LANG", "en_US.UTF-8")}
 
     def dekko(self, *words, **more):
         done = subprocess.run([sys.executable, str(ROOT / "dekko"), *words], env=self.env(**more), capture_output=True, text=True, timeout=60)

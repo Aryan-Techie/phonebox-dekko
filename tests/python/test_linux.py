@@ -1,0 +1,341 @@
+"""Dekko for Linux against stand-ins for PhoneBox, Hyprland and the desktop's programs, so it runs on any computer. What
+it does on a real one is in docs/TESTING.md."""
+import copy
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+from pathlib import Path
+from unittest import mock
+
+from helpers import CONFIG, ROOT, THEIRS, Home
+from hyprland import FakeHyprland
+from phonebox import FakePhoneBox
+
+sys.path.insert(0, str(ROOT / "linux"))
+from dekko_linux import apps, meetings, pictures, sound, theme  # noqa: E402
+
+TOOLS = ("pactl", "makoctl", "loginctl", "systemd-run", "xdg-open", "editor", "chromium", "xdg-settings", "gsettings", "xdg-terminal-exec", "foot", "hyprlock", "playerctl")
+SINKS = [
+    {"name": "alsa_output.internal", "description": "Built-in Audio Analog Stereo", "active_port": "speaker", "properties": {"device.form_factor": "internal"},
+     "ports": [{"name": "speaker", "type": "Speaker", "availability": "availability unknown"}, {"name": "headphones", "type": "Headphones", "availability": "not available"}]},
+    {"name": "bluez_output.1", "description": "Studio Buds", "active_port": "x", "properties": {"device.bus": "bluetooth"}, "ports": [{"name": "x", "type": "Bluetooth", "availability": "available"}]},
+    {"name": "alsa_output.hdmi", "description": "Desk Monitor", "active_port": "hdmi", "properties": {}, "ports": [{"name": "hdmi", "type": "HDMI", "availability": "not available"}]},
+    {"name": "effects", "description": "Easy Effects", "active_port": None, "properties": {}, "ports": []},
+]
+CHOSEN = {"browsers": ["Chromium"], "theme": "desktop", "controls": {"focusShortcut": "auto", "hideOutputs": ["easy effects"]}, "shortcuts": {
+    "grid": [{"name": "Editor", "app": "Text Editor"}, {"name": "Top", "app": "top"}, {"name": "Reader", "url": "https://example.com/reader"}, {"name": "Gone", "app": "No Such App"}], "dock": []}}
+DESKTOP_FILES = {
+    "org.example.Editor": "Name=Text Editor\nName[de]=Texteditor\nExec=editor --new %U\nIcon=org.example.Editor\nTerminal=false",
+    "chromium": "Name=Chromium\nExec=chromium %U\nCategories=Network;WebBrowser;\nStartupWMClass=chromium",
+    "top": "Name=top\nExec=top\nTerminal=true",
+    "whatsapp": "Name=WhatsApp\nExec=omarchy-launch-webapp https://web.whatsapp.com/\nStartupWMClass=chrome-web.whatsapp.com__-Default",
+    "foot": "Name=Foot\nExec=foot",
+    "hidden": "Name=Hidden\nExec=true\nNoDisplay=true",
+    "elsewhere": "Name=Elsewhere\nExec=true\nOnlyShowIn=GNOME;",
+}
+
+
+def until(true, seconds=6):
+    end = time.monotonic() + seconds
+    while time.monotonic() < end:
+        if true():
+            return True
+        time.sleep(.05)
+    return False
+
+
+class Linux(Home):
+    """A home folder on a computer with a desktop: a few apps, and stand-ins for its programs."""
+
+    def __init__(self, box, chosen=None, **more):
+        super().__init__(box, chosen, computer="Linux", **more)
+        self.short = tempfile.TemporaryDirectory(dir="/tmp")      # the path of a socket may not be long
+        self.runtime, self.bin, self.state = Path(self.short.name), self.path / "bin", self.path / "state.json"
+        self.bin.mkdir()
+        for name in TOOLS:
+            (self.bin / name).symlink_to(ROOT / "tests/fakes/linux/tool.py")
+        (self.bin / "python3").symlink_to(sys.executable)
+        (self.bin / "sh").symlink_to("/bin/sh")
+        self.write_state(sink="alsa_output.internal", sinks=SINKS, quiet=False, locked=False)
+        folder = self.path / ".local/share/applications"
+        folder.mkdir(parents=True)
+        for name, text in DESKTOP_FILES.items():
+            (folder / f"{name}.desktop").write_text(f"[Desktop Entry]\nType=Application\n{text}\n[Desktop Action new]\nName=Not this one\nExec=false\n")
+
+    def write_state(self, **values):
+        now = json.loads(self.state.read_text()) if self.state.exists() else {}
+        self.state.write_text(json.dumps({**now, **values}))
+
+    def env(self, **more):
+        env = super().env(DEKKO_TEST_STATE=str(self.state), XDG_RUNTIME_DIR=str(self.runtime), XDG_DATA_DIRS=str(self.path / "none"), XDG_CURRENT_DESKTOP="Hyprland", **more)
+        return {**env, "PATH": f"{ROOT}/tests/fakes/bin:{self.bin}"}      # nothing else: on a real desktop its own tools would lock the screen
+
+    def helper(self, *words):
+        done = subprocess.run([str(self.share / "bin/dekko-linux"), *words], env=self.env(), capture_output=True, text=True, timeout=30)
+        self.said = done.stdout + done.stderr
+        return done.returncode
+
+    def called(self):
+        """The programs that were started since the last time this was asked."""
+        lines, self.seen = self.log.read_text().splitlines(), getattr(self, "seen", 0)
+        new, self.seen = lines[self.seen:], len(lines)
+        return new
+
+    def ran(self, line):
+        """Whether this program was started with these words. It may take a moment to start."""
+        return until(lambda: line in self.log.read_text().splitlines())
+
+    def close(self):
+        super().close()
+        self.short.cleanup()
+
+
+class OnLinux(unittest.TestCase):
+    def setUp(self):
+        self.box = FakePhoneBox(copy.deepcopy(THEIRS)).__enter__()
+        self.addCleanup(self.box.__exit__)
+
+    def home(self, chosen=CHOSEN, **more):
+        home = Linux(self.box, chosen, **more)
+        self.addCleanup(home.close)
+        return home
+
+    def installed(self, *args, **more):
+        home = self.home(*args, **more)
+        self.assertEqual(home.dekko("install"), 0, home.said)
+        home.called()
+        return home
+
+    def pushed(self, key):
+        return self.box.pushed.get("dekko-" + key, {}).get("data")
+
+
+class Install(OnLinux):
+    def test_puts_services_in_place_and_takes_them_out_again(self):
+        home = self.home({**CHOSEN, "tasks": {"enabled": True}}, token=True)
+        self.assertEqual(home.dekko("install"), 0, home.said)
+        self.assertEqual(sorted(place.name for place in home.agents.iterdir()), ["dekko-tasks.service", "dekko-watcher.service"])
+        self.assertIn(f'ExecStart="{home.share}/bin/dekko-linux" watch', (home.agents / "dekko-watcher.service").read_text())
+        self.assertIn("systemctl --user enable --now dekko-watcher.service", home.log.read_text())
+        shortcuts = {item["id"]: item for item in self.box.settings["shortcuts"]}
+        self.assertEqual(shortcuts["dekko-open-editor"]["cmd"], "~/.local/share/dekko/bin/dekko-linux")
+        self.assertIn("dekko-dnd", shortcuts)
+        self.assertNotIn("Mac", json.dumps([shortcuts, self.box.settings["rules"]]))
+        first = copy.deepcopy(self.box.settings)
+        self.assertEqual(home.dekko("install"), 0, home.said)
+        self.assertEqual(self.box.settings, first)
+        home.running.write_text("")
+        home.dekko("status")
+        self.assertIn("Watcher: running", home.said)
+        self.assertEqual(home.dekko("uninstall"), 0, home.said)
+        self.assertEqual(self.box.settings, THEIRS)
+        self.assertEqual(list(home.agents.iterdir()), [])
+        self.assertFalse(home.share.exists())
+
+    def test_first_config_suits_the_computer(self):
+        home = self.home(None)
+        self.assertEqual(home.dekko("install"), 0, home.said)
+        first = json.loads(home.config.read_text())
+        self.assertEqual(first["shortcuts"], {"grid": [{"name": "Text Editor", "app": "Text Editor"}], "dock": [{"name": "Terminal", "app": "Foot"}, {"name": "Browser", "app": "Chromium"}]})
+        home.write_config({**first, "phonebox": self.box.address})
+        self.assertEqual(home.dekko("install"), 0, home.said)
+
+    def test_a_theme_that_does_not_exist(self):
+        home = self.home({**CONFIG, "theme": "pink"})
+        self.assertEqual(home.dekko("install"), 1)
+        self.assertIn("tokyo-night", home.said)
+
+
+class Taps(OnLinux):
+    def setUp(self):
+        super().setUp()
+        self.computer = self.installed()
+        self.screen = self.show()
+
+    def show(self, lua=True):
+        screen = FakeHyprland(self.computer.runtime, lua)
+        self.addCleanup(screen.close)
+        return screen
+
+    def test_opens_an_app_and_shows_it_when_it_runs(self):
+        self.assertEqual(self.computer.helper("open", "editor"), 0, self.computer.said)
+        self.assertTrue(self.computer.ran("editor --new"))
+        self.screen.windows = [["0x1", "firefox", "News"], ["0x2", "org.example.editor", "Letter"]]
+        self.computer.called()
+        self.computer.helper("open", "editor")
+        self.assertEqual(self.screen.asked, ['hl.dsp.focus({ window = "address:0x2" })'])
+        self.computer.helper("open", "editor")      # in front already: what was there before comes back
+        self.assertEqual(self.screen.windows[0][0], "0x1")
+        self.assertNotIn("editor --new", self.computer.called())
+
+    def test_a_config_from_before_lua(self):
+        self.screen.lua = False
+        self.screen.windows = [["0x1", "firefox", "News"], ["0x2", "editor", "Letter"]]
+        self.computer.helper("open", "editor")
+        self.computer.helper("close", "editor")
+        self.assertEqual(self.screen.asked, ["focuswindow address:0x2", "closewindow address:0x2"])
+
+    def test_websites_have_a_window_of_their_own(self):
+        self.computer.helper("open", "reader")
+        self.assertTrue(self.computer.ran("chromium --app=https://example.com/reader"), self.computer.said)
+        self.screen.windows = [["0x1", "chrome-example.com__reader-Default", "Reader"], ["0x2", "chrome-example.com__other-Default", "Other"]]
+        self.computer.helper("close", "reader")
+        self.assertEqual([window[0] for window in self.screen.windows], ["0x2"])
+
+    def test_an_app_for_the_terminal_gets_a_window_it_is_known_by(self):
+        self.computer.helper("open", "top")
+        self.assertTrue(self.computer.ran("foot --app-id=dekko.top top"))
+
+    def test_sound(self):
+        self.assertEqual(self.computer.helper("refresh"), 0, self.computer.said)
+        shown = self.pushed("outputs")
+        self.assertEqual([(item["name"], item["kind"], item["on"]) for item in shown], [("Speaker", "laptop", True), ("Studio Buds", "headphones", False)])
+        self.computer.called()
+        self.computer.helper("output", str(shown[1]["n"]))
+        calls = self.computer.called()
+        self.assertIn("pactl move-sink-input 7 bluez_output.1", calls)
+        self.assertNotIn("pactl move-sink-input 8 bluez_output.1", calls)      # belongs to a filter
+        self.assertEqual([item["on"] for item in self.pushed("outputs")], [False, True])
+        self.computer.helper("volume", "140")
+        self.assertIn("pactl set-sink-volume @DEFAULT_SINK@ 100%", self.computer.called())
+
+    def test_buttons(self):
+        self.computer.helper("dnd")
+        self.assertEqual(self.pushed("dnd"), {"on": True})
+        self.computer.helper("dnd")
+        self.assertEqual(self.pushed("dnd"), {"on": False})
+        self.computer.helper("lock")
+        self.assertTrue(self.computer.ran("hyprlock"))
+        self.computer.helper("page", "standby")
+        self.assertEqual(self.pushed("go")["to"], "standby")
+        self.assertIn(("POST", "/api/goto/dekko-shortcuts"), self.box.asked)
+        self.computer.helper("seek", "61000")
+        self.assertIn(("POST", "/api/media/seek?ms=61000"), self.box.asked)
+
+    def test_refuses_what_it_does_not_know(self):
+        self.computer.called()
+        for words in (["open", "nothing"], ["open", "gone"], ["volume", "loud"], ["volume", "-1"], ["page", "../x"], ["media", "stop"], ["join", "1"], ["task", "../x"], ["sh"], []):
+            self.assertEqual(self.computer.helper(*words), 1, words)
+        self.assertNotIn("xdg-open", " ".join(self.computer.called()))
+
+    def test_watcher(self):
+        self.box.phones = [{"id": "p", "lastSeen": time.time() * 1000 + 60000}]
+        self.box.state = {"media": {"app": "Chromium", "title": "Slow Tide", "artist": "The Quiet Meridian", "playing": True, "artId": 1, "durMs": 1000}}
+        self.screen.windows = [["0x1", "chrome-music.youtube.com__-Default", "Slow Tide"], ["0x2", "org.example.Editor", "Letter"]]
+        colours = self.computer.path / ".local/state/omarchy/current/theme/colors.toml"
+        colours.parent.mkdir(parents=True)
+        colours.write_text('background = "#1A1B26"\nforeground = "#a9b1d6"\n')
+        watcher = subprocess.Popen([str(self.computer.share / "bin/dekko-linux"), "watch"], env=self.computer.env(), stderr=subprocess.PIPE, text=True)
+        try:
+            self.assertTrue(until(lambda: self.pushed("music") is not None and self.pushed("dnd") is not None))
+            self.assertEqual(self.pushed("running"), ["editor"])
+            self.assertIs(self.pushed("locked"), False)
+            self.assertIs(self.pushed("music"), True, "music in a browser's own window is music")
+            self.assertEqual(self.pushed("theme"), {"background": "#1a1b26", "foreground": "#a9b1d6"})
+            self.screen.windows.pop()
+            self.screen.tell("closewindow>>2")
+            self.assertTrue(until(lambda: self.pushed("running") == []), "it did not hear of a closed window")
+            self.screen.locked = True
+            colours.write_text('background = "#eff1f5"\nforeground = "#4c4f69"\n')
+            self.assertTrue(until(lambda: self.pushed("locked") is True and self.pushed("theme")["background"] == "#eff1f5"))
+            asked = len(self.box.asked)
+            time.sleep(3)
+            self.assertLess(len(self.box.asked) - asked, 6, "it asks too often")
+        finally:
+            watcher.terminate()
+            said = watcher.communicate()[1]
+        self.assertNotIn("Traceback", said)
+
+
+class Parts(unittest.TestCase):
+    """Without any process: what the pieces make of what they read."""
+
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temporary.cleanup)
+        self.path = Path(self.temporary.name)
+        env = {"HOME": self.temporary.name, "XDG_DATA_HOME": str(self.path / "data"), "XDG_DATA_DIRS": str(self.path / "shared"), "XDG_CURRENT_DESKTOP": "Hyprland",
+               "XDG_STATE_HOME": str(self.path / "state"), "XDG_CONFIG_HOME": str(self.path / "config"), "XDG_CACHE_HOME": str(self.path / "cache")}
+        patch = mock.patch.dict(os.environ, env)
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def write(self, name, text):
+        place = self.path / name
+        place.parent.mkdir(parents=True, exist_ok=True)
+        place.write_text(text)
+        return place
+
+    def test_apps(self):
+        for name, text in DESKTOP_FILES.items():
+            self.write(f"shared/applications/{name}.desktop", f"[Desktop Entry]\n{text}\n")
+        self.write("data/applications/top.desktop", "[Desktop Entry]\nName=My top\nExec=env A=1 top -d 1 %f\n")
+        shown = [app.name for app in apps.everything() if app.is_shown()]
+        self.assertEqual(sorted(shown), ["Chromium", "Foot", "My top", "Text Editor", "WhatsApp"])
+        for wanted in ("Text Editor", "text editor", "org.example.editor", "org.example.Editor.desktop", "Texteditor", "editor"):
+            self.assertEqual(apps.find(wanted).id, "org.example.Editor", wanted)
+        self.assertEqual(apps.find("top").command, ["env", "A=1", "top", "-d", "1"])
+        self.assertIsNone(apps.find("nothing"))
+        whatsapp = apps.find("WhatsApp")
+        self.assertTrue(whatsapp.owns("brave-web.whatsapp.com__-Default"))
+        self.assertFalse(whatsapp.owns("brave-web.example.com__-Default"))
+        self.assertFalse(whatsapp.owns(""))
+
+    def test_which_windows_show_a_site(self):
+        site = {"url": "https://example.com/reader?x=1", "match": None}
+        for kind, fits in (("chrome-example.com__reader-Default", True), ("brave-example.com__reader-Profile_1", True), ("chrome-example.com__reader_two-Default", False),
+                           ("chrome-example.org__reader-Default", False), ("firefox", False)):
+            self.assertIs(apps.site_owns(site, kind), fits, kind)
+        self.assertTrue(apps.site_owns({"url": "https://example.com/", "match": "example.com/inbox"}, "chrome-example.com__inbox_7-Default"))
+
+    def test_themes(self):
+        self.assertIsNone(theme.read())
+        self.assertIsNone(theme.stamp())
+        self.write("cache/wal/colors.json", json.dumps({"special": {"background": "#101010", "foreground": "#EEEEEE"}, "colors": {"color1": "#aa0000", "color4": "#0000aa", "color5": "red"}}))
+        self.assertEqual(theme.read(), {"background": "#101010", "foreground": "#eeeeee", "accent": "#0000aa", "red": "#aa0000"})
+        before = theme.stamp()
+        self.write("state/omarchy/current/theme/colors.toml", 'mode = "dark"\nbackground = "#1a1b26"\nforeground = "#a9b1d6"\naccent = "#7aa2f7"\nmagenta = "#ad8ee6"\nred = "javascript:"\n')
+        self.assertEqual(theme.read(), {"background": "#1a1b26", "foreground": "#a9b1d6", "accent": "#7aa2f7", "purple": "#ad8ee6"})
+        self.assertNotEqual(theme.stamp(), before)
+
+    def test_calls_in_a_calendar(self):
+        feed = ("BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nSUMMARY:Design review\r\nDESCRIPTION:Join here: https://meet.goo\r\n gle.com/abc-defg-hij\\nBring notes\r\nEND:VEVENT\r\n"
+                "BEGIN:VEVENT\r\nSUMMARY;LANGUAGE=en:Planning\\, part 2\r\nLOCATION:https://evil.example/zoom.us\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n")
+        self.assertEqual(meetings.calls_in_feed(feed, meetings.SERVICES), {"Design review": ("Meet", "https://meet.google.com/abc-defg-hij")})
+        self.assertIsNone(meetings.call_in("https://notzoom.us/j/1", meetings.SERVICES))
+
+    def test_meetings(self):
+        now = time.time() * 1000
+        event = lambda title, start, **more: {"title": title, "start": now + start * 60000, "end": now + (start + 30) * 60000, "allDay": False, "calendar": "Work", "location": "", **more}      # noqa: E731
+        with FakePhoneBox() as box, mock.patch.object(meetings, "LINKS", self.path / "links.json"):
+            from dekko_linux.common import Agent
+            box.calendar = {"events": [event("Over", -90), event("Soon", 1, location="https://zoom.us/j/7"), event("Later", 300), event("Private", 20, calendar="Home")]}
+            config = {"clock": "24h", "meetings": {"calendars": [{"name": "Studio", "include": ["work"]}], "minutesBefore": 2, "links": []}}
+            reader = meetings.Meetings(config, Agent(box.address))
+            shown, popup = reader.read()
+            self.assertEqual([(row["title"], row["calendar"], row.get("join")) for row in shown["events"]], [("Soon", "Studio", "Zoom"), ("Later", "Studio", None)])
+            self.assertEqual((popup["title"], popup["joinLabel"]), ("Soon", "Join Zoom"))
+            self.assertNotIn("zoom.us", json.dumps([shown, popup]), "a link went to the phone")
+            self.assertEqual(json.loads((self.path / "links.json").read_text()), {str(popup["join"]): "https://zoom.us/j/7"})
+            self.assertIsNone(reader.read()[1], "announced twice")
+
+    def test_sound_kinds(self):
+        self.assertEqual([sound._kind(sink) for sink in SINKS], ["laptop", "headphones", "monitor", "speaker"])
+
+    def test_covers_of_covers_are_left_alone(self):
+        self.assertEqual(pictures._plain("Paper Planets (Official Video) [HD]"), "paperplanets")
+        songs = [{"trackName": "Slow Tide", "artistName": "Someone Else", "artworkUrl100": "https://x/other/100x100bb.jpg", "trackTimeMillis": 999000},
+                 {"trackName": "Slow Tide", "artistName": "The Quiet Meridian", "artworkUrl100": "https://x/right/100x100bb.jpg", "trackTimeMillis": 214000}]
+        answer = mock.MagicMock()
+        answer.__enter__.return_value.read.return_value = json.dumps({"results": songs})
+        with mock.patch("urllib.request.urlopen", return_value=answer):
+            self.assertEqual(pictures.search_cover("Slow Tide", "The Quiet Meridian", 214000, "US"), "https://x/right/600x600bb.jpg")
+            self.assertIsNone(pictures.search_cover("Slow Tide", "Nobody", 1000, "US"))
+
+
+if __name__ == "__main__":
+    unittest.main()

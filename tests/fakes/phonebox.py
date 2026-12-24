@@ -52,6 +52,7 @@ class FakePhoneBox(FakeServer):
         super().__init__()
         self.version, self.revision, self.settings = version, 9007199254740993, settings or {}     # more than a JSON number holds
         self.state, self.phones, self.art, self.saves = {}, [], b"", 0
+        self.calendar = {"events": []}
         self.on_read = None      # called after the settings were read: lets a test change them in between
 
     def answer(self, method, path, query, body, headers):
@@ -74,6 +75,8 @@ class FakePhoneBox(FakeServer):
             return 200, self.phones, {}
         if (method, path) == ("GET", "/api/state"):
             return 200, self.state, {}
+        if (method, path) == ("GET", "/api/calendar"):
+            return 200, self.calendar, {}
         if (method, path) == ("GET", "/api/art"):
             return (200, self.art, {}) if self.art else (404, b"", {})
         if (method, path) == ("GET", "/api/push"):

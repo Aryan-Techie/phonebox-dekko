@@ -1,0 +1,7 @@
+#!/bin/sh
+# Stands in for systemd's user services: writes down what it was asked and starts nothing.
+echo "systemctl $*" >> "$DEKKO_TEST_LOG"
+case "$*" in
+  *is-active*) [ -e "$DEKKO_TEST_RUNNING" ]; exit ;;
+  *show-environment*) echo "XDG_CURRENT_DESKTOP=Example" ;;
+esac

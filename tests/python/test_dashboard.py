@@ -3,6 +3,7 @@ import base64
 import copy
 import http.client
 import json
+import platform
 import re
 import stat
 import subprocess
@@ -21,7 +22,7 @@ class Dashboard(unittest.TestCase):
         self.addCleanup(self.box.__exit__)
 
     def start(self, chosen=None):
-        home = Home(self.box, chosen)
+        home = Home(self.box, chosen, computer=platform.system())
         self.addCleanup(home.close)
         program = subprocess.Popen([sys.executable, "-u", str(ROOT / "dekko"), "settings", "--no-open"], env=home.env(), stdout=subprocess.PIPE, text=True)
         self.addCleanup(program.stdout.close)

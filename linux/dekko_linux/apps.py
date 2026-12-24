@@ -147,7 +147,7 @@ def site_owns(item, kind):
     """Whether a window of this class shows the site. Chromium names it after the address it was opened with, such as
     chrome-example.com__reader-Default."""
     if item["match"]:
-        return item["match"].replace("/", "_").lower() in kind.lower()
+        return item["match"].replace("/", "_").lower() in kind.replace("__", "_").lower()
     address = re.sub(r"^https?://", "", item["url"]).split("?")[0].split("#")[0]
     host, _, path = address.partition("/")
     return f"-{host.split(':')[0]}__{path.replace('/', '_')}-".lower() in kind.lower()

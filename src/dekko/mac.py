@@ -1,5 +1,6 @@
 """What is different on a Mac: Swift tools built on the spot, LaunchAgents, and where apps are."""
 import hashlib
+import json
 import os
 import platform
 import plistlib
@@ -38,6 +39,14 @@ def check(chosen):
 
 def open(what):      # the same word as in the terminal
     subprocess.run(["open", str(what)], check=False)
+
+
+def first_config():
+    """The example, with only those apps that are on this Mac."""
+    first, names = json.loads((ROOT / "config.example.json").read_text(encoding="utf-8")), {app["name"] for app in installed_apps()}
+    del first["$comment"]
+    first["shortcuts"] = {part: [item for item in items if item.get("app") in names] for part, items in first["shortcuts"].items()}
+    return first
 
 
 def colours():

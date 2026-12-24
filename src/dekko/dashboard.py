@@ -38,18 +38,13 @@ class Dashboard:
 
     def state(self, _):
         exists = config.CONFIG_FILE.exists()
-        text = (config.CONFIG_FILE if exists else installer.ROOT / "config.example.json").read_text(encoding="utf-8")
         try:
-            raw = json.loads(text)
+            raw = json.loads(config.CONFIG_FILE.read_text(encoding="utf-8")) if exists else computer.first_config()
             if not isinstance(raw, dict):
                 raise ValueError("it must be an object { }")
         except ValueError as error:
             raise config.ConfigError(f"{installer.tilde(config.CONFIG_FILE)} is not valid JSON ({error}). Correct it in a text editor, then load this page again.") from None
         apps = computer.installed_apps()
-        if not exists:      # a first start: only what this computer has
-            names = {app["name"] for app in apps}
-            raw.pop("$comment", None)
-            raw["shortcuts"] = {part: [item for item in items if item.get("app") in names] for part, items in raw["shortcuts"].items()}
         return {"config": raw, "defaults": config.DEFAULTS, "stamp": stamp(), "file": installer.tilde(config.CONFIG_FILE), "apps": apps,
                 "glyphs": icons.TILE_GLYPHS, "most": {"grid": config.GRID_MAX, "dock": config.DOCK_MAX},
                 "computer": computer.NAME, "linux": computer.NAME != "Mac", "iconFiles": sorted(icons.FILE_TYPES), "themes": looks(),

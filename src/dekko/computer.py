@@ -6,6 +6,7 @@
   build_tools(chosen, dry)   puts the helper in place and returns its path
   start_agents(chosen)       our_agents()   is_running(name)   stop_agents()
   installed_apps()           open(what)        colours()
+  first_config()             what config.json holds before anything was changed in it
 """
 import os
 import platform
