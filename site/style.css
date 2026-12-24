@@ -1,0 +1,95 @@
+/* The page is the logo: a black phone, two eyes, and one plain colour. script.js changes that colour with the theme. */
+@font-face { font-family: Anek; src: url(anek.woff2) format("woff2"); font-weight: 100 800; font-stretch: 75% 125%; font-display: swap; }
+
+:root {
+  --sky: #36b4ff; --ink: #04121c;
+  --phone: 804px;                 /* the demo's 780 and its edge */
+  --side: clamp(20px, 5vw, 72px);
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--sky); color: var(--ink); font: 400 19px/1.5 Anek, system-ui, sans-serif; transition: background-color .5s, color .5s; -webkit-font-smoothing: antialiased; }
+a { color: inherit; text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
+a:hover { text-decoration-thickness: 3px; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; border-radius: 6px; }
+h1, h2, .name { font-stretch: 125%; font-weight: 800; letter-spacing: -.035em; text-wrap: balance; }
+h1 { margin: 0; font-size: clamp(40px, 6.6vw, 92px); line-height: .98; }
+h2 { margin: 0 0 40px; font-size: clamp(32px, 4.4vw, 58px); line-height: 1; }
+code { font: inherit; font-weight: 600; }
+
+header { display: flex; align-items: center; justify-content: space-between; padding: 22px var(--side); }
+.name { font-size: 26px; text-decoration: none; }
+nav { display: flex; align-items: center; gap: clamp(16px, 3vw, 32px); font-weight: 600; }
+nav a { text-decoration: none; }
+nav a:not(.button):hover { text-decoration: underline; }
+
+/* ---- the phone that looks around */
+.stage { padding: clamp(24px, 4vh, 52px) var(--side) 72px; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.lead { max-width: 34em; margin: 20px 0 0; font-size: clamp(19px, 1.7vw, 23px); line-height: 1.4; text-wrap: balance; }
+#look { --s: 1; margin-top: 30px; width: calc(var(--phone) * var(--s)); }
+#eyes { display: flex; justify-content: center; gap: calc(2px * var(--s)); height: calc(150px * var(--s)); overflow: hidden; }
+#eyes i { position: relative; flex: none; width: calc(222px * var(--s)); height: calc(222px * var(--s)); border-radius: 50%;
+  background: radial-gradient(circle at 38% 30%, #fff 0 34%, #eef1f4 62%, #cfd6dd 100%); overflow: hidden; }
+#eyes b { position: absolute; left: 50%; top: 40%; width: 34%; height: 34%; margin: -17% 0 0 -17%; border-radius: 50%; background: #060708;
+  transform: translate(calc(var(--x, .5) * 74%), calc(var(--y, -.35) * 74%)); transition: transform .12s ease-out; }
+#eyes b::after { content: ""; position: absolute; left: 50%; top: 14%; width: 30%; height: 26%; border-radius: 50%; background: radial-gradient(#fff, rgba(255, 255, 255, .25)); }
+/* the lid: closed while the invented computer is locked, and for a blink */
+#eyes i::after { content: ""; position: absolute; inset: 0; background: var(--sky); filter: brightness(.82); transform: translateY(-101%); transition: transform .16s ease-in-out, background-color .5s; }
+#eyes.blink i::after { transform: translateY(0); }
+#eyes.asleep i::after { transform: translateY(-52%); transition-duration: .7s; }
+#phone { position: relative; height: calc(384px * var(--s)); border-radius: calc(46px * var(--s)); background: #050506; box-shadow: inset 0 0 0 calc(2.5px * var(--s)) #55575c, 0 calc(26px * var(--s)) calc(28px * var(--s)) calc(-20px * var(--s)) rgba(0, 20, 40, .5); overflow: hidden; }
+#phone iframe { position: absolute; left: 0; top: 0; width: 780px; height: 360px; border: 0; border-radius: 35px; background: #000; transform-origin: 0 0; transform: translate(calc(12px * var(--s)), calc(12px * var(--s))) scale(var(--s)); }
+
+#phone iframe:fullscreen { border-radius: 0; }
+
+.note { margin: 26px 0 0; font-weight: 600; }
+.try { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 18px; }
+/* Anek sits high in its line, so a button needs more above than below */
+button, .button { display: inline-block; padding: 13px 20px 8px; border: 0; border-radius: 99px; background: var(--ink); color: var(--sky); font: 600 17px/1.2 Anek, system-ui, sans-serif; cursor: pointer; transition: background-color .5s, color .5s; }
+button:hover, .button:hover { background: #000; }
+button:active { transform: scale(.96); }
+.dots { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 26px; }
+.dots button { width: 34px; height: 34px; padding: 0; box-shadow: 0 0 0 2px var(--ink); }
+.dots button[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--sky), 0 0 0 6px var(--ink); }
+#fill { margin-top: 26px; }
+
+/* ---- what it does */
+section:not(.stage), figure, footer { max-width: 1240px; margin: 0 auto; padding: 72px var(--side); }
+dl { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 34px clamp(32px, 6vw, 96px); }
+dt { font-size: 25px; font-weight: 700; font-stretch: 112%; letter-spacing: -.015em; line-height: 1.2; }
+dd { margin: 6px 0 0; max-width: 32em; }
+figure { padding-top: 24px; padding-bottom: 24px; }
+figure img { display: block; width: 100%; height: auto; border-radius: 28px; }
+figcaption { margin-top: 12px; font-weight: 600; }
+
+/* ---- install */
+#install ol { margin: 0 0 34px; padding: 0; list-style: none; counter-reset: step; display: grid; gap: 26px; }
+#install li { counter-increment: step; display: grid; grid-template-columns: 74px minmax(0, 1fr); align-items: start; }
+#install li::before { content: counter(step); grid-row: 1 / 3; font-size: 62px; font-weight: 800; font-stretch: 125%; line-height: .8; letter-spacing: -.04em; padding-top: 4px; }
+#install li p { margin: 0; font-size: 23px; line-height: 1.4; max-width: 36em; }
+#install > p { max-width: 42em; margin: 0; }
+.command { grid-column: 2; margin-top: 14px; display: flex; align-items: center; gap: 12px; padding: 11px 12px 11px 22px; border-radius: 24px; background: #050506; color: #fff; }
+.command code { flex: 1; padding-top: 5px; overflow-x: auto; white-space: nowrap; font-weight: 500; scrollbar-width: none; }
+.command button { flex: none; background: var(--sky); color: var(--ink); }
+.command button:hover { background: #fff; }
+
+footer { padding-bottom: 56px; font-size: 17px; }
+footer p { max-width: 44em; margin: 0 0 10px; }
+footer b { font-size: 1.15em; }
+
+@media (max-width: 560px) {
+  nav { gap: 16px; }
+  .try { gap: 8px; }
+  .try button { padding: 11px 14px 6px; font-size: 15px; }
+  header { padding-top: 16px; }
+  section:not(.stage), footer { padding-top: 48px; padding-bottom: 48px; }
+  #install li { grid-template-columns: 48px minmax(0, 1fr); }
+  #install li::before { font-size: 42px; padding-top: 2px; }
+  .command { grid-column: 1 / 3; }
+  figure img { border-radius: 16px; }
+}
+/* on a phone lying on its side the demo is what matters */
+@media (max-height: 480px) and (orientation: landscape) { h1 { font-size: 34px; } .stage { padding-top: 4px; } }
+
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { transition: none !important; } }
