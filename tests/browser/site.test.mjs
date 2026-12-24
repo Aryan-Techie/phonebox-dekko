@@ -1,191 +1,265 @@
-// The website: the demo in its phone, the eyes, and the page as the computer that the phone controls.
+// The website: a crowd of phones that follows the text, the phone that works in front of it, and every page and link.
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
-import { createServer } from 'node:http';
-import { readFileSync } from 'node:fs';
-import { extname } from 'node:path';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { after, before, describe, it } from 'node:test';
-import { ROOT, openBrowser } from './deck.mjs';
+import { openBrowser } from './deck.mjs';
+import { serveWebsite } from './website.mjs';
 
-const FOLDER = ROOT + 'build/site-test/', TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.mp3': 'audio/mpeg', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2' };
+const WIDE = { viewport: { width: 1440, height: 900 } }, HAND = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
+const NO_WEBGL = () => { const get = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (kind, ...more) { return kind.startsWith('webgl') ? null : get.call(this, kind, ...more); }; };
 
-describe('The website', () => {
-  let browser, server, address;
+describe('The website', { concurrency: 3 }, () => {
+  let browser, site, pages;
   before(async () => {
-    execFileSync('python3', [ROOT + 'tools/site.py', FOLDER]);
-    server = createServer((request, answer) => {
-      const name = new URL(request.url, 'http://x').pathname.slice(1) || 'index.html';
-      try { answer.writeHead(200, { 'content-type': TYPES[extname(name)] || 'text/plain' }).end(readFileSync(FOLDER + name)); } catch { answer.writeHead(404).end(); }
-    });
-    await new Promise((done) => server.listen(0, '127.0.0.1', done));
-    address = `http://127.0.0.1:${server.address().port}/`;
-    browser = await openBrowser();
+    site = await serveWebsite('site-test');
+    pages = [...readFileSync(site.folder + 'sitemap.xml', 'utf8').matchAll(/<loc>https:\/\/[^/]+([^<]*)<\/loc>/g)].map((found) => found[1]);
+    browser = await openBrowser({ gpu: true });
   });
-  after(async () => { await browser?.close(); server?.close(); });
+  after(async () => { await browser?.close(); site?.close(); });
 
-  it('shows the demo, follows the pointer, and asks nobody else for anything', async () => {
-    const tab = await browser.newPage({ viewport: { width: 1280, height: 800 } }), wrong = [];
-    await tab.addInitScript(() => { delete window.Touch; delete window.TouchEvent; });      // as in Safari and Firefox on a computer
+  /** A page, a look at what its phone does, and everything that went wrong. Most run without WebGL, which is quicker where there is no graphics card. */
+  async function visit(page = '/', options = WIDE, { webgl = false } = {}) {
+    const context = await browser.newContext(options), tab = await context.newPage(), wrong = [];
     tab.on('pageerror', (error) => wrong.push(String(error)));
-    tab.on('response', (response) => { if (!response.url().startsWith(address) && !response.url().startsWith('data:') || response.status() >= 400) wrong.push(response.url()); });
-    await tab.goto(address);
-    const demo = (path) => tab.evaluate((name) => name.split('.').reduce((value, key) => value[key], document.getElementById('demo').contentWindow.demo), path);
-    const press = (name) => tab.getByRole('button', { name }).click();
-    await tab.getByRole('button', { name: 'Lock this page' }).waitFor();
-    assert.equal(await tab.getByText('Fill this screen').isVisible(), false, 'only on a phone');
-
-    const pupil = () => tab.evaluate(() => Number(document.querySelector('#eyes i').style.getPropertyValue('--x')));
-    await tab.mouse.move(1200, 500);
-    assert.ok(await pupil() > 0);
-    await tab.mouse.move(20, 500);
-    assert.ok(await pupil() < 0);
-
-    await press('Play a song');
-    await tab.waitForFunction(() => document.getElementById('demo').contentWindow.demo.page === 'music');
-    await press('Lock this page');
-    assert.equal(await demo('mac.locked'), true);
-    assert.equal(await tab.locator('#eyes.asleep').count(), 1);
-    await tab.locator('#night').click({ position: { x: 20, y: 20 } });
-    assert.equal(await demo('mac.locked'), false, 'a tap on the page unlocks it');
-    assert.equal(await tab.locator('#eyes.asleep').count(), 0);
-
-    await tab.evaluate(() => document.getElementById('demo').contentWindow.demo.mac.run('lock'));      // the phone's own button
-    assert.equal(await tab.locator('#eyes.asleep').count(), 1);
-    await tab.waitForTimeout(700);      // the phone slides to Standby
-    await tab.keyboard.press('Enter');
-    assert.equal(await demo('mac.locked'), false, 'and so does a key');
-
-    await tab.evaluate(() => document.getElementById('demo').contentWindow.demo.mac.go('music'));
-    await tab.locator('#phone').scrollIntoViewIfNeeded();
-    await tab.waitForTimeout(700);
-    const box = await tab.locator('#demo').boundingBox(), y = box.y + box.height * .9;
-    await tab.mouse.move(box.x + box.width * .4, y);
-    await tab.mouse.down();
-    await tab.mouse.move(box.x + box.width * .7, y, { steps: 5 });
-    await tab.mouse.up();
-    await tab.waitForFunction(() => document.getElementById('demo').contentWindow.demo.page === 'shortcuts', null, { timeout: 5000 });      // a mouse swipes too
-
-    const colour = () => tab.evaluate(() => document.documentElement.style.getPropertyValue('--sky'));
-    await press('Gruvbox');
-    assert.equal(await colour(), (await demo('themes')).gruvbox.accent);
-    assert.deepEqual(wrong, []);
-  });
-
-  /** The page with a look at what its phone does, and errors that end the test. */
-  async function visit() {
-    const tab = await browser.newPage({ viewport: { width: 1440, height: 900 } }), wrong = [];
-    tab.on('pageerror', (error) => wrong.push(String(error)));
-    await tab.goto(address);
-    await tab.getByRole('button', { name: 'Lock this page' }).waitFor();
+    tab.on('response', (response) => { if (!/^(data|blob):/.test(response.url()) && (!response.url().startsWith(site.address) || response.status() >= 400)) wrong.push(`${response.status()} ${response.url()}`); });
+    if (!webgl) await context.addInitScript(NO_WEBGL);
+    await tab.goto(site.address + page);
+    if (/^\/(#.*)?$/.test(page)) await tab.locator('body.ready').waitFor();
     return {
       tab, wrong,
+      demo: (path) => tab.evaluate((name) => name.split('.').reduce((value, key) => value[key], document.getElementById('demo').contentWindow.demo), path),
       run: (id, value) => tab.evaluate(([what, how]) => document.getElementById('demo').contentWindow.demo.mac.run(what, how), [id, value]),
-      running: () => tab.evaluate(() => document.getElementById('demo').contentWindow.demo.mac.data.push['dekko-running'].data),
-      heard: (wanted) => tab.waitForFunction((want) => { const now = sound.state; return Object.entries(want).every(([name, value]) => (typeof value === 'number' && name === 'volume' ? Math.abs(now.volume - value) < .02 : now[name] === value)); }, wanted, { timeout: 8000 }),
+      until: (path, wanted) => tab.waitForFunction(([name, value]) => JSON.stringify(name.split('.').reduce((from, key) => from[key], document.getElementById('demo').contentWindow.demo)) === JSON.stringify(value), [path, wanted], { timeout: 9000 }),
+      scene: async (name) => { await tab.evaluate((id) => { const node = document.querySelector(`[data-scene="${id}"]`); scrollTo({ top: node.offsetTop + Math.max(0, node.offsetHeight - innerHeight) * .4, behavior: 'instant' }); }, name); await tab.locator(`body[data-now="${name}"]`).waitFor(); },
+      press: (name) => tab.getByRole('button', { name, exact: true }).click(),
+      heard: (wanted) => tab.waitForFunction((want) => { const now = sound.state; return Object.entries(want).every(([name, value]) => (name === 'volume' ? Math.abs(now.volume - value) < .02 : now[name] === value)); }, wanted, { timeout: 9000 }),
+      async end() { assert.deepEqual(wrong, []); await context.close(); },
     };
   }
 
+  /** Where a spot of the phone's screen, 780 by 360, is drawn on the page. */
+  const onGlass = (tab, x, y) => tab.evaluate(([left, top]) => {
+    const phone = document.getElementById('phone'), at = new DOMMatrix(getComputedStyle(phone).transform).transformPoint(new DOMPoint(left, top)), home = phone.offsetParent.getBoundingClientRect();
+    return [at.x / at.w + home.left, at.y / at.w + home.top];
+  }, [x, y]);
+
+  it('has a phone that follows the text, and a crowd that follows the phone', async () => {
+    const { scene, until, demo, tab, end, press } = await visit();
+    assert.equal(await demo('mac.playing'), false, 'nothing plays before somebody asks');
+    await scene('music');
+    await until('page', 'music');
+    await scene('live');
+    await until('mac.live.microphone', ['Meet']);
+    await press('Mute');
+    await until('mac.live.muted', true);
+    await scene('tasks');
+    await until('page', 'tasks');
+    assert.deepEqual(await demo('mac.live.microphone'), [], 'the call has ended');
+    await scene('themes');
+    await until('mac.data.push.dekko-theme.data.name', 'Tokyo Night');
+    await scene('standby');
+    await until('mac.locked', true);
+    assert.equal(await demo('mac.data.push.dekko-theme.data'), false, 'a theme nobody picked is taken off again');
+    assert.equal(await tab.locator('body.dark').count(), 1);
+    await scene('phones');
+    await until('mac.locked', false);
+    assert.deepEqual(await demo('problems'), []);
+    await end();
+  });
+
+  it('opens on the page what the phone opens, and quits it', async () => {
+    const { tab, demo, run, scene, end } = await visit(), running = () => demo('mac.data.push.dekko-running.data');
+    await scene('shortcuts');
+    await tab.waitForTimeout(1500);      // it has arrived
+    await tab.mouse.click(...await onGlass(tab, 90, 180));
+    await tab.locator('.window[data-app="calendar"]').waitFor();
+    await tab.waitForFunction(() => document.getElementById('demo').contentWindow.demo.mac.data.push['dekko-running'].data.includes('calendar'));      // its dot is on
+    assert.ok(await tab.evaluate(() => document.querySelector('.window').offsetHeight) < 500, 'as large as what is in it');
+    await run('open-calendar');
+    await tab.waitForFunction(() => document.querySelector('.window[data-app="calendar"]').hidden, null, { timeout: 5000 });
+    assert.ok((await running()).includes('calendar'), 'out of the way, and still running');
+    for (const name of ['messages', 'mail', 'notes', 'terminal', 'editor', 'calendar', 'photos', 'files', 'team-chat', 'music', 'charts', 'settings', 'browser', 'sketches', 'publish']) { await run('open-' + name); assert.equal(await tab.evaluate((app) => computer.isShown(app), name), true, name); }
+    await tab.waitForTimeout(500);
+    assert.ok(await tab.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'nothing sticks out');
+    await run('close-calendar');
+    await tab.waitForFunction(() => !document.querySelector('.window[data-app="calendar"]'), null, { timeout: 5000 });
+    await tab.waitForFunction(() => !document.getElementById('demo').contentWindow.demo.mac.data.push['dekko-running'].data.includes('calendar'));
+    await end();
+  });
+
+  it('lets a finger tap and swipe the phone', async () => {
+    const { tab, until, demo, end } = await visit('/', HAND);
+    await tab.waitForTimeout(2600);
+    const touch = await tab.context().newCDPSession(tab), finger = async (...spots) => {
+      for (const [i, [x, y]] of spots.entries()) await touch.send('Input.dispatchTouchEvent', { type: i ? 'touchMove' : 'touchStart', touchPoints: [{ x, y }] });
+      await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    };
+    await finger(await onGlass(tab, 90, 180));
+    await tab.locator('.window[data-app="calendar"]').waitFor();
+    await finger(...await Promise.all([600, 500, 400, 300, 200].map((x) => onGlass(tab, x, 230))));
+    await until('page', 'music');
+    assert.equal(await tab.evaluate(() => scrollY), 0, 'the website stays where it is');
+    assert.deepEqual(await demo('problems'), []);
+    await end();
+  });
+
+  it('has keys as large as phones, and names for them', async () => {
+    const { tab, scene, end } = await visit();
+    await scene('shortcuts');
+    await tab.waitForTimeout(3200);      // everybody has arrived
+    const [x, y] = await tab.evaluate(async () => { const { keyOf } = await import('/shapes.js'); return stage.crowd.spot([...Array(48).keys()].find((i) => keyOf(i) === 2), 0, 0, 0); });
+    await tab.mouse.click(x, y);
+    await tab.locator('.window[data-app="notes"]').waitFor();
+    await scene('phones');
+    await tab.waitForTimeout(3200);
+    const spot = await tab.evaluate(async () => { const { NAMES } = await import('/models.js'); return { id: NAMES[20], at: stage.crowd.spot(20, 0, 0, 0) }; });
+    await tab.mouse.move(...spot.at);
+    await tab.waitForFunction(() => /, 20\d\d$/.test(document.getElementById('tag').textContent));
+    await end();
+  });
+
   it('plays what the phone plays, as loud as the phone says', async () => {
-    const { tab, run, heard, wrong } = await visit();
+    const { tab, run, heard, scene, press, end } = await visit();
     assert.equal(await tab.evaluate(() => sound.state.heard), false, 'quiet until somebody asks');
-    await tab.getByRole('button', { name: 'Play a song' }).click();
+    await scene('music');
+    await press('Play the song');
     await heard({ heard: true, song: 0, volume: .42 ** 1.7 });
-    await tab.locator('#rings i').first().waitFor({ state: 'attached' });      // the page moves with it
-    const colour = () => tab.evaluate(() => document.documentElement.style.getPropertyValue('--sky')), first = await colour();
     await run('next');
     await heard({ heard: true, song: 1 });
-    assert.notEqual(await colour(), first, 'every song has its colour');
     await run('volume', 80);
     await heard({ volume: .8 ** 1.7 });
     await run('mute');
     await heard({ volume: 0 });
-    await run('seek', 100000);
+    await press('Pause');
+    await heard({ heard: false });
+    await end();
+  });
+
+  it('knows which phone you have', async () => {
+    const { tab, scene, end } = await visit();
+    await scene('phones');
+    await tab.getByRole('searchbox').fill('galaxy');
+    assert.equal(await tab.locator('#fits button').count(), 4);
+    await tab.getByRole('searchbox').fill('samsung s5');
+    await tab.keyboard.press('Enter');
+    await tab.getByRole('link', { name: 'More about the Galaxy S5' }).waitFor();
+    assert.equal(await tab.evaluate(() => document.getElementById('phone').style.width), '640px', 'the phone that works has the shape of the one that was picked');
+    await tab.getByRole('searchbox').fill('no such phone');
+    await tab.getByText('any phone with Android 5 or later works').waitFor();
+    await tab.getByRole('searchbox').fill('');
+    await tab.getByRole('link', { name: 'See all phones' }).waitFor();
+    await end();
+
+    const list = await visit('/phones/?q=pixel');
+    assert.ok(await list.tab.locator('#all li:visible').count() < 20);
+    assert.ok(await list.tab.locator('#told a').first().isVisible());
+    await list.tab.getByRole('searchbox').fill('fairphone 2');
+    await list.tab.keyboard.press('Enter');
+    await list.tab.waitForURL('**/phones/fairphone-2/');
+    await list.tab.locator('body.ready').waitFor();
+    await list.tab.locator('#paint button').nth(1).click();
+    assert.equal(await list.tab.locator('#paint button').nth(1).getAttribute('aria-pressed'), 'true');
+    await list.end();
+  });
+
+  it('has a phone beside the list of features that shows what one reads', async () => {
+    const { tab, until, end } = await visit('/features/');
+    const read = (id) => tab.evaluate((name) => document.getElementById(name).scrollIntoView({ block: 'center', behavior: 'instant' }), id);
+    await tab.waitForFunction(() => document.getElementById('demo').contentWindow?.demo);
+    await read('live');
+    await until('mac.live.microphone', ['Meet']);
+    await read('tasks');
+    await until('page', 'tasks');
+    await read('standby');
+    await until('mac.locked', true);
+    await read('themes');
+    await until('mac.locked', false);
+    await end();
+  });
+
+  it('draws with WebGL, and again after the graphics card was gone', async () => {
+    const { tab, end } = await visit('/guides/omarchy/', WIDE, { webgl: true });
+    if (await tab.evaluate(() => stage.crowd.flat)) { console.log('no WebGL 2 in this browser'); await end(); return; }
+    await tab.waitForTimeout(1500);
+    assert.equal(await tab.evaluate(() => stage.crowd.gl.getError()), 0);
+    await tab.evaluate(() => { window.card = stage.crowd.gl.getExtension('WEBGL_lose_context'); card.loseContext(); });
     await tab.waitForTimeout(300);
-    const { count, part } = await tab.evaluate(() => sound.beat());
-    assert.ok(Math.abs((count + part) * 60 / 112 - (100.3 % (96 * 60 / 112))) < 1.5, 'plays from where the phone says');
-    await run('play');
-    await heard({ heard: false });
-    await tab.getByRole('button', { name: 'Play a song' }).click();
-    await heard({ heard: true });
-    await tab.getByRole('button', { name: 'Pause the song' }).click();
-    await heard({ heard: false });
-    await run('play');
-    await heard({ heard: true });
-    await run('sleep');
-    await heard({ heard: false });
-    assert.deepEqual(wrong, []);
-    await tab.close();
+    await tab.evaluate(() => card.restoreContext());
+    await tab.waitForTimeout(1500);
+    assert.equal(await tab.evaluate(() => stage.crowd.gl.getError()), 0);
+    await end();
   });
 
-  it('opens on the page what the phone opens, puts it back, and quits it', async () => {
-    const { tab, run, running, wrong } = await visit(), prints = tab.locator('.print');
-    assert.deepEqual(await running(), []);
-    await run('open-photos');
-    await prints.nth(5).waitFor();
-    assert.equal(await tab.locator('.print .eye').count(), 12);
-    await tab.waitForTimeout(900);
-    await run('task-done', 3);
-    await tab.locator('.print.done', { hasText: 'Water the plants' }).waitFor();
-    await run('open-photos');
-    await tab.waitForFunction(() => [...document.querySelectorAll('.print')].every((print) => print.hidden));
-    await tab.waitForFunction(() => document.getElementById('demo').contentWindow.demo.mac.data.push['dekko-running'].data.includes('photos'), null, { timeout: 3000 });      // back in the phone, still running
-
-    const names = ['messages', 'mail', 'notes', 'terminal', 'editor', 'calendar', 'photos', 'files', 'team-chat', 'music', 'charts', 'settings', 'browser', 'sketches'];
-    for (const name of names) { await run('open-' + name); assert.equal(await tab.evaluate((app) => desk.isShown(app), name), true, name); }
-    await tab.waitForTimeout(900);
-    assert.ok(await tab.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'nothing sticks out');
-    for (const name of names) await run('close-' + name);
-    await tab.waitForFunction(() => !document.querySelector('.thing, .paper, .bars'));
-
-    await run('open-mail');
-    await tab.waitForTimeout(900);
-    await tab.locator('.letter').hover();
-    await tab.getByRole('button', { name: 'Quit Mail' }).click();
-    await tab.waitForFunction(() => !document.querySelector('.letter'));
-    await tab.waitForTimeout(400);
-    assert.deepEqual(await running(), [], 'its dot on the phone is gone too');
-    assert.deepEqual(wrong, []);
-    await tab.close();
+  it('moves less for those who ask for it', async () => {
+    const { tab, scene, end } = await visit('/', { ...WIDE, reducedMotion: 'reduce' });
+    await scene('privacy');
+    await tab.waitForTimeout(250);
+    const first = await tab.evaluate(() => stage.crowd.spot(3, 0, 0, 0)), later = await tab.waitForTimeout(400).then(() => tab.evaluate(() => stage.crowd.spot(3, 0, 0, 0)));
+    assert.ok(Math.hypot(first[0] - later[0], first[1] - later[1]) < 12, 'it is there at once');
+    await end();
   });
 
-  it('does what the controls say', async () => {
-    const { tab, run, wrong } = await visit(), sky = () => tab.evaluate(() => document.documentElement.style.getPropertyValue('--sky'));
-    await run('dnd');
-    assert.equal(await tab.locator('body.dusk').count(), 1);
-    const dusk = await sky();
-    await run('dnd');
-    assert.notEqual(await sky(), dusk);
-    await run('screenshot');
-    assert.match(await tab.getByRole('link', { name: 'Save this picture' }).getAttribute('href'), /^blob:/);
-    await run('record');
-    await tab.locator('.rec').waitFor();
-    for (let i = 0; i < 20; i++) await tab.mouse.move(100 + i * 20, 200 + i * 5);
-    await run('record');
-    await tab.locator('.ghost').waitFor({ state: 'attached' });
-    assert.equal(await tab.locator('.rec').count(), 0);
-    await run('open-publish');
-    await tab.locator('.rocket').waitFor();
-    await run('close-publish');
-    await tab.locator('.rocket').waitFor({ state: 'detached' });
-    await run('screens-off');
-    await tab.locator('#night').click({ position: { x: 20, y: 20 } });
-    await run('screen-saver');
-    await tab.locator('#saver').click();
-    assert.equal(await tab.locator('#saver').count(), 0);
-    await tab.getByRole('button', { name: 'Announce a meeting' }).click();
-    await run('join', 21);
-    await tab.getByRole('button', { name: 'Leave' }).waitFor();
-    assert.deepEqual(wrong, []);
-    await tab.close();
+  it('covers no words, whatever the window', async () => {
+    await Promise.all([[1440, 900], [1280, 640], [820, 1180, true], [390, 844, true], [360, 640, true], [844, 390, true]].map(async ([width, height, touch]) => {
+      const { tab, end } = await visit('/', { viewport: { width, height }, hasTouch: touch, isMobile: touch });
+      for (const name of await tab.evaluate(() => [...document.querySelectorAll('[data-scene]')].map((node) => node.dataset.scene))) {
+        await tab.evaluate((id) => { const node = document.querySelector(`[data-scene="${id}"]`); scrollTo({ top: node.offsetTop + (id === 'top' ? 0 : 8), behavior: 'instant' }); }, name);
+        await tab.locator(`body[data-now="${name}"]`).waitFor();
+        await tab.waitForTimeout(2700);      // everybody has arrived
+        const covered = await tab.evaluate((id) => {
+          const phone = document.getElementById('phone').getBoundingClientRect(), crowd = innerWidth < innerHeight ? [...Array(48).keys()].filter((i) => stage.crowd.table[i * 56 + 3] > .02).map((i) => stage.crowd.spot(i, 0, 0, 0)) : [];
+          return [...document.querySelectorAll(`[data-scene="${id}"] :is(h1, h2, h3, p:not(.acts), a, button, input)`)].filter((node) => {
+            const box = node.getBoundingClientRect();
+            if (!box.width || box.top > innerHeight) return false;
+            return box.right > innerWidth + 1 || (box.right > phone.left + 6 && box.left < phone.right - 6 && box.bottom > phone.top + 6 && box.top < phone.bottom - 6) || crowd.some(([x, y]) => x > box.left && x < box.right && y > box.top && y < box.bottom);
+          }).map((node) => node.textContent.trim().slice(0, 30));
+        }, name);
+        assert.deepEqual(covered, [], `${width}x${height}, ${name}`);
+      }
+      await end();
+    }));
   });
 
-  it('fits a phone', async () => {
-    const tab = await browser.newPage({ viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true });
-    await tab.goto(address);
-    assert.ok(await tab.getByText('Fill this screen').isVisible());
-    await tab.getByRole('button', { name: 'Open Photos' }).click();
-    await tab.locator('.print').nth(5).waitFor();
-    await tab.waitForTimeout(700);
-    assert.ok(await tab.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'nothing sticks out');
+  it('has pages that lead to pages, and tells search engines the truth', () => {
+    const idsOf = (page) => new Set([...readFileSync(`${site.folder}${page}index.html`, 'utf8').matchAll(/id="([^"]+)"/g)].map((found) => found[1])), known = new Map(), titles = new Map();
+    assert.ok(pages.length > 100, `${pages.length} pages`);
+    for (const page of [...pages, '/404.html']) {
+      const text = readFileSync(site.folder + (page.endsWith('.html') ? page : page + 'index.html'), 'utf8'), one = (pattern) => text.match(pattern)?.[1];
+      assert.doesNotMatch(text, /\{\w+\}|<!-- /, page + ' has nothing left to fill in');
+      assert.equal(text.match(/<h1/g)?.length, 1, page + ' has one heading of the first order');
+      const title = one(/<title>([^<]+)/), about = one(/name="description" content="([^"]+)/);
+      assert.ok(title.length <= 75, `${page}: "${title}" is too long`);
+      assert.ok(about.length > 40 && about.length < 260, `${page}: description of ${about.length}`);
+      assert.ok(!titles.has(title), `${page} and ${titles.get(title)} have the same title`);
+      titles.set(title, page);
+      if (page !== '/404.html') assert.ok(one(/rel="canonical" href="([^"]+)/).endsWith('.in' + page), page);
+      assert.ok(existsSync(site.folder + one(/property="og:image" content="https:\/\/[^/]+\/([^"]+)/)), page + ': its picture is there');
+      for (const [, data] of text.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)) assert.ok(JSON.parse(data)['@context'], page);
+      assert.doesNotMatch(text.replace(/<(script|style)[\s\S]*?<\/\1>/g, ''), /—/, page);
+      for (const [, link] of text.matchAll(/(?:href|src)="([^"]+)"/g)) {
+        if (/^(https:|data:)/.test(link)) continue;
+        const [to, part] = link.replace(/\?.*(?=#|$)/, '').split('#'), target = to || page;
+        assert.ok(target.startsWith('/') || page === '/', `${page}: ${link} must start at the root`);
+        assert.ok(existsSync(site.folder + target.replace(/^\//, '')), `${page}: ${link}`);
+        if (part && target.endsWith('/')) { if (!known.has(target)) known.set(target, idsOf(target.slice(1))); assert.ok(known.get(target).has(part), `${page}: ${link}`); }
+      }
+    }
+    const count = (folder) => readdirSync(site.folder + folder, { withFileTypes: true }).filter((entry) => entry.isDirectory()).length;
+    assert.equal(pages.filter((page) => /^\/phones\/./.test(page)).length, count('phones'));
+    const feed = readFileSync(site.folder + 'feed.xml', 'utf8');
+    assert.equal(feed.match(/<entry>/g).length, count('guides') + count('blog'));
+  });
+
+  it('fits a phone on every page, and asks nobody else for anything', async () => {
+    const queue = [...pages.filter((page) => !/^\/phones\/./.test(page)), '/phones/galaxy-s8/', '/phones/galaxy-tab-a-10-1-2019/', '/phones/moto-g-2013/', '/nothing-here/'].filter((page) => page !== '/');
+    await Promise.all(Array.from({ length: 5 }, async () => {
+      while (queue.length) {
+        const page = queue.shift(), { tab, wrong, end } = await visit(page, { ...HAND, viewport: { width: 360, height: 740 } });
+        await tab.waitForTimeout(500);
+        assert.ok(await tab.evaluate(() => document.documentElement.scrollWidth <= innerWidth), page + ': nothing sticks out');
+        if (page === '/nothing-here/') { assert.ok(await tab.getByRole('heading', { level: 1 }).isVisible()); wrong.splice(0); }
+        await end();
+      }
+    }));
   });
 });

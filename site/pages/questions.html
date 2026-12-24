@@ -1,0 +1,62 @@
+title: Questions about Dekko
+name: Questions
+description: Which phone and computer Dekko needs, what it is for, how it treats an old screen and battery, what leaves your home, and how to get rid of it.
+---
+<main id="story">
+  <header class="opening">
+    <h1>Questions</h1>
+    <p class="lead">Several of these came from people under the first posts. If yours is missing, <a href="https://github.com/Aryan-Techie/phonebox-dekko/issues">ask it</a>.</p>
+    <div class="scene" data-shape="wheel"><canvas id="crowd" aria-hidden="true"></canvas></div>
+  </header>
+  <div class="sheet">
+    <section class="asked"><h2>The idea</h2>
+      <dl>
+    <dt>What is it for?</dt>
+        <dd>For the small things you switch windows for: what is playing, what is next, louder, mute, which app is open, is my build done. The answer stands beside the keyboard, and your screen stays with your work.</dd>
+    <dt>Is that not one more thing to be distracted by?</dt>
+        <dd>It would be with a feed. There is none, and nothing blinks. A popup comes for a meeting and for an AI session that is done, and both can be switched off.</dd>
+    <dt>Why not a Stream Deck?</dt>
+        <dd>Buy one if you like keys that click. This costs nothing, shows lyrics and a clock between taps, and uses a phone you already have. <a href="/guides/stream-deck/">The two side by side</a></dd>
+    <dt>What does it cost?</dt>
+        <dd>Nothing. There is no account and no paid version, and the code is open under the MIT licence.</dd>
+      </dl></section>
+    <section class="asked"><h2>What it runs on</h2>
+      <dl>
+    <dt>Which phones work?</dt>
+        <dd>PhoneBox, which Dekko runs on, needs Android 5 or later. <a href="/phones/">Look yours up</a>. Dekko was tried on a phone with Android 10. Its pages are light on purpose, so that slow phones keep up. Newer versions of Android should work; <a href="https://github.com/Aryan-Techie/phonebox-dekko/issues">tell us</a> if yours does not.</dd>
+    <dt>An iPhone or a tablet?</dt>
+        <dd>It has not been tried on an iPhone. Shortcuts fits screens up to the shape of a tablet, but the pages are made for a phone that lies on its side.</dd>
+    <dt>Windows?</dt>
+        <dd>Not yet. It is what people ask for most, and it is on the list. PhoneBox itself runs on Windows, so you can begin with that.</dd>
+    <dt>Which Linux?</dt>
+        <dd>Everything works with Hyprland, so on Omarchy too, and with Sway. On GNOME, KDE and other desktops it opens apps, but cannot say which are running. <a href="https://github.com/Aryan-Techie/phonebox-dekko/blob/main/docs/SETUP.md">What it needs</a></dd>
+    <dt>Cable or Wi-Fi?</dt>
+        <dd>Both. PhoneBox connects the phone over USB or over your own network.</dd>
+      </dl></section>
+    <section class="asked"><h2>The old phone</h2>
+      <dl>
+    <dt>Will the screen burn in?</dt>
+        <dd>A screen that shows the same thing all day wears. So the phone rests when you do: ten minutes after you leave comes the clock, after thirty a nearly dark screen. The clock moves by a few pixels every two minutes, and PhoneBox can shift the other pages as well. You can change the times. <a href="https://github.com/Aryan-Techie/phonebox-dekko/blob/main/docs/CONFIGURATION.md#take-care-of-the-screen">Care for the screen</a></dd>
+    <dt>It gets no more security updates. Is that a problem?</dt>
+        <dd>It is a <a href="/guides/without-updates/">reason to be careful</a>. Dekko needs no account on the phone, and passwords and tokens stay on the computer. Sign out of everything else, keep the phone on your own network, and do not use it for browsing.</dd>
+    <dt>And the battery, always on a cable?</dt>
+        <dd>Keep it between 20 and 80 percent and it lasts longer. <a href="/guides/plugged-in/">Why, and how to do it by itself</a>. If it bulges, stop: such a phone does not belong on a cable or on a desk. <a href="https://github.com/Aryan-Techie/pb-battery">PB Battery</a> is a small Android app by the same author that tells you when to plug in and when to unplug.</dd>
+      </dl></section>
+    <section class="asked"><h2>Privacy</h2>
+      <dl>
+    <dt>What leaves my home?</dt>
+        <dd>One thing as it comes: when you open the lyrics, the title, artist and length of the song go to a free lyrics library. Todoist and calendars are off until you turn them on. <a href="/privacy/">Every request, listed</a></dd>
+    <dt>Does it listen, if it knows about my microphone?</dt>
+        <dd>No. The light asks the system which app uses the microphone or camera, and shows the name. The one part that records is the screen recorder: it is off until you turn it on, and starts when you tap Record.</dd>
+    <dt>Can anybody at my desk use it?</dt>
+        <dd>Yes, like a keyboard. Whoever can touch the phone can open your apps and start the commands you put on it.</dd>
+      </dl></section>
+    <section class="asked"><h2>Leaving</h2>
+      <dl>
+    <dt>How do I get rid of it?</dt>
+        <dd>Type <code>dekko uninstall</code>. PhoneBox is as it was before, and Dekko’s programs are gone. Your settings stay in case you come back, and it tells you where.</dd>
+    <dt>How do I get the next version?</dt>
+        <dd>Type <code>dekko update</code>. <a href="/news/">What is new</a></dd>
+      </dl></section>
+  </div>
+</main>

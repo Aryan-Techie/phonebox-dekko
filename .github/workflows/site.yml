@@ -25,9 +25,14 @@ jobs:
       url: ${{ steps.publish.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
       - run: python3 tools/site.py build/site
       - uses: actions/upload-pages-artifact@v5
         with:
           path: build/site
       - id: publish
         uses: actions/deploy-pages@v5
+      - name: Tell search engines, if the texts changed
+        run: git diff --quiet HEAD^ -- site CHANGELOG.md || python3 tools/indexnow.py build/site
+        continue-on-error: true

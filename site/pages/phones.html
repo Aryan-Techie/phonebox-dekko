@@ -1,0 +1,17 @@
+title: Will my phone work? Old phones as a touch panel
+name: Phones
+description: Look up the old Android phone in your drawer: how large its keys would be, what kind of screen it has, which Android it stopped at, and what to watch out for on a desk.
+scripts: <script type="module" src="/drawer.js"></script>
+---
+<main id="story">
+  <header class="opening photo">
+    <h1>Which phone do you have?</h1>
+    <form id="find" role="search" action="/phones/"><input type="search" name="q" aria-label="The name of your phone" placeholder="Galaxy S8, Pixel 3…" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go"></form>
+    <p class="lead" id="told" role="status">Any phone with Android 5 or later works. These are drawn from their real measurements.</p>
+    <div class="scene"><canvas id="crowd" aria-hidden="true"></canvas></div>
+    <p id="tag" aria-hidden="true"></p>
+  </header>
+  <div class="sheet" id="all"><!-- phones -->
+    <p class="lead">Yours is not here? It works all the same, and <a href="https://github.com/Aryan-Techie/phonebox-dekko/issues/new?template=phone.yml">you can add it</a>.</p>
+  </div>
+</main>

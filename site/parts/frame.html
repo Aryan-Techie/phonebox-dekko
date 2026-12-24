@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{title}</title>
+<meta name="description" content="{description}">
+<link rel="canonical" href="{address}">
+<meta property="og:type" content="{kind}">
+<meta property="og:site_name" content="Dekko">
+<meta property="og:title" content="{title}">
+<meta property="og:description" content="{description}">
+<meta property="og:image" content="{share}">
+<meta property="og:image:width" content="{share_wide}">
+<meta property="og:image:height" content="{share_high}">
+<meta property="og:image:alt" content="{title}">
+<meta property="og:url" content="{address}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#e6e7e9">
+<link rel="icon" href="/media/logo.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/media/logo.png">
+<link rel="alternate" type="application/atom+xml" title="Dekko" href="/feed.xml">
+<link rel="preload" href="/anek.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+{data}</head>
+<body class="{class}">
+<a class="skip" href="#story">Skip to the text</a>
+<header id="head">
+  <a class="name" href="/"><img src="/media/logo.svg" width="36" height="36" alt=""> Dekko</a>
+  <nav aria-label="Site">
+    <a href="/features/"{on_features}>Features</a>
+    <a href="/phones/"{on_phones}>Phones</a>
+    <a href="/guides/"{on_guides}>Guides</a>
+    <a href="/blog/"{on_blog}>Blog</a>
+    <a href="https://github.com/Aryan-Techie/phonebox-dekko">GitHub</a>
+    <a class="button" href="/#install">Install</a>
+    <button type="button" class="more" popovertarget="menu">Menu</button>
+  </nav>
+  <div id="menu" popover>
+    <a href="/features/"{on_features}>Features</a>
+    <a href="/phones/"{on_phones}>Phones</a>
+    <a href="/guides/"{on_guides}>Guides</a>
+    <a href="/blog/"{on_blog}>Blog</a>
+    <a href="/questions/"{on_questions}>Questions</a>
+    <a href="/about/"{on_about}>About</a>
+    <a href="https://github.com/Aryan-Techie/phonebox-dekko">GitHub</a>
+  </div>
+</header>
+{body}
+{foot}
+{scripts}
+</body>
+</html>

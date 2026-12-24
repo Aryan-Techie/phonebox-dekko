@@ -1,0 +1,93 @@
+title: Dekko features: app shortcuts, music with lyrics, tasks, controls, a clock
+name: Features
+description: Everything Dekko does on an old Android phone beside a Mac or Linux computer: shortcuts and commands, music with lyrics, Todoist, controls, a clock, and a light for the microphone.
+class: inner features
+scripts: <script src="/sound.js"></script><script type="module" src="/features.js"></script>
+---
+<main id="story">
+<div class="tour">
+  <div class="beside"><div id="stage">
+    <canvas id="crowd" aria-hidden="true"></canvas>
+    <div id="phone"><iframe id="demo" title="Dekko on a phone, working"></iframe></div>
+  </div></div>
+
+  <header><h1>Everything it does</h1>
+    <p class="lead">Three pages side by side, one more above and one below. The phone beside this text is the real thing. Scroll and it follows, or take over and swipe.</p></header>
+
+  <section id="shortcuts"><h2>Shortcuts</h2>
+    <p>Fifteen keys: your apps and websites with their own icons, read from your computer when you install.</p>
+    <ul>
+      <li>Tap to open or bring to the front. Tap again to hide it, on Linux to go back to where you were</li>
+      <li>Hold to quit an app or close a site</li>
+      <li>A dot shows what is running</li>
+      <li>On a Mac a website finds its open tab, in Safari, Chrome, Brave, Edge, Helium, Vivaldi and others. On Linux it has a window of its own</li>
+    </ul></section>
+
+  <section id="commands"><h2>Commands</h2>
+    <p>A key can run anything you can type, a shortcut from Apple’s Shortcuts app, or open a folder. Publish the site, start the server, turn on the lights.</p>
+    <p>A dot shows while it runs, a tick or a cross says how it went, and a hold stops it.</p></section>
+
+  <section id="live"><h2>Microphone and camera light</h2>
+    <p>Red at the edge of every page while an app listens or watches, with the name of the app. A tap mutes the microphone for all apps at once, and the mute ends with the call.</p>
+    <p>The light asks the system who uses them. It never opens them itself.</p></section>
+
+  <section id="music"><h2>Music</h2>
+    <p>The cover, a background in its colours, and lyrics in time with the song.</p>
+    <ul>
+      <li>Tap a line of the lyrics to play from there, or drag the bar</li>
+      <li>It takes the song from whatever plays: Spotify, Apple Music, a tab in the browser</li>
+      <li>The page opens by itself when music starts, but not for any video</li>
+    </ul></section>
+
+  <section id="tasks"><h2>Tasks</h2>
+    <p>Today and Inbox from Todoist. Tick a task off, with six seconds to change your mind. Tap to open it on the computer, hold to move it or to set its priority, pull down to sync.</p>
+    <p>Off until you turn it on. Your token stays on the computer.</p></section>
+
+  <section id="controls"><h2>Controls</h2>
+    <p>Swipe down. Volume, sound output, Do Not Disturb, screenshot, screen recording, lock, screens off and sleep, with battery, processor, memory, storage and network beside them.</p></section>
+
+  <section id="standby"><h2>Standby</h2>
+    <p>Swipe up, or lock the computer. A clock with the weather, your next meetings with a button to join, what is playing and a line worth reading.</p>
+    <ul>
+      <li>Ten minutes after you leave it comes by itself. After thirty the screen goes nearly dark</li>
+      <li>Not while something plays or you are in a call</li>
+      <li>The picture moves by a few pixels now and then, so that nothing burns in</li>
+    </ul></section>
+
+  <section id="popups"><h2>Popups</h2>
+    <p>A small pill when a meeting is about to start or an AI coding session is done. Tap it for the details, swipe it away. Your own scripts can send one, too.</p></section>
+
+  <section id="themes"><h2>Themes</h2>
+    <p>Plain black, Tokyo Night, Catppuccin, Gruvbox, Nord, Rosé Pine, Everforest, Kanagawa and Latte, or a few colours of your own. On Omarchy the phone changes when the desktop does, and pywal works as well.</p></section>
+</div>
+
+<div class="sheet">
+  <h2 id="settings">One page to set it all up</h2>
+  <p>Type <code>dekko settings</code>. Add apps, drag them into order, drop a picture on one for a new icon, switch parts off. The preview shows it at once, the phone when you press Apply.</p>
+  <img class="wide-picture" src="/media/settings.webp" loading="lazy" alt="The settings page: shortcuts with their icons on the left, a preview of the phone on the right">
+
+  <h2 id="gestures">What a finger does</h2>
+  <div class="table" tabindex="0"><table class="keys">
+    <tr><th scope="row">Swipe left or right</th><td>Tasks, Shortcuts, Music</td></tr>
+    <tr><th scope="row">Swipe down or up</th><td>Controls, Standby</td></tr>
+    <tr><th scope="row">Tap a key</th><td>Open it, show it, hide it</td></tr>
+    <tr><th scope="row">Hold a key</th><td>Quit the app, close the site, stop the command</td></tr>
+    <tr><th scope="row">Hold a task</th><td>Tomorrow, next week, priority</td></tr>
+    <tr><th scope="row">Hold Screenshot</th><td>Open the folder it saves to</td></tr>
+    <tr><th scope="row">From the keyboard</th><td>On a Mac, seven Raycast commands turn the phone to any page</td></tr>
+  </table></div>
+
+  <h2 id="desktops">What works on which desktop</h2>
+  <div class="table" tabindex="0"><table class="compare">
+    <tr><td></td><th scope="col">Mac</th><th scope="col">Hyprland, Sway</th><th scope="col">GNOME, KDE and others</th></tr>
+    <tr><th scope="row">Open apps and websites</th><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+    <tr><th scope="row">Dots for what is running, hide, quit</th><td>Yes</td><td>Yes</td><td>No</td></tr>
+    <tr><th scope="row">Commands</th><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+    <tr><th scope="row">Music, volume, sound output</th><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+    <tr><th scope="row">Microphone and camera light</th><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+    <tr><th scope="row">Rests by itself when you leave</th><td>Yes</td><td>Yes</td><td>On KDE and niri, not on GNOME</td></tr>
+    <tr><th scope="row">Wears the desktop’s theme</th><td>No</td><td>On Omarchy, or with pywal</td><td>With pywal</td></tr>
+  </table></div>
+  <p class="acts"><a class="button" href="/#install">Install Dekko</a> <a href="/phones/">Will my phone work?</a></p>
+</div>
+</main>

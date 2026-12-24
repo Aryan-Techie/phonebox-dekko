@@ -1,0 +1,102 @@
+title: Dekko: turn an old Android phone into a touch panel for your computer
+description: Dekko puts the phone from your drawer beside your keyboard: apps, music, tasks, meetings, a clock and a light for the microphone. Free and open source, for Mac and Linux. Try it on this page.
+class: home
+---
+<div id="stage">
+  <canvas id="crowd" aria-hidden="true"></canvas>
+  <div id="phone"><iframe id="demo" title="Dekko on a phone, working. This page is its computer" allow="fullscreen"></iframe></div>
+</div>
+<div id="windows"></div>
+<p id="note" role="status"></p>
+<p id="tag" aria-hidden="true"></p>
+
+<main id="story">
+  <section data-scene="top" id="top">
+    <div class="words">
+      <h1>Your old phone has a new job.</h1>
+      <div class="under">
+        <p>Dekko turns the Android phone in your drawer into a touch panel for your Mac or Linux computer. Apps, music, tasks, meetings and a clock, beside your keyboard.</p>
+        <p class="acts"><a class="button" href="#install">Install Dekko</a> <a href="#phones">Will my phone work?</a> <button type="button" id="fill" hidden>Fill this phone with it</button></p>
+        <p class="small">Free and open source. No account. The phone on this page is the real thing: tap it.</p>
+      </div>
+    </div>
+  </section>
+
+  <section data-scene="shortcuts" id="shortcuts"><div class="words">
+    <h2>Tap it there. It opens here.</h2>
+    <p>Your apps, websites and commands, with their own icons. A dot shows what is running. Tap again to go back, hold to quit.</p>
+    <p class="acts" id="acts-shortcuts"></p>
+  </div></section>
+
+  <section data-scene="music" id="music"><div class="words">
+    <h2>The song, without the search for its tab.</h2>
+    <p>The cover, a page in its colours, and lyrics in time. Tap a line to play from there. The sound here is real, so is the volume.</p>
+    <p class="acts" id="acts-music"></p>
+  </div></section>
+
+  <section data-scene="live" id="live"><div class="words">
+    <h2>Know when somebody can hear you.</h2>
+    <p>A red light on the phone names the app that uses your microphone or camera. One tap mutes it for every app at once.</p>
+    <p class="acts" id="acts-live"></p>
+  </div></section>
+
+  <section data-scene="tasks" id="tasks"><div class="words">
+    <h2>Tick it off without opening anything.</h2>
+    <p>Today and Inbox from Todoist. Tick a task off on the phone and watch the board behind it turn. Hold one to move it to tomorrow.</p>
+  </div></section>
+
+  <section data-scene="themes" id="themes"><div class="words">
+    <h2>It wears your colours.</h2>
+    <p>Plain black, eight themes, or colours of your own. On Omarchy the phone changes when your desktop does.</p>
+    <p class="acts" id="dots" role="group" aria-label="Themes"></p>
+  </div></section>
+
+  <section data-scene="standby" id="standby"><div class="words">
+    <h2>You leave. It keeps the time.</h2>
+    <p>Lock the computer and the phone becomes a clock, with the weather and your next meetings. Then it goes dim and shifts by a few pixels, so that nothing burns into an old screen.</p>
+    <p class="acts" id="acts-standby"></p>
+  </div></section>
+
+  <section data-scene="phones" id="phones"><div class="words">
+    <h2>There is one in your drawer.</h2>
+    <p>It needs Android 5 or later and a screen that still lights up. A cracked back does not matter.</p>
+    <form id="finder" role="search" action="/phones/"><input type="search" name="q" aria-label="The name of your phone" placeholder="Which phone is it?" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go"></form>
+    <p id="fits" role="status"><a href="/phones/">See all phones</a></p>
+  </div></section>
+
+  <section data-scene="privacy" id="privacy"><div class="words">
+    <h2>What happens on your desk stays there.</h2>
+    <p>No account, no server, nobody counting. The phone talks to your computer over a cable or your own Wi-Fi, and what does go out is written down to the last request.</p>
+    <p class="acts"><a href="/privacy/">Read every request</a></p>
+  </div></section>
+
+  <section data-scene="install" id="install"><div class="words">
+    <h2>Put it to work.</h2>
+    <ol class="steps">
+      <li><h3>Connect the phone</h3><p>Install <a href="https://github.com/ersinkoc/phonebox/releases">PhoneBox</a> on your computer and its app on the phone. It is the open source desk panel that Dekko runs on. Take it from GitHub only: its makers warn of a website that uses the name.</p></li>
+      <li><h3>Paste one line into a terminal</h3>
+        <div class="command"><code id="line" tabindex="0">curl -fsSL https://raw.githubusercontent.com/Aryan-Techie/phonebox-dekko/main/install.sh | bash</code><button id="copy" type="button">Copy</button></div>
+        <p><a href="https://github.com/Aryan-Techie/phonebox-dekko/blob/main/install.sh">Read the script first</a>, if you like to know what you run.</p></li>
+      <li><h3>Pick your apps</h3><p>A page opens in your browser. Choose apps and websites, drag them into order and press Apply.</p></li>
+    </ol>
+  </div></section>
+
+  <section data-scene="read" id="read"><div class="words">
+    <h2>Before you dig it out.</h2>
+    <ul class="reads">
+      <li><a href="/guides/plugged-in/">Can a phone stay plugged in all day?</a></li>
+      <li><a href="/guides/stream-deck/">An old phone instead of a Stream Deck</a></li>
+      <li><a href="/guides/without-updates/">Is a phone without updates still safe?</a></li>
+      <li><a href="/guides/what-to-do/">What else an old phone is good for</a></li>
+    </ul>
+    <p class="acts"><a class="button" href="/guides/">All guides</a> <a href="/blog/">The blog</a></p>
+  </div></section>
+
+  <section data-scene="end" id="end"><div class="words">
+    <h2>Have a dekko.</h2>
+    <p>That is English for a quick look. It comes from the Hindi word <b lang="hi">देखो</b>, which every mother in India has shouted across a room.</p>
+    <p class="acts"><a class="button" href="#install">Install Dekko</a> <a href="https://github.com/Aryan-Techie/phonebox-dekko">See the code</a></p>
+  </div></section>
+</main>
+<script src="sound.js"></script>
+<script type="module" src="home.js"></script>
