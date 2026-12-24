@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.2.0 (unreleased)
+## 1.2.0 (2026-12-24)
 
 **Dekko runs on Linux.** The same pages and nearly everything the Mac has, tried on [Omarchy](https://omarchy.org) with Hyprland, and with Sway. Other desktops open apps and websites, but have no dots. [What it needs](docs/SETUP.md#3-programs-on-linux)
 

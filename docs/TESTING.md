@@ -44,11 +44,12 @@ Version 1.2.0, once, on a laptop with Omarchy 4 (Hyprland 0.57, Lua config) and 
 | Meetings | A public calendar, read through PhoneBox |
 | Load of the watcher | 0.4 % of one core, 27 MB |
 
+Safari on macOS 27, with two tabs: opening, finding the open tab, to the Dock and back, closing that tab and no other.
+
 Sway 1.12, on a screen that exists only in memory: hearing of windows, to the front, back, closing.
 
 ## Not tested yet
 
-- **Safari:** its scripts compile, but were not run against real windows.
 - **On Linux:** a phone connected by cable or Wi-Fi, locking, sleep, screens off, joining a meeting, i3, niri, and desktops such as GNOME and KDE. The Tasks page runs the same program as on a Mac.
 - **On a real phone:** the Tasks page, meetings, Do Not Disturb, screen recording, lock, screens off and sleep, and Standby while the Mac is locked.
 - **Reading calendars**, which needs a person to give permission.
