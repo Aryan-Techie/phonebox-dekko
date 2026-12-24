@@ -1,4 +1,4 @@
-"""PhoneBox's settings and push API, as far as Dekko needs them. Only this Mac is ever asked: config.py refuses any
+"""PhoneBox's settings and push API, as far as Dekko needs them. Only this computer is ever asked: config.py refuses any
 other address."""
 import json
 import urllib.error

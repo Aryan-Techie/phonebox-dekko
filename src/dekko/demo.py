@@ -1,4 +1,4 @@
-"""Builds the demo: every page in one HTML file, with an invented Mac behind it. It needs no phone, no PhoneBox, no
+"""Builds the demo: every page in one HTML file, with an invented computer behind it. It needs no phone, no PhoneBox, no
 config and no network."""
 import base64
 import json
@@ -32,6 +32,7 @@ def render(chosen, pictures, songs=()):
         "__PRELUDE__": pages.script_json(source("prelude.html")),
         "__PAGES__": pages.script_json({name: built[name] for name in ("tasks", "shortcuts", "music") if name in built}),
         "__SHORTCUTS__": pages.script_json([item["id"] for item in settings.wanted(chosen, built)["shortcuts"]]),
+        "__THEMES__": pages.script_json(pages.themes()),
         "__MAC__": source("mac.js").replace("__COVERS__", pages.script_json(covers)).replace("__SONGS__", pages.script_json(list(songs))),
         "__PANEL__": source("panel.js"),
     }

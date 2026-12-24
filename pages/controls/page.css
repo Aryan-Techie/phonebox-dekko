@@ -5,14 +5,14 @@
 #volume { touch-action: pan-x; transition: transform .25s var(--glide), opacity .3s; }
 #volume.off { opacity: .35; }
 #volume.drag { transform: scale(1.03); }
-#level { position: absolute; left: 0; right: 0; top: 0; bottom: 0; background: #fff; transform: scaleY(0); transform-origin: bottom; transition: transform .25s ease-out, background .25s; }
+#level { position: absolute; left: 0; right: 0; top: 0; bottom: 0; background: rgb(var(--ink)); transform: scaleY(0); transform-origin: bottom; transition: transform .25s ease-out, background .25s; }
 #volume.drag #level { transition: none; }
-.ink { position: absolute; left: 0; right: 0; text-align: center; mix-blend-mode: difference; pointer-events: none; }
+.ink { position: absolute; left: 0; right: 0; text-align: center; color: #fff; mix-blend-mode: difference; pointer-events: none; }
 #percent { top: .44rem; font-size: .5rem; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 #speaker { bottom: .44rem; font-size: .8rem; }
 #speaker .glyph { margin: 0 auto; }
-#volume.muted #level { background: #48484a; }
-#volume.muted .ink { mix-blend-mode: normal; }
+#volume.muted #level { background: var(--strong); }
+#volume.muted .ink { mix-blend-mode: normal; color: var(--text); }
 
 #middle { min-width: 0; min-height: 0; display: grid; grid-template-rows: 1fr 4.2rem; gap: var(--gap); }
 #sound { padding: .34rem .22rem 0; display: flex; flex-direction: column; }
@@ -24,7 +24,7 @@
 .output .clip { flex: 1; margin: 0 .2rem; font-size: .36rem; font-weight: 500; }
 .output .tick { font-size: .46rem; color: var(--blue); opacity: 0; transition: opacity .2s; }
 .output .tick .glyph { stroke-width: 2.8; }
-.output.on .round { background: var(--blue); }
+.output.on .round { background: var(--blue); color: #fff; }
 .output.on .clip { font-weight: 600; }
 .output.on .tick { opacity: 1; }
 
@@ -39,7 +39,7 @@
 .ring span { display: block; margin-top: .1rem; font-size: .27rem; font-weight: 500; color: var(--text-2); }
 #network { display: flex; justify-content: space-around; font-size: .31rem; font-variant-numeric: tabular-nums; }
 #network i { margin-right: .08rem; font-style: normal; font-weight: 600; color: var(--text-3); }
-#network b { font-weight: 600; color: rgba(235, 235, 245, .8); }
+#network b { font-weight: 600; color: rgba(var(--ink), .8); }
 
 #buttons { min-width: 0; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: 1fr 1fr; gap: var(--gap); }
 .round { flex: none; display: grid; place-items: center; width: 1.3rem; height: 1.3rem; border-radius: 50%; background: var(--fill); font-size: .7rem; transition: background .25s; }
@@ -47,7 +47,7 @@
 .button.down { transform: scale(.95); background: var(--pressed); }
 .button h2 { font-size: .36rem; font-weight: 600; line-height: 1.15; }
 .button p { margin-top: .05rem; font-size: .28rem; font-weight: 500; color: var(--text-2); white-space: nowrap; }
-.button.on .round { background: var(--tint, var(--blue)); }
+.button.on .round { background: var(--tint, var(--blue)); color: #fff; }
 .button.ask { background: var(--red); }
 .button.ask p { color: #fff; }
 .button[hidden] { display: none; }

@@ -2,14 +2,14 @@
 import argparse
 import getpass
 import shutil
-import subprocess
 import sys
 
 from . import __version__, config, dashboard, demo, icons, installer, phonebox
+from .computer import computer
 
 
 def main(words=None):
-    parser = argparse.ArgumentParser(prog="dekko", description="A calm phone deck for your Mac, on top of PhoneBox.")
+    parser = argparse.ArgumentParser(prog="dekko", description="A calm phone deck for your Mac or Linux PC, on top of PhoneBox.")
     parser.add_argument("--version", action="version", version=__version__)
     commands = parser.add_subparsers(dest="command", metavar="command", required=True)
 
@@ -31,10 +31,10 @@ def main(words=None):
     commands.add_parser("status", help="say what is installed and running")
     commands.add_parser("token", help="save your Todoist token for the Tasks page")
 
-    command = commands.add_parser("uninstall", help="take Dekko out of PhoneBox and off this Mac")
+    command = commands.add_parser("uninstall", help="take Dekko out of PhoneBox and off this computer")
     command.add_argument("--dry-run", action="store_true", help="only say what would change")
     command.add_argument("--purge", action="store_true", help="also delete your config, icons, token and backups")
-    command.add_argument("--without-phonebox", action="store_true", help="when PhoneBox is gone from this Mac: stop and delete Dekko's own programs only")
+    command.add_argument("--without-phonebox", action="store_true", help="when PhoneBox is gone from this computer: stop and delete Dekko's own programs only")
 
     options = parser.parse_args(words)
     try:
@@ -51,7 +51,7 @@ def run(options):
         page = demo.build(options.out)
         print(page)
         if not options.build_only:
-            subprocess.run(["open", str(page)], check=False)
+            computer.open(page)
     elif options.command == "install":
         if not config.CONFIG_FILE.exists():
             config.CONFIG_DIR.mkdir(parents=True, exist_ok=True)
@@ -66,11 +66,12 @@ def run(options):
         chosen = config.load()
         config.ICONS_DIR.mkdir(parents=True, exist_ok=True)
         print("\n".join(icons.overview(chosen, config.ICONS_DIR)))
-        print(f"\nFor another icon, save a PNG or ICNS with the shortcut's name in {installer.tilde(config.ICONS_DIR)}, such as "
-              f"“{chosen['shortcuts']['grid'][0]['name'] if chosen['shortcuts']['grid'] else chosen['shortcuts']['dock'][0]['name']}.icns”, "
+        print(f"\nFor another icon, save a PNG or {computer.ICON_FILES[0][1:].upper()} with the shortcut's name in {installer.tilde(config.ICONS_DIR)}, such as "
+              f"“{chosen['shortcuts']['grid'][0]['name'] if chosen['shortcuts']['grid'] else chosen['shortcuts']['dock'][0]['name']}.png”, "
               "and run ./dekko install.\nhttps://macosicons.com has many, made by its community, free for personal use.")
         if options.open:
-            subprocess.run(["open", str(config.ICONS_DIR), "https://macosicons.com"], check=False)
+            computer.open(config.ICONS_DIR)
+            computer.open("https://macosicons.com")
     elif options.command == "status":
         installer.status()
     elif options.command == "token":

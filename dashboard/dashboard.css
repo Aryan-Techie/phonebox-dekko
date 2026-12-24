@@ -54,6 +54,13 @@ svg { display: block; fill: none; stroke: currentColor; stroke-width: 1.7; strok
 .glyphs button { width: 36px; height: 36px; padding: 8px; }
 .glyphs button[aria-pressed="true"] { background: var(--blue); }
 
+.themes { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; margin-top: 12px; }
+.theme { display: grid; gap: 7px; padding: 8px 8px 10px; background: none; font-size: 13px; color: var(--soft); }
+.theme i { display: flex; align-items: center; gap: 5px; height: 48px; padding: 0 11px; border-radius: 11px; box-shadow: inset 0 0 0 1px #ffffff1f; font: 700 16px "Dekko", sans-serif; }
+.theme u { width: 9px; height: 9px; border-radius: 50%; }
+.theme u:first-of-type { margin-left: auto; }
+.theme[aria-pressed="true"] { background: #0a84ff38; color: var(--text); }
+
 .switch { display: flex; justify-content: space-between; align-items: center; gap: 20px; padding: 10px 0; }
 .switch + .switch, .switch + .field, .field + .switch { border-top: 1px solid #2a2a2d; }
 .switch b { display: block; font-weight: 500; }

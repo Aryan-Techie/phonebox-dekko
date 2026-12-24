@@ -4,18 +4,23 @@ import re
 from pathlib import Path
 from urllib.parse import urlsplit
 
-CONFIG_DIR = Path("~/.config/dekko").expanduser()
+from .common import CONFIG_DIR
+from .computer import computer
+from .pages import themes
+
 CONFIG_FILE = CONFIG_DIR / "config.json"
 ICONS_DIR = CONFIG_DIR / "icons"
 
 GRID_MAX, DOCK_MAX = 12, 6
 TILE_COLOURS = ["#5e5ce6", "#3634a3"]
+THEME_COLOURS = ("background", "foreground", "accent", "red", "orange", "yellow", "green", "cyan", "purple")
 
 DEFAULTS = {
     "phonebox": "http://127.0.0.1:8765",
     "clock": "12h",
     "locale": "en-GB",
     "font": None,
+    "theme": "dekko",
     "browsers": ["Google Chrome"],
     "shortcuts": {"grid": [], "dock": []},
     "tasks": {"enabled": False},
@@ -23,7 +28,7 @@ DEFAULTS = {
     "recorder": {"enabled": False, "folder": "~/Movies", "microphone": True},
     "controls": {
         "hideOutputs": [],
-        "screenshot": "macos",
+        "screenshot": "system",
         "screenshotFolder": "~/Desktop",
         "focusShortcut": None,
     },
@@ -31,6 +36,8 @@ DEFAULTS = {
     "standby": {"onLock": True, "quotes": "built-in"},
     "popups": {"sessions": True},
 }
+for key, value in computer.DEFAULTS.items():      # a few differ on Linux
+    DEFAULTS[key] = {**DEFAULTS[key], **value} if isinstance(value, dict) else value
 
 
 class ConfigError(Exception):
@@ -51,13 +58,15 @@ def load(path=CONFIG_FILE):
 def check(raw):
     """The full config: DEFAULTS with the user's values on top, every value checked."""
     config = _merge(DEFAULTS, raw, "")
-    _need(_is_local(config["phonebox"]), "phonebox", "must be an address on this Mac, such as http://127.0.0.1:8765")
+    _need(_is_local(config["phonebox"]), "phonebox", "must be an address on this computer, such as http://127.0.0.1:8765")
     _need(config["clock"] in ("12h", "24h"), "clock", 'must be "12h" or "24h"')
     _need(re.fullmatch(r"[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*", config["locale"]), "locale", 'must be a language tag such as "en-GB"')
     _need(config["font"] is None or re.fullmatch(r"[A-Za-z0-9 ]{2,40}", config["font"]), "font", "must be null or the name of a Google font")
     _need(config["browsers"] and all(_is_name(name) for name in config["browsers"]), "browsers", "must name at least one Chromium browser")
-    _need(config["controls"]["screenshot"] == "macos" or _is_app_link(config["controls"]["screenshot"]), "controls.screenshot",
-          'must be "macos" or an app link such as "shottr://grab/area"')
+    _need(_is_theme(config["theme"]), "theme", f'must be one of {", ".join(_theme_names())}, or colours of your own: '
+          '{"background": "#1a1b26", "foreground": "#c0caf5", "accent": "#7aa2f7"}')
+    _need(config["controls"]["screenshot"] in computer.SCREENSHOTS or _is_app_link(config["controls"]["screenshot"]), "controls.screenshot",
+          'must be "system" or an app link such as "shottr://grab/area"')
     _need(_is_names(config["controls"]["hideOutputs"]), "controls.hideOutputs", "must be a list of names")
     _need(0 <= config["meetings"]["minutesBefore"] <= 30, "meetings.minutesBefore", "must be 0 to 30")
     country = config["music"]["coverSearch"]
@@ -96,7 +105,7 @@ def _merge(defaults, raw, where):
             _need(isinstance(value, list), place, "must be a list [ ]")
         elif default is None:
             _need(value is None or isinstance(value, str), place, "must be a text or null")
-        elif key != "quotes":
+        elif key not in ("quotes", "theme"):      # these may be a text or something else; `check` looks at them
             _need(isinstance(value, str) and value, place, "must be a text")
         merged[key] = value
     return merged
@@ -165,6 +174,16 @@ def _is_names(value):
 
 def _is_quote(value):
     return isinstance(value, list) and len(value) == 2 and all(isinstance(part, str) for part in value)
+
+
+def _theme_names():
+    return ("dekko", *computer.THEMES, *themes())
+
+
+def _is_theme(value):
+    if isinstance(value, dict):
+        return {"background", "foreground"} <= set(value) <= set(THEME_COLOURS) and all(isinstance(c, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", c) for c in value.values())
+    return value in _theme_names()
 
 
 def _is_local(value):

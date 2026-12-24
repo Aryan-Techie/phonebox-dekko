@@ -1,0 +1,10 @@
+{
+  "tokyo-night": { "name": "Tokyo Night", "background": "#1a1b26", "foreground": "#c0caf5", "accent": "#7aa2f7", "red": "#f7768e", "orange": "#ff9e64", "yellow": "#e0af68", "green": "#9ece6a", "cyan": "#7dcfff", "purple": "#bb9af7" },
+  "catppuccin": { "name": "Catppuccin Mocha", "background": "#1e1e2e", "foreground": "#cdd6f4", "accent": "#89b4fa", "red": "#f38ba8", "orange": "#fab387", "yellow": "#f9e2af", "green": "#a6e3a1", "cyan": "#94e2d5", "purple": "#cba6f7" },
+  "gruvbox": { "name": "Gruvbox", "background": "#282828", "foreground": "#ebdbb2", "accent": "#83a598", "red": "#fb4934", "orange": "#fe8019", "yellow": "#fabd2f", "green": "#b8bb26", "cyan": "#8ec07c", "purple": "#d3869b" },
+  "nord": { "name": "Nord", "background": "#2e3440", "foreground": "#eceff4", "accent": "#88c0d0", "red": "#bf616a", "orange": "#d08770", "yellow": "#ebcb8b", "green": "#a3be8c", "cyan": "#8fbcbb", "purple": "#b48ead" },
+  "rose-pine": { "name": "Rosé Pine", "background": "#191724", "foreground": "#e0def4", "accent": "#c4a7e7", "red": "#eb6f92", "orange": "#ebbcba", "yellow": "#f6c177", "green": "#9ccfd8", "cyan": "#9ccfd8", "purple": "#c4a7e7" },
+  "everforest": { "name": "Everforest", "background": "#2d353b", "foreground": "#d3c6aa", "accent": "#7fbbb3", "red": "#e67e80", "orange": "#e69875", "yellow": "#dbbc7f", "green": "#a7c080", "cyan": "#83c092", "purple": "#d699b6" },
+  "kanagawa": { "name": "Kanagawa", "background": "#1f1f28", "foreground": "#dcd7ba", "accent": "#7e9cd8", "red": "#e46876", "orange": "#ffa066", "yellow": "#e6c384", "green": "#98bb6c", "cyan": "#7fb4ca", "purple": "#957fb8" },
+  "latte": { "name": "Catppuccin Latte (light)", "background": "#eff1f5", "foreground": "#4c4f69", "accent": "#1e66f5", "red": "#d20f39", "orange": "#fe640b", "yellow": "#df8e1d", "green": "#40a02b", "cyan": "#179299", "purple": "#8839ef" }
+}

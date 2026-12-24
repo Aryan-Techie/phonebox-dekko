@@ -187,14 +187,14 @@ onPush('cover', (address) => {
 
 const SKY = {
   sun: '<circle cx="12" cy="12" r="4.200" fill="#ffd60a"/><g stroke="#ffd60a" stroke-width="1.800" stroke-linecap="round"><path d="M12 2.500v2.200M12 19.300v2.200M2.500 12h2.200M19.300 12h2.200M5.300 5.300l1.600 1.600M17.100 17.100l1.600 1.600M5.300 18.700l1.600-1.600M17.100 6.900l1.600-1.600"/></g>',
-  moon: '<path fill="#fff" d="M20 14.300A8.500 8.500 0 0 1 9.700 4a8.500 8.500 0 1 0 10.300 10.300z"/>',
-  cloud: '<path fill="#fff" d="M7 18.500h10.300a4 4 0 0 0 .5-7.950A5.800 5.800 0 0 0 6.700 9.700 4.450 4.450 0 0 0 7 18.500z"/>',
-  'part-sun': '<circle cx="9" cy="8.500" r="3.600" fill="#ffd60a"/><path fill="#fff" d="M8 19.500h9.500a3.600 3.600 0 0 0 .5-7.150 5 5 0 0 0-9.500-.85A4 4 0 0 0 8 19.500z"/>',
-  'part-moon': '<path fill="#fff" opacity=".8" d="M14 7.800A4.800 4.800 0 0 1 8.200 2.500a4.900 4.900 0 1 0 5.800 5.300z"/><path fill="#fff" d="M8 20h9.500a3.600 3.600 0 0 0 .5-7.150 5 5 0 0 0-9.500-.85A4 4 0 0 0 8 20z"/>',
-  rain: '<path fill="#fff" d="M7 15h10.300a4 4 0 0 0 .5-7.950A5.800 5.800 0 0 0 6.700 6.200 4.450 4.450 0 0 0 7 15z"/><path stroke="#64d2ff" stroke-width="1.800" stroke-linecap="round" d="M8 18l-1 2.500M12 18l-1 2.500M16 18l-1 2.500"/>',
-  snow: '<path fill="#fff" d="M7 15h10.300a4 4 0 0 0 .5-7.950A5.800 5.800 0 0 0 6.700 6.200 4.450 4.450 0 0 0 7 15z"/><g fill="#fff"><circle cx="8" cy="19" r="1"/><circle cx="12" cy="20.500" r="1"/><circle cx="16" cy="19" r="1"/></g>',
-  fog: '<path stroke="#fff" stroke-width="1.800" stroke-linecap="round" d="M4 9h16M6 13h12M4 17h16"/>',
-  storm: '<path fill="#fff" d="M7 14h10.300a4 4 0 0 0 .5-7.950A5.800 5.800 0 0 0 6.700 5.200 4.450 4.450 0 0 0 7 14z"/><path fill="#ffd60a" d="M12.500 14.500L10 19h2.500l-1 3.500L15 17.500h-2.500l1-3z"/>',
+  moon: '<path fill="currentColor" d="M20 14.300A8.500 8.500 0 0 1 9.700 4a8.500 8.500 0 1 0 10.300 10.300z"/>',
+  cloud: '<path fill="currentColor" d="M7 18.500h10.300a4 4 0 0 0 .5-7.950A5.800 5.800 0 0 0 6.700 9.700 4.450 4.450 0 0 0 7 18.500z"/>',
+  'part-sun': '<circle cx="9" cy="8.500" r="3.600" fill="#ffd60a"/><path fill="currentColor" d="M8 19.500h9.500a3.600 3.600 0 0 0 .5-7.150 5 5 0 0 0-9.500-.85A4 4 0 0 0 8 19.500z"/>',
+  'part-moon': '<path fill="currentColor" opacity=".8" d="M14 7.800A4.800 4.800 0 0 1 8.200 2.500a4.900 4.900 0 1 0 5.800 5.300z"/><path fill="currentColor" d="M8 20h9.500a3.600 3.600 0 0 0 .5-7.150 5 5 0 0 0-9.500-.85A4 4 0 0 0 8 20z"/>',
+  rain: '<path fill="currentColor" d="M7 15h10.300a4 4 0 0 0 .5-7.950A5.800 5.800 0 0 0 6.700 6.200 4.450 4.450 0 0 0 7 15z"/><path stroke="#64d2ff" stroke-width="1.800" stroke-linecap="round" d="M8 18l-1 2.500M12 18l-1 2.500M16 18l-1 2.500"/>',
+  snow: '<path fill="currentColor" d="M7 15h10.300a4 4 0 0 0 .5-7.950A5.800 5.800 0 0 0 6.700 6.200 4.450 4.450 0 0 0 7 15z"/><g fill="currentColor"><circle cx="8" cy="19" r="1"/><circle cx="12" cy="20.500" r="1"/><circle cx="16" cy="19" r="1"/></g>',
+  fog: '<path stroke="currentColor" stroke-width="1.800" stroke-linecap="round" d="M4 9h16M6 13h12M4 17h16"/>',
+  storm: '<path fill="currentColor" d="M7 14h10.300a4 4 0 0 0 .5-7.950A5.800 5.800 0 0 0 6.700 5.200 4.450 4.450 0 0 0 7 14z"/><path fill="#ffd60a" d="M12.500 14.500L10 19h2.500l-1 3.500L15 17.500h-2.500l1-3z"/>',
 };
 
 /** WMO weather codes, as Open-Meteo gives them: a picture and a word. */

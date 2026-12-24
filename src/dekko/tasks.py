@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Keeps the Tasks page in step with Todoist, and does what a tap on it asks for.
 
-  watch       every 30 s, or every 2 min while nobody is at the Mac; the phone hears only about changes
+  watch       every 30 s, or every 2 min while nobody is at the computer; the phone hears only about changes
   sync        once, now
   done N      open N      complete a task, or show it in Todoist
   today N     tomorrow N  weekend N  next-week N  no-date N     move it; its time and repeat rule stay
   p1 N        ... p4 N    set its priority
 
-The phone knows tasks by a number. Which Todoist task that is stays in a file on this Mac, and so does the token.
+The phone knows tasks by a number. Which Todoist task that is stays in a file on this computer, and so does the token.
 The installer copies this one file into place, so it uses nothing but Python itself.
 """
 import json
@@ -32,7 +32,7 @@ SHOWN = 60               # rows per list; the page counts the rest
 KEPT_IDS = 2000
 FAST, SLOW, IDLE = 30, 120, 120     # seconds
 MOST_BYTES = 60_000      # PhoneBox takes 64 KB per value
-DIRECT = urllib.request.build_opener(urllib.request.ProxyHandler({}))      # PhoneBox is on this Mac: never through a proxy
+DIRECT = urllib.request.build_opener(urllib.request.ProxyHandler({}))      # PhoneBox is on this computer: never through a proxy
 COLOURS = {
     "berry_red": "#b8256f", "red": "#db4035", "orange": "#ff9933", "yellow": "#fad000", "olive_green": "#afb83b",
     "lime_green": "#7ecc49", "green": "#299438", "mint_green": "#6accbc", "teal": "#158fad", "sky_blue": "#14aaf5",
@@ -68,7 +68,7 @@ def ask_all(path, params=None):
 
 
 def number(text):
-    """A small number that always stands for the same text (the Swift helper has the same function)."""
+    """A small number that always stands for the same text (the helpers for Mac and Linux have the same function)."""
     value = 5381
     for byte in text.encode():
         value = (value * 33 & 0xFFFFFFFF) ^ byte
@@ -116,7 +116,7 @@ def packed(value):
     return json.dumps(value, ensure_ascii=False).encode()
 
 
-# ---- number -> task, on this Mac only
+# ---- number -> task, on this computer only
 
 def known_ids():
     try:
@@ -204,7 +204,8 @@ def act(what, n):
     if not task:
         return log(f"{what}: no task {n}")
     if what == "open":
-        return subprocess.run(["/usr/bin/open", "https://app.todoist.com/app/task/" + task], check=False)
+        mac = sys.platform == "darwin"
+        return subprocess.run(["/usr/bin/open", "https://app.todoist.com/app/task/" + task] if mac else [str(HOME / "bin/dekko-linux"), "task", task], check=False)
     try:
         if what == "done":
             ask(f"/tasks/{task}/close", method="POST")
@@ -223,8 +224,10 @@ def push(value):
 
 
 def idle_seconds():
-    """How long nobody has touched the Mac."""
+    """How long nobody has touched the computer. 0 where that cannot be known."""
     try:
+        if sys.platform != "darwin":
+            return 0 if "yes" not in subprocess.run(["loginctl", "show-user", str(os.getuid()), "-p", "IdleHint"], capture_output=True, text=True, timeout=5).stdout else SLOW
         text = subprocess.run(["/usr/sbin/ioreg", "-c", "IOHIDSystem", "-d", "4"], capture_output=True, text=True, timeout=5).stdout
         return int(re.search(r'"HIDIdleTime" = (\d+)', text).group(1)) / 1e9
     except (OSError, AttributeError, subprocess.TimeoutExpired):
@@ -235,7 +238,7 @@ def watch():
     sent, sent_at, next_at, trouble = None, 0, 0, None
     while True:
         now = time.time()
-        if now >= next_at:      # by the clock, so it runs at once when the Mac wakes up
+        if now >= next_at:      # by the clock, so it runs at once when the computer wakes up
             try:
                 value = lists()
                 if value != sent or now - sent_at > 300:      # again every 5 min, in case one got lost

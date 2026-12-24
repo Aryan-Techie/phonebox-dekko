@@ -126,7 +126,7 @@ addEventListener('message', (event) => {
   const message = event.data, item = layers.find(({ frame }) => frame.contentWindow === event.source);
   if (!item || !message) return;
   switch (message.dekko) {
-    case 'ready': item.ready = true; item.told = false; tellVisible(); break;
+    case 'ready': item.ready = true; item.told = false; sendData(item, 'push'); tellVisible(); break;
     case 'run': panel.run(message.id, message.value); break;
     case 'goto': leaveFor(() => panel.goto(message.page)); break;
     case 'side': leaveFor(() => openPage(message.step > 0 ? 'music' : PAGES[(PAGES.indexOf('shortcuts') + PAGES.length - 1) % PAGES.length])); break;
@@ -136,6 +136,7 @@ addEventListener('message', (event) => {
   }
 });
 
+onPush('theme', () => layers.forEach((item) => sendData(item, 'push')));   // before it is seen, so that it never shows in the wrong colours
 KINDS.forEach((kind) => panel.on(kind, (value) => {
   latest[kind] = value;
   layers.forEach((item) => { if (item.told) sendData(item, kind); });

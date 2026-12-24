@@ -3,10 +3,15 @@
 :root {
   font-size: min(10vh, 5vw);
 
+  /* a theme changes these (theme.js); as they stand here they are Dekko's own */
+  --ink: 255, 255, 255;                /* what is drawn on the background, for use in rgba() */
   --bg: #000;
   --card: #1c1c1e;
+  --card-clear: rgba(28, 28, 30, 0);   /* the card, seen through: where a list fades out */
   --raised: #2c2c2e;
   --pressed: #3a3a3c;
+  --strong: #48484a;
+  --popup: #0b0b0c;
   --fill: rgba(255, 255, 255, .14);
   --line: rgba(84, 84, 88, .55);
 

@@ -83,7 +83,7 @@ async function preview() {
 }
 
 function drawViews(tasks) {
-  const views = [['shortcuts', 'Shortcuts'], tasks && ['tasks', 'Tasks'], ['music', 'Music'], ['controls', 'Mac controls'], ['standby', 'Standby']].filter(Boolean);
+  const views = [['shortcuts', 'Shortcuts'], tasks && ['tasks', 'Tasks'], ['music', 'Music'], ['controls', state.linux ? 'Controls' : 'Mac controls'], ['standby', 'Standby']].filter(Boolean);
   $('views').replaceChildren(...views.map(([name, label]) => el('button', { 'aria-pressed': String(view === name), onclick: () => { view = name; preview(); } }, label)));
 }
 
@@ -187,15 +187,15 @@ function drawEditor() {
   if (!item) return box.replaceChildren();
   const { part, at } = chosen, other = part === 'grid' ? 'dock' : 'grid';
   const put = (name, value) => { if (value === '' || value == null) delete item[name]; else item[name] = value; changed(); };
-  const file = el('input', { type: 'file', accept: '.png,.jpg,.jpeg,.webp,.icns', hidden: true, onchange: () => takePicture(item, file.files[0]) });
+  const file = el('input', { type: 'file', accept: state.iconFiles.join(), hidden: true, onchange: () => takePicture(item, file.files[0]) });
   const colours = item.colours || ['#5e5ce6', '#3634a3'];
   const colour = (i, name) => el('input', { type: 'color', value: colours[i], 'aria-label': name, oninput: (event) => { colours[i] = event.target.value; put('colours', [...colours]); } });
   fill(box,
     field('Name', el('input', { value: item.name || '', maxLength: 200, oninput: (event) => { item.name = event.target.value; $(part).children[at].lastChild.textContent = item.name; changed(); } })),
     'url' in item
-      ? field('Address', el('input', { type: 'url', value: item.url, placeholder: 'https://', oninput: (event) => { item.url = event.target.value.trim(); changed(); } }), 'A tap shows its open tab, or opens it. A hold closes that tab.')
+      ? field('Address', el('input', { type: 'url', value: item.url, placeholder: 'https://', oninput: (event) => { item.url = event.target.value.trim(); changed(); } }), state.linux ? 'A tap shows its window, or opens it. A hold closes it.' : 'A tap shows its open tab, or opens it. A hold closes that tab.')
       : field('App', el('div', {}, el('span', {}, item.app), el('button', { onclick: () => pickApp((name) => { if (item.name === item.app) item.name = name; item.app = name; drawEditor(); changed(); }) }, 'Choose another')),
-        state.apps.some((app) => app.name === item.app) || /[/.]/.test(item.app) ? null : 'There is no app with this name on this Mac.'),
+        state.apps.some((app) => app.name === item.app) || /[/.]/.test(item.app) ? null : 'There is no app with this name on this ' + state.computer + '.'),
     'url' in item ? field('Open when the address has', el('input', { value: item.match || '', placeholder: 'left empty: the same site', oninput: (event) => put('match', event.target.value.trim()) })) : null,
     'url' in item && get('browsers').length > 1 ? field('Browser', el('select', { onchange: (event) => put('browser', event.target.value) },
       ...get('browsers').map((name) => el('option', { selected: name === (item.browser || get('browsers')[0]) }, name)))) : null,
@@ -212,7 +212,7 @@ function drawEditor() {
       el('button', { class: 'danger', onclick: () => { items(part).splice(at, 1); pictures[part].splice(at, 1); chosen = null; drawDeck(); drawEditor(); changed(); } }, 'Remove')));
 }
 
-// ---- the apps on this Mac. An icon is read when its app comes into view, a few at a time.
+// ---- the apps on this computer. An icon is read when its app comes into view, a few at a time.
 
 const known = new Map(), queue = [];
 let reading = 0;
@@ -253,13 +253,13 @@ function flick(path, name, hint, then) {
 const text = (path, label, hint, more = {}) => field(label, el('input', { value: get(path) ?? '', ...more, onchange: (event) => set(path, event.target.value.trim() || (more.empty === undefined ? null : more.empty)) }), hint);
 const list = (path, label, hint) => field(label, el('input', { value: get(path).join(', '), onchange: (event) => set(path, event.target.value.split(',').map((part) => part.trim()).filter(Boolean)) }), hint);
 const choice = (path, label, options) => field(label, el('select', { onchange: (event) => set(path, event.target.value) }, ...options.map(([value, name]) => el('option', { value, selected: get(path) === value }, name))));
-const section = (name, ...children) => el('section', {}, el('h2', {}, name), ...children);
+const section = (name, ...children) => fill(el('section', {}), el('h2', {}, name), ...children);
 
 function token() {
-  if (state.token) return field('Todoist token', el('div', {}, el('span', {}, 'Saved on this Mac'), el('button', { onclick: () => { state.token = false; drawParts(); } }, 'Replace')));
+  if (state.token) return field('Todoist token', el('div', {}, el('span', {}, 'Saved on this ' + state.computer), el('button', { onclick: () => { state.token = false; drawParts(); } }, 'Replace')));
   const input = el('input', { type: 'password', autocomplete: 'off', placeholder: 'API token' });
   return field('Todoist token', el('div', {}, input, el('button', { onclick: async () => { try { await ask('token', { token: input.value }); state.token = true; drawParts(); say('Token saved.'); } catch (error) { say(error.message, true); } } }, 'Save')),
-    'In Todoist: Settings, Integrations, Developer. It is kept in a file on this Mac that only you can read, and never goes to the phone.');
+    `In Todoist: Settings, Integrations, Developer. It is kept in a file on this ${state.computer} that only you can read, and never goes to the phone.`);
 }
 
 function calendars() {
@@ -288,34 +288,43 @@ function quotes() {
   return [field('Quotes', pick), own];
 }
 
+/** A small phone in the colours of each theme. */
+function themes() {
+  const now = get('theme'), own = typeof now === 'object';
+  const swatch = (id, name, look) => el('button', { class: 'theme', 'aria-pressed': String(own ? id === 'own' : id === now), onclick: () => { if (id !== 'own') { set('theme', id); drawParts(); } } },
+    el('i', { style: `background:${look.background};color:${look.foreground}` }, 'Aa', ...['accent', 'green', 'red'].map((part) => el('u', { style: `background:${look[part]}` }))), name);
+  return el('div', { class: 'themes' }, ...state.themes.map(({ id, ...look }) => swatch(id, look.name, look)), own ? swatch('own', 'Your own', { ...state.themes[0], ...now }) : '');
+}
+
 function drawParts() {
   const on = (path, ...more) => (get(path) ? more : []);
   $('parts').replaceChildren(
+    section('Colours', themes()),
     section('Tasks', flick('tasks.enabled', 'Tasks page', 'Today and Inbox from Todoist', drawParts), ...on('tasks.enabled', token())),
     section('Music',
       flick('music.openPage', 'Open when music starts', 'The phone goes to Music by itself'),
       flick('music.lyrics', 'Lyrics', 'Asks lrclib.net for the words, only while they are open'),
       text('music.coverSearch', 'Better covers', 'A country code, such as US, looks covers up in Apple’s song search. Empty uses what the player gives.', { maxLength: 2, placeholder: 'Off' })),
     section('Meetings',
-      flick('meetings.enabled', 'Meetings', 'On Standby, with a popup before one starts. macOS asks for your calendars once', drawParts),
+      flick('meetings.enabled', 'Meetings', 'On Standby, with a popup before one starts. ' + (state.linux ? 'From the calendars in PhoneBox’s settings' : 'macOS asks for your calendars once'), drawParts),
       ...on('meetings.enabled',
         field('Popup before a meeting', el('input', { type: 'number', min: '0', max: '30', value: String(get('meetings.minutesBefore')), onchange: (event) => set('meetings.minutesBefore', Number(event.target.value)) }), 'In minutes. 0 turns it off.'),
         calendars())),
     section('Standby and popups',
-      flick('standby.onLock', 'Standby while the Mac is locked', 'The phone turns into a clock'),
+      flick('standby.onLock', `Standby while the ${state.computer} is locked`, 'The phone turns into a clock'),
       flick('popups.sessions', 'AI sessions', 'Say when one has finished'),
       ...quotes()),
-    section('Mac controls',
-      flick('recorder.enabled', 'Record button', 'Screen and sound. Needs macOS 15', drawParts),
-      ...on('recorder.enabled', flick('recorder.microphone', 'Record your voice too', 'With the microphone in use'), text('recorder.folder', 'Recordings go to', null, { empty: '~/Movies' })),
-      text('controls.focusShortcut', 'Do Not Disturb shortcut', 'The name of your shortcut in the Shortcuts app. Empty hides the button.', { placeholder: 'None' }),
-      text('controls.screenshot', 'Screenshot tool', '“macos”, or an app link such as shottr://grab/area', { empty: 'macos' }),
-      text('controls.screenshotFolder', 'Screenshots are in', null, { empty: '~/Desktop' }),
+    section(state.linux ? 'Controls' : 'Mac controls',
+      flick('recorder.enabled', 'Record button', 'Screen and sound. Needs ' + (state.linux ? 'gpu-screen-recorder or wf-recorder' : 'macOS 15'), drawParts),
+      ...on('recorder.enabled', flick('recorder.microphone', 'Record your voice too', 'With the microphone in use'), text('recorder.folder', 'Recordings go to', null, { empty: state.defaults.recorder.folder })),
+      state.linux ? null : text('controls.focusShortcut', 'Do Not Disturb shortcut', 'The name of your shortcut in the Shortcuts app. Empty hides the button.', { placeholder: 'None' }),
+      text('controls.screenshot', 'Screenshot tool', '“system”, or an app link such as shottr://grab/area', { empty: 'system' }),
+      text('controls.screenshotFolder', 'Screenshots are in', null, { empty: state.defaults.controls.screenshotFolder }),
       list('controls.hideOutputs', 'Hide sound outputs', 'A part of their names, with commas between them')),
     section('General',
       choice('clock', 'Clock', [['12h', '12 hours'], ['24h', '24 hours']]),
       text('locale', 'Dates', 'A language tag, such as en-GB or de-DE', { empty: 'en-GB' }),
-      list('browsers', 'Browsers', 'Chromium browsers by the name of the app. The first opens your websites.'),
+      list('browsers', 'Browsers', (state.linux ? '“default”, or browsers by name. A Chromium one shows each website in a window of its own.' : 'Chromium browsers by the name of the app.') + ' The first opens your websites.'),
       text('font', 'Font', 'The name of a Google font. The phone then loads it from Google. Empty uses its own.', { placeholder: 'The phone’s own' })),
     el('p', { class: 'hint' }, `All of this is in ${state.file}, which you can edit by hand as well.`));
 }

@@ -1,0 +1,163 @@
+"""What is different on a Mac: Swift tools built on the spot, LaunchAgents, and where apps are."""
+import hashlib
+import os
+import platform
+import plistlib
+import shutil
+import subprocess
+import time
+from pathlib import Path
+
+from .common import ROOT, SHARE, InstallError, copy_file
+
+NAME = "Mac"
+PYTHON = "/usr/bin/python3"
+HELPER = SHARE / "bin" / "dekko-mac"
+MEETINGS = SHARE / "Dekko Meetings.app"
+RECORDER = SHARE / "Dekko Recorder.app"
+CACHE = Path("~/Library/Caches/dekko").expanduser()      # tools built only to look: for a dry run and the settings page
+AGENTS_DIR = Path("~/Library/LaunchAgents").expanduser()
+LABEL = "io.github.aryan-techie.dekko."
+APP_FOLDERS = ("/Applications", "/System/Applications", "/System/Applications/Utilities", "/Applications/Utilities", "~/Applications")
+ICON_FILES = (".icns",)
+DEFAULTS = {}
+SCREENSHOTS = ("system", "macos")      # "macos" is what 1.0 called it
+THEMES = ()
+
+
+def check(chosen):
+    version = int(platform.mac_ver()[0].split(".")[0] or 0)
+    if platform.system() != "Darwin" or version < 14:
+        raise InstallError("Dekko needs macOS 14 or later.")
+    if chosen["recorder"]["enabled"] and version < 15:
+        raise InstallError("Screen recording needs macOS 15. Set recorder.enabled to false in config.json.")
+    if not shutil.which("swiftc"):
+        raise InstallError("Dekko builds its Mac tools on your Mac and needs Apple's command line tools. Run: xcode-select --install")
+    return []
+
+
+def open(what):      # the same word as in the terminal
+    subprocess.run(["open", str(what)], check=False)
+
+
+def colours():
+    """The desktop's own theme. A Mac has none to offer."""
+
+
+def installed_apps():
+    found = {}
+    for folder in map(lambda name: Path(name).expanduser(), APP_FOLDERS):
+        for path in [*folder.glob("*.app"), *folder.glob("*/*.app")]:      # web apps sit in a folder of their browser
+            if not path.name.startswith("."):
+                found.setdefault(path.stem, {"name": path.stem})
+    found.setdefault("Finder", {"name": "Finder"})
+    return sorted(found.values(), key=lambda app: app["name"].casefold())
+
+
+# ---- the Mac tools
+
+def build_tools(chosen, dry_run):
+    """Builds what is out of date. macOS ties permissions to the exact program, so an unchanged one is left alone."""
+    target = CACHE if dry_run else SHARE
+    helper = target / HELPER.relative_to(SHARE)
+    jobs = [("helper", helper, "14.0")]
+    if chosen["meetings"]["enabled"]:
+        jobs.append(("meetings", target / MEETINGS.name / "Contents/MacOS/dekko-meetings", "14.0"))
+    if chosen["recorder"]["enabled"]:
+        jobs.append(("recorder", target / RECORDER.name / "Contents/MacOS/dekko-recorder", "15.0"))
+    if not dry_run:
+        for app, part in ((MEETINGS, "meetings"), (RECORDER, "recorder")):
+            if app.exists() and not chosen[part]["enabled"]:
+                shutil.rmtree(app)
+    for finish in [start_build(*job) for job in jobs]:      # all compilers run at once
+        if finish:
+            finish()
+    return helper
+
+
+def start_build(part, program, oldest):
+    """Starts one compiler and returns the function that waits for it, or None when the program is up to date."""
+    sources = sorted((ROOT / "mac/shared").glob("*.swift")) + sorted((ROOT / "mac" / part).glob("*.swift"))
+    info = ROOT / "mac" / part / "Info.plist"
+    stamp = hashlib.sha256(b"".join(file.read_bytes() for file in [*sources, *([info] if info.exists() else [])])).hexdigest()
+    stamp_file = program.with_name(program.name + ".sources") if not info.exists() else program.parents[1] / "Resources/sources"
+    if program.exists() and stamp_file.exists() and stamp_file.read_text() == stamp:
+        return None
+    program.parent.mkdir(parents=True, exist_ok=True)
+    new = program.with_name(program.name + ".new")
+    target = f"{platform.machine()}-apple-macos{oldest}"
+    compiler = subprocess.Popen(["swiftc", "-swift-version", "5", "-O", "-target", target, "-o", str(new), *map(str, sources)],
+                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+
+    def finish():
+        output, _ = compiler.communicate()
+        if compiler.returncode:
+            raise InstallError(f"The {part} tool could not be built:\n{output.strip()}")
+        new.replace(program)
+        stamp_file.parent.mkdir(parents=True, exist_ok=True)
+        stamp_file.write_text(stamp)
+        signed = program
+        if info.exists():
+            copy_file(info, program.parents[1] / "Info.plist")
+            signed = program.parents[2]
+        name = LABEL + part
+        subprocess.run(["codesign", "--force", "--sign", "-", "--identifier", name, str(signed)], check=True, capture_output=True)
+    return finish
+
+
+# ---- LaunchAgents
+
+def wanted_agents(chosen):
+    agents = {"watcher": [str(HELPER), "watch"]}
+    if chosen["tasks"]["enabled"]:
+        agents["tasks"] = [PYTHON, str(SHARE / "lib/dekko_tasks.py"), "watch"]
+    if chosen["meetings"]["enabled"]:
+        agents["meetings"] = [str(MEETINGS / "Contents/MacOS/dekko-meetings")]
+    return agents
+
+
+def launchctl(*words):
+    return subprocess.run(["launchctl", *words], capture_output=True, text=True)
+
+
+def place_of(name):
+    return AGENTS_DIR / f"{LABEL}{name}.plist"
+
+
+def start_agents(chosen):
+    stop_agents()
+    AGENTS_DIR.mkdir(parents=True, exist_ok=True)
+    (SHARE / "state").mkdir(parents=True, exist_ok=True)
+    for name, command in wanted_agents(chosen).items():
+        log = SHARE / "state" / f"{name}.log"
+        log.write_text("")      # one install, one log: it never grows old
+        place_of(name).write_bytes(plistlib.dumps({
+            "Label": LABEL + name,
+            "ProgramArguments": command,
+            "RunAtLoad": True,
+            "KeepAlive": {"SuccessfulExit": False},
+            "ThrottleInterval": 30,
+            "ProcessType": "Background",
+            "StandardErrorPath": str(log),
+        }))
+        done = launchctl("bootstrap", f"gui/{os.getuid()}", str(place_of(name)))
+        if done.returncode:
+            raise InstallError(f"macOS did not start {LABEL}{name}: {done.stderr.strip()}")
+
+
+def our_agents():
+    return sorted(place.stem[len(LABEL):] for place in AGENTS_DIR.glob(LABEL + "*.plist"))
+
+
+def is_running(name):
+    return launchctl("print", f"gui/{os.getuid()}/{LABEL}{name}").returncode == 0
+
+
+def stop_agents():
+    for name in our_agents():
+        launchctl("bootout", f"gui/{os.getuid()}/{LABEL}{name}")
+        for _ in range(50):      # it returns before the program has gone
+            if not is_running(name):
+                break
+            time.sleep(.1)
+        place_of(name).unlink()

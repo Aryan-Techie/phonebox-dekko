@@ -10,8 +10,8 @@
   max-width: 92vw;
   padding: 0 .2rem;
   border-radius: .62rem;
-  background: #0b0b0c;
-  box-shadow: 0 .16rem .5rem rgba(0, 0, 0, .6), inset 0 0 0 1px rgba(255, 255, 255, .14);
+  background: var(--popup);
+  box-shadow: 0 .16rem .5rem rgba(0, 0, 0, .6), inset 0 0 0 1px rgba(var(--ink), .14);
   white-space: nowrap;
   touch-action: none;
   visibility: hidden;
@@ -39,7 +39,7 @@
 #popup.card-view .more { display: block; animation: popup-more .35s .08s both; }
 @keyframes popup-more { from { opacity: 0; } }
 
-#popup .detail { display: flex; justify-content: space-between; padding: .13rem 0; border-top: 1px solid rgba(255, 255, 255, .1); font-size: .3rem; }
+#popup .detail { display: flex; justify-content: space-between; padding: .13rem 0; border-top: 1px solid rgba(var(--ink), .1); font-size: .3rem; }
 #popup .detail span:first-child { flex: none; margin-right: .3rem; color: var(--text-2); font-weight: 500; }
 #popup .detail span:last-child { font-weight: 600; text-align: right; }
 #popup .action { margin-top: .2rem; height: .84rem; border-radius: .42rem; background: var(--green); color: #000; display: grid; place-items: center; font-size: .34rem; font-weight: 700; }

@@ -1,6 +1,6 @@
-"""The picture of each shortcut: a file of yours, the app's own icon read from this Mac, or a drawn tile.
+"""The picture of each shortcut: a file of yours, the app's own icon read from this computer, or a drawn tile.
 
-No icon ships with Dekko. They are read when you install and stay between your Mac and your phone.
+No icon ships with Dekko. They are read when you install and stay between your computer and your phone.
 """
 import base64
 import re
@@ -8,11 +8,12 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+from .computer import computer
 from .config import ConfigError, TILE_COLOURS
 
 SIZE = 168          # px: sharp on a phone, small in the settings
 PICTURE_TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp"}
-FILE_TYPES = {*PICTURE_TYPES, ".icns"}      # what the Mac helper reads
+FILE_TYPES = {*PICTURE_TYPES, *computer.ICON_FILES}      # what the helper reads
 MAX_PICTURE = 200 * 1024
 # the drawings made for app tiles, in the order the settings page and docs/CONFIGURATION.md show them
 TILE_GLYPHS = ("message chat mail globe terminal code notes calendar tasks music photos folder pen book sliders cloud chart camera home "
@@ -65,7 +66,7 @@ def picture(item, helper=None, say=print, folder=None):
         if not path.is_file():
             raise ConfigError(f"The icon of “{item['name']}” is missing: {path}")
         if path.suffix.lower() not in FILE_TYPES:
-            raise ConfigError(f"{path}: icons can be PNG, ICNS, JPEG or WebP.")
+            raise ConfigError(f"{path}: icons can be PNG, {computer.ICON_FILES[0][1:].upper()}, JPEG or WebP.")
         icon = small(helper, path) if helper else data_uri(path)
         if not icon:
             raise ConfigError(f"The icon of “{item['name']}” cannot be read: {path}")
@@ -74,7 +75,7 @@ def picture(item, helper=None, say=print, folder=None):
         icon = small(helper, item["app"])
         if icon:
             return {**shown, "icon": icon}
-        say(f"There is no app called “{item['app']}” on this Mac. “{item['name']}” gets a drawn tile and will not open anything.")
+        say(f"There is no app called “{item['app']}” on this {computer.NAME}. “{item['name']}” gets a drawn tile and will not open anything.")
     return {**shown, **tile(item)}
 
 

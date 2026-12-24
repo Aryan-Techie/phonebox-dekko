@@ -1,4 +1,4 @@
-// Mac controls: volume, sound output, four rings and six buttons.
+// Controls: volume, sound output, four rings and six buttons.
 
 // ---- volume. A tap mutes.
 let isMuted = false;
@@ -55,7 +55,7 @@ function speed(bytes) {
   return (bytes / 1e6).toFixed(bytes >= 1e7 ? 0 : 1) + ' MB/s';
 }
 
-// ---- what PhoneBox knows about the Mac
+// ---- what PhoneBox knows about the computer
 panel.on('state', (state) => {
   if (!state) return;
   const { audio, pc } = state;
@@ -67,7 +67,7 @@ panel.on('state', (state) => {
   }
   if (!pc) return;
   if (pc.battery) setRing('battery', pc.battery.percent, pc.battery.percent <= 20 && pc.battery.status === 'battery');
-  else $('ring-battery').hidden = true;   // a desktop Mac
+  else $('ring-battery').hidden = true;   // a desktop computer
   setRing('cpu', pc.cpu);
   setRing('memory', pc.ramUsedGb / pc.ramTotalGb * 100);
   const disk = (pc.disks || []).find((item) => item.isSystem) || (pc.disks || [])[0];
@@ -99,6 +99,9 @@ pressable($('outputs'), '.output:not(.on)', {
 
 // ---- buttons
 const note = (id) => $(id).querySelector('p');
+const LOCK = 'Lock the ' + CONFIG.computer;
+setText(note('lock'), LOCK);
+setText(note('screens'), CONFIG.computer[0].toUpperCase() + CONFIG.computer.slice(1) + ' stays on');
 
 /** Shows a word under a button for a moment. */
 function flash(id, text, usual) {
@@ -128,7 +131,7 @@ const TAPS = {
 };
 const HOLDS = {
   screenshot() { flash('screenshot', 'Opening folder', 'Pick an area'); run('screenshots-folder'); },
-  lock() { flash('lock', 'Screen saver', 'Lock the Mac'); run('screen-saver'); },
+  lock() { flash('lock', 'Screen saver', LOCK); run('screen-saver'); },
 };
 pressable($('buttons'), '.button', {
   tap: (node) => TAPS[node.id](),

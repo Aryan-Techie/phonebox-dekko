@@ -5,9 +5,11 @@ the settings document, so the tests can check that everything else stays exactly
 """
 from copy import deepcopy
 
+from .computer import computer
+
 PREFIX = "dekko-"
 SHARE = "~/.local/share/dekko"           # PhoneBox itself turns ~ into the home folder; no space, so no quoting
-HELPER = f"{SHARE}/bin/dekko-mac"
+HELPER = f"{SHARE}/bin/{computer.HELPER.name}"
 TASKS = f"{SHARE}/lib/dekko_tasks.py"
 
 PAGE_TITLES = {"tasks": ("Tasks", "✅"), "shortcuts": ("Shortcuts", "📱"), "music": ("Music", "🎵")}
@@ -92,7 +94,7 @@ def _shortcuts(config):
         yield _shortcut("join", "join a meeting", HELPER, "join {value}", NUMBER)
 
     if config["tasks"]["enabled"]:
-        python = "/usr/bin/python3"
+        python = computer.PYTHON
         yield _shortcut("task-sync", "sync tasks", python, f"{TASKS} sync")
         yield _shortcut("task-done", "complete a task", python, f"{TASKS} done {{value}}", NUMBER)
         yield _shortcut("task-open", "open a task", python, f"{TASKS} open {{value}}", NUMBER)
@@ -108,7 +110,7 @@ def _rules(config):
             "countdownSec": 0, "sound": False,
         }
     if config["standby"]["onLock"]:
-        yield rule("locked", "Standby while the Mac is locked", "shortcuts", 9)
+        yield rule("locked", f"Standby while the {computer.NAME} is locked", "shortcuts", 9)
     if config["music"]["openPage"]:
         yield rule("music", "Music page while music plays", "music", 6)
 

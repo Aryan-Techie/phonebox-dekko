@@ -2,7 +2,7 @@
 
 .pane { display: flex; flex-direction: column; }
 /* the fade at the bottom is a plain cover: a mask makes a page stutter while it slides in */
-.pane::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: .8rem; background: linear-gradient(rgba(28, 28, 30, 0), var(--card) 75%); pointer-events: none; }
+.pane::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: .8rem; background: linear-gradient(var(--card-clear), var(--card) 75%); pointer-events: none; }
 
 .pane header { flex: none; display: flex; align-items: center; padding: .38rem .44rem .14rem; }
 .pane h1 { font-size: .58rem; font-weight: 800; letter-spacing: -.025em; line-height: 1; }
@@ -37,11 +37,11 @@
 .task::after { content: ""; position: absolute; left: .9rem; right: .18rem; bottom: 0; height: 1px; background: var(--line); }
 .task:last-child::after { display: none; }
 .task.child { padding-left: .64rem; }
-.task.down { transform: scale(.97); background: rgba(255, 255, 255, .09); }
-.task.opened { background: rgba(255, 255, 255, .09); }
+.task.down { transform: scale(.97); background: rgba(var(--ink), .09); }
+.task.opened { background: rgba(var(--ink), .09); }
 .task.leaving { max-height: 0; padding-top: 0; padding-bottom: 0; opacity: 0; transform: translateX(.4rem); }
 
-.tick { position: relative; flex: none; display: grid; place-items: center; width: .5rem; height: .5rem; margin: .03rem .2rem 0 0; border: .034rem solid var(--tint, rgba(235, 235, 245, .4)); border-radius: 50%; transition: background .25s, border-color .25s, transform .25s var(--spring); }
+.tick { position: relative; flex: none; display: grid; place-items: center; width: .5rem; height: .5rem; margin: .03rem .2rem 0 0; border: .034rem solid var(--tint, var(--text-3)); border-radius: 50%; transition: background .25s, border-color .25s, transform .25s var(--spring); }
 .tick::before { content: ""; position: absolute; left: -.24rem; right: -.2rem; top: -.22rem; bottom: -.3rem; }   /* a thumb needs more than the circle */
 .tick .glyph { font-size: .32rem; stroke-width: 3.2; opacity: 0; transform: scale(.4); transition: opacity .2s, transform .3s var(--spring); }
 .ticked .tick { background: var(--tint, var(--blue)); border-color: var(--tint, var(--blue)); transform: scale(1.08); }
@@ -72,7 +72,7 @@
 #days { grid-auto-columns: 1fr; }
 #actions { grid-template-columns: repeat(4, .56fr) 1fr 1fr; margin-top: .18rem; }
 .choice { min-width: 0; border-radius: .34rem; background: var(--pressed); text-align: center; transition: transform .15s, background .15s; }
-.choice.down { transform: scale(.95); background: #48484a; }
+.choice.down { transform: scale(.95); background: var(--strong); }
 #days .choice { padding: .26rem .1rem .22rem; }
 #days .choice .glyph { margin: 0 auto .1rem; font-size: .72rem; color: var(--tint); }
 #days .choice b { display: block; font-size: .35rem; font-weight: 600; white-space: nowrap; }

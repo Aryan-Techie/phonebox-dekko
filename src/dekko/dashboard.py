@@ -8,23 +8,23 @@ import binascii
 import hashlib
 import json
 import secrets
-import subprocess
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from . import config, demo, icons, installer, phonebox
+from . import config, demo, icons, installer, pages, phonebox
+from .computer import computer
 
 FOLDER = installer.ROOT / "dashboard"
 FILES = {"/": ("index.html", "text/html"), "/dashboard.css": ("dashboard.css", "text/css"), "/dashboard.js": ("dashboard.js", "text/javascript"),
          "/glyphs.js": ("../pages/shared/glyphs.js", "text/javascript"), "/roboto.woff2": ("../demo/roboto.woff2", "font/woff2")}
-APP_FOLDERS = ("/Applications", "/System/Applications", "/System/Applications/Utilities", "/Applications/Utilities", "~/Applications")
 PAGE_POLICY = ("default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src data:; font-src 'self'; connect-src 'self'; "
                "frame-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
 PREVIEW_POLICY = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; frame-ancestors 'self'"
 MOST_BYTES = 12 * 1024 * 1024
-ICON_TYPES = {b"\x89PNG": ".png", b"icns": ".icns", b"\xff\xd8\xff": ".jpg", b"RIFF": ".webp"}
+ICON_TYPES = {start: kind for start, kind in {b"\x89PNG": ".png", b"icns": ".icns", b"<svg": ".svg", b"<?xml": ".svg", b"\xff\xd8\xff": ".jpg", b"RIFF": ".webp"}.items()
+              if kind in icons.FILE_TYPES}
 QUIET = 180      # s without a sign from the page until the program ends, not counting sleep; a tab in the background speaks once a minute
 
 
@@ -45,19 +45,20 @@ class Dashboard:
                 raise ValueError("it must be an object { }")
         except ValueError as error:
             raise config.ConfigError(f"{installer.tilde(config.CONFIG_FILE)} is not valid JSON ({error}). Correct it in a text editor, then load this page again.") from None
-        apps = installed_apps()
-        if not exists:      # a first start: only what this Mac has
+        apps = computer.installed_apps()
+        if not exists:      # a first start: only what this computer has
             names = {app["name"] for app in apps}
             raw.pop("$comment", None)
             raw["shortcuts"] = {part: [item for item in items if item.get("app") in names] for part, items in raw["shortcuts"].items()}
         return {"config": raw, "defaults": config.DEFAULTS, "stamp": stamp(), "file": installer.tilde(config.CONFIG_FILE), "apps": apps,
                 "glyphs": icons.TILE_GLYPHS, "most": {"grid": config.GRID_MAX, "dock": config.DOCK_MAX},
+                "computer": computer.NAME, "linux": computer.NAME != "Mac", "iconFiles": sorted(icons.FILE_TYPES), "themes": looks(),
                 "installed": installer.STATE_FILE.exists(), "token": installer.TOKEN_FILE.exists()}
 
     def preview(self, asked):
         chosen = config.check(asked["config"])
         pictures = self._pictures(chosen)
-        page = demo.render(chosen, pictures)
+        page = demo.render({**chosen, "theme": computer.colours() or "dekko"} if chosen["theme"] == "desktop" else chosen, pictures)
         name = secrets.token_urlsafe(16)
         self.previews = {**dict(list(self.previews.items())[-2:]), name: page}
         return {"page": name, "tasks": chosen["tasks"]["enabled"], "pictures": pictures, "building": not self.ready.is_set()}
@@ -75,7 +76,7 @@ class Dashboard:
             raise config.ConfigError("This picture did not arrive whole. Try again.") from None
         kind = next((ending for start, ending in ICON_TYPES.items() if content.startswith(start)), None)
         if not kind:
-            raise config.ConfigError("Icons can be PNG, ICNS, JPEG or WebP.")
+            raise config.ConfigError("Icons can be PNG, " + computer.ICON_FILES[0][1:].upper() + ", JPEG or WebP.")
         folder = config.ICONS_DIR / "chosen"
         path = folder / (hashlib.sha256(content).hexdigest()[:16] + kind)
         if not path.exists():
@@ -119,9 +120,9 @@ class Dashboard:
     # ---- pictures
 
     def build_helper(self):
-        """The Mac helper reads the icons. The first time it has to be built, so this runs beside the server."""
+        """The helper reads the icons. On a Mac it has to be built the first time, so this runs beside the server."""
         try:
-            self.helper = installer.build_tools(config.check({"shortcuts": {"grid": [{"name": "Finder", "app": "Finder"}]}}), dry_run=True)
+            self.helper = computer.build_tools(config.check({"shortcuts": {"grid": [{"name": "Any", "app": "Any"}]}}), dry_run=True)
         except (installer.InstallError, OSError) as error:
             print(f"Icons of apps cannot be shown: {error}")
         self.ready.set()
@@ -157,14 +158,13 @@ def stamp():
     return hashlib.sha256(config.CONFIG_FILE.read_bytes()).hexdigest() if config.CONFIG_FILE.exists() else ""
 
 
-def installed_apps():
-    found = {}
-    for folder in map(lambda name: Path(name).expanduser(), APP_FOLDERS):
-        for path in [*folder.glob("*.app"), *folder.glob("*/*.app")]:      # web apps sit in a folder of their browser
-            if not path.name.startswith("."):
-                found.setdefault(path.stem, {"name": path.stem})
-    found.setdefault("Finder", {"name": "Finder"})
-    return sorted(found.values(), key=lambda app: app["name"].casefold())
+def looks():
+    """The themes to choose from, with the colours the page paints them in."""
+    own = {"background": "#000000", "foreground": "#ffffff", "accent": "#0a84ff", "red": "#ff453a", "green": "#30d158"}
+    found = [{**own, "id": "dekko", "name": "Dekko"}]
+    if "desktop" in computer.THEMES:
+        found.append({**own, **(computer.colours() or {}), "id": "desktop", "name": "Your desktop’s"})
+    return found + [{**look, "id": id} for id, look in pages.themes().items()]
 
 
 def handler(board, address):
@@ -228,7 +228,7 @@ def serve(open_page=True, say=print, port=0):
     say(f"Dekko's settings: {link}")
     say("They are open as long as this runs. Close the page or press Ctrl-C to end it.")
     if open_page:
-        subprocess.run(["open", link], check=False)
+        computer.open(link)
 
     def watch():
         while time.monotonic() - board.heard < QUIET or board.busy.locked():

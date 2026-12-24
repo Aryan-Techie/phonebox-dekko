@@ -20,6 +20,8 @@ button { padding: 9px 16px; border: 0; border-radius: 18px; background: #2a2a2f;
 button:hover { background: #37373d; }
 button:focus-visible { outline: 2px solid #0a84ff; outline-offset: 2px; }
 #scenes button { background: none; box-shadow: inset 0 0 0 1px #3b3b41; }
+#themes button { width: 30px; height: 30px; padding: 0; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .22); }
+#themes button[aria-pressed="true"] { outline: 2px solid #f2f2f4; outline-offset: 2px; }
 
 /* ?bare: only the screen, edge to edge, for tests and pictures */
 .bare { background: #000; }

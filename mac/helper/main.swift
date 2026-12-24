@@ -103,7 +103,7 @@ case "lyrics":
 case "dnd":
     if let name = config.controls.focusShortcut { toggleFocus(name) }
 case "screenshot":
-    start("/usr/bin/open", config.controls.screenshot == "macos" ? ["-b", "com.apple.screenshot.launcher"] : [config.controls.screenshot])
+    start("/usr/bin/open", config.controls.screenshot.contains("://") ? [config.controls.screenshot] : ["-b", "com.apple.screenshot.launcher"])
 case "screenshots-folder":
     start("/usr/bin/open", [Files.expand(config.controls.screenshotFolder)])
 case "record":

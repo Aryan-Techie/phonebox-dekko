@@ -7,6 +7,8 @@ source.
 import json
 from pathlib import Path
 
+from .computer import computer
+
 PAGES_DIR = Path(__file__).resolve().parents[2] / "pages"
 SYSTEM_FONT = '-apple-system, "SF Pro Text", Roboto, system-ui, sans-serif'
 
@@ -15,29 +17,29 @@ PARTS = {
     "shortcuts": (
         ["shared/base.css", "shortcuts/page.css", "shortcuts/layers.css", "shared/popups.css"],
         "shortcuts/page.html",
-        ["shared/glyphs.js", "shared/base.js", "shared/press.js", "shortcuts/page.js", "shared/popups.js",
+        ["shared/glyphs.js", "shared/base.js", "shared/theme.js", "shared/press.js", "shortcuts/page.js", "shared/popups.js",
          "shared/hotkeys.js", "shared/swipe.js", "shortcuts/layers.js"],
     ),
     "tasks": (
         ["shared/base.css", "tasks/page.css", "shared/popups.css"],
         "tasks/page.html",
-        ["shared/glyphs.js", "shared/base.js", "shared/press.js", "tasks/page.js", "shared/popups.js", "shared/hotkeys.js"],
+        ["shared/glyphs.js", "shared/base.js", "shared/theme.js", "shared/press.js", "tasks/page.js", "shared/popups.js", "shared/hotkeys.js"],
     ),
     "music": (
         ["shared/base.css", "music/page.css", "shared/popups.css"],
         "music/page.html",
-        ["shared/glyphs.js", "shared/base.js", "shared/press.js", "shared/volume.js", "music/page.js", "shared/popups.js",
+        ["shared/glyphs.js", "shared/base.js", "shared/theme.js", "shared/press.js", "shared/volume.js", "music/page.js", "shared/popups.js",
          "shared/hotkeys.js"],
     ),
     "controls": (
         ["shared/base.css", "controls/page.css"],
         "controls/page.html",
-        ["shared/glyphs.js", "shared/base.js", "shared/press.js", "shared/volume.js", "controls/page.js"],
+        ["shared/glyphs.js", "shared/base.js", "shared/theme.js", "shared/press.js", "shared/volume.js", "controls/page.js"],
     ),
     "standby": (
         ["shared/base.css", "standby/page.css"],
         "standby/page.html",
-        ["shared/glyphs.js", "shared/base.js", "shared/press.js", "standby/page.js"],
+        ["shared/glyphs.js", "shared/base.js", "shared/theme.js", "shared/press.js", "standby/page.js"],
     ),
 }
 
@@ -49,6 +51,11 @@ def script_json(value):
 
 def built_in_quotes():
     return json.loads(read("standby/quotes.json"))
+
+
+def themes():
+    """The colours Dekko brings along: {id: {"name": ..., "background": "#...", ...}}."""
+    return json.loads(read("shared/themes.json"))
 
 
 def read(name):
@@ -87,6 +94,8 @@ def build_pages(config, apps, font=None, head=""):
         "locale": config["locale"],
         "tasks": config["tasks"]["enabled"],
         "sessionPopups": config["popups"]["sessions"],
+        "computer": computer.NAME,
+        "theme": theme(config["theme"]),
     }
     options = {
         "shortcuts": {**shared, **apps, "standbyOnLock": config["standby"]["onLock"]},
@@ -101,6 +110,11 @@ def build_pages(config, apps, font=None, head=""):
         if name == "music" or config["tasks"]["enabled"]:
             pages[name] = build_page(name, options[name], font=font, head=head)
     return pages
+
+
+def theme(chosen):
+    """The colours a page starts with. None leaves it Dekko's own; with "desktop" the computer sends them later."""
+    return chosen if isinstance(chosen, dict) else themes().get(chosen)
 
 
 def quotes(config):

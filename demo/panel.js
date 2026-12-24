@@ -73,6 +73,18 @@ button('scenes', 'Finish an AI session', () => mac.finishSession());
 button('scenes', 'Meeting in two minutes', () => mac.announceMeeting());
 button('scenes', 'Lock the Mac', (event) => { mac.lock(!mac.locked); event.target.textContent = mac.locked ? 'Unlock the Mac' : 'Lock the Mac'; });
 
+for (const [id, theme] of [['dekko', { name: 'Dekko', background: '#000000', accent: '#0a84ff', foreground: '#ffffff' }], ...Object.entries(THEMES)]) {
+  button('themes', '', (event) => {
+    mac.push('theme', id === 'dekko' ? false : theme);
+    for (const node of event.target.parentNode.children) node.setAttribute('aria-pressed', String(node === event.target));
+  });
+  const dot = document.getElementById('themes').lastChild;
+  dot.title = theme.name;
+  dot.setAttribute('aria-label', theme.name);
+  dot.setAttribute('aria-pressed', String(id === 'dekko'));
+  dot.style.background = `linear-gradient(135deg, ${theme.background} 50%, ${theme.accent} 50%)`;
+}
+
 window.demo = { mac, show, runs, problems, frames, get page() { return names[current]; } };
 mac.start();
 if (['controls', 'standby'].includes(query.get('page'))) setTimeout(() => mac.go(query.get('page')), 500);   // the settings page shows them this way
