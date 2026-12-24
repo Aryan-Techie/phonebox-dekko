@@ -72,7 +72,7 @@ def check(raw):
     _need(config["clock"] in ("12h", "24h"), "clock", 'must be "12h" or "24h"')
     _need(re.fullmatch(r"[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*", config["locale"]), "locale", 'must be a language tag such as "en-GB"')
     _need(config["font"] is None or re.fullmatch(r"[A-Za-z0-9 ]{2,40}", config["font"]), "font", "must be null or the name of a Google font")
-    _need(config["browsers"] and all(_is_name(name) for name in config["browsers"]), "browsers", "must name at least one Chromium browser")
+    _need(config["browsers"] and all(_is_name(name) for name in config["browsers"]), "browsers", "must name at least one browser")
     _need(_is_theme(config["theme"]), "theme", f'must be one of {", ".join(_theme_names())}, or colours of your own: '
           '{"background": "#1a1b26", "foreground": "#c0caf5", "accent": "#7aa2f7"}')
     _need(config["controls"]["screenshot"] in computer.SCREENSHOTS or _is_app_link(config["controls"]["screenshot"]), "controls.screenshot",

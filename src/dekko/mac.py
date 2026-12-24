@@ -20,6 +20,7 @@ CACHE = Path("~/Library/Caches/dekko").expanduser()      # tools built only to l
 AGENTS_DIR = Path("~/Library/LaunchAgents").expanduser()
 LABEL = "io.github.aryan-techie.dekko."
 APP_FOLDERS = ("/Applications", "/System/Applications", "/System/Applications/Utilities", "/Applications/Utilities", "~/Applications")
+BROWSERS = ("Google Chrome", "Brave Browser", "Microsoft Edge", "Vivaldi", "Helium", "Chromium", "Opera", "Safari")      # to start with; any other can be named
 ICON_FILES = (".icns",)
 DEFAULTS = {}
 SCREENSHOTS = ("system", "macos")      # "macos" is what 1.0 called it
@@ -42,10 +43,11 @@ def open(what):      # the same word as in the terminal
 
 
 def first_config():
-    """The example, with only those apps that are on this Mac."""
+    """The example, with only those apps that are on this Mac, and a browser that is."""
     first, names = json.loads((ROOT / "config.example.json").read_text(encoding="utf-8")), {app["name"] for app in installed_apps()}
     del first["$comment"]
     first["shortcuts"] = {part: [item for item in items if item.get("app") in names] for part, items in first["shortcuts"].items()}
+    first["browsers"] = [next((name for name in BROWSERS if name in names), "Safari")]
     return first
 
 

@@ -348,7 +348,7 @@ function drawParts() {
     section('General',
       choice('clock', 'Clock', [['12h', '12 hours'], ['24h', '24 hours']]),
       text('locale', 'Dates', 'A language tag, such as en-GB or de-DE', { empty: 'en-GB' }),
-      list('browsers', 'Browsers', (state.linux ? '“default”, or browsers by name. A Chromium one shows each website in a window of its own.' : 'Chromium browsers by the name of the app.') + ' The first opens your websites.'),
+      list('browsers', 'Browsers', (state.linux ? '“default”, or browsers by name. A Chromium one shows each website in a window of its own.' : 'Safari and Chromium browsers, by the name of the app.') + ' The first opens your websites.'),
       text('font', 'Font', 'The name of a Google font. The phone then loads it from Google. Empty uses its own.', { placeholder: 'The phone’s own' })),
     el('p', { class: 'hint' }, `All of this is in ${state.file}, which you can edit by hand as well.`));
 }

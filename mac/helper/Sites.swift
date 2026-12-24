@@ -1,4 +1,4 @@
-// Websites, as tabs of a Chromium browser. All of these browsers understand the same few AppleScript words.
+// Websites, as tabs of a browser. All Chromium browsers understand the same few AppleScript words; Safari has some of its own.
 import AppKit
 
 struct Browser {
@@ -15,6 +15,11 @@ struct Browser {
     var isRunning: Bool { !NSRunningApplication.runningApplications(withBundleIdentifier: id).isEmpty }
     var isInFront: Bool { NSWorkspace.shared.frontmostApplication?.bundleIdentifier == id }
     private var tell: String { "tell application id \(Script.quoted(id))" }
+
+    private var isSafari: Bool { id.hasPrefix("com.apple.Safari") }
+    private var active: String { isSafari ? "current tab" : "active tab" }
+    private var title: String { isSafari ? "name" : "title" }
+    private var minimized: String { isSafari ? "miniaturized" : "minimized" }
 
     // MARK: reading. The watcher does this all day, so a browser that hangs may cost it three seconds, once a minute.
 
@@ -35,7 +40,7 @@ struct Browser {
     /// The tab in front and the number of tabs: cheap to ask, and enough to see that something changed.
     func glance() -> String? {
         guard isRunning else { return "" }
-        return read("\(tell) to if (count of windows) > 0 then return {URL of active tab of front window, count of tabs of windows}")
+        return read("\(tell) to if (count of windows) > 0 then return {URL of \(active) of front window, count of tabs of windows}")
             .map { Script.texts($0).joined(separator: " ") }
     }
 
@@ -43,7 +48,7 @@ struct Browser {
     func address(ofTabNamed title: String) -> String? {
         guard isRunning, !title.isEmpty else { return nil }
         let words = Script.quoted(String(title.prefix(40)))
-        return Script.texts(read("\(tell) to get URL of (every tab of every window whose title contains \(words))")).first
+        return Script.texts(read("\(tell) to get URL of (every tab of every window whose \(self.title) contains \(words))")).first
     }
 
     // MARK: acting. Which tab is meant is decided here and not in AppleScript, and the script checks that it is still there.
@@ -56,7 +61,11 @@ struct Browser {
         \(tell)
           set found to {}
           repeat with w in windows
-            set end of found to {active tab index of w, URL of tabs of w}
+            try
+              set end of found to {\(isSafari ? "index of current tab" : "active tab index") of w, URL of tabs of w}
+            on error -- Safari's settings are a window without tabs
+              set end of found to {0, {}}
+            end try
           end repeat
           return found
         end tell
@@ -87,12 +96,12 @@ struct Browser {
         \(tell)
           set w to window \(tab.window)
           if URL of tab \(tab.index) of w is not \(Script.quoted(tab.address)) then return
-          if \(isInFront && tab.isInFront) and (minimized of w is false) then
-            set minimized of w to true
+          if \(isInFront && tab.isInFront) and (\(minimized) of w is false) then
+            set \(minimized) of w to true
             return
           end if
-          set active tab index of w to \(tab.index)
-          set minimized of w to false
+          set \(isSafari ? "current tab of w to tab \(tab.index) of w" : "active tab index of w to \(tab.index)")
+          set \(minimized) of w to false
           set index of w to 1
           activate
         end tell
