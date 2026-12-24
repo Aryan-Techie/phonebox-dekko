@@ -12,7 +12,7 @@ your apps, tasks, music and controls, always one look away.</p>
 </picture></p>
 
 <p align="center">
-<a href="https://aryan-techie.github.io/phonebox-dekko/"><b>Try it in your browser</b></a> ·
+<a href="https://dekko.aroice.in/"><b>Try it in your browser</b></a> ·
 <a href="docs/media/overview.mp4">Watch the one minute tour</a> ·
 <a href="#install">Install</a> ·
 <a href="docs/PRIVACY.md">Privacy</a>
@@ -119,7 +119,7 @@ On a Mac, seven small [Raycast](https://www.raycast.com) scripts turn the phone 
 
 ## Try it without a phone
 
-[In your browser](https://aryan-techie.github.io/phonebox-dekko/), or on your own computer with `dekko demo`. Both show every page with an invented computer behind it, need no phone and no PhoneBox, and make no requests.
+[In your browser](https://dekko.aroice.in/), or on your own computer with `dekko demo`. Both show every page with an invented computer behind it, need no phone and no PhoneBox, and make no requests.
 
 All pictures on this page are made with it, with some well-known apps and a favourite song instead of invented ones. The photos are of a real phone on a real desk. An image generator tidied up the desk, and the demo's screens were put in.
 
