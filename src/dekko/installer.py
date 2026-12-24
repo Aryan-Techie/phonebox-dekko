@@ -12,6 +12,7 @@ import shutil
 import subprocess
 import sys
 import time
+from pathlib import Path
 
 from . import __version__, config, icons, pages, phonebox, settings
 from .common import CONFIG_DIR, ME, ROOT, SHARE, TOKEN_FILE, InstallError, copy_file, tilde, write_private
@@ -135,6 +136,7 @@ def uninstall(purge=False, dry_run=False, without_phonebox=False, say=print):
     if dry_run:
         say("This was a dry run. Nothing was changed.")
         return
+    end_commands()
     computer.stop_agents()
     if not without_phonebox:
         if changes:
@@ -149,6 +151,20 @@ def uninstall(purge=False, dry_run=False, without_phonebox=False, say=print):
         say("Dekko is gone, with your config, icons, token and backups.")
     else:
         say(f"Dekko is gone. Your config, icons, token and backups are still in {tilde(CONFIG_DIR)}.")
+    link = Path("~/.local/bin/dekko").expanduser()
+    linked = link.is_symlink() and link.resolve() == ROOT / "dekko"
+    say(f"What is left is what you got it with: {tilde(ROOT)}" + (f" and {tilde(link)}" if linked else "") + ". Delete that too if you don't want it back.")
+
+
+def end_commands():
+    """Ends the commands of tiles that still run: nothing on the phone could do that any more."""
+    try:
+        chosen = json.loads((SHARE / "config.json").read_text(encoding="utf-8"))["shortcuts"]
+    except (OSError, ValueError, KeyError):
+        return
+    for item in chosen["grid"] + chosen["dock"]:
+        if item.get("run") and computer.HELPER.exists():
+            subprocess.run([str(computer.HELPER), "close", item["id"]], capture_output=True, check=False, timeout=30)
 
 
 # ---- status

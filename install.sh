@@ -7,7 +7,7 @@
 # you press Apply on the settings page. It never asks for a password.
 set -eu
 
-say() { printf '%s\n' "$*"; }
+say() { printf '%s\n' "$@"; }
 stop() { printf '%s\n' "$*" >&2; exit 1; }
 
 # all of it is one function, so that half a download does nothing
@@ -39,6 +39,7 @@ main() {
     git clone --quiet --depth 1 "$from" "$place"
   fi
 
+  place=$(CDPATH='' cd "$place" && pwd)
   run=$place/dekko
   if [ -L "$link" ] || [ ! -e "$link" ]; then
     mkdir -p "${link%/*}"
@@ -46,7 +47,7 @@ main() {
     case ":$PATH:" in *":${link%/*}:"*) run=dekko ;; esac
   fi
 
-  if ! curl -fs -m 3 -o /dev/null http://127.0.0.1:8765/api/state; then
+  if ! curl -fs --noproxy '*' -m 3 -o /dev/null http://127.0.0.1:8765/api/state; then
     say "" "Dekko is here. It needs PhoneBox, which does not answer on this computer yet:" \
       "  1. Install PhoneBox and connect your phone: https://github.com/ersinkoc/phonebox" \
       "  2. $run settings" "" "To look around first, without a phone: $run demo"

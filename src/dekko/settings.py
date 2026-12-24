@@ -198,27 +198,32 @@ def _grids(node):
         yield from _grids(part)
 
 
+def _placed_grids(settings):
+    """(what names it: its page and itself, the grid). Two pages may each have a widget with the same id."""
+    for page in settings.get("pages") or []:
+        for widget in _grids(page):
+            yield (page.get("id"), widget["id"]), widget
+
+
 def keep_grids(settings, kept=()):
     """(settings in which PhoneBox's grids leave Dekko's shortcuts out, what `free_grids` needs to undo it). `kept` is what
-    it gave the last time."""
-    result = deepcopy(settings)
-    own = [item["id"] for item in result.get("shortcuts") or [] if isinstance(item, dict) and "id" in item and not is_ours(item)]
-    kept = [grid for grid in kept if any(widget["id"] == grid["widget"] for widget in _grids(result.get("pages")))]
-    for widget in _grids(result.get("pages")):
-        options = widget.get("options") or {}
-        if options.get("ids"):
-            continue
-        kept = [grid for grid in kept if grid["widget"] != widget["id"]]
-        kept.append({"widget": widget["id"], "ids": own or [PREFIX + "none"], "before": widget.get("options")})
-        widget["options"] = {**options, "ids": list(kept[-1]["ids"])}
-    return result, kept
+    it gave the last time: a grid that still has that choice gets it again, with the shortcuts made since."""
+    result, before, now = deepcopy(settings), {(grid["page"], grid["widget"]): grid for grid in kept}, []
+    own = [item["id"] for item in result.get("shortcuts") or [] if isinstance(item, dict) and "id" in item and not is_ours(item)] or [PREFIX + "none"]
+    for place, widget in _placed_grids(result):
+        options, old = widget.get("options") or {}, before.get(place)
+        if options.get("ids") and not (old and options["ids"] == old["ids"]):
+            continue      # the user's own choice
+        now.append({"page": place[0], "widget": place[1], "ids": own, "before": old["before"] if old and options.get("ids") else widget.get("options")})
+        widget["options"] = {**options, "ids": list(own)}
+    return result, now
 
 
 def free_grids(settings, kept):
     """Undoes `keep_grids`. A grid whose choice was changed since then keeps it."""
-    result = deepcopy(settings)
-    for widget in _grids(result.get("pages")):
-        grid = next((grid for grid in kept if grid["widget"] == widget["id"]), None)
+    result, kept = deepcopy(settings), {(grid["page"], grid["widget"]): grid for grid in kept}
+    for place, widget in _placed_grids(result):
+        grid = kept.get(place)
         options = widget.get("options") or {}
         if not grid or options.get("ids") != grid["ids"]:
             continue

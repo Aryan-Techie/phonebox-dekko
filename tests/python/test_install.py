@@ -2,13 +2,13 @@
 import base64
 import copy
 import json
+import os
 import platform
 import plistlib
-import shutil
 import stat
 import unittest
 
-from helpers import CONFIG, THEIRS, Home
+from helpers import CONFIG, ROOT, THEIRS, Home
 from phonebox import FakePhoneBox
 
 FULL = {**CONFIG, "tasks": {"enabled": True}, "meetings": {"enabled": True}, "recorder": {"enabled": True}}
@@ -60,7 +60,13 @@ class Install(unittest.TestCase):
         bare["options"]["ids"] = ["terminal", "dekko-lock"]      # the user wants this one there
         home.dekko("install")
         self.assertEqual(bare["options"]["ids"], ["terminal", "dekko-lock"])
+        self.box.settings["shortcuts"].insert(1, {"id": "files", "label": "Files", "cmd": "open", "args": "."})      # and made a new one
+        self.box.settings["pages"][0]["widgets"].append({"id": "all", "type": "shortcuts"})      # and a second grid that has the same id
+        home.dekko("install")
+        self.assertEqual(self.box.settings["pages"][2]["widgets"][0]["options"], {"columns": 4, "ids": ["terminal", "files"]})
+        self.assertEqual(bare["options"]["ids"], ["terminal", "dekko-lock"])
         home.dekko("uninstall")
+        self.assertEqual(self.box.settings["pages"][0]["widgets"][-1], {"id": "all", "type": "shortcuts"})
         every, bare, stack, some = self.box.settings["pages"][2]["widgets"]
         self.assertEqual((every, stack, some), tuple(THEIRS["pages"][2]["widgets"][i] for i in (0, 2, 3)))
         self.assertEqual(bare["options"]["ids"], ["terminal", "dekko-lock"])
@@ -253,6 +259,7 @@ class Uninstall(Install):
         self.assertEqual(list(home.agents.iterdir()), [])
         self.assertTrue(home.config.exists())
         self.assertIn("bootout", home.log.read_text())
+        self.assertIn(f"What is left is what you got it with: {ROOT}.", home.said.replace("~", os.path.expanduser("~")))
 
     def test_recommended_twice_still_restores_the_first_values(self):
         home = self.home(CONFIG)

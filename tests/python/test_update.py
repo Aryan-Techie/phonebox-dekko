@@ -35,7 +35,7 @@ class Update(unittest.TestCase):
         (self.bin / name).chmod(0o755)
 
     def commit(self, first=None):
-        for words in ([["init", "--quiet", first]] if first else []) + [["add", "-A"], ["-c", "user.name=A", "-c", "user.email=a@example.com", "commit", "--quiet", "-m", "x"]]:
+        for words in ([["init", "--quiet", first]] if first else []) + [["add", "-A"], ["-c", "gc.auto=0", "-c", "maintenance.auto=false", "-c", "user.name=A", "-c", "user.email=a@example.com", "commit", "--quiet", "-m", "x"]]:
             subprocess.run(["git", "-C", str(self.origin), *words], check=True)
 
     def run_it(self, *words, **more):
@@ -47,6 +47,7 @@ class Update(unittest.TestCase):
     def test_from_nothing_to_an_update(self):
         self.assertEqual(self.run_it("bash", ROOT / "install.sh"), 0, self.said)
         self.assertIn("It needs PhoneBox", self.said)
+        self.assertIn("\n  1. Install PhoneBox", self.said)
         self.assertEqual(os.path.realpath(self.link), os.path.realpath(self.place / "dekko"))
         self.program("curl", "exit 0")
         self.assertEqual(self.run_it("bash", ROOT / "install.sh", DEKKO_NO_OPEN="1"), 0, self.said)      # again: nothing breaks
@@ -70,6 +71,12 @@ class Update(unittest.TestCase):
         self.assertEqual(self.run_it(self.link, "update"), 1)
         self.assertIn("You changed Dekko's own files", self.said)
         self.assertEqual((self.place / "README.md").read_text(), "mine")
+
+    def test_a_folder_of_your_own(self):
+        done = subprocess.run(["bash", str(ROOT / "install.sh")], cwd=self.home.path, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60,
+                              env={**self.home.env(DEKKO_FROM=f"file://{self.origin}", DEKKO_DIR="mine"), "PATH": f"{self.bin}:/usr/bin:/bin:/usr/sbin"})
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(os.path.realpath(self.link), os.path.realpath(self.home.path / "mine/dekko"))
 
     def test_leaves_what_is_not_its_own(self):
         self.place.mkdir()
