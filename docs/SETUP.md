@@ -79,6 +79,7 @@ macOS asks the first time something needs one. If you said no by accident, chang
 | **PhoneBox** wants to control System Events | Tapping an app that is in front | macOS lets only System Events hide another app |
 | **PhoneBox** wants to control Finder | Holding the Finder icon | To close its windows |
 | **Dekko Meetings** wants your calendars | Meetings | Reads the coming week. Never writes |
+| **Dekko Reminders** wants your reminders | Tasks from Reminders | Reads those that are open. Changes only the one you tapped |
 | **Dekko Recorder** wants to record the screen and use the microphone | Screen recording | The microphone is optional: `recorder.microphone` |
 
 Rebuilt programs have to ask again. Dekko only rebuilds one when its source changed.
@@ -110,13 +111,23 @@ Dekko runs as a systemd user service and uses what your desktop has. `./dekko in
 
 ## Tasks
 
-From Todoist, or from your own notes. The settings page asks which.
+From Todoist, from your own notes, or on a Mac from Apple's Reminders. The settings page asks which.
 
 ### Tasks from Todoist
 
 1. Copy your token from Todoist: *Settings > Integrations > Developer*.
 2. Run `./dekko token` and paste it. It is saved in `~/.config/dekko/todoist-token`, readable only by you.
 3. Set `"tasks": { "enabled": true }` and run `./dekko install`.
+
+### Tasks from Apple's Reminders
+
+```json
+"tasks": { "enabled": true, "from": "reminders", "lists": ["Home", "Shopping"] }
+```
+
+Only on a Mac. Without `lists` it shows all of them. macOS asks once whether **Dekko Reminders** may use your reminders.
+
+The page has what is due today or earlier on the left and what has no date on the right, with the colours of your lists. A tick completes the reminder, and one that repeats comes back on its next day. A hold moves it to another day at the same time, and its alarm moves along. Priorities 1, 2 and 3 are high, medium and low. A tap opens it in Reminders. Tags and subtasks are not shown: macOS tells no other app about them.
 
 ### Tasks from your notes
 

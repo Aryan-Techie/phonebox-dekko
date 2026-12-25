@@ -25,6 +25,7 @@ DEFAULTS = {
     "controls": {"screenshotFolder": "~/Pictures", "focusShortcut": "auto" if system.has_quiet() else None},
 }
 SCREENSHOTS = ("system",)
+TASKS_FROM = ("todoist", "notes")
 THEMES = ("desktop",)
 
 

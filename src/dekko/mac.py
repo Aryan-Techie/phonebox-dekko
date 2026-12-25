@@ -16,6 +16,7 @@ PYTHON = "/usr/bin/python3"
 HELPER = SHARE / "bin" / "dekko-mac"
 MEETINGS = SHARE / "Dekko Meetings.app"
 RECORDER = SHARE / "Dekko Recorder.app"
+REMINDERS = SHARE / "Dekko Reminders.app"
 CACHE = Path("~/Library/Caches/dekko").expanduser()      # tools built only to look: for a dry run and the settings page
 AGENTS_DIR = Path("~/Library/LaunchAgents").expanduser()
 LABEL = "io.github.aryan-techie.dekko."
@@ -24,6 +25,7 @@ BROWSERS = ("Google Chrome", "Brave Browser", "Microsoft Edge", "Vivaldi", "Heli
 ICON_FILES = (".icns",)
 DEFAULTS = {}
 SCREENSHOTS = ("system", "macos")      # "macos" is what 1.0 called it
+TASKS_FROM = ("todoist", "notes", "reminders")
 THEMES = ()
 
 
@@ -80,14 +82,20 @@ def build_tools(chosen, dry_run):
         jobs.append(("meetings", target / MEETINGS.name / "Contents/MacOS/dekko-meetings", "14.0"))
     if chosen["recorder"]["enabled"]:
         jobs.append(("recorder", target / RECORDER.name / "Contents/MacOS/dekko-recorder", "15.0"))
+    if has_reminders(chosen):
+        jobs.append(("reminders", target / REMINDERS.name / "Contents/MacOS/dekko-reminders", "14.0"))
     if not dry_run:
-        for app, part in ((MEETINGS, "meetings"), (RECORDER, "recorder")):
-            if app.exists() and not chosen[part]["enabled"]:
+        for app, is_on in ((MEETINGS, chosen["meetings"]["enabled"]), (RECORDER, chosen["recorder"]["enabled"]), (REMINDERS, has_reminders(chosen))):
+            if app.exists() and not is_on:
                 shutil.rmtree(app)
     for finish in [start_build(*job) for job in jobs]:      # all compilers run at once
         if finish:
             finish()
     return helper
+
+
+def has_reminders(chosen):
+    return chosen["tasks"]["enabled"] and chosen["tasks"]["from"] == "reminders"
 
 
 def start_build(part, program, oldest):
@@ -125,7 +133,7 @@ def start_build(part, program, oldest):
 def wanted_agents(chosen):
     agents = {"watcher": [str(HELPER), "watch"]}
     if chosen["tasks"]["enabled"]:
-        agents["tasks"] = [PYTHON, str(SHARE / "lib/dekko_tasks.py"), "watch"]
+        agents["tasks"] = [str(REMINDERS / "Contents/MacOS/dekko-reminders")] if has_reminders(chosen) else [PYTHON, str(SHARE / "lib/dekko_tasks.py"), "watch"]
     if chosen["meetings"]["enabled"]:
         agents["meetings"] = [str(MEETINGS / "Contents/MacOS/dekko-meetings")]
     return agents

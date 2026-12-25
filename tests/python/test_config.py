@@ -34,6 +34,8 @@ class Config(unittest.TestCase):
         self.refused({"music": {"lyric": True}}, "music.lyric: no such setting")
         self.refused({"tasks": {"enabled": "yes"}}, "tasks.enabled must be true or false")
         self.refused({"tasks": {"from": "paper"}}, "tasks.from must be")
+        self.refused({"tasks": {"lists": "Home"}}, "tasks.lists must be a list")
+        self.refused({"tasks": {"lists": [""]}}, "tasks.lists must be a list of names")
         self.refused({"tasks": {"from": "notes"}}, "tasks.notes must be the full path")
         self.refused({"tasks": {"from": "notes", "notes": "~Notes"}}, "tasks.notes must be the full path")
         self.refused({"tasks": {"from": "notes", "notes": "~/"}}, "not everything you have")

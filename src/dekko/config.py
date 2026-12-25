@@ -33,7 +33,7 @@ DEFAULTS = {
     "theme": "dekko",
     "browsers": ["Google Chrome"],
     "shortcuts": {"grid": [], "dock": []},
-    "tasks": {"enabled": False, "from": "todoist", "notes": None},
+    "tasks": {"enabled": False, "from": "todoist", "notes": None, "lists": []},
     "meetings": {"enabled": False, "calendars": [], "minutesBefore": 2, "links": []},
     "recorder": {"enabled": False, "folder": "~/Movies", "microphone": True},
     "controls": {
@@ -79,7 +79,8 @@ def check(raw):
     _need(config["controls"]["screenshot"] in computer.SCREENSHOTS or _is_app_link(config["controls"]["screenshot"]), "controls.screenshot",
           'must be "system" or an app link such as "shottr://grab/area"')
     _need(_is_names(config["controls"]["hideOutputs"]), "controls.hideOutputs", "must be a list of names")
-    _need(config["tasks"]["from"] in ("todoist", "notes"), "tasks.from", 'must be "todoist" or "notes"')
+    _need(config["tasks"]["from"] in computer.TASKS_FROM, "tasks.from", "must be " + " or ".join(f'"{name}"' for name in computer.TASKS_FROM))
+    _need(_is_names(config["tasks"]["lists"]), "tasks.lists", "must be a list of names")
     notes = config["tasks"]["notes"]
     _need((notes is None and config["tasks"]["from"] != "notes") or (notes and notes.startswith(("/", "~/")) and "\n" not in notes), "tasks.notes",
           'must be the full path of a file or folder with your tasks, such as "~/Notes" or "~/todo.txt"')

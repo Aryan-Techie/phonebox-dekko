@@ -33,7 +33,7 @@ class MacTools(unittest.TestCase, RunsCommands):
         cls.temporary = tempfile.TemporaryDirectory()
         cls.addClassCleanup(cls.temporary.cleanup)
         cls.folder = Path(cls.temporary.name)
-        jobs = [build(cls.folder, "helper", "14.0"), build(cls.folder, "meetings", "14.0"), build(cls.folder, "recorder", "15.0")]
+        jobs = [build(cls.folder, "helper", "14.0"), build(cls.folder, "meetings", "14.0"), build(cls.folder, "reminders", "14.0"), build(cls.folder, "recorder", "15.0")]
         for program, job in jobs:
             output, _ = job.communicate()
             if job.returncode:
@@ -46,6 +46,14 @@ class MacTools(unittest.TestCase, RunsCommands):
         subprocess.run(["swiftc", "-swift-version", "5", "-Onone", "-o", str(program), *map(str, sources)], check=True, capture_output=True)
         done = subprocess.run([str(program)], capture_output=True, text=True, timeout=20)
         self.assertEqual(done.returncode, 0, done.stderr)
+
+    def test_what_a_tap_does_to_a_reminder(self):
+        program = self.folder / "made-up"
+        sources = [*(ROOT / "mac/shared").glob("*.swift"), ROOT / "mac/reminders/Reminders.swift", ROOT / "tests/mac/reminders/main.swift"]
+        subprocess.run(["swiftc", "-swift-version", "5", "-Onone", "-o", str(program), *map(str, sources)], check=True, capture_output=True)
+        for zone in ("UTC", "America/New_York", "Pacific/Auckland"):
+            done = subprocess.run([str(program)], env={**os.environ, "TZ": zone}, capture_output=True, text=True, timeout=20)
+            self.assertEqual(done.returncode, 0, f"{zone}: {done.stdout}{done.stderr}")
 
     def setUp(self):
         self.box = FakePhoneBox().__enter__()

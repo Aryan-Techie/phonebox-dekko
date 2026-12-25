@@ -2,6 +2,7 @@
 
   NAME, HELPER, CACHE        what to call it, the program a tap starts, and where things built only to look at go
   DEFAULTS, SCREENSHOTS      settings that differ from config.py's, and what controls.screenshot may be besides a link
+  TASKS_FROM                 where the tasks can be
   check(chosen)              raises InstallError when something is missing; returns hints for what would be nice to have
   build_tools(chosen, dry)   puts the helper in place and returns its path
   start_agents(chosen)       our_agents()   is_running(name)   stop_agents()

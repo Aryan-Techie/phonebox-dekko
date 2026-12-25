@@ -54,6 +54,13 @@ class Sync(unittest.TestCase):
         self.assertTrue(shown["inbox"][0]["child"])
         self.assertEqual(shown["inbox"][1]["project"], "")
 
+    def test_taps_go_to_the_app_that_may_change_the_reminders(self):
+        (self.home / "config.json").write_text(json.dumps({"phonebox": self.box.address, "tasks": {"from": "reminders", "lists": []}}))
+        for words in (["done", "7"], ["next-week", "12"], ["sync"]):
+            self.assertIsNone(self.run_tool(*words), "the app tells the phone, not this")
+        self.assertEqual([file.read_text() for file in sorted((self.home / "state/taps").iterdir())], ["done 7", "next-week 12", "sync"])
+        self.assertTrue(all(file.suffix == ".tap" for file in (self.home / "state/taps").iterdir()))
+
     def test_the_phone_gets_no_ids_and_no_token(self):
         shown = json.dumps(self.run_tool("sync"))
         self.assertNotIn("secret-token", shown)

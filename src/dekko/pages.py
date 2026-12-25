@@ -99,7 +99,7 @@ def build_pages(config, apps, font=None, head=""):
     }
     options = {
         "shortcuts": {**shared, **apps, "standbyOnLock": config["standby"]["onLock"], "standbyWhenAway": bool(config["standby"]["whenAway"])},
-        "tasks": {**shared, "notes": Path(config["tasks"]["notes"]).name if config["tasks"]["from"] == "notes" else None},
+        "tasks": {**shared, "source": tasks_source(config["tasks"])},
         "music": {**shared, "lyrics": config["music"]["lyrics"]},
         "controls": {**shared, "hiddenControls": hidden_controls(config)},
         "standby": {**shared, "meetings": config["meetings"]["enabled"], "quotes": quotes(config)},
@@ -110,6 +110,12 @@ def build_pages(config, apps, font=None, head=""):
         if name == "music" or config["tasks"]["enabled"]:
             pages[name] = build_page(name, options[name], font=font, head=head)
     return pages
+
+
+def tasks_source(tasks):
+    """Where the tasks are, for a page whose second list holds those without a date. None for Todoist, where that is the inbox."""
+    return {"notes": lambda: {"name": Path(tasks["notes"]).name, "waiting": "your notes"},
+            "reminders": lambda: {"name": ", ".join(tasks["lists"]) or "Reminders", "waiting": "Reminders"}}.get(tasks["from"], lambda: None)()
 
 
 def theme(chosen):

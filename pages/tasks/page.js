@@ -1,4 +1,4 @@
-// Tasks: Todoist's Today and Inbox, or those in your own notes. The computer reads them; this page gets texts and a number for
+// Tasks: Todoist's Today and Inbox, or those in your own notes or in Apple's Reminders. The computer reads them; this page gets texts and a number for
 // each task, and sends that number back. Every change waits six seconds, so a wrong tap costs nothing.
 
 const UNDO_TIME = 6000;
@@ -8,9 +8,9 @@ let lists = null;            // nothing heard from the Mac yet
 const waiting = new Map();   // number -> { done or move, label, timer, send }: can still be taken back
 const sent = new Map();      // number -> { gone, due, priority }: shown until the answer to it is in
 
-if (CONFIG.notes) {           // the name of the file or folder
+if (CONFIG.source) {          // not Todoist, which has an inbox
   setText($('inbox').querySelector('h1'), 'No date');
-  setText($('inbox').querySelector('p'), CONFIG.notes);
+  setText($('inbox').querySelector('p'), CONFIG.source.name);
 }
 
 // ---- texts
@@ -70,7 +70,7 @@ const changes = () => Array.from(waiting, ([n, change]) => [n, change.label]);
 function paint() {
   setText($('date'), new Date().toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' }));
   if (!lists) {
-    ['today', 'inbox'].forEach((id) => render(listOf(id), 'waiting', () => el('div', { class: 'empty' }, glyph('refresh'), 'Waiting for ' + (CONFIG.notes ? 'your notes' : 'Todoist'))));
+    ['today', 'inbox'].forEach((id) => render(listOf(id), 'waiting', () => el('div', { class: 'empty' }, glyph('refresh'), 'Waiting for ' + (CONFIG.source ? CONFIG.source.waiting : 'Todoist'))));
     return;
   }
   if (lists.problem) {
@@ -90,7 +90,7 @@ function paint() {
       late.length && now.length ? el('div', { class: 'group' }, 'Today') : '',
       now.map((task) => taskNode(task, true)),
     ].flat()));
-  render(listOf('inbox'), [inbox, changes(), day], () => (inbox.length ? inbox.map((task) => taskNode(task, !!CONFIG.notes)) : el('div', { class: 'empty' }, glyph('done'), CONFIG.notes ? 'Nothing left open' : 'Inbox zero')));
+  render(listOf('inbox'), [inbox, changes(), day], () => (inbox.length ? inbox.map((task) => taskNode(task, !!CONFIG.source)) : el('div', { class: 'empty' }, glyph('done'), CONFIG.source ? 'Nothing left open' : 'Inbox zero')));
 
   setText($('today').querySelector('.count'), today.length + (lists.moreToday || 0) || '');
   setText($('inbox').querySelector('.count'), inbox.length + (lists.moreInbox || 0) || '');

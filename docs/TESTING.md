@@ -14,6 +14,7 @@ Dekko says only what was tried. This is the state of version 1.6.0.
 | Version conflicts and untested PhoneBox versions | The same way. Nothing is saved |
 | Todoist | Against a stand-in for its API |
 | Tasks from notes | Against files made for it: what counts as a task, daily notes, filters, dates, priorities, repeats, and that a change touches one line and nothing else. The marks were compared with the source code of Obsidian's Tasks plugin. In Obsidian itself nobody has tried it yet |
+| Tasks from Reminders | With reminders the test makes up: what is shown, moves, priorities, alarms and time zones |
 | The Mac programs | They build without warnings. The helper reads icons, sends its values to the stand-in, and runs and stops commands |
 | The Linux programs | Against stand-ins for Hyprland, the sound server and the desktop's tools: opening, showing, closing, sound, locking, themes, meetings, commands, and that the watcher hears of changes and asks for little |
 | The website | In Chromium with every run: that the phone and the crowd follow the text, taps with a mouse, taps and swipes with a finger, windows, sound, the search for a phone, words that nothing covers in six sizes of window, drawing without WebGL and after the graphics card was lost, less motion for those who ask for it, and every link, title and picture of all pages. Once by hand in the engine of Safari and with a checker for accessibility (axe). Not in Firefox, and not on a real phone |
@@ -21,6 +22,13 @@ Dekko says only what was tried. This is the state of version 1.6.0.
 | Python 3.9 | The version that comes with Apple's tools |
 
 ## Tried by hand
+
+Version 1.7.0, on a Mac with macOS 27 and a list of reminders made for it:
+
+| | |
+|---|---|
+| Tasks from Reminders | The list was on the panel a third of a second after the start. A tick there completed the reminder within 0.03 seconds, and one that repeats every day came back on its next day |
+| Moving one | It kept its time, and its alarm moved along |
 
 Version 1.5.0, with the official PhoneBox 0.13.0 on the laptop with Omarchy, a made-up vault and Safari's engine as the phone:
 

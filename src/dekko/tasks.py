@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Keeps the Tasks page in step with Todoist or with your own notes, and does what a tap on it asks for.
+"""Keeps the Tasks page in step with Todoist or with your own notes, and does what a tap on it asks for. If the tasks are in
+Apple's Reminders, Dekko Reminders (mac/reminders) does both, and this only hands the taps to it.
 
   watch       Todoist every 30 s, or every 2 min while nobody is at the computer. Notes every 5 s. The phone hears only about changes
   sync        once, now
@@ -123,10 +124,23 @@ def from_notes(place):
 reader = None
 
 
+def settings():
+    return json.loads((HOME / "config.json").read_text(encoding="utf-8")).get("tasks") or {}
+
+
 def place_of_notes():
     """Where the tasks are, if they are in the user's own notes."""
-    chosen = json.loads((HOME / "config.json").read_text(encoding="utf-8")).get("tasks") or {}
+    chosen = settings()
     return chosen.get("notes") if chosen.get("from") == "notes" else None
+
+
+def hand_over(words):
+    """macOS lets one app at the reminders, not every program that app knows. So a tap goes into a folder it watches."""
+    folder = HOME / "state" / "taps"
+    folder.mkdir(parents=True, exist_ok=True)
+    part = folder / f"{time.time_ns()}.new"
+    part.write_text(" ".join(words))
+    part.replace(part.with_suffix(".tap"))      # there at once and whole
 
 
 def lists():
@@ -333,12 +347,14 @@ def watch():
 def main(words):
     if words == ["watch"]:
         watch()
+    elif words != ["sync"] and not (len(words) == 2 and words[1].isdigit() and re.fullmatch("done|open|today|tomorrow|weekend|next-week|no-date|p[1-4]", words[0])):
+        sys.exit(__doc__)
+    elif settings().get("from") == "reminders":
+        hand_over(words)
     elif words == ["sync"]:
         push(lists())
-    elif len(words) == 2 and words[1].isdigit() and re.fullmatch("done|open|today|tomorrow|weekend|next-week|no-date|p[1-4]", words[0]):
-        act(words[0], int(words[1]))
     else:
-        sys.exit(__doc__)
+        act(words[0], int(words[1]))
 
 
 if __name__ == "__main__":

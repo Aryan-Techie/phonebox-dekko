@@ -309,6 +309,8 @@ function whereNotes() {
     'A Markdown file, a todo.txt or a folder of notes, such as an Obsidian vault. A task is a line that begins with “- [ ]”. Dates, priorities and repeats work as in Obsidian’s Tasks plugin. Nothing leaves this ' + state.computer + ' but the texts for your phone.');
 }
 
+const lists = () => list('tasks.lists', 'Only these lists', 'Their names in Reminders, with commas between them. Empty shows all. macOS asks for your reminders once, after you press Apply. Nothing leaves this Mac but the texts for your phone.');
+
 function calendars() {
   const groups = get('meetings.calendars').map((group) => ({ ...group }));
   const write = () => set('meetings.calendars', groups.filter((group) => group.name && group.include.length));
@@ -347,9 +349,9 @@ function drawParts() {
   const on = (path, ...more) => (get(path) ? more : []);
   redraw($('parts'), () => $('parts').replaceChildren(
     section('Colours', themes()),
-    section('Tasks', flick('tasks.enabled', 'Tasks page', 'From Todoist, or from your own notes', drawParts), ...on('tasks.enabled',
-      choice('tasks.from', 'Your tasks are in', [['todoist', 'Todoist'], ['notes', 'My notes']], () => { if (get('tasks.from') === 'notes' && !get('tasks.notes') && state.vaults[0]) set('tasks.notes', state.vaults[0]); drawParts(); }),
-      ...(get('tasks.from') === 'notes' ? [whereNotes()] : [token()]))),
+    section('Tasks', flick('tasks.enabled', 'Tasks page', state.linux ? 'From Todoist, or from your own notes' : 'From Todoist, Apple’s Reminders, or your own notes', drawParts), ...on('tasks.enabled',
+      choice('tasks.from', 'Your tasks are in', [['todoist', 'Todoist'], ...(state.linux ? [] : [['reminders', 'Apple’s Reminders']]), ['notes', 'My notes']], () => { if (get('tasks.from') === 'notes' && !get('tasks.notes') && state.vaults[0]) set('tasks.notes', state.vaults[0]); drawParts(); }),
+      { notes: whereNotes, reminders: lists, todoist: token }[get('tasks.from')]?.())),
     section('Music',
       flick('music.openPage', 'Open when music starts', 'The phone goes to Music by itself'),
       flick('music.lyrics', 'Lyrics', 'Asks lrclib.net for the words, only while they are open'),

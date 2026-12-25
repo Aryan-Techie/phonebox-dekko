@@ -164,6 +164,18 @@ class Install(unittest.TestCase):
         self.assertFalse((home.share / "Dekko Recorder.app").exists())
         self.assertEqual(len(list(home.agents.iterdir())), 1)
 
+    def test_reminders_get_an_app_of_their_own_and_need_no_token(self):
+        home = self.home({**CONFIG, "tasks": {"enabled": True, "from": "reminders", "lists": ["Home"]}})
+        self.assertEqual(home.dekko("install"), 0, home.said)
+        program = home.share / "Dekko Reminders.app/Contents/MacOS/dekko-reminders"
+        self.assertTrue(program.exists())
+        self.assertIn(b"NSRemindersFullAccessUsageDescription", (program.parents[1] / "Info.plist").read_bytes())
+        self.assertEqual(plistlib.loads(next(home.agents.glob("*.tasks.plist")).read_bytes())["ProgramArguments"], [str(program)])
+        self.assertEqual(json.loads((home.share / "config.json").read_text())["tasks"]["lists"], ["Home"])
+        home.write_config({"phonebox": self.box.address, **CONFIG})
+        self.assertEqual(home.dekko("install"), 0, home.said)
+        self.assertFalse((home.share / "Dekko Reminders.app").exists())
+
     def test_conflict_saves_nothing(self):
         home = self.home(CONFIG)
 

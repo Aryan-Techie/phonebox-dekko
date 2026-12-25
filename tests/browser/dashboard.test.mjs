@@ -86,6 +86,16 @@ test('tasks can come from notes, and the vault Obsidian knows is offered', async
   await phone('tasks').locator('#inbox header').getByText('todo.md').waitFor();
   await apply();
   assert.deepEqual(read().tasks, { enabled: true, from: 'notes', notes: '~/Vault/todo.md' });
+  const places = tab.getByLabel('Your tasks are in');
+  if (process.platform === 'darwin') {      // nowhere else are there any
+    await places.selectOption('Apple’s Reminders');
+    await phone('tasks').locator('#inbox header', { hasText: 'No date' }).getByText('Reminders', { exact: true }).waitFor();
+    await tab.getByLabel('Only these lists').fill('Home, Shopping');
+    await tab.getByLabel('Only these lists').press('Enter');
+    await phone('tasks').locator('#inbox header').getByText('Home, Shopping').waitFor();
+    await apply();
+    assert.deepEqual(read().tasks, { enabled: true, from: 'reminders', notes: '~/Vault/todo.md', lists: ['Home', 'Shopping'] });
+  } else assert.deepEqual(await places.locator('option').allInnerTexts(), ['Todoist', 'My notes']);
   await tab.getByLabel('Tasks page').uncheck();
   await apply();
 });

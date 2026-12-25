@@ -7,7 +7,7 @@ Dekko has no server, no account and no statistics. It runs on your computer and 
 | Who asks | Where | What is sent | When | Off with |
 |---|---|---|---|---|
 | Phone | `lrclib.net` | Artist, title and length of the song | Once per song, **only while the lyrics are open** | `music.lyrics: false`. This is the only one that is on from the start |
-| Computer | `api.todoist.com` | Your token, and the changes you make on the phone | Every 30 s, every 2 min while nobody is at the computer | `tasks.enabled: false` (default), or `tasks.from: "notes"`, which reads your own files and asks nobody |
+| Computer | `api.todoist.com` | Your token, and the changes you make on the phone | Every 30 s, every 2 min while nobody is at the computer | `tasks.enabled: false` (default), or `tasks.from: "notes"` or `"reminders"`, which ask nobody |
 | Computer | `itunes.apple.com` | Artist, title and your country code | Once per song | `music.coverSearch: null` (default) |
 | Computer, on Linux | The calendars you added in PhoneBox | What PhoneBox sends as well: their address | Every 15 min, to find the links to video calls | `meetings.enabled: false` (default) |
 | Computer | `github.com` | Nothing about you | Only when you run `dekko update` | |
@@ -39,7 +39,7 @@ The logs hold error texts. They do not record what you opened, played or typed.
 ## What the phone gets
 
 - **Shortcuts:** their names and icons, and which are running
-- **Tasks:** title, the first line of the description, project, labels, date and how it repeats. A link you typed into a task is part of that text. If they come from your notes: also the name of the note and of the folder, but not where they are
+- **Tasks:** title, the first line of the description, project, labels, date and how it repeats. A link you typed into a task is part of that text. If they come from your notes: also the name of the note and of the folder, but not where they are. From Reminders: the name and colour of the list
 - **Meetings:** title, times, the name and colour of the calendar or group, and in the popup the place
 - **Microphone and camera:** whether one is in use, and the name of the app that listens. Never what is said or seen: the light does not open them. The one part that can is the screen recorder, which is off until you turn it on and records only after a tap on *Record*
 - **The rest:** sound outputs, the song and its cover, your theme, how a command ended, and PhoneBox's own readings

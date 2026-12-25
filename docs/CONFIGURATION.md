@@ -78,8 +78,9 @@ The drawings of the pages themselves work too: `speaker` `muted` `moon` `capture
 | Setting | Default | |
 |---|---|---|
 | `tasks.enabled` | `false` | The Tasks page |
-| `tasks.from` | `"todoist"` | Where the tasks are: `"todoist"`, which needs a [token](SETUP.md#tasks), or `"notes"` |
+| `tasks.from` | `"todoist"` | Where the tasks are: `"todoist"`, which needs a [token](SETUP.md#tasks), `"notes"`, or on a Mac `"reminders"` |
 | `tasks.notes` | `null` | For `"notes"`: the path of a Markdown file, a `todo.txt`, or a folder such as an Obsidian vault. [What it reads and writes](SETUP.md#tasks-from-your-notes) |
+| `tasks.lists` | `[]` | For `"reminders"`: the names of the lists to show. Empty shows all. [More](SETUP.md#tasks-from-apples-reminders) |
 | `meetings.enabled` | `false` | Meetings on Standby, and a popup before one starts |
 | `meetings.calendars` | `[]` | Groups of calendars: `{ "name": "Work", "include": ["Team"] }`, on a Mac also whole accounts. Empty shows all of them together |
 | `meetings.minutesBefore` | `2` | When the popup comes. `0` turns it off |

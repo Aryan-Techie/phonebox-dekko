@@ -28,10 +28,10 @@ KEEP_BACKUPS = 10
 def install(recommended=False, untested=False, dry_run=False, say=print):
     chosen = config.load()
     hints = computer.check(chosen)
-    from_notes = chosen["tasks"]["from"] == "notes"
-    if chosen["tasks"]["enabled"] and from_notes and not Path(chosen["tasks"]["notes"]).expanduser().exists():
+    tasks_from = chosen["tasks"]["from"] if chosen["tasks"]["enabled"] else None
+    if tasks_from == "notes" and not Path(chosen["tasks"]["notes"]).expanduser().exists():
         raise InstallError(f"There is no {chosen['tasks']['notes']} for the Tasks page.")
-    if chosen["tasks"]["enabled"] and not from_notes and not TOKEN_FILE.is_file():
+    if tasks_from == "todoist" and not TOKEN_FILE.is_file():
         raise InstallError(f"The Tasks page needs your Todoist token. Run: {ME} token")
     box = phonebox.PhoneBox(chosen["phonebox"])
     version = box.version()
