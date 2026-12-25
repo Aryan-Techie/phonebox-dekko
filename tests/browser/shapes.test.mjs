@@ -163,7 +163,7 @@ const flick = (frame, dx) => frame.evaluate((way) => {
   }
 }, dx);
 
-for (const [name, width, height, half] of [['lying', 1024, 768, [512, 0, 512, 768]], ['standing', 768, 1024, [0, 512, 768, 512]], ['lying, wide', 1280, 800, [640, 0, 640, 800]]]) {
+for (const [name, width, height, half] of [['lying', 1024, 768, [512, 0, 512, 768]], ['standing', 768, 1024, [0, 512, 768, 512]], ['lying, wide', 1280, 800, [640, 0, 640, 800]], ['small, lying in Safari', 1132, 634, [566, 0, 566, 634]]]) {
   test(`a tablet, ${name}: both halves fit, whatever is in the second`, async () => {
     const icons = await open('shortcuts', width, height);
     for (const side of ['music', 'standby', 'tasks']) {

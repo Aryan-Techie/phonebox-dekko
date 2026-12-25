@@ -44,8 +44,17 @@ function setText(node, text) {
   if (node.textContent !== String(text)) node.textContent = text;
 }
 
-// two pages fit beside each other (beside.js)
-const tablet = matchMedia('(min-width: 900px) and (min-height: 660px), (min-width: 660px) and (min-height: 900px)');
+// ---- the shape of the screen
+
+const fits = (query) => matchMedia(query).matches;
+const stands = () => fits('(orientation: portrait)');
+const isTablet = () => fits('(min-width: 900px) and (min-height: 620px), (min-width: 620px) and (min-height: 900px)');      // two pages fit beside each other (beside.js)
+
+/** Calls fn now and whenever the page gets another size. A frame starts without one, and a media query does not always hear of its first. */
+function onShape(fn) {
+  fn();
+  new ResizeObserver(fn).observe(document.documentElement);
+}
 
 // ---- the panel
 

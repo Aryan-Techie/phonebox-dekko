@@ -6,8 +6,7 @@ let scrub = null;        // where the finger is on the progress bar, in ms
 let flipUntil = 0;       // after a tap on play, show the new state until the Mac confirms it
 let seekUntil = 0;       // after a jump, believe it and not a reading from before the player moved
 // Does it stand? Of a tablet the page has only one half when Tasks is in the other, and that stands while the tablet lies.
-const standing = matchMedia('(orientation: portrait)');
-const isUpright = () => standing.matches !== (!layer && !!CONFIG.beside && tablet.matches);
+const isUpright = () => stands() !== (!layer && !!CONFIG.beside && isTablet());
 
 const isPlaying = () => (Date.now() < flipUntil ? !media.playing : media.playing);
 
@@ -160,8 +159,7 @@ function takeShape() {
   document.documentElement.classList.toggle('upright', isUpright());
   paintBackdrop(cover);
 }
-[standing, tablet].forEach((query) => query.addEventListener('change', takeShape));
-takeShape();
+onShape(takeShape);
 
 // ---- volume
 

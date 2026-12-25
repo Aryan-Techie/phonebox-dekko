@@ -57,7 +57,7 @@ function putBeside(name, from) {
 }
 
 function arrange() {
-  const split = tablet.matches;
+  const split = isTablet();
   document.documentElement.classList.toggle('split', split);
   if (!split) besides.forEach((item) => { item.shown = false; });
   else if (beside) pageBeside(beside).shown = true;
@@ -84,6 +84,5 @@ if (SIDES.length) {
     }
   });
   ($('desk') || document.body).append(half);
-  tablet.addEventListener('change', arrange);
-  arrange();
+  onShape(arrange);
 }
