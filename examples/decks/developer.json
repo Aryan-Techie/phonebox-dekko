@@ -1,0 +1,18 @@
+{
+  "$comment": "A tap runs a command, a hold stops it. So a server is a switch.",
+  "clock": "24h",
+  "shortcuts": {
+    "grid": [
+      { "name": "Editor", "app": "Visual Studio Code" },
+      { "name": "Reviews", "url": "https://code.example.com/reviews", "match": "code.example.com", "glyph": "code" },
+      { "name": "Site", "run": "cd ~/Projects/site && npm run dev", "glyph": "server" },
+      { "name": "Tests", "run": "cd ~/Projects/site && npm test", "glyph": "check", "colours": ["#59dccb", "#128f86"] },
+      { "name": "Publish", "run": "cd ~/Projects/site && make publish", "glyph": "rocket" },
+      { "name": "Projects", "path": "~/Projects" }
+    ],
+    "dock": [
+      { "name": "Local site", "url": "http://localhost:3000", "glyph": "globe" }
+    ]
+  },
+  "tablet": { "beside": "music" }
+}

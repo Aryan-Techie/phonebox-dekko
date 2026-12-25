@@ -1,0 +1,10 @@
+{
+  "shortcuts": {
+    "grid": [
+      { "name": "Mail", "url": "https://mail.example.com", "glyph": "mail" },
+      { "name": "Calendar", "url": "https://calendar.example.com", "glyph": "calendar", "colours": ["#ff7a6e", "#e5342b"] },
+      { "name": "Documents", "path": "~/Documents" }
+    ],
+    "dock": []
+  }
+}

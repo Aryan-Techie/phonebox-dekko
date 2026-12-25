@@ -1,0 +1,586 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/Aryan-Techie/phonebox-dekko/main/docs/schemas/config.schema.json",
+  "title": "Dekko's config.json",
+  "description": "~/.config/dekko/config.json, on Windows %APPDATA%\\Dekko\\config.json. Leave out what you do not need. What only the computer can know, such as whether a glyph exists or two times fit together, `dekko check` says.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "$comment": {
+      "type": "string",
+      "description": "A note of yours. Dekko ignores it."
+    },
+    "$schema": {
+      "type": "string",
+      "description": "The address or path of this file, for an editor. Dekko ignores it."
+    },
+    "phonebox": {
+      "type": "string",
+      "pattern": "^http://(127\\.0\\.0\\.1|localhost)(:[0-9]{1,5})?$",
+      "default": "http://127.0.0.1:8765",
+      "description": "PhoneBox's address on this computer. Others are refused."
+    },
+    "clock": {
+      "enum": [
+        "12h",
+        "24h"
+      ],
+      "default": "12h"
+    },
+    "locale": {
+      "type": "string",
+      "pattern": "^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$",
+      "default": "en-GB",
+      "description": "How dates are written, as a language tag."
+    },
+    "font": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[A-Za-z0-9 ]{2,40}$",
+      "default": null,
+      "description": "The name of a Google font, which the phone then loads from Google. null: the phone's own."
+    },
+    "theme": {
+      "description": "The colours of every page. \"desktop\" follows the computer, on Windows and Linux only.",
+      "anyOf": [
+        {
+          "enum": [
+            "dekko",
+            "desktop",
+            "tokyo-night",
+            "catppuccin",
+            "gruvbox",
+            "nord",
+            "rose-pine",
+            "everforest",
+            "kanagawa",
+            "latte"
+          ]
+        },
+        {
+          "$ref": "#/$defs/theme"
+        }
+      ]
+    },
+    "browsers": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/name"
+      },
+      "description": "Your browsers. The first one opens the sites that name no other. \"default\" is the desktop's own choice, not on a Mac."
+    },
+    "shortcuts": {
+      "type": "object",
+      "description": "What the first page opens. At least one, in the grid or in the dock.",
+      "additionalProperties": false,
+      "properties": {
+        "$comment": {
+          "type": "string",
+          "description": "A note of yours. Dekko ignores it."
+        },
+        "grid": {
+          "type": "array",
+          "maxItems": 12,
+          "items": {
+            "$ref": "#/$defs/shortcut"
+          }
+        },
+        "dock": {
+          "type": "array",
+          "maxItems": 6,
+          "items": {
+            "$ref": "#/$defs/shortcut"
+          }
+        }
+      }
+    },
+    "tasks": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "$comment": {
+          "type": "string",
+          "description": "A note of yours. Dekko ignores it."
+        },
+        "enabled": {
+          "type": "boolean",
+          "default": false,
+          "description": "The Tasks page."
+        },
+        "from": {
+          "enum": [
+            "todoist",
+            "notes",
+            "reminders"
+          ],
+          "default": "todoist",
+          "description": "\"reminders\" is Apple's, on a Mac only."
+        },
+        "notes": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "description": "For \"notes\": the full path of a Markdown file, a todo.txt or a folder of notes."
+        },
+        "lists": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/name"
+          },
+          "description": "For \"reminders\": the lists to show. Empty shows all."
+        }
+      }
+    },
+    "meetings": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "$comment": {
+          "type": "string",
+          "description": "A note of yours. Dekko ignores it."
+        },
+        "enabled": {
+          "type": "boolean",
+          "default": false,
+          "description": "Meetings on Standby, and a popup before one starts."
+        },
+        "calendars": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "include"
+            ],
+            "properties": {
+              "name": {
+                "$ref": "#/$defs/name"
+              },
+              "include": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/name"
+                }
+              }
+            }
+          },
+          "description": "Groups of calendars. Empty shows all together."
+        },
+        "minutesBefore": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 30,
+          "default": 2,
+          "description": "When the popup comes. 0 turns it off."
+        },
+        "links": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "host"
+            ],
+            "properties": {
+              "name": {
+                "$ref": "#/$defs/name"
+              },
+              "host": {
+                "$ref": "#/$defs/name"
+              }
+            }
+          },
+          "description": "More video calls to recognise."
+        }
+      }
+    },
+    "recorder": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "$comment": {
+          "type": "string",
+          "description": "A note of yours. Dekko ignores it."
+        },
+        "enabled": {
+          "type": "boolean",
+          "default": false,
+          "description": "The Record button. Not on Windows yet."
+        },
+        "folder": {
+          "type": "string",
+          "minLength": 1
+        },
+        "microphone": {
+          "type": "boolean",
+          "default": true,
+          "description": "Record your voice as well."
+        }
+      }
+    },
+    "controls": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "$comment": {
+          "type": "string",
+          "description": "A note of yours. Dekko ignores it."
+        },
+        "hideOutputs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/name"
+          },
+          "description": "Sound outputs you never use, by a part of their name."
+        },
+        "screenshot": {
+          "type": "string",
+          "pattern": "^(system|[a-z][a-z0-9+.-]+://\\S+)$",
+          "default": "system",
+          "description": "\"system\", or an app link such as shottr://grab/area."
+        },
+        "screenshotFolder": {
+          "type": "string",
+          "minLength": 1
+        },
+        "focusShortcut": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Mac: the name of your Do Not Disturb shortcut. Windows 11 and Linux: \"auto\". null hides the button."
+        }
+      }
+    },
+    "music": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "$comment": {
+          "type": "string",
+          "description": "A note of yours. Dekko ignores it."
+        },
+        "lyrics": {
+          "type": "boolean",
+          "default": true,
+          "description": "The Lyrics button. The phone asks lrclib.net, only while the lyrics are open."
+        },
+        "openPage": {
+          "type": "boolean",
+          "default": true,
+          "description": "Go to Music when music starts."
+        },
+        "coverSearch": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[A-Z]{2}$",
+          "default": null,
+          "description": "A country code looks covers up in Apple's song search. null asks nobody."
+        }
+      }
+    },
+    "standby": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "$comment": {
+          "type": "string",
+          "description": "A note of yours. Dekko ignores it."
+        },
+        "onLock": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show Standby while the computer is locked."
+        },
+        "whenAway": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 600,
+          "default": 10,
+          "description": "Minutes without a touch until Standby comes. 0 turns it off."
+        },
+        "darkAfter": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 600,
+          "default": 30,
+          "description": "Minutes until the screen goes dark. More than whenAway, or 0 for never."
+        },
+        "quotes": {
+          "description": "\"built-in\", or your own. An empty list shows none.",
+          "anyOf": [
+            {
+              "const": "built-in"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 2,
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "tablet": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "$comment": {
+          "type": "string",
+          "description": "A note of yours. Dekko ignores it."
+        },
+        "beside": {
+          "enum": [
+            "auto",
+            "tasks",
+            "music",
+            "clock",
+            "none"
+          ],
+          "default": "auto",
+          "description": "What a tablet shows next to your shortcuts."
+        }
+      }
+    },
+    "live": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "$comment": {
+          "type": "string",
+          "description": "A note of yours. Dekko ignores it."
+        },
+        "show": {
+          "type": "boolean",
+          "default": true,
+          "description": "A red light while an app uses a microphone or a camera."
+        },
+        "ignore": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/name"
+          },
+          "description": "Apps that may listen without a light, by a part of their name."
+        }
+      }
+    },
+    "popups": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "$comment": {
+          "type": "string",
+          "description": "A note of yours. Dekko ignores it."
+        },
+        "sessions": {
+          "type": "boolean",
+          "default": true,
+          "description": "Say when an AI session has finished."
+        }
+      }
+    },
+    "updates": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "$comment": {
+          "type": "string",
+          "description": "A note of yours. Dekko ignores it."
+        },
+        "check": {
+          "type": "boolean",
+          "default": false,
+          "description": "Look for a new version when the settings page opens, once a day at most. It asks github.com and says nothing about you. Nothing is fetched or changed by it."
+        }
+      }
+    }
+  },
+  "$defs": {
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "pattern": "^[^\n]*$"
+    },
+    "colour": {
+      "type": "string",
+      "pattern": "^#[0-9a-fA-F]{6}$"
+    },
+    "shortcut": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name"
+      ],
+      "oneOf": [
+        {
+          "required": [
+            "app"
+          ]
+        },
+        {
+          "required": [
+            "url"
+          ]
+        },
+        {
+          "required": [
+            "path"
+          ]
+        },
+        {
+          "required": [
+            "run"
+          ]
+        },
+        {
+          "required": [
+            "shortcut"
+          ]
+        }
+      ],
+      "dependentRequired": {
+        "match": [
+          "url"
+        ],
+        "browser": [
+          "url"
+        ]
+      },
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "^[^\n]*$",
+          "description": "The words under the icon."
+        },
+        "app": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000,
+          "pattern": "^[^\n]*$",
+          "description": "An app's name, path or bundle id. On Linux also the name of its .desktop file, on Windows its name in the Start menu."
+        },
+        "url": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000,
+          "pattern": "^https?://[^/]",
+          "description": "A website. A tap shows its tab, or opens it."
+        },
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000,
+          "pattern": "^[^\n]*$",
+          "description": "The full path of a file or folder, such as ~/Projects."
+        },
+        "run": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000,
+          "pattern": "^[^\n]*$",
+          "description": "A command in one line, run in your own shell and home folder. It is started by whoever can touch the phone."
+        },
+        "shortcut": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000,
+          "pattern": "^[^\n]*$",
+          "description": "The name of a shortcut in Apple's Shortcuts app. Mac only."
+        },
+        "match": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "^[^\n]*$",
+          "description": "A part of an address that means this site is open."
+        },
+        "browser": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "^[^\n]*$",
+          "description": "The browser for this site, if not the first of browsers."
+        },
+        "icon": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "^[^\n]*$",
+          "description": "The path of a picture of yours. Mostly easier: a picture with the shortcut's name in the icons folder."
+        },
+        "glyph": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "^[^\n]*$",
+          "description": "One of the drawings docs/CONFIGURATION.md lists, on a coloured tile."
+        },
+        "colours": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "$ref": "#/$defs/colour"
+          },
+          "description": "The tile's two colours, top and bottom."
+        }
+      }
+    },
+    "theme": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "background",
+        "foreground"
+      ],
+      "properties": {
+        "background": {
+          "$ref": "#/$defs/colour"
+        },
+        "foreground": {
+          "$ref": "#/$defs/colour"
+        },
+        "accent": {
+          "$ref": "#/$defs/colour"
+        },
+        "red": {
+          "$ref": "#/$defs/colour"
+        },
+        "orange": {
+          "$ref": "#/$defs/colour"
+        },
+        "yellow": {
+          "$ref": "#/$defs/colour"
+        },
+        "green": {
+          "$ref": "#/$defs/colour"
+        },
+        "cyan": {
+          "$ref": "#/$defs/colour"
+        },
+        "purple": {
+          "$ref": "#/$defs/colour"
+        }
+      },
+      "description": "Colours of your own. On Linux ~/.config/dekko/theme.json has the same form."
+    }
+  }
+}

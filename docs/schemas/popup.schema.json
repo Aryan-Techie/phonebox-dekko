@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/Aryan-Techie/phonebox-dekko/main/docs/schemas/popup.schema.json",
+  "title": "A popup of your own",
+  "description": "What to send to PhoneBox on this computer: POST http://127.0.0.1:8765/api/push/dekko-notify. It shows on the page that is on screen, if it is less than ten seconds old.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "title"
+  ],
+  "properties": {
+    "id": {
+      "type": [
+        "integer",
+        "string"
+      ],
+      "description": "A new one each time, so that the same words can show twice."
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "text": {
+      "type": "string"
+    },
+    "badge": {
+      "enum": [
+        "done",
+        "video",
+        "alert"
+      ],
+      "description": "The small mark at the end. Leave it out for none."
+    },
+    "details": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "minItems": 2,
+        "maxItems": 2,
+        "items": {
+          "type": [
+            "string",
+            "number"
+          ]
+        }
+      },
+      "description": "Rows of name and value, shown when somebody taps the popup."
+    },
+    "ms": {
+      "type": "integer",
+      "minimum": 1000,
+      "default": 10000,
+      "description": "How long it stays."
+    }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "$comment": "Asks nobody on the internet for anything: no lyrics, no covers, tasks from a file on this computer.",
+  "shortcuts": {
+    "grid": [{ "name": "Notes", "path": "~/Documents", "glyph": "notes" }]
+  },
+  "tasks": { "enabled": true, "from": "notes", "notes": "~/Documents/todo.txt" },
+  "music": { "lyrics": false, "openPage": false },
+  "standby": { "whenAway": 5, "darkAfter": 15, "quotes": [] },
+  "updates": { "check": false }
+}

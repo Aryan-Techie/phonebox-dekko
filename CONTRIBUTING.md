@@ -2,6 +2,8 @@
 
 Bug reports and small, focused changes are welcome. For something larger, open an issue first, so that nobody builds what does not fit.
 
+[AGENTS.md](AGENTS.md) is the short way in: where things are, what holds everywhere, and how to test. [docs/EXTENDING.md](docs/EXTENDING.md) says which files a new button, setting or theme needs.
+
 ## Working on it
 
 ```sh
@@ -22,6 +24,7 @@ The tests never touch a real PhoneBox, Todoist or phone: they bring their own. T
 - **Old phones.** Pages keep to what Chromium 80 knows. A test looks for the usual slips.
 - **No personal data**, also not in tests, screenshots or examples. Use `example.com` and made-up names.
 - **The phone sends ids and numbers**, never commands, paths or links.
+- **Nothing changes by itself.** Dekko shows what is new and asks ([docs/UPDATING.md](docs/UPDATING.md)).
 - **A new outside request** is off by default and gets a line in [docs/PRIVACY.md](docs/PRIVACY.md).
 - **Design** has [reasons](docs/DESIGN.md). Good ones can change it.
 

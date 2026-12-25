@@ -1,0 +1,10 @@
+{
+  "theme": { "background": "#10231c", "foreground": "#e8f3ec", "accent": "#5ed6a4", "red": "#ff7a6e" },
+  "shortcuts": {
+    "grid": [
+      { "name": "Photos", "url": "https://photos.example.com", "glyph": "photos", "colours": ["#ffb066", "#ee6a1f"] },
+      { "name": "Radio", "url": "https://radio.example.com", "glyph": "music", "colours": ["#ff7290", "#e42a55"] }
+    ]
+  },
+  "standby": { "quotes": [["Something you want to read now and then.", "You"]] }
+}
