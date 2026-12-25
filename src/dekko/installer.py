@@ -28,7 +28,10 @@ KEEP_BACKUPS = 10
 def install(recommended=False, untested=False, dry_run=False, say=print):
     chosen = config.load()
     hints = computer.check(chosen)
-    if chosen["tasks"]["enabled"] and not TOKEN_FILE.is_file():
+    from_notes = chosen["tasks"]["from"] == "notes"
+    if chosen["tasks"]["enabled"] and from_notes and not Path(chosen["tasks"]["notes"]).expanduser().exists():
+        raise InstallError(f"There is no {chosen['tasks']['notes']} for the Tasks page.")
+    if chosen["tasks"]["enabled"] and not from_notes and not TOKEN_FILE.is_file():
         raise InstallError(f"The Tasks page needs your Todoist token. Run: {ME} token")
     box = phonebox.PhoneBox(chosen["phonebox"])
     version = box.version()
@@ -56,6 +59,7 @@ def install(recommended=False, untested=False, dry_run=False, say=print):
 
     write_private(SHARE / "config.json", json.dumps(chosen, ensure_ascii=False, indent=1))
     copy_file(ROOT / "src/dekko/tasks.py", SHARE / "lib/dekko_tasks.py")
+    copy_file(ROOT / "src/dekko/notes.py", SHARE / "lib/notes.py")
     items, old = settings.ids(want), state.get("items") or {}
     if changes:
         say(f"Saved PhoneBox's settings from before to {tilde(back_up(before))}")

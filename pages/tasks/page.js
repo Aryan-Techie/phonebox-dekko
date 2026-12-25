@@ -1,12 +1,17 @@
-// Tasks: Todoist's Today and Inbox. The Mac syncs with Todoist; this page gets texts and a number for each task, and
-// sends that number back. Every change waits six seconds, so a wrong tap costs nothing.
+// Tasks: Todoist's Today and Inbox, or those in your own notes. The computer reads them; this page gets texts and a number for
+// each task, and sends that number back. Every change waits six seconds, so a wrong tap costs nothing.
 
 const UNDO_TIME = 6000;
 const PRIORITY = { 1: 'var(--red)', 2: 'var(--orange)', 3: 'var(--blue)', 4: null };
 
 let lists = null;            // nothing heard from the Mac yet
 const waiting = new Map();   // number -> { done or move, label, timer, send }: can still be taken back
-const sent = new Map();      // number -> { gone, due, priority }: shown until Todoist's own answer is in
+const sent = new Map();      // number -> { gone, due, priority }: shown until the answer to it is in
+
+if (CONFIG.notes) {           // the name of the file or folder
+  setText($('inbox').querySelector('h1'), 'No date');
+  setText($('inbox').querySelector('p'), CONFIG.notes);
+}
 
 // ---- texts
 
@@ -65,8 +70,12 @@ const changes = () => Array.from(waiting, ([n, change]) => [n, change.label]);
 function paint() {
   setText($('date'), new Date().toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' }));
   if (!lists) {
-    ['today', 'inbox'].forEach((id) => render(listOf(id), 'waiting', () => el('div', { class: 'empty' }, glyph('refresh'), 'Waiting for Todoist')));
+    ['today', 'inbox'].forEach((id) => render(listOf(id), 'waiting', () => el('div', { class: 'empty' }, glyph('refresh'), 'Waiting for ' + (CONFIG.notes ? 'your notes' : 'Todoist'))));
     return;
+  }
+  if (lists.problem) {
+    render(listOf('today'), lists.problem, () => el('div', { class: 'empty wrong' }, glyph('alert'), lists.problem));
+    return render(listOf('inbox'), '', () => '');
   }
   const day = isoDay(new Date());
   const today = current(lists.today).filter((task) => task.due && dayOf(task.due) <= day);
@@ -81,7 +90,7 @@ function paint() {
       late.length && now.length ? el('div', { class: 'group' }, 'Today') : '',
       now.map((task) => taskNode(task, true)),
     ].flat()));
-  render(listOf('inbox'), [inbox, changes(), day], () => (inbox.length ? inbox.map((task) => taskNode(task, false)) : el('div', { class: 'empty' }, glyph('done'), 'Inbox zero')));
+  render(listOf('inbox'), [inbox, changes(), day], () => (inbox.length ? inbox.map((task) => taskNode(task, !!CONFIG.notes)) : el('div', { class: 'empty' }, glyph('done'), CONFIG.notes ? 'Nothing left open' : 'Inbox zero')));
 
   setText($('today').querySelector('.count'), today.length + (lists.moreToday || 0) || '');
   setText($('inbox').querySelector('.count'), inbox.length + (lists.moreInbox || 0) || '');
@@ -101,7 +110,7 @@ whileVisible(60000, paint);
 
 const nodesOf = (n, root = document) => root.querySelectorAll('.task[data-n="' + n + '"]');
 
-/** Shows a change that is on its way to Todoist. If it was refused, the old value comes back after 45 seconds. */
+/** Shows a change that is on its way. If it was refused, the old value comes back after 45 seconds. */
 function showSent(n, change) {
   const merged = Object.assign({}, sent.get(n), change);
   sent.set(n, merged);

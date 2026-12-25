@@ -11,7 +11,7 @@ USAGE = """usage: dekko-linux <command>
   media prev|playpause|next     seek <ms>           lyrics 0|1
   dnd   microphone   screenshot   screenshots-folder   record   lock   screen-saver   sleep
   join <n>                      open a meeting's link
-  task <id>                     show a task in Todoist
+  task <address or file>        show a task in Todoist or in your notes
   page <name>                   tasks, shortcuts, music, controls, standby, next or previous
   icon <app or picture> <file.png> <size>"""
 PAGES = {"tasks": "tasks", "shortcuts": "shortcuts", "music": "music", "controls": "shortcuts", "standby": "shortcuts"}
@@ -83,9 +83,9 @@ def main(words):
         join_session()
         if not meetings.join(value()):
             fail(f"no link for meeting {word}")
-    elif command == "task" and word.isascii() and word.isalnum():
+    elif command == "task" and word.startswith(("https://app.todoist.com/app/task/", "obsidian://open?path=", "/")):
         join_session()
-        launch(["xdg-open", "https://app.todoist.com/app/task/" + word], "todoist")
+        launch(["xdg-open", word], "tasks")
     elif command in ("dnd", "screenshot", "screenshots-folder", "record", "lock", "screen-saver", "sleep"):
         join_session()
         button(command, config, agent)

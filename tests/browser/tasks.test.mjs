@@ -53,6 +53,12 @@ describe('Tasks', { concurrency: 3 }, () => {
     await until(async () => /All done for today/.test(await text()), 'the lists');
   }));
 
+  it('says what is wrong, and not that all is done', at(async (deck, page) => {
+    await deck.mac('push', 'tasks', { today: [], inbox: [], problem: 'Your notes are not where they were' });
+    await until(async () => /not where they were/.test(await page.locator('#today .list').innerText()), 'the reason');
+    assert.equal(await page.getByText(/All done|Inbox zero/).count(), 0);
+  }));
+
   it('puts a time in UTC on its day here', () => withDeck(browser, { page: 'tasks', time: '2026-09-15T10:09:00', zone: 'Asia/Tokyo' }, async (deck) => {
     const page = await deck.frame('tasks');
     const due = await page.evaluate(() => new Date(new Date().setHours(5, 0, 0, 0)).toISOString().slice(0, 19) + 'Z');   // yesterday, in UTC

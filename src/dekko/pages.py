@@ -99,7 +99,7 @@ def build_pages(config, apps, font=None, head=""):
     }
     options = {
         "shortcuts": {**shared, **apps, "standbyOnLock": config["standby"]["onLock"], "standbyWhenAway": bool(config["standby"]["whenAway"])},
-        "tasks": shared,
+        "tasks": {**shared, "notes": Path(config["tasks"]["notes"]).name if config["tasks"]["from"] == "notes" else None},
         "music": {**shared, "lyrics": config["music"]["lyrics"]},
         "controls": {**shared, "hiddenControls": hidden_controls(config)},
         "standby": {**shared, "meetings": config["meetings"]["enabled"], "quotes": quotes(config)},

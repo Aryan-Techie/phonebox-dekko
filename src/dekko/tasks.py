@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
-"""Keeps the Tasks page in step with Todoist, and does what a tap on it asks for.
+"""Keeps the Tasks page in step with Todoist or with your own notes, and does what a tap on it asks for.
 
-  watch       every 30 s, or every 2 min while nobody is at the computer; the phone hears only about changes
+  watch       Todoist every 30 s, or every 2 min while nobody is at the computer. Notes every 5 s. The phone hears only about changes
   sync        once, now
-  done N      open N      complete a task, or show it in Todoist
+  done N      open N      complete a task, or show it where it is from
   today N     tomorrow N  weekend N  next-week N  no-date N     move it; its time and repeat rule stay
   p1 N        ... p4 N    set its priority
 
-The phone knows tasks by a number. Which Todoist task that is stays in a file on this computer, and so does the token.
-The installer copies this one file into place, so it uses nothing but Python itself.
+The phone knows tasks by a number. Which task that is stays in a file on this computer, and so does the token.
+The installer copies this file and notes.py into place, so they use nothing but Python itself.
 """
+import fcntl
 import json
 import os
 import re
@@ -23,6 +24,11 @@ import uuid
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
+if __package__:
+    from . import notes
+else:
+    import notes
+
 HOME = Path(os.environ.get("DEKKO_HOME") or "~/.local/share/dekko").expanduser()
 TOKEN_FILE = Path("~/.config/dekko/todoist-token").expanduser()
 IDS_FILE = HOME / "state" / "task-ids.json"
@@ -32,6 +38,7 @@ SHOWN = 60               # rows per list; the page counts the rest
 KEPT_IDS = 2000
 FAST, SLOW, IDLE = 30, 120, 120     # seconds
 MOST_BYTES = 60_000      # PhoneBox takes 64 KB per value
+NOTES_EVERY = 5          # seconds, or a hundred times as long as reading them takes
 DIRECT = urllib.request.build_opener(urllib.request.ProxyHandler({}))      # PhoneBox is on this computer: never through a proxy
 COLOURS = {
     "berry_red": "#b8256f", "red": "#db4035", "orange": "#ff9933", "yellow": "#fad000", "olive_green": "#afb83b",
@@ -75,11 +82,10 @@ def number(text):
     return value % 900000 + 1
 
 
-def row(task, projects, n):
+def row(task, projects):
     due, project = task.get("due") or {}, projects.get(task.get("project_id")) or {}
     is_inbox = bool(project.get("inbox_project") or project.get("is_inbox_project"))
     return {
-        "n": n,
         "text": task.get("content", "")[:300],
         "note": (task.get("description") or "").strip().split("\n")[0][:140],
         "priority": 5 - task.get("priority", 1),      # Todoist's own apps call the highest 1, its API calls it 4
@@ -92,17 +98,43 @@ def row(task, projects, n):
     }
 
 
-def lists():
-    """What the page shows."""
+def from_todoist():
     projects = {project["id"]: project for project in ask_all("/projects")}
     inbox = next((key for key, project in projects.items() if project.get("inbox_project") or project.get("is_inbox_project")), None)
     today = ask_all("/tasks/filter", {"query": "today | overdue"})
     waiting = ask_all("/tasks", {"project_id": inbox}) if inbox else []
     today.sort(key=lambda task: ((task.get("due") or {}).get("date") or "", -task.get("priority", 1), task.get("day_order") or 0))
     waiting.sort(key=lambda task: task.get("child_order") or 0)
-    numbers = remember([task["id"] for task in today[:SHOWN] + waiting[:SHOWN]])
-    rows = {"today": [row(task, projects, numbers[task["id"]]) for task in today[:SHOWN]],
-            "inbox": [row(task, projects, numbers[task["id"]]) for task in waiting[:SHOWN]]}
+    return tuple([(task["id"], row(task, projects)) for task in some] for some in (today, waiting))
+
+
+def from_notes(place):
+    global reader
+    if not reader or reader.place != Path(place).expanduser():
+        reader = notes.Notes(place)
+
+    def shown(task):
+        colours = list(COLOURS.values())
+        return {"text": task["text"][:300], "note": task["note"][:140], **{key: task[key] for key in ("priority", "due", "again", "project", "labels", "child")},
+                "colour": colours[number(task["project"]) % len(colours)]}
+    return tuple([(task["id"], shown(task)) for task in some] for some in reader.lists())
+
+
+reader = None
+
+
+def place_of_notes():
+    """Where the tasks are, if they are in the user's own notes."""
+    chosen = json.loads((HOME / "config.json").read_text(encoding="utf-8")).get("tasks") or {}
+    return chosen.get("notes") if chosen.get("from") == "notes" else None
+
+
+def lists():
+    """What the page shows."""
+    place = place_of_notes()
+    today, waiting = from_notes(place) if place else from_todoist()
+    numbers = remember([task for task, _ in today[:SHOWN] + waiting[:SHOWN]])
+    rows = {name: [{"n": numbers[task], **shown} for task, shown in some[:SHOWN]] for name, some in (("today", today), ("inbox", waiting))}
     while len(packed(rows)) > MOST_BYTES:      # long texts: the longer list gives way
         max(rows.values(), key=len).pop()
     shown = dict(rows)
@@ -113,7 +145,7 @@ def lists():
 
 
 def packed(value):
-    return json.dumps(value, ensure_ascii=False).encode()
+    return json.dumps(value, ensure_ascii=False).encode("utf-8", "replace")      # the name of a file can be anything
 
 
 # ---- number -> task, on this computer only
@@ -142,6 +174,13 @@ def remember(ids):
     return {task: numbers[task] for task in ids}
 
 
+def keep_number(n, task):
+    """The line of a note reads differently after a change, but on the phone it is still the same task."""
+    known = known_ids()
+    known.pop(str(n), None)
+    write_private(IDS_FILE, json.dumps({**known, str(n): task}))
+
+
 def write_private(path, text):
     path.parent.mkdir(parents=True, exist_ok=True)
     part = path.with_name(f"{path.name}.{os.getpid()}")
@@ -151,6 +190,9 @@ def write_private(path, text):
 
 
 # ---- changes
+
+DAYS = ("today", "tomorrow", "weekend", "next-week")
+
 
 def target_day(what, today=None):
     """Weekend and next week are the coming Saturday and Monday, never today."""
@@ -200,17 +242,31 @@ def change(task, what):
 
 
 def act(what, n):
+    place = place_of_notes()
+    if place and what != "open":      # PhoneBox runs several ticks at the same time, and they may be about the same note: one after the other
+        turn = open(HOME / "state" / "notes.lock", "w")
+        fcntl.flock(turn, fcntl.LOCK_EX)      # until this program ends
     task = known_ids().get(str(n))
-    if not task:
+    if not task or bool(place) != ("\n" in task):      # or it is from before, when the tasks came from elsewhere
         return log(f"{what}: no task {n}")
     if what == "open":
-        mac = sys.platform == "darwin"
-        return subprocess.run(["/usr/bin/open", "https://app.todoist.com/app/task/" + task] if mac else [str(HOME / "bin/dekko-linux"), "task", task], check=False)
+        address = notes.address(task) if place else "https://app.todoist.com/app/task/" + task
+        if sys.platform != "darwin":
+            return subprocess.run([str(HOME / "bin/dekko-linux"), "task", address], check=False)
+        if subprocess.run(["/usr/bin/open", address], check=False).returncode and place:      # a vault, but no Obsidian
+            subprocess.run(["/usr/bin/open", task.split("\n")[0]], check=False)
+        return None
     try:
-        if what == "done":
+        if place:
+            changed = notes.change(task, what, target_day(what) if what in DAYS else None)
+            if what != "done":
+                keep_number(n, changed)
+        elif what == "done":
             ask(f"/tasks/{task}/close", method="POST")
         else:
             change(task, what)
+    except notes.Changed as problem:
+        log(f"{what}: {problem}")
     finally:
         push(lists())      # also after a failure, so the phone shows what is true
 
@@ -234,6 +290,17 @@ def idle_seconds():
         return 0
 
 
+def explain(error):
+    """What went wrong, and whether the phone should say so. What passes by itself, such as no network, it need not."""
+    if getattr(error, "code", 0) in (401, 403):
+        return "Todoist refused the token. Run: dekko token", True
+    if isinstance(error, PermissionError) and reader:
+        return "Dekko may not read your notes" + (". Allow python3 in System Settings > Privacy & Security > Files and Folders" if sys.platform == "darwin" else ""), True
+    if isinstance(error, (FileNotFoundError, NotADirectoryError)) and reader and str(error.filename) == str(reader.place):
+        return "Your notes are not where they were", True
+    return repr(error)[:200], False
+
+
 def watch():
     sent, sent_at, next_at, trouble = None, 0, 0, None
     while True:
@@ -248,11 +315,18 @@ def watch():
                     log("working again")
                 trouble = None
             except Exception as error:      # noqa: BLE001: whatever it is, the next round tries again
-                text = "the token was refused. Run ./dekko token" if getattr(error, "code", 0) in (401, 403) else repr(error)[:200]
+                text, tell = explain(error)
                 if text != trouble:
                     log(text)
+                    if tell:
+                        sent = None
+                        try:
+                            push({"today": [], "inbox": [], "problem": text})
+                        except OSError:
+                            text = None      # PhoneBox is not there. Say it again in the next round
                 trouble = text
-            next_at = time.time() + (FAST if idle_seconds() < IDLE else SLOW)
+            took = time.time() - now
+            next_at = time.time() + (max(NOTES_EVERY, took * 100) if reader else FAST if idle_seconds() < IDLE else SLOW)
         time.sleep(5)
 
 

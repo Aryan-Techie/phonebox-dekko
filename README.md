@@ -116,7 +116,7 @@ Red at the edge of every page while an app uses your microphone or camera, with 
 
 <img src="docs/media/loop-tasks.webp" width="620" alt="Holding a task opens a menu that moves it to tomorrow">
 
-Today and Inbox from Todoist. Tick a task off (you have six seconds to change your mind), tap to open it on the computer, hold to move it or set its priority, pull down to sync. Optional.
+From Todoist, or from your own notes: an Obsidian vault, a Markdown file or a `todo.txt`, with no account and no network. Tick a task off (you have six seconds to change your mind), tap to open it on the computer, hold to move it or set its priority. Optional. [What it reads and writes](docs/SETUP.md#tasks-from-your-notes)
 
 ### Music
 
@@ -202,7 +202,7 @@ dekko uninstall   # takes it out of PhoneBox and off your computer; keeps your c
 
 **Upright?** An iPhone, an iPad and any browser follow the way you hold them. For an Android phone choose *Portrait* or *Follow the phone* in PhoneBox, under *Settings > General > Display > Orientation*.
 
-**Does it work without Todoist, meetings or Raycast?** Yes. Parts you do not switch on are not installed.
+**Does it work without Todoist, meetings or Raycast?** Yes. Parts you do not switch on are not installed, and tasks can come from a plain text file.
 
 **Windows?** PhoneBox runs there, Dekko does not yet. If you would like to help, [ARCHITECTURE.md](docs/ARCHITECTURE.md) shows what a helper has to do.
 
@@ -219,6 +219,6 @@ dekko uninstall   # takes it out of PhoneBox and off your computer; keeps your c
 - The app icons and covers in the demo were made with an image generator. They stand for no real app or album. The app icons and the cover of *Lunch Break* (Seedhe Maut) in the pictures belong to their owners; they show what Dekko looks like in use and are not part of it. The lines on the lyrics page are stand-ins, not the words of that song.
 - The demo uses [Roboto](https://github.com/googlefonts/roboto-3-classic), the website [Anek](https://github.com/EkType/Anek) by Ek Type, both under the Open Font License ([Roboto's](demo/roboto-LICENSE.txt), [Anek's](site/anek-LICENSE.txt)).
 
-Dekko is an independent project. It is not affiliated with or endorsed by Apple, PhoneBox, Todoist, Raycast or any app you put on it. Its look takes its cues from iOS; the drawings on its pages are its own.
+Dekko is an independent project. It is not affiliated with or endorsed by Apple, PhoneBox, Todoist, Obsidian, Raycast or any app you put on it. Its look takes its cues from iOS; the drawings on its pages are its own.
 
 [Website](https://dekko.aroice.in) · [Guides](https://dekko.aroice.in/guides/) · [Blog](https://dekko.aroice.in/blog/) · [MIT licence](LICENSE) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)

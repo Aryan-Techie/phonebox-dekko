@@ -1,6 +1,6 @@
 # What was tested
 
-Dekko says only what was tried. This is the state of version 1.4.1.
+Dekko says only what was tried. This is the state of version 1.5.0.
 
 ## Tested by the test suite
 
@@ -13,6 +13,7 @@ Dekko says only what was tried. This is the state of version 1.4.1.
 | `dekko pair` | Against a stand-in for PhoneBox: the question, turning on, the QR code, a device that comes, one that does not, a port that is taken, and that uninstalling closes what was opened |
 | Version conflicts and untested PhoneBox versions | The same way. Nothing is saved |
 | Todoist | Against a stand-in for its API |
+| Tasks from notes | Against files made for it: what counts as a task, daily notes, filters, dates, priorities, repeats, and that a change touches one line and nothing else. The marks were compared with the source code of Obsidian's Tasks plugin. In Obsidian itself nobody has tried it yet |
 | The Mac programs | They build without warnings. The helper reads icons, sends its values to the stand-in, and runs and stops commands |
 | The Linux programs | Against stand-ins for Hyprland, the sound server and the desktop's tools: opening, showing, closing, sound, locking, themes, meetings, commands, and that the watcher hears of changes and asks for little |
 | The website | In Chromium with every run: that the phone and the crowd follow the text, taps with a mouse, taps and swipes with a finger, windows, sound, the search for a phone, words that nothing covers in six sizes of window, drawing without WebGL and after the graphics card was lost, less motion for those who ask for it, and every link, title and picture of all pages. Once by hand in the engine of Safari and with a checker for accessibility (axe). Not in Firefox, and not on a real phone |
@@ -21,7 +22,14 @@ Dekko says only what was tried. This is the state of version 1.4.1.
 
 ## Tried by hand
 
-Version 1.4.0, with the official PhoneBox 0.13.0 on the laptop with Omarchy:
+Version 1.5.0, with the official PhoneBox 0.13.0 on the laptop with Omarchy, a made-up vault and Safari's engine as the phone:
+
+| | |
+|---|---|
+| Tasks from notes | They were on the panel with their days, priorities and tags. A tick there ticked the line in the note. A task that repeats got its next line, and the line ends of a note from Windows stayed as they were |
+| Four ticks in quick succession | All four were in the notes, two of them in the same one |
+
+Version 1.4.0, with the same PhoneBox on the same laptop:
 
 | | |
 |---|---|

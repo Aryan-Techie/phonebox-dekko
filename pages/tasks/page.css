@@ -23,6 +23,7 @@
 .group:first-child { padding-top: .06rem; }
 .group.late { color: var(--red); }
 .empty { padding: 1.3rem .4rem 0; text-align: center; font-size: .32rem; font-weight: 600; color: var(--text-3); }
+.empty.wrong .glyph { color: var(--orange); }
 .empty .glyph { margin: 0 auto .16rem; font-size: 1.1rem; stroke-width: 1.5; color: var(--green); }
 
 .task {

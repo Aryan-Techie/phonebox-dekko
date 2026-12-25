@@ -10,6 +10,7 @@ const SONGS = __SONGS__.concat([   // before these, the songs tools/pictures.py 
 ]);
 
 const COMMANDS = __COMMANDS__;   // shortcuts that run something and come to an end
+const NOTES = __NOTES__;         // the tasks are from the user's notes: the second list has only those without a day
 
 const day = (offset) => { const d = new Date(); d.setDate(d.getDate() + offset); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 const at = (minutes) => Math.ceil(Date.now() / (5 * MINUTE)) * 5 * MINUTE + minutes * MINUTE;
@@ -33,7 +34,7 @@ function firstTasks() {
       task(14, 'Try the lentil recipe', 4, null, { labels: ['cooking'] }),
       task(15, 'New strings for the guitar', 3, day(4)),
       task(16, 'Call the bike shop', 4, null),
-    ],
+    ].map((one) => (NOTES ? Object.assign(one, house, { due: null }) : one)),
   };
 }
 
@@ -201,6 +202,7 @@ const mac = {
       const weekday = (new Date().getDay() + 6) % 7;
       const offset = { today: 0, tomorrow: 1, weekend: ((5 - weekday + 7) % 7) || 7, 'next-week': 7 - weekday }[what];
       task.due = what === 'no-date' ? null : day(offset) + (task.due || '').slice(10);
+      if (NOTES) this.tasks.inbox = this.tasks.inbox.filter((item) => !item.due);
     }
     this.push('tasks', Object.assign({}, this.tasks));
   },

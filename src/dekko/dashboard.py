@@ -13,7 +13,7 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from . import config, demo, icons, installer, pages, pair, phonebox
+from . import config, demo, icons, installer, notes, pages, pair, phonebox
 from .computer import computer
 
 FOLDER = installer.ROOT / "dashboard"
@@ -49,7 +49,8 @@ class Dashboard:
         return {"config": raw, "defaults": config.DEFAULTS, "stamp": stamp(), "file": installer.tilde(config.CONFIG_FILE), "apps": apps,
                 "glyphs": icons.TILE_GLYPHS, "most": {"grid": config.GRID_MAX, "dock": config.DOCK_MAX},
                 "computer": computer.NAME, "linux": computer.NAME != "Mac", "iconFiles": sorted(icons.FILE_TYPES), "themes": looks(),
-                "installed": installer.STATE_FILE.exists(), "token": installer.TOKEN_FILE.exists(), "connected": self._connected()}
+                "installed": installer.STATE_FILE.exists(), "token": installer.TOKEN_FILE.exists(), "connected": self._connected(),
+                "vaults": [installer.tilde(Path(vault)) for vault in notes.vaults()]}
 
     def preview(self, asked):
         chosen = config.check(asked["config"])

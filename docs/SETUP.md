@@ -110,9 +110,38 @@ Dekko runs as a systemd user service and uses what your desktop has. `./dekko in
 
 ## Tasks
 
+From Todoist, or from your own notes. The settings page asks which.
+
+### Tasks from Todoist
+
 1. Copy your token from Todoist: *Settings > Integrations > Developer*.
 2. Run `./dekko token` and paste it. It is saved in `~/.config/dekko/todoist-token`, readable only by you.
 3. Set `"tasks": { "enabled": true }` and run `./dekko install`.
+
+### Tasks from your notes
+
+```json
+"tasks": { "enabled": true, "from": "notes", "notes": "~/Notes" }
+```
+
+`notes` is a Markdown file, a `todo.txt`, or a folder. In a folder every `.md` file counts, and a file named `todo.txt`.
+
+**What it reads.** In Markdown a task is a line with an empty box, `- [ ] Water the plants`, also in lists with numbers, in quotes and below other tasks. In a `todo.txt` it is every line. These are optional:
+
+| | Obsidian's Tasks plugin | Dataview | todo.txt |
+|---|---|---|---|
+| Due | `📅 2026-12-25`, or the Kanban plugin's `@{2026-12-25}` | `[due:: 2026-12-25]` | `due:2026-12-25` |
+| Planned | `⏳ 2026-12-25` | `[scheduled:: 2026-12-25]` | |
+| Not before | `🛫 2026-12-25` | `[start:: 2026-12-25]` | `t:2026-12-25` |
+| Priority 1, 2, 3 | `🔺` `⏫` `🔼` | `[priority:: highest]`, `high`, `medium` | `(A)` `(B)` `(C)` |
+| Repeats | `🔁 every week` | `[repeat:: every week]` | `rec:1w`, or `rec:+1w` from the day it was due |
+
+- A task without a date in a note that is named after a day, `2026-12-25.md`, is for that day. Those of the last seven days show until they are done.
+- In an Obsidian vault Dekko keeps to the Tasks plugin's global filter, and passes over the folder of your templates and the files Obsidian leaves out. Lines in a block of code never count.
+
+**What it writes.** Only the one line you tapped, and only if it still reads as it did on the phone. A tick makes `[x]` of the box and adds the day if the line has such marks or the vault uses the plugin. Of a repeating task it also writes the next one. It knows rules like `every 3 days`, `every weekday`, `every 2 weeks on Monday, Thursday`, `every month on the 1st`, `every month on the last`, `every year`, each with or without `when done`. With any other rule the tick comes back, and the task is yours to tick in the note.
+
+**On a Mac,** if the notes are in Documents, on the Desktop or in iCloud Drive, macOS asks before a program may read them: for `python3`, and perhaps once more for PhoneBox at the first tick. Notes that are in iCloud only, and not on the Mac, are passed over.
 
 ## Meetings
 

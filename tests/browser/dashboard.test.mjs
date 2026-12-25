@@ -16,6 +16,8 @@ before(async () => {
   mkdirSync(home + '/.config/dekko', { recursive: true });
   mkdirSync(home + '/.local/share/applications', { recursive: true });
   writeFileSync(home + '/.local/share/applications/finder.desktop', '[Desktop Entry]\nType=Application\nName=Finder\nExec=finder\n');      // on Linux there is none
+  for (const folder of ['/Vault/.obsidian', '/.config/obsidian']) mkdirSync(home + folder, { recursive: true });
+  writeFileSync(home + '/.config/obsidian/obsidian.json', JSON.stringify({ vaults: { a: { path: home + '/Vault', ts: 1 } } }));
   writeFileSync(file, JSON.stringify({ phonebox: 'http://127.0.0.1:9', shortcuts: { grid: [{ name: 'One', url: 'https://one.example.com' }, { name: 'Two', url: 'https://two.example.com', glyph: 'book' }], dock: [] } }));
   program = spawn('python3', ['-u', ROOT + 'dekko', 'settings', '--no-open'], { env: { ...process.env, HOME: home, XDG_DATA_HOME: home + '/.local/share', PATH: `${ROOT}tests/fakes/bin:${process.env.PATH}`, DEKKO_TEST_LOG: home + '/log', DEKKO_TEST_BROKEN: home + '/broken' } });
   link = await new Promise((done) => program.stdout.once('data', (text) => done(String(text).match(/http:\S+/)[0])));
@@ -66,6 +68,26 @@ test('a switch shows its page, and undo takes it back', async () => {
   await tab.click('#undo');
   assert.equal(await tab.getByLabel('Tasks page').isChecked(), false);
   await tab.locator('#views button', { hasText: 'Tasks' }).waitFor({ state: 'detached' });
+});
+
+test('tasks can come from notes, and the vault Obsidian knows is offered', async () => {
+  await tab.getByLabel('Tasks page').check();
+  await tab.getByLabel('Your tasks are in').selectOption('My notes');
+  assert.equal(await tab.getByLabel('File or folder', { exact: true }).inputValue(), '~/Vault');
+  assert.equal(await tab.getByLabel('Todoist token').count(), 0);
+  await tab.locator('#views button', { hasText: 'Tasks' }).click();
+  await phone('tasks').locator('#inbox header', { hasText: 'No date' }).getByText('Vault').waitFor();
+  await phone('tasks').locator('#inbox .task').first().getByText('Home').waitFor();      // the note it is in
+  await tab.getByLabel('File or folder', { exact: true }).fill('Vault');
+  await tab.getByLabel('File or folder', { exact: true }).press('Enter');
+  await tab.locator('#status.wrong', { hasText: 'must be the full path' }).waitFor();
+  await tab.getByLabel('File or folder', { exact: true }).fill('~/Vault/todo.md');
+  await tab.getByLabel('File or folder', { exact: true }).press('Enter');
+  await phone('tasks').locator('#inbox header').getByText('todo.md').waitFor();
+  await apply();
+  assert.deepEqual(read().tasks, { enabled: true, from: 'notes', notes: '~/Vault/todo.md' });
+  await tab.getByLabel('Tasks page').uncheck();
+  await apply();
 });
 
 test('a mistake is named and does not reach the file', async () => {

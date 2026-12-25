@@ -290,7 +290,7 @@ function flick(path, name, hint, then) {
 const text = (path, label, hint, more = {}) => field(label, el('input', { value: get(path) ?? '', ...more, onchange: (event) => set(path, event.target.value.trim() || (more.empty === undefined ? null : more.empty)) }), hint);
 const minutes = (path, label, hint, most) => field(label, el('input', { type: 'number', min: '0', max: String(most), value: String(get(path)), onchange: (event) => set(path, Number(event.target.value)) }), hint);
 const list = (path, label, hint) => field(label, el('input', { value: get(path).join(', '), onchange: (event) => set(path, event.target.value.split(',').map((part) => part.trim()).filter(Boolean)) }), hint);
-const choice = (path, label, options) => field(label, el('select', { onchange: (event) => set(path, event.target.value) }, ...options.map(([value, name]) => el('option', { value, selected: get(path) === value }, name))));
+const choice = (path, label, options, then) => field(label, el('select', { onchange: (event) => { set(path, event.target.value); then?.(); } }, ...options.map(([value, name]) => el('option', { value, selected: get(path) === value }, name))));
 const section = (name, ...children) => fill(el('section', {}), el('h2', {}, name), ...children);
 
 function token() {
@@ -298,6 +298,14 @@ function token() {
   const input = el('input', { type: 'password', autocomplete: 'off', placeholder: 'API token' });
   return field('Todoist token', el('div', {}, input, el('button', { onclick: async () => { try { await ask('token', { token: input.value }); state.token = true; drawParts(); say('Token saved.'); } catch (error) { say(error.message, true); } } }, 'Save')),
     `In Todoist: Settings, Integrations, Developer. It is kept in a file on this ${state.computer} that only you can read, and never goes to the phone.`);
+}
+
+/** A file or a folder, with the vaults Obsidian knows to choose from. */
+function whereNotes() {
+  const input = el('input', { value: get('tasks.notes') ?? '', placeholder: '~/Notes', spellcheck: 'false', autocomplete: 'off', onchange: () => set('tasks.notes', input.value.trim() || null) });
+  input.setAttribute('list', 'vaults');
+  return field('File or folder', el('div', {}, input, el('datalist', { id: 'vaults' }, ...state.vaults.map((value) => el('option', { value })))),
+    'A Markdown file, a todo.txt or a folder of notes, such as an Obsidian vault. A task is a line that begins with “- [ ]”. Dates, priorities and repeats work as in Obsidian’s Tasks plugin. Nothing leaves this ' + state.computer + ' but the texts for your phone.');
 }
 
 function calendars() {
@@ -338,7 +346,9 @@ function drawParts() {
   const on = (path, ...more) => (get(path) ? more : []);
   redraw($('parts'), () => $('parts').replaceChildren(
     section('Colours', themes()),
-    section('Tasks', flick('tasks.enabled', 'Tasks page', 'Today and Inbox from Todoist', drawParts), ...on('tasks.enabled', token())),
+    section('Tasks', flick('tasks.enabled', 'Tasks page', 'From Todoist, or from your own notes', drawParts), ...on('tasks.enabled',
+      choice('tasks.from', 'Your tasks are in', [['todoist', 'Todoist'], ['notes', 'My notes']], () => { if (get('tasks.from') === 'notes' && !get('tasks.notes') && state.vaults[0]) set('tasks.notes', state.vaults[0]); drawParts(); }),
+      ...(get('tasks.from') === 'notes' ? [whereNotes()] : [token()]))),
     section('Music',
       flick('music.openPage', 'Open when music starts', 'The phone goes to Music by itself'),
       flick('music.lyrics', 'Lyrics', 'Asks lrclib.net for the words, only while they are open'),

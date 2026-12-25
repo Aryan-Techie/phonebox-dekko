@@ -77,7 +77,9 @@ The drawings of the pages themselves work too: `speaker` `muted` `moon` `capture
 
 | Setting | Default | |
 |---|---|---|
-| `tasks.enabled` | `false` | The Tasks page. Needs a [Todoist token](SETUP.md#tasks) |
+| `tasks.enabled` | `false` | The Tasks page |
+| `tasks.from` | `"todoist"` | Where the tasks are: `"todoist"`, which needs a [token](SETUP.md#tasks), or `"notes"` |
+| `tasks.notes` | `null` | For `"notes"`: the path of a Markdown file, a `todo.txt`, or a folder such as an Obsidian vault. [What it reads and writes](SETUP.md#tasks-from-your-notes) |
 | `meetings.enabled` | `false` | Meetings on Standby, and a popup before one starts |
 | `meetings.calendars` | `[]` | Groups of calendars: `{ "name": "Work", "include": ["Team"] }`, on a Mac also whole accounts. Empty shows all of them together |
 | `meetings.minutesBefore` | `2` | When the popup comes. `0` turns it off |
