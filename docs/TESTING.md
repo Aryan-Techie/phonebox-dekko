@@ -33,7 +33,7 @@ Version 1.8.0, on Windows 11 (24H2) in a virtual machine, with the official Phon
 | Controls | Volume, sound output, Do Not Disturb, the Snipping Tool, locking |
 | Music | A page in Edge: title, artist, cover, pause, seeking, next |
 | Tasks from notes | Done with its next line, moved to tomorrow, opened in Notepad |
-| Colours | Light and dark, within a second |
+| Colours | Light and dark, within a few seconds |
 | The watcher | Ended by force, it was back after 30 seconds |
 | Adding a device | PhoneBox answered in the network as soon as Windows' firewall was told to allow it |
 
