@@ -8,6 +8,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
 from pathlib import Path
 from unittest import mock
+from urllib.parse import quote
 
 from helpers import ROOT
 from phonebox import FakePhoneBox
@@ -186,8 +187,8 @@ class Changing(Folder):
 
     def test_what_opens_it(self):
         self.write("V/.obsidian/app.json", "{}")
-        self.assertEqual(notes.address(f"{self.home}/V/a b.md\n0\n- [ ] x"), "obsidian://open?path=" + str(self.home).replace("/", "%2F") + "%2FV%2Fa%20b.md")
-        self.assertEqual(notes.address(f"{self.home}/todo.txt\n0\nx"), f"{self.home}/todo.txt")
+        self.assertEqual(notes.address(f"{self.home}/V/a b.md\n0\n- [ ] x"), "obsidian://open?path=" + quote(str(self.home / "V/a b.md"), safe=""))
+        self.assertEqual(notes.address(f"{self.home}/todo.txt\n0\nx"), str(self.home / "todo.txt"))
 
 
 class Rules(unittest.TestCase):

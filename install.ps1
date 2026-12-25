@@ -70,7 +70,9 @@
         & "$python\python.exe" "$app\dekko" settle
         if ($LASTEXITCODE) { throw 'Dekko does not start on this computer. Please report it: https://github.com/Aryan-Techie/phonebox-dekko/issues' }
     } catch {
-        Write-Host $_.Exception.Message -ForegroundColor Red
+        $why = $_.Exception
+        while ($why.InnerException) { $why = $why.InnerException }
+        Write-Host $why.Message -ForegroundColor Red
         if ($env:DEKKO_UPDATE) { exit 1 }
         return
     } finally {

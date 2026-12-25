@@ -1,0 +1,280 @@
+"""Dekko for Windows the way a user gets it: install.ps1 with this folder as its source, into a home of its own, against a
+stand-in for PhoneBox. It also writes what an app writes when it is installed, such as an entry in the Start menu's list and on the
+PATH, and takes that away again. So it runs only where nobody minds: on GitHub, or with CI=1 set."""
+import copy
+import json
+import os
+import re
+import ssl
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+import urllib.error
+import urllib.request
+from pathlib import Path
+from unittest import mock
+
+from helpers import ROOT, THEIRS, until
+from phonebox import FakePhoneBox
+
+WINDOWS = sys.platform == "win32"
+if WINDOWS:
+    import winreg
+
+    sys.path.insert(0, str(ROOT / "helper"))
+    from dekko import windows
+    from dekko_helper.windows import apps, desktop, live, pictures, programs, sound, system, theme, trust
+
+TODAY = time.strftime("%Y-%m-%d")
+NOTE = f"# House\r\n\r\n- [ ] Pay rent 🔁 every month 📅 {TODAY}\r\n- [ ] Call the bank\r\n"
+CHOSEN = {"theme": "desktop", "tasks": {"enabled": True, "from": "notes", "notes": "~/My notes"}, "recorder": {"enabled": False}, "meetings": {"enabled": False},
+          "standby": {"whenAway": 1}, "shortcuts": {"dock": [], "grid": [
+              {"name": "Notepad", "app": "Notepad"}, {"name": "Papers", "path": "~/My notes"}, {"name": "Long", "run": "echo begun & ping -n 60 127.0.0.1"},
+              {"name": "Good", "run": "echo %USERPROFILE%> \"%TEMP%\\it ran.txt\""}, {"name": "Bad", "run": "echo no such thing 1>&2 & exit 3"}, {"name": "Gone", "app": "No Such App"}]}}
+
+
+@unittest.skipUnless(WINDOWS and os.environ.get("CI"), "installs Dekko on a Windows computer that is there for that")
+class Windows(unittest.TestCase):
+    """One computer for all of them, in the order of their names: it takes a while to install."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.box = FakePhoneBox(copy.deepcopy(THEIRS)).__enter__()
+        cls.addClassCleanup(cls.box.__exit__)
+        folder = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+        cls.addClassCleanup(folder.cleanup)
+        cls.home = Path(folder.name).resolve() / "Zoë Müller"      # a space and letters beyond ASCII, as many names have
+        cls.local, cls.roaming, cls.temp = (cls.home / "AppData" / name for name in ("Local", "Roaming", "Temp"))
+        for place in (cls.local, cls.roaming, cls.temp, cls.home / "My notes"):
+            place.mkdir(parents=True)
+        (cls.home / "My notes/Home.md").write_bytes(NOTE.encode())
+        cls.env = {**os.environ, "USERPROFILE": str(cls.home), "LOCALAPPDATA": str(cls.local), "APPDATA": str(cls.roaming), "TEMP": str(cls.temp), "TMP": str(cls.temp),
+                   "DEKKO_FROM": str(ROOT), "DEKKO_NO_OPEN": "1"}
+        cls.path_before = registry("Environment", "Path")
+        cls.first = cls.powershell(ROOT / "install.ps1")
+        cls.addClassCleanup(cls.dekko, "uninstall", "--without-phonebox")
+
+    @classmethod
+    def powershell(cls, script, **more):
+        return subprocess.run(["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(script)], env={**cls.env, **more}, capture_output=True, timeout=180)
+
+    @classmethod
+    def dekko(cls, *words):
+        done = subprocess.run(["cmd.exe", "/d", "/c", str(cls.local / "Dekko/bin/dekko.cmd"), *words], env=cls.env, capture_output=True, timeout=120)
+        cls.said = (done.stdout + done.stderr).decode("utf-8", "replace").replace("\r", "")
+        return done.returncode
+
+    def config(self, value):
+        (self.roaming / "Dekko/config.json").write_text(json.dumps({"phonebox": self.box.address, **value}), encoding="utf-8")
+
+    def tap(self, id, value=None):
+        """Starts what PhoneBox would start, as it would."""
+        item = next(item for item in self.box.settings["shortcuts"] if item["id"] == "dekko-" + id)
+        self.assertEqual("value" in item, value is not None, item)
+        program = re.sub("^~/", lambda _: str(self.home) + "/", item["cmd"])
+        return subprocess.run(f'"{program}" ' + item["args"].replace("{value}", str(value)), env=self.env, timeout=30).returncode
+
+    def pushed(self, key):
+        return self.box.pushed.get("dekko-" + key, {}).get("data")
+
+    def test_1_is_there_like_any_other_app(self):
+        self.assertEqual(self.first.returncode, 0, self.first.stdout + self.first.stderr)
+        self.assertEqual(sorted(place.name for place in (self.local / "Dekko").iterdir() if not place.name.startswith("python-")), ["app", "bin"], "the download is gone")
+        self.assertTrue((self.roaming / r"Microsoft\Windows\Start Menu\Programs\Dekko.lnk").exists())
+        self.assertIn(str(self.local / r"Dekko\bin"), registry("Environment", "Path").split(";"))
+        self.assertEqual(registry(r"Software\Microsoft\Windows\CurrentVersion\Uninstall\Dekko", "DisplayName"), "Dekko")
+        self.assertEqual(self.dekko("--version"), 0, self.said)
+        self.assertRegex(self.said, r"^\d+\.\d+\.\d+$")
+        self.assertEqual(self.dekko("nonsense"), 1)
+        self.assertEqual(self.dekko("demo", "--build-only"), 0, self.said)
+
+    def test_2_makes_a_first_config(self):
+        self.assertEqual(self.dekko("install"), 0, self.said)
+        made = json.loads((self.roaming / "Dekko/config.json").read_text(encoding="utf-8"))
+        self.assertEqual(sorted(made["shortcuts"]), ["dock", "grid"])      # what is in them Windows tells only in a real home: see Parts
+        self.assertEqual(self.box.asked, [])
+
+    def test_3_installs(self):
+        self.config({**CHOSEN, "recorder": {"enabled": True}})
+        self.assertEqual(self.dekko("install"), 1)
+        self.assertIn("cannot record the screen on Windows yet", self.said)
+        self.config(CHOSEN)
+        self.box.phones = [{"id": "p", "lastSeen": time.time() * 1000 + 3_600_000}]
+        self.assertEqual(self.dekko("install", "--dry-run"), 0, self.said)
+        self.assertEqual(self.box.settings, THEIRS)
+        self.assertEqual(self.dekko("install"), 0, self.said)
+        self.assertIn("no app called “No Such App” on this PC", self.said)
+        everything = json.dumps(self.box.settings, ensure_ascii=False)
+        self.assertNotIn(self.home.name, everything, "PhoneBox's settings hold no name")
+        self.assertNotIn("no such thing", everything, "nor what a shortcut runs")
+        self.assertEqual(self.dekko("status"), 0, self.said)
+        self.assertIn("Tasks: running", self.said)
+        self.assertIn("Watcher: running", self.said)
+        self.assertIn("keep", registry(r"Software\Microsoft\Windows\CurrentVersion\Run", "Dekko"))
+
+    def test_4_tells_the_phone(self):
+        self.assertTrue(until(lambda: all(self.pushed(key) is not None for key in ("running", "outputs", "locked", "live", "theme", "tasks")), 20), self.box.pushed)
+        self.assertRegex(self.pushed("theme")["background"], "^#[0-9a-f]{6}$")
+        self.assertIsInstance(self.pushed("locked"), bool)
+        self.assertEqual([task["text"] for task in self.pushed("tasks")["today"]], ["Pay rent"])
+
+    def test_5_taps(self):
+        self.assertEqual(self.tap("open-good"), 0)
+        self.assertTrue(until(lambda: self.pushed("ran") == {"id": "good", "ok": True}), self.pushed("ran"))
+        self.assertIn(self.home.name, (self.temp / "it ran.txt").read_text(encoding="oem"))
+        self.tap("open-bad")
+        self.assertTrue(until(lambda: self.pushed("ran") == {"id": "bad", "ok": False}), self.pushed("ran"))
+        self.assertIn("no such thing", (self.local / "Dekko/data/state/run-bad.log").read_text(encoding="oem"))
+        self.tap("open-long")
+        self.assertTrue(until(lambda: "long" in self.pushed("running")), "it does not show as running")
+        self.tap("open-long")      # a second tap starts no second one
+        self.assertEqual(len(pings()), 1)
+        self.tap("close-long")
+        self.assertEqual(pings(), [])
+        self.assertTrue(until(lambda: "long" not in self.pushed("running")))
+        self.assertEqual(self.pushed("ran"), {"id": "bad", "ok": False}, "a stopped command neither worked nor failed")
+        for words in (["volume", 30], ["output", 1], ["refresh"]):      # a computer without loudspeakers has nothing to say about them
+            self.assertIn(self.tap(*words), (0, 1), words)
+
+    def test_6_tasks(self):
+        rent = self.pushed("tasks")["today"][0]["n"]
+        self.tap("task-done", rent)
+        self.assertTrue(until(lambda: self.pushed("tasks")["today"] == []))
+        lines = (self.home / "My notes/Home.md").read_bytes().decode().split("\r\n")
+        self.assertEqual(lines[3], f"- [x] Pay rent 🔁 every month 📅 {TODAY} ✅ {TODAY}")
+        self.assertRegex(lines[2], r"^- \[ \] Pay rent 🔁 every month 📅 ")
+
+    def test_7_settings_page(self):
+        python = next((self.local / "Dekko").glob("python-*/python.exe"))
+        program = subprocess.Popen([str(python), "-u", str(self.local / "Dekko/app/dekko"), "settings", "--no-open"], env=self.env, stdout=subprocess.PIPE, encoding="utf-8")
+        try:
+            address, key = re.search(r"(http://\S+/)#(\S+)", program.stdout.readline()).groups()
+            request = urllib.request.Request(address + "api/state", b"{}", {"X-Dekko-Key": key, "Content-Type": "application/json"})
+            with urllib.request.urlopen(request, timeout=30) as answer:
+                state = json.load(answer)
+            self.assertEqual(state["computer"], "PC")
+            self.assertEqual(state["file"], str(self.roaming / "Dekko" / "config.json"))
+            with self.assertRaises(urllib.error.HTTPError) as refused:
+                urllib.request.urlopen(urllib.request.Request(address + "api/state", b"{}"), timeout=30)
+            refused.exception.close()
+        finally:
+            program.terminate()
+            program.communicate()
+
+    def test_7_windows(self):
+        def note():
+            return [window for window in desktop.find().windows() if window.kind.lower().startswith("microsoft.windowsnotepad") or window.kind.lower().endswith("notepad.exe")]
+        if note():
+            self.skipTest("somebody has Notepad open")
+        self.tap("open-notepad")
+        self.assertTrue(until(note, 20), "no window came")
+        self.assertTrue(until(lambda: "notepad" in self.pushed("running")), self.pushed("running"))
+        self.tap("close-notepad")
+        self.assertTrue(until(lambda: not note(), 10), "it is still open")
+        self.assertTrue(until(lambda: "notepad" not in self.pushed("running")))
+
+    def test_8_updates(self):
+        older, used = (self.local / "Dekko" / name for name in ("python-3.14.0", "python-3.14.1"))
+        for folder in (older, used):
+            folder.mkdir()
+            (folder / "python.exe").write_bytes(b"")
+        with open(used / "python.exe", "rb"):
+            self.assertEqual(self.dekko("install"), 0, self.said)
+        self.assertEqual((older.exists(), used.exists()), (False, True), "one that still runs stays")
+        self.assertEqual(self.dekko("update"), 0, self.said)
+        self.assertIn("This is the newest version.", self.said)
+        self.assertIn("Dekko is installed.", self.said)
+        with open(self.local / "Dekko/app/README.md", "rb"):      # somebody has the folder in use: what is there stays whole
+            self.assertEqual(self.dekko("update"), 1, self.said)
+        self.assertEqual(self.dekko("status"), 0, self.said)
+        self.assertIn("Watcher: running", self.said)
+
+    def test_9_leaves_nothing(self):
+        self.tap("open-long")
+        self.assertTrue(until(pings))
+        self.assertEqual(self.dekko("uninstall"), 0, self.said)
+        self.assertEqual(pings(), [], "a command still runs that nothing on the phone could end")
+        self.assertEqual([item for part in ("pages", "shortcuts", "rules") for item in self.box.settings[part] if item["id"].startswith("dekko-")], [])
+        self.assertEqual(self.box.pushed, {})
+        self.assertTrue(until(lambda: not (self.local / "Dekko").exists(), 15), list((self.local / "Dekko").glob("*")))
+        self.assertEqual(registry("Environment", "Path"), self.path_before)
+        for place, name in ((r"Software\Microsoft\Windows\CurrentVersion\Run", "Dekko"), (r"Software\Microsoft\Windows\CurrentVersion\Uninstall\Dekko", "DisplayName")):
+            self.assertIsNone(registry(place, name))
+        self.assertFalse((self.roaming / r"Microsoft\Windows\Start Menu\Programs\Dekko.lnk").exists())
+        self.assertTrue((self.roaming / "Dekko/config.json").exists(), "the config is the user's")
+
+
+@unittest.skipUnless(WINDOWS, "asks Windows")
+class Parts(unittest.TestCase):
+    def test_apps(self):
+        found = {app.name: app for app in apps.everything()}
+        self.assertIn("File Explorer", found)
+        self.assertEqual(apps.find("File Explorer").id, found["File Explorer"].id)
+        named = next(app.key for app in found.values() if app.key.endswith(".exe"))
+        self.assertEqual(apps.find(named).key, named)
+        self.assertEqual(apps.find(named.removesuffix(".exe").upper()).key, named)
+        self.assertTrue(apps.find(r"%SystemRoot%\System32\notepad.exe").target.lower().endswith(r"\system32\notepad.exe"))
+        self.assertIsNone(apps.find("No Such App"))
+
+    def test_first_config_suits_the_computer(self):
+        dock = windows.first_config()["shortcuts"]["dock"]
+        self.assertEqual(dock[0], {"name": "File Explorer", "app": "File Explorer"})
+        self.assertTrue(all(apps.find(item["app"]) for item in dock))
+
+    def test_icons_and_covers(self):
+        with tempfile.TemporaryDirectory() as folder:
+            for source in ("File Explorer", str(ROOT), str(ROOT / "demo/logo.webp"), str(ROOT / "dashboard/dekko.ico")):
+                out = Path(folder, "icon.png")
+                self.assertTrue(pictures.icon(source, out, 168), source)
+                self.assertEqual(out.read_bytes()[16:24], bytes((0, 0, 0, 168)) * 2)
+        self.assertTrue(pictures.cover((ROOT / "docs/media/logo.png").read_bytes()).startswith("data:image/jpeg;base64,/9j/"))
+        self.assertIsNone(pictures.cover(b"no picture"))
+
+    def test_asks_that_never_fail(self):
+        self.assertIsInstance(sound.outputs([]), list)
+        self.assertEqual(live.microphone([])["muted"], False)
+        self.assertIsInstance(live.camera_runs(), bool)
+        self.assertIn(system.quiet(), (True, False, None))
+        self.assertIn("background", theme.read())
+        self.assertTrue(system.screenshots().is_dir())
+
+    def test_what_opens_a_note(self):
+        self.assertTrue(programs.has_app("https"))
+        self.assertFalse(programs.has_app(".nothing-opens-this"))
+        with mock.patch.object(programs, "has_app", return_value=False), mock.patch.object(programs.subprocess, "Popen") as started, mock.patch.object(programs.os, "startfile") as opened:
+            programs.show_task(r"obsidian://open?path=C%3A%5CMy%20notes%5CA%26B.md")
+            self.assertEqual(started.call_args[0][0][1], r"C:\My notes\A&B.md")
+            opened.assert_not_called()
+        with mock.patch.object(programs, "has_app", return_value=True), mock.patch.object(programs.subprocess, "Popen") as started, mock.patch.object(programs.os, "startfile") as opened:
+            programs.show_task(r"C:\My notes\run.bat")      # never started, whatever it is called
+            opened.assert_not_called()
+            self.assertIn("notepad.exe", started.call_args[0][0][0])
+
+    def test_a_certificate_windows_has_not_fetched_yet(self):
+        unknown = trust.urllib.error.URLError(ssl.SSLCertVerificationError(1, "unable to get local issuer certificate"))
+        with mock.patch.object(trust.urllib.request, "urlopen", side_effect=[unknown, "there"]), mock.patch.object(trust.subprocess, "run") as went:
+            self.assertEqual(trust.fetch(trust.urllib.request.Request("https://someone:secret@tasks.example.com/api?token=secret", headers={"Authorization": "secret"}), 5), "there")
+        self.assertEqual(went.call_args[0][0][-1], "https://tasks.example.com/")
+        self.assertNotIn("secret", str(went.call_args))
+        with mock.patch.object(trust.urllib.request, "urlopen", side_effect=[unknown, unknown]), mock.patch.object(trust.subprocess, "run"), self.assertRaises(trust.urllib.error.URLError):
+            trust.fetch("https://bad.example.com/", 5)
+
+
+def registry(place, name):
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, place) as key:
+            return winreg.QueryValueEx(key, name)[0]
+    except OSError:
+        return None
+
+
+def pings():
+    """What the command "Long" started."""
+    listed = subprocess.run(["powershell.exe", "-NoProfile", "-Command", "Get-CimInstance Win32_Process -Filter \"Name='PING.EXE'\" | foreach CommandLine"], capture_output=True, text=True, timeout=30).stdout
+    return [line for line in listed.splitlines() if "-n 60" in line]
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -40,8 +40,9 @@ def main(words=None):
     command.add_argument("--purge", action="store_true", help="also delete your config, icons, token and backups")
     command.add_argument("--without-phonebox", action="store_true", help="when PhoneBox is gone from this computer: stop and delete Dekko's own programs only")
 
-    if computer.NAME == "PC":
-        commands.add_parser("settle")      # not in the list above: only for install.ps1
+    if computer.NAME == "PC" and (words or sys.argv[1:]) == ["settle"]:      # only for install.ps1, so not in the list
+        computer.settle(__version__)
+        return 0
 
     options = parser.parse_args(words)
     for stream in filter(None, (sys.stdout, sys.stderr)):      # there is neither when the Start menu starts this
@@ -94,8 +95,6 @@ def run(options):
             return 1
         installer.write_private(installer.TOKEN_FILE, token + "\n")
         print(f"Saved in {installer.tilde(installer.TOKEN_FILE)}, readable only by you.")
-    elif options.command == "settle":
-        computer.settle(__version__)
     elif options.command == "uninstall":
         installer.uninstall(options.purge, options.dry_run, options.without_phonebox)
     return 0

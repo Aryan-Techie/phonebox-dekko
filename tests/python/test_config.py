@@ -79,13 +79,15 @@ class Shortcuts(unittest.TestCase):
     def test_every_shortcut_starts_a_known_command(self):
         chosen = json.loads((ROOT / "demo/config.json").read_text())
         chosen = config.check(chosen)
-        commands = (ROOT / "mac/helper/main.swift").read_text()
+        commands = (ROOT / "mac/helper/main.swift").read_text(encoding="utf-8")
+        ours, *before = settings.computer.tap("")      # the program, and what always comes before the word: nothing on the Mac
+        before = len(" ".join(before).split())
         for item in settings.wanted(chosen, {"shortcuts": "", "tasks": "", "music": ""})["shortcuts"]:
             self.assertTrue(item["id"].startswith("dekko-"))
-            if item["cmd"] == settings.computer.tap("")[0]:
-                self.assertIn(f'case "{item["args"].split()[0]}"', commands)
+            if item["cmd"] == ours and "dekko_tasks" not in item["args"]:
+                self.assertIn(f'case "{item["args"].split()[before]}"', commands)
             else:
-                self.assertTrue(item["cmd"].startswith("builtin:") or item["cmd"] == "/usr/bin/python3", item)
+                self.assertTrue(item["cmd"].startswith("builtin:") or item["cmd"] == settings.computer.task("")[0], item)
 
 
 if __name__ == "__main__":

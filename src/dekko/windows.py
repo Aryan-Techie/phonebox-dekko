@@ -8,6 +8,7 @@ install.ps1 puts Dekko and a Python of its own into %LOCALAPPDATA%\\Dekko. Nothi
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -145,6 +146,20 @@ def start_agents(chosen):
         if time.monotonic() > end:
             raise InstallError(f"Dekko's watcher did not start. See {SHARE / 'state' / 'watcher.log'}")
         time.sleep(.05)
+    _forget_old_pythons()
+
+
+def _forget_old_pythons():
+    """An update may bring a newer Python. By now nothing on the phone starts the one before, but it may still run this very
+    update: a folder in use cannot be renamed, and waits for the next time."""
+    for folder in FOLDER.glob("python-*"):
+        if folder != WINDOWLESS.parent:
+            gone = folder.with_name(f"python-gone-{os.getpid()}")
+            try:
+                folder.rename(gone)
+            except OSError:
+                continue
+            shutil.rmtree(gone, ignore_errors=True)
 
 
 def our_agents():
@@ -191,8 +206,8 @@ def settle(version):
     """Makes Dekko an app like any other on this computer."""
     command, icon = FOLDER / "bin" / "dekko.cmd", FOLDER / "app/dashboard/dekko.ico"
     command.parent.mkdir(parents=True, exist_ok=True)
-    # one line: it may be replaced while it runs, by `dekko update`
-    command.write_text('@"%~dp0..\\' + f'{WINDOWLESS.parent.name}\\python.exe" "%~dp0..\\app\\dekko" %* & exit /b\n', encoding="ascii")
+    # one line, which cmd reads only once: it may be replaced while it runs, by `dekko update`
+    command.write_text('@"%~dp0..\\' + f'{WINDOWLESS.parent.name}\\python.exe" "%~dp0..\\app\\dekko" %* && exit /b 0 || exit /b 1\n', encoding="ascii")
     paths = next(WINDOWLESS.parent.glob("python*._pth"))      # where this Python looks for modules, and nowhere else
     known, ours = paths.read_text(encoding="utf-8").splitlines(), os.path.relpath(SHARE / "lib", paths.parent)
     if ours not in known:
@@ -216,7 +231,7 @@ def leave():
     except OSError:
         pass
     # only what is Dekko's by name, in a folder nobody else has. `ping` is how a batch file waits
-    parts = " ".join(f'"{FOLDER / name}"' for name in ("app", "bin", "cache", "data", *(path.name for path in FOLDER.glob("python-*"))))
+    parts = " ".join(f'"{FOLDER / name}"' for name in ("app", "bin", "cache", "data", *(path.name for kind in ("python-*", "new-*") for path in FOLDER.glob(kind))))
     subprocess.Popen(f'"{os.environ["COMSPEC"]}" /d /s /c "ping -n 4 127.0.0.1 > nul & rmdir /s /q {parts} & rmdir "{FOLDER}""', cwd=os.environ["SystemRoot"], creationflags=0x08000000, close_fds=True)
 
 
@@ -252,7 +267,7 @@ def update(say):
         return None
     script = "irm https://raw.githubusercontent.com/Aryan-Techie/phonebox-dekko/main/install.ps1 | iex"
     if os.environ.get("DEKKO_FROM"):      # not from the internet: a test, or somebody working on Dekko
-        script = "Get-Content -Raw $env:LOCALAPPDATA\\Dekko\\app\\install.ps1 | iex"
+        script = "iex (Get-Content -Raw $env:LOCALAPPDATA\\Dekko\\app\\install.ps1)"
     done = subprocess.run(["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", "$ErrorActionPreference = 'Stop'; " + script], env={**os.environ, "DEKKO_UPDATE": "1"}, check=False)
     if done.returncode:
         raise InstallError("There was no update. What went wrong is above.")

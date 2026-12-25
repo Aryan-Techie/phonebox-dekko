@@ -2,7 +2,7 @@ name: Tests
 
 on:
   push:
-    branches: [main]
+    branches: [main, windows]
   pull_request:
 
 permissions:
@@ -29,6 +29,18 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: /usr/bin/python3 -m unittest discover -s tests/python
+
+  windows:
+    name: Installer and Windows tools
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+      - run: python -X utf8 -m unittest -v test_windows test_config test_notes test_tasks test_pages
+        working-directory: tests/python
 
   pages:
     name: Pages in a browser

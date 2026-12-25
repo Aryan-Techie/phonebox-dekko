@@ -34,12 +34,13 @@ class Sync(unittest.TestCase):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.home = Path(folder.name)
-        (self.home / ".config/dekko").mkdir(parents=True)
-        (self.home / ".config/dekko/todoist-token").write_text("secret-token\n")
+        config = self.home / ("Dekko" if sys.platform == "win32" else ".config/dekko")
+        config.mkdir(parents=True)
+        (config / "todoist-token").write_text("secret-token\n")
         (self.home / "config.json").write_text(json.dumps({"phonebox": self.box.address}))
 
     def run_tool(self, *words):
-        env = {**os.environ, "HOME": str(self.home), "DEKKO_HOME": str(self.home), "DEKKO_TODOIST": self.todoist.address, "PYTHONDONTWRITEBYTECODE": "1"}
+        env = {**os.environ, "HOME": str(self.home), "APPDATA": str(self.home), "LOCALAPPDATA": str(self.home), "PYTHONPATH": str(ROOT / "helper"), "DEKKO_HOME": str(self.home), "DEKKO_TODOIST": self.todoist.address, "PYTHONDONTWRITEBYTECODE": "1"}
         done = subprocess.run([sys.executable, str(ROOT / "src/dekko/tasks.py"), *words], env=env, capture_output=True, text=True, timeout=20)
         self.assertEqual(done.returncode, 0, done.stderr)
         return self.box.pushed.get("dekko-tasks", {}).get("data")
@@ -67,7 +68,8 @@ class Sync(unittest.TestCase):
         self.assertNotIn('"id"', shown)
         self.assertEqual(self.todoist.tokens, {"Bearer secret-token"})
         ids = self.home / "state/task-ids.json"
-        self.assertEqual(stat.S_IMODE(ids.stat().st_mode), 0o600)
+        if sys.platform != "win32":      # there the folder is the user's alone
+            self.assertEqual(stat.S_IMODE(ids.stat().st_mode), 0o600)
 
     def test_long_lists_are_cut_and_counted(self):
         self.todoist.page = 50
