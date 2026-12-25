@@ -1,4 +1,5 @@
 // Makes docs/media/crowd.webp, the pictures on the glass of the website's phones, from the demo itself: node tools/crowd.mjs
+// crowd-small.webp is the same in half the size, for small screens.
 //
 // Their order is that of PAGES in site/shapes.js. Tasks and the clock are drawn by the website (site/pictures.js). Needs a Chromium browser.
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -29,7 +30,7 @@ const pictures = [...await Promise.all([
   ...THEMES.map((theme, i) => page(['shortcuts', 'standby', 'tasks'][i % 3], (id) => demo.mac.push('theme', id === 'dekko' ? false : demo.themes[id]), theme)),
 ]), ...Object.entries(ICONS).map(icon)];
 
-const desk = await browser.newPage(), sheet = await desk.evaluate(async ([all, wide, high, columns]) => {
+const desk = await browser.newPage(), sheets = await desk.evaluate(async ([all, wide, high, columns]) => {
   const canvas = Object.assign(document.createElement('canvas'), { width: wide * columns, height: high * Math.ceil(all.length / columns) }), pen = canvas.getContext('2d');
   pen.imageSmoothingQuality = 'high';
   for (const [i, { src, colour }] of all.entries()) {
@@ -53,8 +54,14 @@ const desk = await browser.newPage(), sheet = await desk.evaluate(async ([all, w
     pen.drawImage(image, left, top, 236, 236);
     pen.restore();
   }
-  return canvas.toDataURL('image/webp', .8).split(',')[1];
+  const small = Object.assign(document.createElement('canvas'), { width: canvas.width / 2, height: canvas.height / 2 }), ink = small.getContext('2d');
+  ink.imageSmoothingQuality = 'high';
+  ink.drawImage(canvas, 0, 0, small.width, small.height);
+  return { crowd: canvas.toDataURL('image/webp', .8), 'crowd-small': small.toDataURL('image/webp', .8) };
 }, [pictures, WIDE, HIGH, COLUMNS]);
-writeFileSync(ROOT + 'docs/media/crowd.webp', Buffer.from(sheet, 'base64'));
 await browser.close();
-console.log(`${pictures.length} pictures, ${Math.round(sheet.length * .75 / 1024)} KB`);
+for (const [name, sheet] of Object.entries(sheets)) {
+  const file = Buffer.from(sheet.split(',')[1], 'base64');
+  writeFileSync(`${ROOT}docs/media/${name}.webp`, file);
+  console.log(`${name}: ${pictures.length} pictures, ${Math.round(file.length / 1024)} KB`);
+}

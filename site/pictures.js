@@ -6,6 +6,8 @@ const paper = Object.assign(document.createElement('canvas'), { width: 768, heig
 
 /** One task as large as a phone. */
 export function job(crowd, place, text, done, colour = '#8a8a90') {
+  if (paper.width !== crowd.pageWidth) { paper.width = crowd.pageWidth; paper.height = crowd.pageHeight; }
+  pen.setTransform(paper.width / 768, 0, 0, paper.height / 354, 0, 0);
   pen.fillStyle = done ? '#1f8f4a' : '#000'; pen.fillRect(0, 0, 768, 354);
   pen.lineWidth = 9; pen.lineCap = pen.lineJoin = 'round';
   pen.beginPath(); pen.arc(122, 177, 47, 0, 7);
@@ -19,10 +21,10 @@ export function job(crowd, place, text, done, colour = '#8a8a90') {
 
 /** Puts the sheet on the card. `tasks`: invented ones, for a page without a phone that has its own. */
 export async function pictures(stage, tasks) {
-  const sheet = new Image();
-  sheet.src = '/media/crowd.webp';
+  const sheet = new Image(), { pageWidth: wide, pageHeight: high } = stage.crowd;
+  sheet.src = wide < 768 ? '/media/crowd-small.webp' : '/media/crowd.webp';
   await sheet.decode();
-  for (let i = 0; i < 32; i++) stage.crowd.put(i, await createImageBitmap(sheet, (i % 4) * 768, Math.floor(i / 4) * 354, 768, 354));
+  for (let i = 0; i < 32; i++) stage.crowd.put(i, await createImageBitmap(sheet, (i % 4) * wide, Math.floor(i / 4) * high, wide, high));
   await document.fonts.load('600 60px Anek');
   if (tasks) for (let i = 0; i < JOBS; i++) job(stage.crowd, i, ['Water the plants', 'Book the train', 'Send the poster', 'Call the bike shop', 'Return the library books', 'Try the lentil recipe'][i % 6], i % 4 === 0, ['#ff453a', '#ff9f0a', '#0a84ff', '#8a8a90'][i % 4]);
   stage.touch();

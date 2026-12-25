@@ -8,6 +8,8 @@ const screen_ = document.getElementById('screen');
 const query = new URLSearchParams(location.search);
 for (const look of ['bare', 'stage']) document.body.classList.toggle(look, query.has(look));
 
+document.fonts.add(new FontFace('Dekko Demo', `url(${FONT})`, { weight: '100 900' }));      // in this file once, and from here into every page
+
 let current = names.indexOf(query.get('page'));
 if (current < 0) current = names.indexOf('shortcuts');
 
@@ -19,7 +21,7 @@ const frames = names.map((name, i) => {
   frame.setAttribute('sandbox', 'allow-scripts');
   frame.setAttribute('referrerpolicy', 'no-referrer');
   frame.style.transform = 'translateX(' + (i - current) * 100 + '%)';
-  frame.srcdoc = PRELUDE.replace('__PB_FRAME__', token) + PAGES[name];
+  frame.srcdoc = PRELUDE.replace('__PB_FRAME__', token) + PAGES[name].replaceAll('dekko:font', FONT);
   frame.addEventListener('load', () => { frame.ready = true; KINDS.forEach((kind) => send(frame, kind)); });
   screen_.append(frame);
   return frame;

@@ -24,14 +24,15 @@ def build(out=None):
 def render(chosen, pictures, songs=()):
     """The whole demo as one HTML text, with these settings and icons. The settings page shows it as its preview."""
     roboto = "data:font/woff2;base64," + base64.b64encode((DEMO_DIR / "roboto.woff2").read_bytes()).decode()
-    font_face = f'@font-face {{ font-family: "Dekko Demo"; font-weight: 100 900; src: url({roboto}) format("woff2"); }}\n'
+    font_face = '@font-face { font-family: "Dekko Demo"; font-weight: 100 900; src: url(dekko:font) format("woff2"); }\n'      # panel.js puts it in
     covers = {path.stem: icons.data_uri(path) for path in (DEMO_DIR / "covers").iterdir()}
     inside = source("inside.js").replace("__LINES__", pages.script_json({song["title"]: song["lines"] for song in songs if song.get("lines")}))
     built = pages.build_pages(chosen, pictures, font=(font_face, '"Dekko Demo", sans-serif'), head=f"<script>\n{inside}</script>\n")
     commands = pages.script_json([item["id"] for part in ("grid", "dock") for item in chosen["shortcuts"][part] if "run" in item or "shortcut" in item])
     parts = {
         "__LOGO__": icons.data_uri(LOGO),
-        "__CSS__": source("demo.css").replace("__ROBOTO__", roboto),
+        "__CSS__": source("demo.css"),
+        "__FONT__": pages.script_json(roboto),
         "__PRELUDE__": pages.script_json(source("prelude.html")),
         "__PAGES__": pages.script_json({name: built[name] for name in ("tasks", "shortcuts", "music") if name in built}),
         "__SHORTCUTS__": pages.script_json([item["id"] for item in settings.wanted(chosen, built)["shortcuts"]]),

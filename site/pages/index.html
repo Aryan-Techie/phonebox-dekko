@@ -2,6 +2,7 @@ title: Dekko: turn an old phone into a touch panel for your computer
 description: Dekko puts the iPhone, iPad or Android phone from your drawer beside your keyboard: apps, music, tasks, a clock and a light for the microphone. Free, open source, for Mac and Linux. Try it on this page.
 class: home
 ---
+<script>((low) => { for (const kind of [innerWidth < low * .95 ? 'upright' : low < 520 && 'short']) if (kind) document.body.classList.add(kind); })(innerHeight);      // the layout before the first picture; home.js measures again</script>
 <div id="stage">
   <canvas id="crowd" aria-hidden="true"></canvas>
   <div id="phone"><iframe id="demo" title="Dekko on a phone, working. This page is its computer" allow="fullscreen"></iframe></div>
@@ -16,7 +17,7 @@ class: home
       <h1>Your old phone has a new job.</h1>
       <div class="under">
         <p>Dekko turns the phone in your drawer, iPhone or Android, into a touch panel for your Mac or Linux computer. Apps, music, tasks, meetings and a clock, beside your keyboard.</p>
-        <p class="acts"><a class="button" href="#install">Install Dekko</a> <a href="#phones">Will my phone work?</a> <button type="button" id="fill" hidden>Fill this phone with it</button></p>
+        <p class="acts"><a class="button" href="#install">Install Dekko</a> <a href="#phones">Will my phone work?</a> <button type="button" id="fill">Fill this phone with it</button></p>
         <p class="small">Free and open source. No account. The phone on this page is the real thing: tap it.</p>
       </div>
     </div>

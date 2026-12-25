@@ -12,7 +12,7 @@ const sound = (() => {
   const OUTPUTS = { 1: { low: 130, warm: 0, high: 15000 }, 2: { low: 20, warm: 5, high: 20000 }, 3: { low: 320, warm: -3, high: 4200 } };
 
   let context, volume, low, warm, high, meter, levels, playing = null, wanted = 0, last = { song: -1, buffer: null }, lastTick = 0;
-  let onBlocked = () => {};
+  let onBlocked = () => {}, ready = false;
 
   function wake() {
     if (!context) {
@@ -82,8 +82,8 @@ const sound = (() => {
       const off = playing && Math.abs(((context.currentTime - playing.zero) % length) - place(mac));
       if (!playing || playing.song !== mac.song || Math.min(off, length - off) > .25) begin(mac);
     },
-    /** Fetches the first song early, so that the first tap is heard at once. */
-    prepare() { if (!navigator.connection?.saveData) fetch(LOOPS[0].file).catch(() => {}); },
+    /** Fetches the first song when somebody comes near it, so that the first tap is heard at once. It is larger than the rest of the page. */
+    prepare() { if (!ready && !navigator.connection?.saveData) fetch(LOOPS[0].file).catch(() => {}); ready = true; },
     /** The short sound a computer makes when its volume changes while nothing plays. */
     tick() {
       wake();

@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { after, before, describe, it } from 'node:test';
+import { gzipSync } from 'node:zlib';
 import { openBrowser } from './deck.mjs';
 import { serveWebsite } from './website.mjs';
 
@@ -149,6 +150,24 @@ describe('The website', { concurrency: 3 }, () => {
     await press('Pause');
     await heard({ heard: false });
     await end();
+  });
+
+  it('is light on a phone: small pictures, nothing that jumps, and no song before one comes near it', async () => {
+    const context = await browser.newContext(HAND), tab = await context.newPage(), asked = new Map();
+    context.setDefaultTimeout(60000);
+    await context.addInitScript(NO_WEBGL);
+    await context.addInitScript(() => { window.jumped = 0; new PerformanceObserver((list) => { for (const one of list.getEntries()) window.jumped += one.value; }).observe({ type: 'layout-shift', buffered: true }); });
+    tab.on('response', async (response) => { if (response.url().startsWith(site.address)) asked.set(new URL(response.url()).pathname, gzipSync(await response.body().catch(() => '')).length); });
+    await tab.goto(site.address);
+    await tab.locator('body.ready').waitFor();
+    await tab.waitForTimeout(600);
+    const names = [...asked.keys()], weight = [...asked.values()].reduce((sum, size) => sum + size, 0) / 1024;
+    assert.ok(names.includes('/media/crowd-small.webp') && !names.includes('/media/crowd.webp'), names.join());
+    assert.ok(!names.some((name) => name.endsWith('.mp3')), names.join());
+    assert.ok(weight < 520, `${Math.round(weight)} KB`);
+    assert.ok(await tab.evaluate(() => window.jumped) < .03);
+    await Promise.all([tab.waitForResponse(/tide\.mp3$/), tab.evaluate(() => scrollTo({ top: document.querySelector('[data-scene="music"]').offsetTop + 200, behavior: 'instant' }))]);
+    await context.close();
   });
 
   it('knows which phone you have', async () => {

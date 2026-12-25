@@ -125,7 +125,6 @@ context.open = 0; context.red = 0; context.roll = [0, 0, 0]; context.wheel = 0; 
 context.warm = light('#ffb84a').map((v) => v * 1.02);
 const wanted = { open: 0, red: 0, roll: 0, wheel: 0, tip: [0, 0] }, touched = new Array(15).fill(-9);
 
-$('fill').hidden = !matchMedia('(pointer: coarse) and (max-width: 940px)').matches;
 measure();
 addEventListener('resize', measure);
 document.fonts.ready.then(measure);
@@ -235,6 +234,7 @@ const dressAs = (one) => { stage.dress(stage.LIVE, drawn(one)); turning.wear(one
 const ARRIVE = {
   upright() { if (!picked) dressAs(phoneOf('iphone-x')); },
   live() { setTimeout(() => { if (now === 'live' && !mac.live.microphone.length) mac.call(true); }, 700); },
+  music() { sound.prepare(); },
   themes() { if (!themed) wear($('dots').children[1].theme); },
   standby() { if (mac.playing) mac.run('play'); mac.lock(true); },
 };
@@ -301,7 +301,7 @@ function start() {
 
   sound.onBlocked = (blocked) => { if (blocked && mac.playing) say('Your browser holds the sound back. Tap anywhere to hear it.'); };
   addEventListener('pointerdown', () => sound.resume());
-  (window.requestIdleCallback || setTimeout)(() => sound.prepare());
+  phone.addEventListener('pointerenter', sound.prepare, { once: true });
   body.classList.add('ready');
   measure();      // there are more buttons now
   jobs();
@@ -373,8 +373,8 @@ addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) tu
 started = performance.now() / 1000;
 look();
 stage.start();
-pictures(stage, !mac);
+const lit = pictures(stage, !mac);
 stage.onRestored = () => { pictures(stage, !mac); jobs(); };
 frame.addEventListener('load', () => { if (frame.contentWindow.demo) start(); });
-frame.src = '/demo.html?bare';
+lit.catch(() => {}).then(() => { frame.src = '/demo.html?bare'; });      // one after the other: on a slow connection both would come late
 void mix; void smooth; void THEMES;

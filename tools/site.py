@@ -165,10 +165,22 @@ def crumbs(*steps):
     return {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": at, "name": name, "item": HOME + where} for at, (name, where) in enumerate((("Dekko", "/"), *steps), 1)]}
 
 
+def modules(page):
+    """Every module that the scripts of a page lead to. The browser is told at once, and need not find them one behind the other."""
+    found, open_ = [], re.findall(r'<script type="module" src="/?([\w-]+\.js)"', page)
+    while open_:
+        for name in re.findall(r"^import .*?from '\./([\w-]+\.js)'", (SITE / open_.pop(0)).read_text(encoding="utf-8"), flags=re.M):
+            if name not in found:
+                found.append(name)
+                if (SITE / name).exists():      # phones.js is made here
+                    open_.append(name)
+    return "".join(f'<link rel="modulepreload" href="/{name}">\n' for name in found)
+
+
 def write(out, where, body, title, description, share="media/social-preview.png", kind="website", data=(), look="", scripts=""):
     """`where` is the address, such as /guides/standby/."""
     active = {key: ' aria-current="page"' if where.startswith(f"/{key}/") else "" for key in ("features", "phones", "guides", "blog", "questions", "about")}
-    parts = {"title": html.escape(title), "description": html.escape(description), "address": HOME + where, "share": f"{HOME}/{share}", "share_wide": "1200" if "/share/" in share else "1280", "share_high": "630" if "/share/" in share else "640", "kind": kind, "class": look, "data": facts(*data), "body": body, "foot": fill("foot", {}), "scripts": scripts, **{"on_" + key: value for key, value in active.items()}}
+    parts = {"title": html.escape(title), "description": html.escape(description), "address": HOME + where, "share": f"{HOME}/{share}", "share_wide": "1200" if "/share/" in share else "1280", "share_high": "630" if "/share/" in share else "640", "kind": kind, "class": look, "modules": modules(body + scripts), "data": facts(*data), "body": body, "foot": fill("foot", {}), "scripts": scripts, **{"on_" + key: value for key, value in active.items()}}
     path = out / where.strip("/") / "index.html" if not where.endswith(".html") else out / where.strip("/")
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(fill("frame", parts), encoding="utf-8")
@@ -221,7 +233,7 @@ def feed(all_):
     return f'<?xml version="1.0" encoding="utf-8"?>\n<feed xmlns="http://www.w3.org/2005/Atom"><title>Dekko</title><subtitle>New jobs for old phones</subtitle><link href="{HOME}/feed.xml" rel="self"/><link href="{HOME}/"/><id>{HOME}/</id><updated>{newest}T00:00:00Z</updated><author><name>Aryan</name></author>{entries}</feed>\n'
 
 
-APP = {"@type": "SoftwareApplication", "name": "Dekko", "applicationCategory": "UtilitiesApplication", "operatingSystem": "macOS 14 or later, Linux, with a phone or tablet that has Android 5, iOS 15.4 or later", "softwareVersion": VERSION, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "license": "https://opensource.org/license/mit", "url": HOME + "/", "downloadUrl": HOME + "/#install", "codeRepository": REPOSITORY, "releaseNotes": HOME + "/news/", "image": HOME + "/media/social-preview.png", "description": "Turns an old Android phone into a touch panel for a Mac or a Linux computer: apps, music, tasks, meetings and a clock, beside the keyboard.", "author": MAKER}
+APP = {"@type": "SoftwareApplication", "name": "Dekko", "applicationCategory": "UtilitiesApplication", "operatingSystem": "macOS 14 or later, Linux, with a phone or tablet that has Android 5, iOS 15.4 or later", "softwareVersion": VERSION, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "license": "https://opensource.org/license/mit", "url": HOME + "/", "downloadUrl": HOME + "/#install", "codeRepository": REPOSITORY, "releaseNotes": HOME + "/news/", "image": HOME + "/media/social-preview.png", "description": "Turns an old iPhone, iPad or Android phone into a touch panel for a Mac or a Linux computer: apps, music, tasks, meetings and a clock, beside the keyboard.", "author": MAKER}
 
 
 def build(out):

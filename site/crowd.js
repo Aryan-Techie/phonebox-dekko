@@ -297,6 +297,14 @@ export function viewed(table) {
   return { eye, spot, corners };
 }
 
+/** Gives phone i of a table the body of a model, as models.js has it. */
+export function wear(table, i, [, , w, h, d, r, sw, sh, sr, my, kind, a, b, body, back, rough, face]) {
+  const k = i * ROW;
+  table.set([w / 2, h / 2, d / 2, r], k + BOX); table.set([0, my, sw / 2, sh / 2], k + GLASS); table.set([sr, kind, a, b], k + FRONT);
+  table.set([...light(body), back], k + BODY); table[k + LOOK + 3] = rough; table.set([...light(face), 0], k + FACE);
+  table.set([0, 0, 1, 1], k + PART); table.set([0, 0, 1, 1], k + NEXT);
+}
+
 let card;
 /** Asked on a canvas of its own. A processor that plays graphics card takes seconds for a picture: the flat crowd is better then. */
 function hasCard() {
@@ -307,10 +315,10 @@ function hasCard() {
   return !/swiftshader|llvmpipe|softpipe|software|basic render/i.test(name);
 }
 
-export function makeCrowd(canvas, { count, layers, pageWidth = 768, pageHeight = 354 }) {
+export function makeCrowd(canvas, { count, layers, pageWidth, pageHeight }) {
   card ??= hasCard();
   const gl = card && canvas.getContext('webgl2', { alpha: true, antialias: false, depth: false, powerPreference: 'high-performance' });
-  if (!gl) return makeFlat(canvas, { count, pageWidth, pageHeight });
+  if (!gl) return makeFlat(canvas, { count });
   const deep = !!gl.getExtension('EXT_color_buffer_float') || !!gl.getExtension('EXT_color_buffer_half_float');
   const sharp = gl.getExtension('EXT_texture_filter_anisotropic');
 
@@ -506,7 +514,7 @@ export function makeCrowd(canvas, { count, layers, pageWidth = 768, pageHeight =
   }
 
   return {
-    table, count, size, look, draw, spot, corners, eye, gl,
+    table, count, size, look, draw, spot, corners, eye, gl, pageWidth, pageHeight,
     /** Puts a picture on a layer. Phones show layers. */
     put(layer, picture) {
       gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D_ARRAY, pages);

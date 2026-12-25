@@ -1,6 +1,6 @@
 // Moves the crowd. A scene names a shape, a light and a place for the phone that works; the stage flies everybody there,
 // keeps the real demo lying on the glass of that phone, and draws no more than it has to.
-import { AT, BODY, BOX, FACE, FRONT, GLASS, LOOK, NEXT, PART, PLAIN, ROW, SHOWS, TURN, makeCrowd, light } from './crowd.js';
+import { AT, BOX, LOOK, NEXT, PART, PLAIN, ROW, SHOWS, TURN, light, makeCrowd, wear } from './crowd.js';
 import { about, after, chance, clamp, empty, mix, model, smooth, spin } from './shapes.js';
 
 export const DAY = { sky: [.95, .96, .98], floor: [.4, .4, .42], lamps: 1, shade: 1, glow: 0, background: '#e6e7e9', lens: 27, tint: [.3, .31, .36], near: 0, soft: .3, sun: [-.27, .52, .81], ground: [0, 0, 1, -90] };
@@ -15,19 +15,15 @@ const between = (a, b, t) => (Array.isArray(a) ? a.map((v, i) => mix(v, b[i], t)
 
 export function makeStage(canvas, { count = 48, layers = 44, calm = false }) {
   const all = count + 1, LIVE = count;
-  let crowd = makeCrowd(canvas, { count: all, layers }), table = crowd.table;
+  const fine = Math.min(innerWidth, innerHeight) >= 500, glass = { count: all, layers, pageWidth: fine ? 768 : 384, pageHeight: fine ? 354 : 177 };      // a phone has a quarter of the memory for it, and needs no more
+  let crowd = makeCrowd(canvas, glass), table = crowd.table;
   const first = new Float32Array(all * 8), second = new Float32Array(all * 8);      // each phone chases a chaser: it starts softly and lands softly, wherever it was sent from
   const follows = new Array(all).fill(null), since = new Float32Array(all).fill(-9), o = empty(), pages = new Int16Array(all).fill(-2);
   const context = { count, time: 0, now: new Date(), w: 1, h: 1, area: null, music: null, t: 0 };
   let scene = null, before = null, changed = -9, seen = null, density = 1, best = 1, slow = 0, pace = 16, tried = false, born = 0, moments = 9, running = true, dirty = 9, pointer = null, last = 0, view = null;
 
-  /** Gives phone i the body of a model. */
-  function dress(i, made) {
-    const k = i * ROW, [, , w, h, d, r, sw, sh, sr, my, kind, a, b, body, back, rough, face] = made;
-    table.set([w / 2, h / 2, d / 2, r], k + BOX); table.set([0, my, sw / 2, sh / 2], k + GLASS); table.set([sr, kind, a, b], k + FRONT);
-    table.set([...light(body), back], k + BODY); table[k + LOOK + 3] = rough; table.set([...light(face), 0], k + FACE);
-  }
-  for (let i = 0; i < all; i++) { dress(i, model(i)); table.set([0, 0, 1, 1], i * ROW + PART); table.set([0, 0, 1, 1], i * ROW + NEXT); second[i * 8 + 7] = first[i * 8 + 7] = 1; }
+  const dress = (i, made) => wear(table, i, made);
+  for (let i = 0; i < all; i++) { dress(i, model(i)); second[i * 8 + 7] = first[i * 8 + 7] = 1; }
 
   const viewOf = (which) => { const v = typeof which.view === 'function' ? which.view(context) : which.view; return { ...v, background: light(v.background) }; };
   function mixView(time) {
@@ -139,7 +135,7 @@ export function makeStage(canvas, { count = 48, layers = 44, calm = false }) {
   canvas.addEventListener('webglcontextlost', (event) => { event.preventDefault(); running = false; });
   canvas.addEventListener('webglcontextrestored', () => {
     const had = table;
-    crowd = makeCrowd(canvas, { count: all, layers }); table = crowd.table;
+    crowd = makeCrowd(canvas, glass); table = crowd.table;
     table.set(had);
     crowd.size(context.w, context.h, density);
     running = true; last = 0; dirty = 9;

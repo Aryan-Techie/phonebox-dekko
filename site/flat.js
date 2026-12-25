@@ -9,10 +9,10 @@ function hull(points) {
   return [...half(sorted), ...half(sorted.reverse())];
 }
 
-export function makeFlat(canvas, { count, pageWidth, pageHeight }) {
+export function makeFlat(canvas, { count }) {
   const pen = canvas.getContext('2d'), table = new Float32Array(count * ROW), { eye, spot, corners } = viewed(table), pages = [];
   let density = 1;
-  const picture = (paint) => { const made = Object.assign(document.createElement('canvas'), { width: pageWidth / 2, height: pageHeight / 2 }); paint(made.getContext('2d'), made.width, made.height); return made; };
+  const picture = (paint) => { const made = Object.assign(document.createElement('canvas'), { width: 384, height: 177 }); paint(made.getContext('2d'), made.width, made.height); return made; };
   const sea = picture((ink, w, h) => {      // stands in for the sea that the graphics card draws
     const fall = (stops, from, to) => { const g = ink.createLinearGradient(0, from, 0, to); stops.forEach((colour, i) => g.addColorStop(i / (stops.length - 1), colour)); return g; };
     ink.fillStyle = fall(['#f7803e', '#c44654'], 0, h * .57); ink.fillRect(0, 0, w, h * .57);
@@ -56,7 +56,7 @@ export function makeFlat(canvas, { count, pageWidth, pageHeight }) {
   }
 
   return {
-    table, count, spot, corners, eye, flat: true,
+    table, count, spot, corners, eye, flat: true, pageWidth: 384, pageHeight: 177,
     size(w, h, d) { eye.width = w; eye.height = h; density = d; canvas.width = Math.round(w * d); canvas.height = Math.round(h * d); },
     put(layer, from) { pages[layer] = picture((ink, w, h) => ink.drawImage(from, 0, 0, w, h)); },
     draw(view) {
