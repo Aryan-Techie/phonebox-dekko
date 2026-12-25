@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4.1 (2026-12-25)
+
+- Standby stays when you lock the computer or walk away right after a hotkey closed a page. Before, it could be gone again after half a second
+- `dekko demo` and the preview on the settings page are a third smaller
+- On the website: [a CV for your old phone](https://dekko.aroice.in/cv/), as a picture to keep, and a front page that needs a third of the data
+
 ## 1.4.0 (2026-12-25)
 
 **Your old iPhone or iPad can be the panel.** No Android phone needed any more.

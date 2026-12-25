@@ -1,3 +1,3 @@
 """Dekko: a calm phone deck for your Mac or Linux PC, on top of PhoneBox."""
 
-__version__ = "1.4.0"
+__version__ = "1.4.1"
