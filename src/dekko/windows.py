@@ -268,12 +268,14 @@ def update(say):
     script = "irm https://raw.githubusercontent.com/Aryan-Techie/phonebox-dekko/main/install.ps1 | iex"
     if os.environ.get("DEKKO_FROM"):      # not from the internet: a test, or somebody working on Dekko
         script = "iex (Get-Content -Raw $env:LOCALAPPDATA\\Dekko\\app\\install.ps1)"
-    done = subprocess.run(["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", "$ErrorActionPreference = 'Stop'; " + script], env={**os.environ, "DEKKO_UPDATE": "1"}, check=False)
+    done = subprocess.run(["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", "$ErrorActionPreference = 'Stop'; " + script],
+                          env={**{name: value for name, value in os.environ.items() if name.upper() != "PSMODULEPATH"}, "DEKKO_UPDATE": "1"}, check=False)      # PowerShell 7's modules are not for this one
     if done.returncode:
         raise InstallError("There was no update. What went wrong is above.")
     return ROOT
 
 
 def new_command():
-    """After an update this may be another Python."""
-    return ["cmd.exe", "/d", "/c", str(FOLDER / "bin" / "dekko.cmd")]
+    """After an update this may be another Python: the one the command names."""
+    python = re.search(r"python-[\d.]+", (FOLDER / "bin" / "dekko.cmd").read_text(encoding="ascii"))[0]
+    return [str(FOLDER / python / "python.exe"), str(ROOT / "dekko")]

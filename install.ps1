@@ -8,6 +8,8 @@
 
 # all of it is one block, so that half a download does nothing
 & {
+    # started from PowerShell 7, Windows' own one is sent to the modules of the other, which it cannot load
+    if ($PSVersionTable.PSEdition -ne 'Core') { $env:PSModulePath = "$PSHOME\Modules;$env:PSModulePath" }
     $ErrorActionPreference = 'Stop'
     $ProgressPreference = 'SilentlyContinue'      # Windows PowerShell takes many times longer when it draws a bar
     [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor 3072      # TLS 1.2, which old Windows 10 leaves out
