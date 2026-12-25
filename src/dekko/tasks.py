@@ -63,7 +63,11 @@ def ask(path, params=None, form=None, method=None):
     address = API + path + ("?" + urllib.parse.urlencode(params) if params else "")
     data = urllib.parse.urlencode(form).encode() if form is not None else None
     request = urllib.request.Request(address, data=data, method=method, headers={"Authorization": "Bearer " + TOKEN_FILE.read_text().strip()})
-    with urllib.request.urlopen(request, timeout=15) as answer:
+    if WINDOWS:
+        from dekko_helper.windows.trust import fetch
+    else:
+        fetch = urllib.request.urlopen
+    with fetch(request, timeout=15) as answer:
         body = answer.read()
     return json.loads(body) if body else None
 
@@ -273,17 +277,6 @@ def change(task, what):
         raise RuntimeError(f"Todoist refused the change: {status}")
 
 
-def knows_link(address):
-    """Whether an app has said that it opens such links. Windows would offer its Store otherwise."""
-    import winreg
-    kind = address.split(":")[0]
-    try:
-        winreg.CloseKey(winreg.OpenKey(winreg.HKEY_CLASSES_ROOT, kind))
-        return len(kind) > 1      # one letter is a drive, and what follows the path of a file
-    except OSError:
-        return False
-
-
 def act(what, n):
     place = place_of_notes()
     if place and what != "open":      # PhoneBox runs several ticks at the same time, and they may be about the same note: one after the other
@@ -295,7 +288,8 @@ def act(what, n):
     if what == "open":
         address = notes.address(task) if place else "https://app.todoist.com/app/task/" + task
         if WINDOWS:
-            return os.startfile(address if place is None or knows_link(address) else task.split("\n")[0])
+            from dekko_helper.main import main as helper
+            return helper(["task", address])
         if sys.platform != "darwin":
             return subprocess.run([str(HOME / "bin/dekko-linux"), "task", address], check=False)
         if subprocess.run(["/usr/bin/open", address], check=False).returncode and place:      # a vault, but no Obsidian

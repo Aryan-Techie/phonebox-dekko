@@ -3,7 +3,8 @@ import json
 import re
 import unicodedata
 import urllib.parse
-import urllib.request
+
+from .common import fetch
 
 
 def _plain(text):
@@ -18,7 +19,7 @@ def search(title, artist, length, country):
         return None
     words = urllib.parse.urlencode({"term": f"{title} {artist}", "entity": "song", "limit": 15, "country": country})
     try:
-        with urllib.request.urlopen("https://itunes.apple.com/search?" + words, timeout=10) as answer:
+        with fetch("https://itunes.apple.com/search?" + words, timeout=10) as answer:
             songs = json.load(answer)["results"]
     except (OSError, ValueError, KeyError):
         return None

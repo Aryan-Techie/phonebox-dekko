@@ -35,6 +35,14 @@ def private(path, flags):
     return os.open(path, flags, 0o600)
 
 
+def fetch(request, timeout):
+    """Something from the internet."""
+    if sys.platform == "win32":
+        from .windows import trust
+        return trust.fetch(request, timeout)
+    return urllib.request.urlopen(request, timeout=timeout)
+
+
 def swap(new, path):
     """Puts a file in the place of another. Windows refuses while somebody reads that one, which is soon over."""
     for wait in (.01, .02, .05, .1, .2, .5, 0):

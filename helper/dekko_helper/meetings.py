@@ -8,11 +8,10 @@ import json
 import re
 import threading
 import time
-import urllib.request
 from datetime import datetime
 
 from . import part
-from .common import STATE, number, private, swap
+from .common import STATE, fetch, number, private, swap
 
 LINKS = STATE / "meeting-links.json"
 SERVICES = (("Meet", "meet.google.com"), ("Zoom", "zoom.us"), ("Teams", "teams.microsoft.com"), ("Teams", "teams.live.com"), ("Webex", "webex.com"), ("FaceTime", "facetime.apple.com"),
@@ -64,7 +63,7 @@ class Meetings:
             if not address.startswith("https://"):
                 continue
             try:
-                with urllib.request.urlopen(address, timeout=15) as answer:
+                with fetch(address, timeout=15) as answer:
                     self.feeds.update(calls_in_feed(answer.read(MOST_BYTES).decode(errors="replace"), self.services))
             except (OSError, ValueError):
                 continue

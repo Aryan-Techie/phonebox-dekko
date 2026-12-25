@@ -88,7 +88,7 @@ def main(words):
             fail(f"no link for meeting {word}")
     elif command == "task" and is_task(word):
         part("programs").get_ready()
-        part("programs").show(word, "tasks")
+        part("programs").show_task(word)
     elif command in BUTTONS:
         part("programs").get_ready()
         button(command, config, agent)

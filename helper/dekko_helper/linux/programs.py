@@ -51,6 +51,11 @@ def show(what, name):
     launch(["xdg-open", str(what)], name)
 
 
+def show_task(address):
+    """A task's page, or the note it is in."""
+    show(address, "tasks")
+
+
 def split(command):
     try:
         return shlex.split(command)
