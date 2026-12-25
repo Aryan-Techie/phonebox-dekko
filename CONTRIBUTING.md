@@ -8,6 +8,7 @@ Bug reports and small, focused changes are welcome. For something larger, open a
 ./dekko demo                                  # builds the pages and opens them with an invented computer
 npm install                                   # playwright-core, for the browser tests only
 npm test                                      # every page and gesture, in an installed Chromium browser
+npm run test:safari                           # all screen shapes in Safari's engine; first: npx playwright-core install webkit
 python3 -m unittest discover -s tests/python  # config, builder, installer, tasks, Mac and Linux tools
 ```
 

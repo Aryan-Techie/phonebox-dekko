@@ -57,6 +57,7 @@ class FakePhoneBox(FakeServer):
         self.version, self.revision, self.settings = version, 9007199254740993, settings or {}     # more than a JSON number holds
         self.state, self.phones, self.browsers, self.art, self.saves = {}, [], [], b"", 0
         self.in_network = bool((self.settings.get("lan") or {}).get("enabled"))      # as it was when "started"
+        self.port_problem = None
         self.codes, self.claims, self.code_lasts = 0, 0, 300      # codes made, codes used, and s one works
         self.calendar = {"events": []}
         self.on_read = None      # called after the settings were read: lets a test change them in between
@@ -84,7 +85,7 @@ class FakePhoneBox(FakeServer):
         lan = self.settings.get("lan") or {}
         if (method, path) == ("GET", "/api/lan"):
             on = bool(lan.get("enabled"))
-            return 200, {"configured": on, "active": self.in_network, "port": 8766, "restartNeeded": on != self.in_network, "portProblem": None}, {}
+            return 200, {"configured": on, "active": self.in_network, "port": 8766, "restartNeeded": on != self.in_network, "portProblem": self.port_problem if on else None}, {}
         if (method, path) == ("POST", "/api/restart"):
             self.in_network = bool(lan.get("enabled"))
             return ok

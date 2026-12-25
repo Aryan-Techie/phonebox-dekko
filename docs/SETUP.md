@@ -2,7 +2,7 @@
 
 ## 1. PhoneBox
 
-Install [PhoneBox](https://github.com/ersinkoc/phonebox) on the computer and its app on the phone, and connect the two. Its own pages should show on the phone before you go on. Then:
+Install [PhoneBox](https://github.com/ersinkoc/phonebox) on the computer. On an Android phone, install its app as well and connect the two; its own pages should show there before you go on. An iPhone, an iPad and everything else needs no app and [comes later](#an-iphone-an-ipad-or-anything-with-a-browser). Then:
 
 - For Music on a Mac: `brew install nowplaying-cli`. Without it PhoneBox sees only the Music and Spotify apps.
 - For Music on Linux: the package `playerctl`.
@@ -31,6 +31,43 @@ By hand it is `./dekko install`. The first run only makes `~/.config/dekko/confi
 *Set PhoneBox's display to suit* on the page, or `--recommended` by hand, also sets the PhoneBox display settings Dekko looks best with: the black theme, a hidden page bar, pages that go round, full width beside the camera, Shortcuts as the home page, pixel shift against burn-in, and PhoneBox's own "session finished" message off, because Dekko shows one. Uninstalling puts your old values back. Leave it out to keep PhoneBox as it is.
 
 Keep the folder: you need it to change, update or uninstall.
+
+## An iPhone, an iPad, or anything with a browser
+
+PhoneBox has an app for Android only. Everything else shows Dekko in its browser, over Wi-Fi: an iPhone, an iPad, an old laptop. Press *Add an iPhone or iPad* on the settings page, or run
+
+```sh
+./dekko pair
+```
+
+1. The first time it asks whether PhoneBox may answer in your network. Then PhoneBox listens on port 8766, encrypted, and lets in only what you pair with a code. It restarts once. If macOS asks whether it may accept connections, allow it.
+2. Point the camera of the device at the QR code. Both have to be in the same network.
+3. The browser warns once, because PhoneBox made its certificate itself. In Safari it is *Show Details*, then *visit this website*; in Chrome *Advanced*, then *Proceed*. Dekko shows how the certificate's fingerprint has to start.
+4. Type the code. It works once, for five minutes.
+
+It needs iOS or iPadOS 15.4, which an iPhone 6s, the first iPhone SE and an iPad Air 2 can have, and everything newer. Then, on the device:
+
+| So that | |
+|---|---|
+| it fills the screen | *Share > Add to Home Screen*, and open it from there. If that page stays empty, iOS did not keep the certificate; see Tailscale below |
+| it stays on | *Settings > Display & Brightness > Auto-Lock > Never*, on a charger |
+| nobody leaves it by accident | *Settings > Accessibility > Guided Access* |
+
+One thing is missing in a browser: it does not buzz when you hold an icon.
+
+**With Tailscale** the browser never warns, and the panel works away from home. With [Tailscale](https://tailscale.com) on both, and HTTPS certificates turned on for your tailnet, run this on the computer:
+
+```sh
+tailscale serve --bg --https=443 https+insecure://127.0.0.1:8766
+```
+
+Add the computer's name in your tailnet, such as `mac.example.ts.net`, in PhoneBox under *Settings > General > Wi-Fi & Tailscale > Extra names for the browser panel*, and open `https://mac.example.ts.net/panel/` on the device. It asks for a code of its own.
+
+**To end it,** revoke the browser in the same place. Uninstalling Dekko closes the port again, unless it was open before.
+
+## Upright or on its side
+
+A browser follows the way you hold the device, and each page has a layout for both. PhoneBox's Android app stays on its side until you choose *Portrait* or *Follow the phone* in PhoneBox under *Settings > General > Display > Orientation*.
 
 ## 3. Permissions on a Mac
 

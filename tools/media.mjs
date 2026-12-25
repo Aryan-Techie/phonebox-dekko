@@ -35,16 +35,23 @@ const STILLS = {
     await deck.press(await deck.frame('shortcuts'), '#popup');
     await deck.wait(900);
   }],
+  // only parts of other pictures: a screen that stands, an iPad, an iPhone 8 and one with a notch
+  'up-shortcuts': ['shortcuts', null, [360, 780, 3]],
+  'up-music': ['music', null, [360, 780, 3]],
+  'pad-standby': ['shortcuts', async (deck) => { await deck.mac('run', 'play'); await layer('standby')(deck); }, [1024, 768, 2]],
+  'eight-shortcuts': ['shortcuts', async (deck) => edges(deck, 'shortcuts', 20, 0), [375, 667, 2]],
+  'ten-music': ['music', async (deck) => edges(deck, 'music', 44, 34), [375, 812, 2]],
 };
+const edges = async (deck, name, top, bottom) => (await deck.frame(name)).evaluate(([a, b]) => { const { style } = document.documentElement; style.setProperty('--top', a + 'px'); style.setProperty('--bottom', b + 'px'); }, [top, bottom]);
 
 async function still(browser, name) {
-  const [page, prepare] = STILLS[name];
-  const deck = await openDeck(browser, { page, scale: 3, time: TIME });
+  const [page, prepare, size] = STILLS[name], [width, height, scale] = size || [780, 360, 3];
+  const deck = await openDeck(browser, { page, width, height, scale, time: TIME });
   if (prepare) await prepare(deck);
   await deck.wait(400);
   await deck.tab.screenshot({ path: `${WORK}${name}.png` });
   await deck.close();
-  webp(name);
+  if (!size) webp(name);
 }
 
 // ---- videos
@@ -295,6 +302,44 @@ async function card(browser, name) {
   await context.close();
 }
 
+/** Old devices side by side, 2.7 px for each of their millimetres. */
+function devices() {
+  const body = (width, height, radius, left, [w, h, x, y, corner], still, more = '') => `<div style="position:absolute;left:${left}px;top:${540 - height}px;width:${width}px;height:${height}px;border-radius:${radius}px;background:#050506;box-shadow:0 0 0 1.5px #55555c,0 0 0 4px #26262a,0 34px 60px rgba(0,0,0,.6)">`
+    + `<img style="position:absolute;left:${x}px;top:${y}px;width:${w}px;height:${h}px;border-radius:${corner}px" src="${uri(`${WORK}${still}.png`, 'image/png')}">${more}</div>`;
+  const dot = (x, y, size, look) => `<div style="position:absolute;left:${x - size / 2}px;top:${y - size / 2}px;width:${size}px;height:${size}px;border-radius:50%;${look}"></div>`;
+  const button = 'box-shadow:inset 0 0 0 2px #3a3a40', eye = 'background:#1d2230';
+  return `<div style="position:absolute;inset:0;background:radial-gradient(120% 90% at 50% 100%,#24262c,#0c0c0e 70%)"></div><div style="position:absolute;left:0;right:0;top:541px;bottom:0;background:linear-gradient(#17181b,#0c0c0e)"></div>`
+    + body(648, 458, 26, 54, [532, 399, 58, 29.5, 2], 'pad-standby', dot(29, 229, 8, eye) + dot(619, 229, 34, button))
+    + body(182, 374, 27, 752, [158, 281, 12, 46, 2], 'eight-shortcuts', dot(91, 351, 30, button) + '<div style="position:absolute;left:73px;top:22px;width:36px;height:4px;border-radius:2px;background:#26262b"></div>' + dot(60, 24, 6, eye))
+    + body(192, 388, 34, 978, [168, 363.8, 12, 12, 24], 'ten-music', '<div style="position:absolute;left:49px;top:11px;width:94px;height:15px;border-radius:0 0 10px 10px;background:#050506"></div>');
+}
+CARDS.devices = [1224, 640, 2, devices];
+
+/** The phone turned upright and back, drawn picture by picture from four stills. */
+async function turn(browser) {
+  const [LONG, SHORT, WIDTH, HEIGHT] = [620, 286, 1168, 720], seconds = 8.4, folder = `${WORK}turn/`;
+  const context = await browser.newContext({ viewport: { width: WIDTH, height: HEIGHT } }), tab = await context.newPage();
+  const strip = (id, names, w, h) => `<div id="${id}" style="position:absolute;left:${(LONG - w) / 2}px;top:${(SHORT - h) / 2}px;width:${w}px;height:${h}px;overflow:hidden"><div style="display:flex;width:${w * 2}px">${names.map((name) => `<img style="width:${w}px;height:${h}px" src="${uri(`${WORK}${name}.png`, 'image/png')}">`).join('')}</div></div>`;
+  await tab.setContent(`<!doctype html><meta charset="utf-8"><style>${font()}</style><div id="body" style="position:absolute;left:${(WIDTH - LONG) / 2 - 10}px;top:${(HEIGHT - SHORT) / 2 - 10}px;padding:10px;border-radius:40px;background:#050506;box-shadow:0 0 0 1.5px #44444b,0 0 0 5px #232327"><div style="position:relative;width:${LONG}px;height:${SHORT}px;border-radius:30px;overflow:hidden;background:#000">${strip('lying', ['shortcuts', 'music'], LONG, SHORT)}${strip('standing', ['up-shortcuts', 'up-music'], SHORT, LONG)}</div></div>`);
+  await tab.evaluate(() => Promise.all([...document.images].map((image) => image.decode())));
+  rmSync(folder, { recursive: true, force: true });
+  mkdirSync(folder, { recursive: true });
+  for (let i = 0; i < seconds * FPS; i++) {
+    await tab.evaluate((now) => {
+      const part = (from, to) => Math.min(1, Math.max(0, (now - from) / (to - from))), soft = (t) => (t < .5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2), quick = (t) => 1 - (1 - t) ** 3;
+      const up = soft(part(1.1, 2)) - soft(part(5.3, 6.2)), page = quick(part(3.3, 3.75)) - quick(part(7.4, 7.85)), stands = Math.min(1, Math.max(0, (up - .38) / .24));
+      const put = (id, css) => Object.assign(document.getElementById(id).style, css);
+      put('body', { transform: `rotate(${-90 * up}deg)` });
+      put('lying', { opacity: 1 - stands });
+      put('standing', { opacity: stands, transform: 'rotate(90deg)' });
+      for (const node of document.querySelectorAll('#lying > div, #standing > div')) node.style.transform = `translateX(${-50 * page}%)`;
+    }, i / FPS);
+    await tab.screenshot({ path: `${folder}${String(i).padStart(4, '0')}.png` });
+  }
+  await context.close();
+  tool('img2webp', '-loop', 0, '-d', Math.round(1000 / FPS), '-lossy', '-q', 72, '-m', 4, ...readdirSync(folder).sort().map((file) => folder + file), '-o', `${OUT}loop-turn.webp`);
+}
+
 /** The settings page, with a home folder of its own. The preview on it has the same apps as the other pictures. */
 async function settings(browser) {
   const home = mkdtempSync(tmpdir() + '/dekko-'), folder = home + '/.config/dekko/', state = home + '/.local/share/dekko/state/';
@@ -475,6 +520,8 @@ const browser = await openBrowser({ flat: true });
 await each(wants(Object.keys(STILLS)), 3, (name) => still(browser, name));
 if (wants(['settings']).length) await settings(browser);
 await each(wants(Object.keys(CARDS)), 2, (name) => card(browser, name));
+if (wants(['devices']).length) webp('devices');
+if (wants(['turn']).length) await turn(browser);
 await each(wants(Object.keys(MIXES)), 1, (name) => mix(browser, name));
 await browser.close();
 // a browser of its own per film, and only two at once: more would stutter

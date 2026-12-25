@@ -50,7 +50,9 @@ Whoever can see the phone can read what is on it. Standby stays readable while t
 
 ## What Dekko can do on your computer
 
-Only what its buttons do, and that includes the commands you gave it: someone who can touch the phone can start them, as they can start your apps. The phone cannot change them. Any program that runs as you could already do the same, and Dekko opens no port for others.
+Only what its buttons do, and that includes the commands you gave it: someone who can touch the phone can start them, as they can start your apps. The phone cannot change them. Any program that runs as you could already do the same.
+
+Dekko opens no port for others unless you ask it to. An iPhone or iPad can only come in over your network, so `./dekko pair` and *Add an iPhone or iPad* ask first, and then let PhoneBox answer there on port 8766. It is encrypted with a certificate PhoneBox made itself, and lets in only browsers you paired with a code that works once, for five minutes. Such a browser sees and can do what the phone can. PhoneBox lists them under *Settings > General > Wi-Fi & Tailscale*, where you can end each of them. Uninstalling Dekko closes the port again, unless it was open before.
 
 `./dekko settings` serves its page to this computer only, on `127.0.0.1`, and ends about three minutes after you close it. Requests need a key that is made at each start and is part of the page's address, so other websites cannot use it. The page loads nothing from the internet.
 

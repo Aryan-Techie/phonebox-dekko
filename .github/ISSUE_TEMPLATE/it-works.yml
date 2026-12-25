@@ -5,8 +5,8 @@ body:
   - type: input
     id: phone
     attributes:
-      label: Phone and its Android version
-      placeholder: Pixel 3, Android 12, over Wi-Fi
+      label: Phone or tablet, and its version of Android or iOS
+      placeholder: iPhone 8, iOS 16.7, or Pixel 3, Android 12, over Wi-Fi
     validations:
       required: true
   - type: input

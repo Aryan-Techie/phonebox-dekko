@@ -17,6 +17,18 @@ Dekko does not know that version yet. Look for a newer Dekko, or try `./dekko in
 **Dekko is installed, but the phone looks the same**
 In PhoneBox, *Settings > Phones* can give a phone a choice of pages. Add Dekko's pages to it.
 
+**The iPhone or iPad cannot open the address**
+Both have to be in the same network, and guest networks often keep devices apart. A VPN on either one can be in the way. On a Mac, *System Settings > Network > Firewall* has to let *PhoneBox* accept connections. If Dekko names a second address, try that.
+
+**Safari says "This Connection Is Not Private"**
+It is right that it does not know the certificate: PhoneBox made it itself. *Show Details*, *visit this website*. If it asks again and again, or the page on the Home Screen stays empty, use [Tailscale](SETUP.md#an-iphone-an-ipad-or-anything-with-a-browser).
+
+**A yellow line on an old iPhone or iPad speaks of an "Outdated WebView"**
+PhoneBox says so on iOS 15. Close it: Dekko's pages do not need the newer one.
+
+**The iPhone or iPad goes dark**
+*Settings > Display & Brightness > Auto-Lock > Never*. In Low Power Mode it goes dark all the same.
+
 **A tap does nothing**
 Try it on the computer: `~/.local/share/dekko/bin/dekko-mac open mail` (`dekko-linux` on Linux), with the shortcut's name in small letters. If that works on a Mac, it is a permission: *System Settings > Privacy & Security > Automation > PhoneBox*.
 

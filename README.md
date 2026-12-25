@@ -3,7 +3,7 @@
 <h1 align="center">Dekko</h1>
 
 <p align="center"><b>Your computer at a glance.</b><br>
-The old Android phone in your drawer becomes a calm touch panel for your Mac or Linux PC:<br>
+The old phone in your drawer, iPhone or Android, becomes a calm touch panel for your Mac or Linux PC:<br>
 your apps, tasks, music and controls, always one look away.</p>
 
 <p align="center"><picture>
@@ -26,7 +26,7 @@ your apps, tasks, music and controls, always one look away.</p>
 
 ## Install
 
-1. Install [PhoneBox](https://github.com/ersinkoc/phonebox/releases) on your computer and its app on the phone, and connect the two. Take it from GitHub only: its makers warn of a website that uses the name.
+1. Install [PhoneBox](https://github.com/ersinkoc/phonebox/releases) on your computer. For an Android phone, install its app there as well and connect the two. Take both from GitHub only: PhoneBox's makers warn of a website that uses the name.
 2. Get Dekko:
 
    ```sh
@@ -34,6 +34,7 @@ your apps, tasks, music and controls, always one look away.</p>
    ```
 
 3. A page opens in your browser. Pick your apps and websites and press *Apply*.
+4. An iPhone, an iPad or anything else with a browser? Press *Add an iPhone or iPad* on the same page, scan the picture and type the code. [What to expect](docs/SETUP.md#an-iphone-an-ipad-or-anything-with-a-browser)
 
 <img src="docs/media/settings.webp" width="860" alt="The settings page. On the left are the shortcuts with their icons and the settings of the chosen one, on the right is a preview of the phone">
 
@@ -47,6 +48,16 @@ your apps, tasks, music and controls, always one look away.</p>
 You want to read a script before you run it? [Here it is](install.sh). It clones this repository into `~/.dekko`, puts a command `dekko` in `~/.local/bin` and opens the settings. You can also clone it yourself and run `./dekko settings`.
 
 [docs/SETUP.md](docs/SETUP.md) has the permissions macOS asks for, what Linux needs, and how to set up Todoist, meetings and Do Not Disturb.
+
+## On whatever is in your drawer
+
+<img src="docs/media/devices.webp" width="860" alt="An old iPad on its side with a clock and the next meetings, an iPhone with a home button upright with app icons, and an iPhone with a notch that shows the song that is playing">
+
+An Android phone from 2014 on, an iPhone 6s, an iPad Air 2, or anything newer. Android phones use PhoneBox's app, over the cable or Wi-Fi. iPhones and iPads need no app: they show Dekko in Safari, over Wi-Fi, and fill the screen from the Home Screen. [Look yours up](https://dekko.aroice.in/phones/) to see how large its keys would be.
+
+<img src="docs/media/loop-turn.webp" width="620" alt="A phone turns from its side to upright. The icons line up in three columns with a dock, and the song moves under its cover">
+
+Lying down or standing up: every page has a layout for both, and one for tablets.
 
 ## What is on it
 
@@ -176,7 +187,7 @@ dekko uninstall   # takes it out of PhoneBox and off your computer; keeps your c
 
 ## Known limits
 
-- **Landscape only.** The pages are drawn for a phone lying on its side.
+- **An iPhone or iPad comes in through the browser,** because PhoneBox has no app for it. It takes Wi-Fi and iOS 15.4 or later, Safari warns once about the certificate, and nothing buzzes when you hold an icon. It was tried with the real PhoneBox and Safari's engine, not yet on a real iPhone. If you do, please [say how it goes](https://github.com/Aryan-Techie/phonebox-dekko/issues).
 - **PhoneBox 0.13 only.** Dekko uses PhoneBox's local settings, which can change between versions, so it refuses versions it was not tested with. `--untested` overrides that.
 - **Not with Firefox.** It opens websites, but no program can ask it for its tabs.
 - **Some monitors have no volume** of their own; the computer cannot change it either.
@@ -187,9 +198,9 @@ dekko uninstall   # takes it out of PhoneBox and off your computer; keeps your c
 
 ## Questions
 
-**Which phone?** PhoneBox itself runs on Android 5 and later. [Look up yours](https://dekko.aroice.in/phones/) to see how large the keys would be. Dekko was tried on one with Android 10. The pages keep to what a WebView from 2020 (Chromium 80) understands, without heavy effects, so that old phones keep up.
+**Which phone?** An Android phone with Android 5 or later, or an iPhone or iPad with iOS 15.4 or later. [Look up yours](https://dekko.aroice.in/phones/) to see how large the keys would be. Dekko was tried on phones with Android 10. The pages keep to what a WebView from 2020 (Chromium 80) understands, without heavy effects, so that old phones keep up.
 
-**iPhone or iPad?** Dekko has not been tried there.
+**Upright?** An iPhone, an iPad and any browser follow the way you hold them. For an Android phone choose *Portrait* or *Follow the phone* in PhoneBox, under *Settings > General > Display > Orientation*.
 
 **Does it work without Todoist, meetings or Raycast?** Yes. Parts you do not switch on are not installed.
 

@@ -11,7 +11,7 @@ Dekko sits at the edge of your view while you work on something else. That decid
 
 ## Size
 
-`1rem` is a tenth of the screen's height, or a twentieth of its width on squarer screens: `min(10vh, 5vw)`. All sizes are in rem, so one layout fits every phone. Values below are in rem, with the px they make on a 780×360 screen, where 1rem is 36 px.
+`1rem` is a tenth of the screen's height, or a twentieth of its width on squarer screens. All sizes are in rem, so one layout fits every phone. Values below are in rem, with the px they make on a 780×360 screen, where 1rem is 36 px.
 
 | | rem | px | Used for |
 |---|---|---|---|
@@ -21,6 +21,10 @@ Dekko sits at the edge of your view while you work on something else. That decid
 | Icon corner | 22.5 % | | The usual shape of an app icon |
 | Icon | up to 2 | 72 | A fifth of the height, or less when a row is full |
 | Buttons for a thumb | 1.2 and more | 43 | The smallest thing that does something on its own |
+
+**Three shapes.** The first layout is for a phone on its side. Tablets are squarer and get larger icons and words, so that no third of the screen stays empty (`max-aspect-ratio: 8/5`). A screen that stands has a layout of its own (`orientation: portrait`), and there 1rem is a tenth of the width. It is not the first one squeezed: Shortcuts becomes a home screen with three columns, Tasks puts Today above Inbox, Music lays the volume under the song, because a thumb is there.
+
+**Edges.** On Android the pages go beside the camera, because black hides it. An iPhone or iPad tells how much its notch, its status bar and the line at the bottom need; everything but the backdrop of Music keeps out of that, and the red light grows by it, so that it hangs from the notch.
 
 ## Type
 
@@ -50,7 +54,7 @@ Accents each keep one meaning: green for go, on and joined; red for overdue, rec
 
 **Themes** change the values, not the meanings. A theme names a background, a foreground and accents; the shades between are mixed from the first two (8 % for a card, 14 % raised, 21 % pressed), so seven dark themes and a light one need no rules of their own. What is drawn on a cover stays white on dark in all of them.
 
-**Music** takes its colours from the cover. The cover is drawn once into a canvas of 96×54 px, blurred, darkened to 52 %, and laid over with 60 % of its own average colour. That last step is there because dark yellow looks olive; with it a cover keeps one mood. After that it is a still picture and costs nothing.
+**Music** takes its colours from the cover. The cover is drawn once into a canvas of 96×54 px, blurred by making it tiny and large again, darkened to 52 %, and laid over with 60 % of its own average colour. That last step is there because dark yellow looks olive; with it a cover keeps one mood. After that it is a still picture and costs nothing.
 
 ## Movement
 

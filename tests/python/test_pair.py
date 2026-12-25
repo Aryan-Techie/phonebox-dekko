@@ -78,6 +78,14 @@ class Pair(unittest.TestCase):
         self.assertEqual(self.box.settings["lan"], {"enabled": True, "port": 8766, "extraHosts": ["pc.example"], "browserPanel": False})
         self.assertEqual(self.restarts(), 0)
 
+    def test_a_port_that_another_program_uses(self):
+        self.home.dekko("install")
+        self.box.port_problem = "port 8766 is in use"
+        self.assertEqual(self.home.dekko("pair", "--yes"), 1)
+        self.assertIn("cannot use its port in your network: port 8766 is in use", self.home.said)
+        self.home.dekko("uninstall")
+        self.assertEqual(self.box.settings["lan"], {"enabled": False, "browserPanel": False})
+
     def test_a_code_that_nobody_used(self):
         self.box.settings["lan"], self.box.in_network, self.box.code_lasts = {"enabled": True, "browserPanel": True}, True, .5
         self.home.dekko("install")

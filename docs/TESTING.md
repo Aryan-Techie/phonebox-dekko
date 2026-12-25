@@ -1,15 +1,16 @@
 # What was tested
 
-Dekko says only what was tried. This is the state of version 1.3.0.
+Dekko says only what was tried. This is the state of version 1.4.0.
 
 ## Tested by the test suite
 
 | | How |
 |---|---|
 | Every page and gesture | In a real Chromium browser with an invented computer: taps, holds, swipes, the layers, themes, lyrics, seeking, tasks, popups, how commands end, and that hidden pages rest |
-| Page sizes | 780×360, and that Shortcuts fits on other shapes up to 1024×768 |
+| Screens of every shape | Eight sizes from 320×568 to 1024×1366, each lying and standing, and four iPhones with their notch, status bar and home bar: that nothing sticks out of the screen or its card. These run in Chromium and in Safari's engine (WebKit) |
 | Installing, installing again, changing, uninstalling | Against a stand-in for PhoneBox, with settings of someone else in it that must stay as they are |
-| The settings page | In the browser: adding, renaming, moving, switching, undoing, mistakes, applying. Against its program: other websites, wrong keys and wrong files are refused |
+| The settings page | In the browser: adding, renaming, moving, switching, undoing, mistakes, applying, and pairing an iPhone from the first question to "is paired". Against its program: other websites, wrong keys and wrong files are refused |
+| `dekko pair` | Against a stand-in for PhoneBox: the question, turning on, the QR code, a device that comes, one that does not, a port that is taken, and that uninstalling closes what was opened |
 | Version conflicts and untested PhoneBox versions | The same way. Nothing is saved |
 | Todoist | Against a stand-in for its API |
 | The Mac programs | They build without warnings. The helper reads icons, sends its values to the stand-in, and runs and stops commands |
@@ -19,6 +20,15 @@ Dekko says only what was tried. This is the state of version 1.3.0.
 | Python 3.9 | The version that comes with Apple's tools |
 
 ## Tried by hand
+
+Version 1.4.0, with the official PhoneBox 0.13.0 on the laptop with Omarchy:
+
+| | |
+|---|---|
+| `dekko pair` in a terminal | PhoneBox's network panel was off. A yes turned it on, the code was there after 2 seconds, and Apple's own QR reader read the picture |
+| The button on the settings page | From "Nothing is connected now" to "Connected now: 1 browser", on a Mac against that PhoneBox |
+| Safari's engine as an iPhone | Paired with the code. All pages upright, in Safari's size and in full screen, with live values, the red light and the layers |
+| Older engines | Those of Safari 15.4 and 16.0 show all five pages, alone and in PhoneBox's panel, without a script error |
 
 Version 1.3.0, the new parts only:
 
@@ -64,6 +74,8 @@ Sway 1.12, on a screen that exists only in memory: hearing of windows, to the fr
 - **On a real phone:** the Tasks page, meetings, screen recording, lock, screens off and sleep, and Standby while the Mac is locked.
 - **Reading calendars**, which needs a person to give permission.
 - **A WebView as old as Chromium 80.** A test looks for features it lacks, but no such phone was used.
-- iPhone and iPad, Intel Macs, and macOS versions other than 27.
+- **A real iPhone or iPad.** What only those have was built from Apple's documents and WebKit's source: the notch, the page on the Home Screen, the certificate that is not kept there.
+- Pairing from a Mac's own PhoneBox, where macOS may ask whether it may accept connections.
+- Firefox as a panel, Intel Macs, and macOS versions other than 27.
 
 If you try one of these, an issue that says how it went helps, also when it went well.

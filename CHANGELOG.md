@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.4.0 (2026-12-25)
+
+**Your old iPhone or iPad can be the panel.** No Android phone needed any more.
+
+- **iPhone, iPad, or anything with a browser.** Press *Add an iPhone or iPad* on the settings page, or run `dekko pair`: scan the picture, type the code, done. It turns on PhoneBox's panel for browsers after asking you, and uninstalling closes it again. It needs iOS 15.4 or later, so an iPhone 6s will do. [How to](docs/SETUP.md#an-iphone-an-ipad-or-anything-with-a-browser)
+- **Upright.** Every page has a second layout for a screen that stands. Browsers follow the way you hold the device; for PhoneBox's Android app choose *Portrait* or *Follow the phone* in its settings
+- **Tablets** use their whole screen, with larger icons and words
+- The pages keep clear of a notch, a status bar and the line at the bottom
+- `dekko status` and the settings page say what is connected, and the watcher counts browsers as well as phones: before, values stopped when only a browser was there
+- Music has the same soft backdrop in Safari as in Chrome
+- On the [website](https://dekko.aroice.in) 31 iPhones and iPads have [a page of their own](https://dekko.aroice.in/phones/), there are guides for an [old iPhone](https://dekko.aroice.in/guides/old-iphone/) and an [old iPad](https://dekko.aroice.in/guides/old-ipad/), and the phone that works stands up when you scroll
+
 ## 1.3.0 (2026-12-25)
 
 From what people asked for after the first posts.

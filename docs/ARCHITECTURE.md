@@ -29,6 +29,7 @@ The phone sends the id of a shortcut and at most one number. Never a command, a 
 | `src/dekko/config.py` | Reads and checks `config.json` |
 | `src/dekko/settings.py` | What Dekko adds to PhoneBox's settings. Plain functions from old settings to new ones |
 | `src/dekko/installer.py` | Install, status, uninstall |
+| `src/dekko/pair.py` | `./dekko pair`: turns on PhoneBox's panel for browsers, after asking, and shows the address, the QR code and the code |
 | `src/dekko/dashboard.py`, `dashboard/` | `./dekko settings`: a small server for this computer only, and its page. The preview is the demo with your settings |
 | `src/dekko/computer.py`, `mac.py`, `linux.py` | What is different between the two: which tools, how they are built and started. Both have the same functions |
 | `src/dekko/tasks.py` | Todoist. Runs on the computer by itself, so it imports nothing of Dekko |
