@@ -2,16 +2,17 @@
 import { calm } from './calm.js';
 import { el, makeComputer } from './computer.js';
 import { light } from './crowd.js';
-import { find } from './find.js';
+import { ANYTHING, find, short, tooOld } from './find.js';
 import { NAMES, PHONES, drawn, glass, phone as phoneOf } from './models.js';
 import { JOBS, job, pictures } from './pictures.js';
 import * as shapes from './shapes.js';
-import { DAY, NIGHT, lay, makeStage, onFloor } from './stage.js';
+import { DAY, NIGHT, makeStage, onFloor } from './stage.js';
+import { makeTurning } from './turning.js';
 
 const { PAGES, THEMES, about, clamp, keyOf, mix, smooth, turned } = shapes;
 const $ = (id) => document.getElementById(id), body = document.body, frame = $('demo'), phone = $('phone');
 const ICONS = ['messages', 'mail', 'notes', 'terminal', 'editor', 'calendar', 'photos', 'files', 'sketches', 'publish', 'browser', 'team-chat', 'music', 'charts', 'settings'];
-let mac = null, demo = null, wide = 780, themed = null, dnd = false, started = 0;
+let mac = null, demo = null, themed = null, dnd = false, started = 0, picked = null, flip = null;
 
 const sections = [...document.querySelectorAll('[data-scene]')], words = [...document.querySelectorAll('#story .words')];
 let now = '';
@@ -57,6 +58,16 @@ function aside(o) {
   o.at[0] = w / 2 - long / 2 - w * .085; o.at[1] = h / 2 - low + long * .24 + low * .09; o.at[2] = 170;
   o.size = long / 144; o.turn = turned(-8, -14, 90);
 }
+/** Stands up, in the middle of the others. `flip` is what somebody asked for with the button; else the way down the page says it. */
+const rise = (c) => (flip ?? smooth((c.t - (upright() ? .3 : .34)) / .2));
+function risen(o, c) {
+  desk(o);
+  const { kind, w, h, low } = shape, up = far('upright', rise(c)), a = uprightArea();
+  const long = kind === 'wide' ? low * .8 : kind === 'short' ? low * .78 : Math.min(a.h * .8, w * 1.4), at = kind === 'upright' ? [0, a.y, 60] : [a.x, h / 2 - low * (kind === 'wide' ? .53 : .57), 60];
+  for (const n of [0, 1, 2]) o.at[n] = mix(o.at[n], at[n], up);
+  o.size = mix(o.size, long / 144, up);
+  o.turn = kind === 'wide' ? turned(mix(-7, -5, up), mix(6, -13, up), 90 * (1 - up)) : turned(-5, -8 * up, 90 * (1 - up));
+}
 function front(o, c) {
   desk(o);
   if (shape.kind !== 'wide') return;
@@ -86,6 +97,7 @@ const SCENES = {
   live: { shape: shapes.iris, live: desk, page: 'shortcuts', view: { ...DAY, ...wall(-160) } },
   tasks: { shape: shapes.drums, live: desk, page: 'tasks', view: { ...DAY, shade: .6, background: '#dfe4dd', ...wall(-560) } },
   themes: { shape: shapes.wheel, live: desk, page: 'shortcuts', view: { ...DAY, ...wall(-70) } },
+  upright: { shape: shapes.rising, live: risen, page: 'shortcuts', near: .5, with: (c) => ({ up: far('upright', rise(c)), area: uprightArea() }), view: { ...DAY, ...wall(-420) } },
   standby: { shape: shapes.clock, live: desk, page: 'shortcuts', dark: true, view: NIGHT, with: () => ({ area: shape.kind === 'wide' ? { ...area('standby'), x: shape.w * .24, w: shape.w * .485 } : area('standby') }) },
   phones: { shape: shapes.facedown, live: desk, page: 'shortcuts', shy: 150, with: () => ({ area: upright() ? area('phones') : { ...area('phones'), x: shape.w * (shape.kind === 'wide' ? .29 : .35), w: shape.w * .48 } }), view: { ...DAY, ...wall(-8) } },
   privacy: { shape: shapes.circle, live: desk, page: 'shortcuts', near: .4, with: () => ({ floor: circleFloor() }), view: () => ({ ...DAY, lens: 34, soft: .2, ...onFloor(circleFloor()) }) },
@@ -93,13 +105,21 @@ const SCENES = {
   read: { shape: shapes.stacks, live: desk, page: 'shortcuts', near: .4, with: () => ({ floor: pileFloor() }), view: () => ({ ...DAY, lens: 30, soft: .22, ...onFloor(pileFloor()) }) },
   end: { shape: shapes.letter, live: desk, page: 'standby', dark: true, view: NIGHT },
 };
+/** Around a phone that stands: on a phone all that the text leaves free, not only what lies above the one that works. */
+function uprightArea() {
+  const { kind, w, h, low } = shape;
+  if (kind !== 'upright') return { x: w * (kind === 'wide' ? .235 : .25), y: h / 2 - low * .53, w: w * .56, h: low * .98 };
+  const top = (ends.upright || low * .4) + 14, bottom = low - 16;
+  return { x: 0, y: h / 2 - (top + bottom) / 2, w: w * 1.06, h: bottom - top, tight: true };
+}
 const pileFloor = () => { const a = area('read'); return { turn: about(1, 0, 0, 25), x: a.x, y: a.y - a.h * .36, z: 0 }; };
 const circleFloor = () => { const a = area('privacy'); return { turn: about(1, 0, 0, 30), x: a.x, y: a.y - a.h * .14, z: 0 }; };
 
 // ---- the stage
 for (const [name, scene] of Object.entries(SCENES)) { const more = scene.with; scene.with = (c) => { const own = { area: area(name) }; return more ? { ...own, ...more({ ...c, ...own }) } : own; }; }
 const stage = window.stage = makeStage($('crowd'), { count: 48, layers: 45, calm }), { context } = stage;
-stage.dress(stage.LIVE, drawn(phoneOf('pixel-4a')));
+const FIRST = phoneOf('pixel-4a'), turning = makeTurning(stage, phone, frame);
+stage.dress(stage.LIVE, drawn(FIRST));
 context.meant = new Float32Array(48); context.pressed = new Array(15).fill(0); context.music = new Array(16).fill(0); context.loud = [0, 0];
 context.open = 0; context.red = 0; context.roll = [0, 0, 0]; context.wheel = 0; context.blink = 1; context.day = 0; context.figures = [0, 0, 0, 0]; context.tip = [0, 0];
 context.warm = light('#ffb84a').map((v) => v * 1.02);
@@ -144,7 +164,7 @@ let ground = '';
 stage.onDraw = (view) => {
   const colour = '#' + view.background.map((v) => Math.round(255 * (v <= .0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - .055)).toString(16).padStart(2, '0')).join('');
   if (colour !== ground) { ground = colour; document.documentElement.style.setProperty('--ground', colour); }
-  phone.style.transform = lay(wide, 360, stage.crowd.corners(stage.LIVE));
+  turning.place();
 };
 
 // ---- the jobs on the board come from the list on the phone
@@ -211,12 +231,15 @@ function wear(theme) {
 
 /** Turns the phone to a page. The pages do not hear it while they still load, so the phone is told, too. */
 function turn(page) { if (mac) { mac.go(page); demo.show(page); } }
+const dressAs = (one) => { stage.dress(stage.LIVE, drawn(one)); turning.wear(one); stage.touch(); };
 const ARRIVE = {
+  upright() { if (!picked) dressAs(phoneOf('iphone-x')); },
   live() { setTimeout(() => { if (now === 'live' && !mac.live.microphone.length) mac.call(true); }, 700); },
   themes() { if (!themed) wear($('dots').children[1].theme); },
   standby() { if (mac.playing) mac.run('play'); mac.lock(true); },
 };
 const LEAVE = {
+  upright() { flip = null; if (!picked) dressAs(FIRST); },
   live() { if (mac.live.microphone.length) mac.call(false); },
   themes() { if (!chosen) wear(null); },
   standby() { mac.lock(false); },
@@ -264,6 +287,7 @@ function start() {
   button('shortcuts', 'Run a command', onPhone('open-publish'));
   const songButton = button('music', 'Play the song', () => { mac.go('music'); mac.run('play'); });
   button('music', 'Next song', () => mac.run('next'));
+  button('upright', 'Turn it', () => { flip = turning.stands ? 0 : 1; stage.touch(); });
   const callButton = button('live', 'Start a call', () => mac.call(!mac.live.microphone.length)), muteButton = button('live', 'Mute', () => mac.run('microphone'));
   const lockButton = button('standby', 'Lock the computer', () => mac.lock(!mac.locked));
   label();
@@ -288,11 +312,8 @@ function start() {
 const finder = $('finder').elements.q, found = $('fits'), nothing = found.innerHTML;
 const fits = new Set();
 function become(id) {
-  const one = phoneOf(id), [sw, sh] = glass(one), across = Math.round(sh / 5), down = Math.round(sw / 3);
-  wide = Math.round(360 * sh / sw);
-  phone.style.width = wide + 'px';
-  phone.style.borderRadius = sh / sw > 1.95 ? '34px' : '3px';
-  stage.dress(stage.LIVE, drawn(one));
+  const one = picked = phoneOf(id), [sw, sh] = glass(one), across = Math.round(sh / 5), down = Math.round(sw / 3);
+  dressAs(one);
   fits.clear(); fits.add(id);
   finder.value = one.name;
   found.replaceChildren(`Yours has keys of ${across} by ${down} mm and an ${one.panel === 'LCD' ? 'LCD' : 'OLED'} screen. `, el('a', { href: `/phones/${id}/`, textContent: `More about the ${one.name}` }));
@@ -304,8 +325,9 @@ finder.addEventListener('input', () => {
   fits.clear();
   for (const i of list) fits.add(PHONES[i].id);
   if (!finder.value.trim()) found.innerHTML = nothing;
-  else if (!list.length) found.replaceChildren('Not in our list, but any phone with Android 5 or later works.');
-  else found.replaceChildren(...list.slice(0, 4).map((i) => el('button', { type: 'button', textContent: PHONES[i].name, onclick: () => become(PHONES[i].id) })));
+  else if (tooOld(finder.value)) found.replaceChildren(tooOld(finder.value));
+  else if (!list.length) found.replaceChildren('Not in our list, which does not mean no. ' + ANYTHING);
+  else found.replaceChildren(...list.slice(0, 4).map((i) => el('button', { type: 'button', textContent: short(PHONES[i].name), onclick: () => become(PHONES[i].id) })));
   measure();
   stage.touch();
 });
@@ -343,8 +365,10 @@ $('copy').addEventListener('click', async () => {
 
 // on a phone one can see it as large as it will be
 $('fill').addEventListener('click', async () => {
-  try { await frame.requestFullscreen({ navigationUI: 'hide' }); await screen.orientation.lock('landscape'); } catch { if (!document.fullscreenElement) location.href = '/demo.html?bare'; }
+  demo?.edges([0, 0, 0, 0]);
+  try { await frame.requestFullscreen({ navigationUI: 'hide' }); } catch { location.href = '/demo.html?bare'; }
 });
+addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) turning.fit(); });
 
 started = performance.now() / 1000;
 look();

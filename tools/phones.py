@@ -45,46 +45,78 @@ def beside(phone):
 def rank(phone, phones):
     """How its keys compare with those of the others, in words."""
     area = lambda one: glass(one)[0] * glass(one)[1]  # noqa: E731
-    others = [one for one in phones if one["kind"] == phone["kind"] and one["id"] != phone["id"]]
+    others, kind = [one for one in phones if one["kind"] == phone["kind"] and one["id"] != phone["id"]], phone["kind"] + "s"
     if len(others) < 9:
         return ""
     smaller = sum(area(one) < area(phone) for one in others)
     if smaller >= len(others) - 1:
-        return f" Of the {len(others) + 1} phones in our list hardly one has larger keys."
+        return f" Of the {len(others) + 1} {kind} in our list hardly one has larger keys."
     if smaller >= len(others) / 2:
-        return f" They are larger than on {smaller} of the {len(others) + 1} phones in our list."
-    return f" That is one of the smaller screens in our list: {len(others) - smaller} of {len(others) + 1} phones have more room."
+        return f" They are larger than on {smaller} of the {len(others) + 1} {kind} in our list."
+    return f" That is one of the smaller screens in our list: {len(others) - smaller} of {len(others) + 1} {kind} have more room."
+
+
+NEWEST = 27      # the iOS and iPadOS of 2026
+MENDED = {15: "May 2026", 16: "May 2026", 17: "December 2026", 18: "December 2026", 26: "December 2026"}      # the last fixes for older ones: https://support.apple.com/en-us/100100
+
+
+def apple(phone):
+    return phone["maker"] == "Apple"
+
+
+def said(phone):
+    """Its name as people say it: iPad 9, not iPad (9th generation)."""
+    return re.sub(r" \((\d+)\w+ generation\)", r" \1", phone["name"])
+
+
+def system_of(phone):
+    """What its system is called."""
+    return "Android" if not apple(phone) else "iPadOS" if phone["kind"] == "tablet" else "iOS"
+
+
+def works(phone):
+    """Whether Dekko runs on it, and what to do first."""
+    name, last, tablet = said(phone), phone["system"] and phone["system"][1], phone["kind"] == "tablet"
+    if apple(phone):
+        text = f"Yes, and it needs no app. The {'iPad' if tablet else 'iPhone'} shows Dekko in Safari, over your Wi-Fi: press <i>Add an iPhone or iPad</i> on Dekko’s settings page, scan the picture and type the code. From the Home Screen it fills the whole display. It takes {system_of(phone)} 15.4 or later"
+        text += f", and the {name} can have {last}. " if int(float(last)) < NEWEST else f", and the {name} still gets every new one. "
+        if last == "15.8":
+            text += "Update it first, under Settings, General, Software Update. "
+        return text + '<a href="/guides/old-ipad/">How an old iPad gets on your desk</a>' if tablet else text + '<a href="/guides/old-iphone/">How an old iPhone gets on your desk</a>'
+    text = f"Yes. PhoneBox, which connects the {'tablet' if tablet else 'phone'} to your computer, needs Android 5 or later"
+    text += f", and the last version for the {name} is Android {last}." if last else f", and the {name} came with a newer one."
+    if last and float(last) < 8:
+        text += " Open the Play Store first and update <b>Android System WebView</b>, the part of Android that shows Dekko’s pages. They need version 80 or later."
+    return text
 
 
 def answers(phone, phones):
     """What its owner may want to know, as questions and answers."""
-    name, (w, h, d), (across, down) = phone["name"], phone["size"], keys(phone)
+    name, (across, down) = said(phone), keys(phone)
     tablet = phone["kind"] == "tablet"
     last = phone["system"] and phone["system"][1]
     major = int(float(last)) if last else None
-    asked = []
-    text = f"Yes. PhoneBox, which connects the {'tablet' if tablet else 'phone'} to your computer, needs Android 5 or later"
-    text += f", and the last version for the {name} is Android {last}." if last else f", and the {name} came with a newer one."
-    if major and major < 8:
-        text += " Open the Play Store first and update <b>Android System WebView</b>, the part of Android that shows Dekko’s pages. They need version 80 or later."
-    if tablet:
-        text += " The pages are made for a phone on its side. On a tablet they fill the screen, with larger keys and more air around them."
-    asked.append((f"Does Dekko work on the {name}?", text))
+    asked = [(f"Does Dekko work on the {name}?", works(phone))]
 
     size = f"{across} by {down} mm. A key on a keyboard is about 18 mm wide, so you hit these without looking."
-    asked.append(("How large are the keys?", f"Dekko shows 15 of them, five across and three down. On this screen each one can be touched on {size}{rank(phone, phones)} A Stream Deck with 15 keys costs 149.99 dollars. <a href=\"/guides/stream-deck/\">The two side by side</a>"))
+    asked.append(("How large are the keys?", f"On its side Dekko shows 15 of them, five across and three down. On this screen each one can be touched on {size}{rank(phone, phones)} Upright they stand in three columns, like a home screen. A Stream Deck with 15 keys costs 149.99 dollars. <a href=\"/guides/stream-deck/\">The two side by side</a>"))
 
     if phone["panel"] == "OLED":
         text = "It has an OLED screen: black is really off, so at night the clock is all you see. An OLED wears where it is lit, though, and a picture that never moves can stay visible. When you leave, Dekko shows a clock that moves by a few pixels, and after half an hour a nearly dark one. Leave that switched on, and keep the brightness low. <a href=\"/guides/burn-in/\">What burn-in is, and how long it takes</a>"
     else:
-        text = "It has an LCD, and that is good news for a desk: it does not burn in as an OLED can. Its light shines behind the whole screen, so black is a dark grey in a dark room. PhoneBox can dim that light after a time without a touch."
+        text = "It has an LCD, and that is good news for a desk: it does not burn in as an OLED can. Its light shines behind the whole screen, so black is a dark grey in a dark room. " + ("Turn its brightness down for the evening." if apple(phone) else "PhoneBox can dim that light after a time without a touch.")
     asked.append(("Will its screen take it?", text))
 
     text = f"Its battery held {phone['battery']:,} mAh when it was new." if phone["battery"] else "An old battery does not like to be full all the time."
-    text += " Keep it between 20 and 80 percent: PhoneBox can switch a smart plug or a USB port for you. If the back bulges or the screen lifts, stop using it. <a href=\"/guides/plugged-in/\">How to keep an old phone plugged in</a>"
+    text += ' It has no setting that stops at 80 percent, but Apple’s Shortcuts app can switch a smart plug: off above 80, on below 30. <a href="/guides/old-iphone/#battery">How to set that up</a>.' if apple(phone) else " Keep it between 20 and 80 percent: PhoneBox can switch a smart plug or a USB port for you."
+    text += " If the back bulges or the screen lifts, stop using it. <a href=\"/guides/plugged-in/\">How to keep an old phone plugged in</a>"
     asked.append(("Can it stay on the cable?", text))
 
-    if major and major < 14:
+    if apple(phone):
+        asked.append(("How does it stay on?", "Under Settings, Display &amp; Brightness, set Auto-Lock to Never. Guided Access, under Accessibility, keeps the page on the screen when somebody else picks it up."))
+        if major < NEWEST:
+            asked.append(("It gets no new versions. Is that safe?", f"{system_of(phone)} {major} is its last. Apple <a href=\"https://support.apple.com/en-us/100100\">still mends the worst</a>, most recently in {MENDED[major]}. For a panel that is a risk you can keep small: sign out of your accounts, keep it in your own Wi-Fi, and do not browse with it. <a href=\"/guides/without-updates/\">What to switch off first</a>"))
+    elif major and major < 14:
         asked.append(("It gets no more updates. Is that safe?", f"Android {last} no longer gets security fixes from Google. For a panel that is a risk you can keep small: sign out of your accounts, use the cable or a network of your own, and do not browse with it. <a href=\"/guides/without-updates/\">What to switch off first</a>"))
     return asked
 
@@ -94,7 +126,7 @@ def table(phone):
     short, long = glass(phone)
     x, y = phone["pixels"]
     system = phone["system"]
-    rows = [("On sale since", phone["year"]), ("Size on its side", f"{number(h)} × {number(w)} × {number(d)} mm"), ("Weight", f'{number(phone["weight"])} g' if phone["weight"] else None), ("Screen", f'{number(phone["screen"])} inch {phone["panel"]}, {y} × {x} pixels'), ("Lit area", f"{long:.0f} × {short:.0f} mm"), ("Android", (f"{system[0]} when new, {system[1]} at the end" if system[0] != system[1] else system[0]) if system else None), ("Battery when new", f'{phone["battery"]:,} mAh' if phone["battery"] else None)]
+    rows = [("On sale since", phone["year"]), ("Size on its side", f"{number(h)} × {number(w)} × {number(d)} mm"), ("Weight", f'{number(phone["weight"])} g' if phone["weight"] else None), ("Screen", f'{number(phone["screen"])} inch {phone["panel"]}, {y} × {x} pixels'), ("Lit area", f"{long:.0f} × {short:.0f} mm"), (system_of(phone), (f"{system[0]} when new, {system[1]} {'today' if apple(phone) and float(system[1]) >= NEWEST else 'at the end'}" if system[0] != system[1] else system[0]) if system else None), ("Battery when new", f'{phone["battery"]:,} mAh' if phone["battery"] else None)]
     return "".join(f'<tr><th scope="row">{name}</th><td>{value}</td></tr>' for name, value in rows if value)
 
 
@@ -110,17 +142,18 @@ def phone_pages(out, phones, write, fill, crumbs, share_picture):
     plain = lambda text: html.unescape(re.sub(r"<[^>]+>", "", text))  # noqa: E731
     for phone in phones:
         name, where, asked, (across, down) = phone["name"], f'/phones/{phone["id"]}/', answers(phone, phones), keys(phone)
-        system = f', and Android {phone["system"][1]}' if phone["system"] else ""
+        system = f', and {system_of(phone)} {phone["system"][1]}' if phone["system"] else ""
         body = fill("phone", {
-            "id": phone["id"], "name": html.escape(name),
+            "id": phone["id"], "name": html.escape(said(phone)), "together": html.escape(said(phone)[::-1].replace(" ", "\u00a0", 1)[::-1] if apple(phone) else name),
             "kind": phone["kind"],
             "lead": f'Dekko makes it a touch panel for your Mac or Linux computer: 15 keys of {across} by {down} mm, {"an OLED" if phone["panel"] == "OLED" else "an LCD"} screen{system}. The one on this page works, so try it.',
             "answers": "".join(f"<dt>{q}</dt><dd>{a}</dd>" for q, a in asked),
             "drawing": beside(phone), "table": table(phone), "near": near(phone, phones),
-            "source": f'Measurements: {"the maker’s own page and " if phone["checked"] else ""}<a href="{phone["source"]}">Wikipedia</a>. The colours are drawn after pictures, so they are close but not exact. <a href="{REPOSITORY}/issues">Tell us</a> if something is wrong.',
+            "source": f'Measurements: {"Apple’s own page and " if apple(phone) else "the maker’s own page and " if phone["checked"] else ""}<a href="{phone["source"]}">Wikipedia</a>. The colours are drawn after pictures, so they are close but not exact. <a href="{REPOSITORY}/issues">Tell us</a> if something is wrong.',
         })
         faq = {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": plain(q), "acceptedAnswer": {"@type": "Answer", "text": plain(a)}} for q, a in asked]}
-        write(out, where, body, f'Turn a {phone["whole"]} into a touch panel for your desk', f'What an old {phone["whole"]} is good for: 15 keys of {across} by {down} mm beside your keyboard, with music, tasks and a clock. Its size, screen, Android version and battery, and what to watch out for.', share_picture("phone-" + phone["id"]), "article", [faq, crumbs(("Phones", "/phones/"), (name, where))], "inner", '<script type="module" src="/phone.js"></script>')
+        title = f'Old {phone["whole"]}? Turn it into a touch panel for your desk'
+        write(out, where, body, title if len(title) <= 70 else title.replace(phone["whole"], name), f'What an old {phone["whole"]} is good for: 15 keys of {across} by {down} mm beside your keyboard, with music, tasks and a clock. Its size, screen, {system_of(phone)} version and battery, and what to watch out for.', share_picture("phone-" + phone["id"]), "article", [faq, crumbs(("Phones", "/phones/"), (name, where))], "inner", '<script type="module" src="/phone.js"></script>')
 
 
 def index(phones):

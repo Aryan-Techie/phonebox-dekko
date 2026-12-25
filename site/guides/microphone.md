@@ -3,7 +3,7 @@ description: How to see which app listens on a Mac and on Linux, what the orange
 short: Where a Mac and Linux tell you, and how to have a light for it on your desk.
 answer: On a Mac, open Control Center: the app is named at the top, beside an orange dot for the microphone or a green one for the camera. On Linux, look at the recording tab of your sound settings. Or have the name on your desk, in red.
 date: 2026-12-25
-order: 8
+order: 10
 shape: iris
 next: without-updates stream-deck standby
 ---

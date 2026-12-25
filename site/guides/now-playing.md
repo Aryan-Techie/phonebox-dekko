@@ -3,7 +3,7 @@ description: Show the song, its cover and its lyrics on a phone beside your keyb
 short: The cover, the lyrics and three buttons beside your keyboard, whatever plays the music.
 answer: The simplest way is the Spotify app on the old phone, which controls the one on your computer. If you use more than one player, or want lyrics in time and a page that turns up by itself, use a panel that reads what your computer plays.
 date: 2026-12-25
-order: 5
+order: 7
 shape: screen
 next: stream-deck standby plugged-in
 ---

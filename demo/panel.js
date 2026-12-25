@@ -49,6 +49,7 @@ const runs = [], problems = [];
 addEventListener('message', (event) => {
   const message = event.data, frame = frames.find((item) => item.contentWindow === event.source);
   if (!frame || !message) return;
+  if (message.demo === 'which edges') frame.contentWindow.postMessage({ demo: 'edges', sizes }, '*');
   if (message.phonebox === 'run') {
     runs.push(message.value === undefined ? message.id : message.id + ' ' + message.value);
     if (!SHORTCUTS.includes(message.id)) problems.push(message.id);
@@ -90,7 +91,11 @@ for (const [id, theme] of [['dekko', { name: 'Dekko', background: '#000000', acc
   dot.style.background = `linear-gradient(135deg, ${theme.background} 50%, ${theme.accent} 50%)`;
 }
 
-window.demo = { mac, themes: THEMES, show, runs, problems, frames, get page() { return names[current]; } };
+/** What a notch and the bars of a phone take: pixels at the top, right, bottom and left. */
+let sizes = [0, 0, 0, 0];
+function edges(of) { sizes = of; frames.forEach((frame) => frame.contentWindow?.postMessage({ demo: 'edges', sizes }, '*')); }
+
+window.demo = { mac, themes: THEMES, show, runs, problems, frames, edges, get page() { return names[current]; } };
 mac.start();
 if (['controls', 'standby'].includes(query.get('page'))) {      // the settings page shows them this way; a page that is not there yet would not hear it
   const waiting = setInterval(() => {

@@ -1,7 +1,7 @@
 // Runs in every demo page before the page's own script. It never exists on a real phone.
 // 1. No request leaves the demo: lyrics come from here, anything else fails.
 // 2. A mouse counts as a finger, so the swipes work on a computer too.
-// 3. The phone it shows has no notch, whatever the visitor's own has: Safari tells every frame.
+// 3. The phone it shows has a notch only if the demo says so, whatever the visitor's own has: Safari tells every frame.
 (() => {
   const known = __LINES__;      // by title, for songs tools/pictures.py adds
   const own = [
@@ -33,5 +33,12 @@
   addEventListener('pointerup', (event) => { if (target && event.pointerType === 'mouse') { send('touchend', event); target = null; } }, true);
   addEventListener('dragstart', (event) => event.preventDefault());
 
-  for (const side of ['top', 'right', 'bottom', 'left']) document.documentElement.style.setProperty('--' + side, '0px');
+  let edges = [0, 0, 0, 0];
+  const keep = () => ['top', 'right', 'bottom', 'left'].forEach((side, i) => document.documentElement.style.setProperty('--' + side, Number(edges[i]) + 'px'));
+  addEventListener('message', ({ data, source }) => {
+    if (data?.demo === 'edges' && source === parent) { edges = data.sizes; keep(); for (const layer of document.querySelectorAll('iframe')) layer.contentWindow.postMessage(data, '*'); }
+    if (data?.demo === 'which edges') source.postMessage({ demo: 'edges', sizes: edges }, '*');      // Controls or Standby, in this page
+  });
+  keep();
+  parent.postMessage({ demo: 'which edges' }, '*');
 })();

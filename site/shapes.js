@@ -253,6 +253,51 @@ export function halo(o, i, c) {
   return o;
 }
 
+/** Everybody around the one that works, and they stand up as it does, the nearest first. `up` from 0 to 1. */
+export function rising(o, i, c) {
+  const ring = i < 20 ? 0 : 1, many = ring ? c.count - 20 : 20, k = ring ? i - 20 : i, a = (k / many * 360 + c.time * (ring ? -2 : 2.6)) * Math.PI / 180, { h } = sizeOf(i);
+  const x = Math.sin(a), y = Math.cos(a), e = smooth((c.up * 1.62 - ring * .3 - .32 * chance(i, 4)) / 1), long = Math.min(c.area.w * .17, c.area.h * .2) * (ring ? 1.05 : 1);
+  stand(o, { turn: turned(-6, -10, 0), x: c.area.x, y: c.area.y, z: 0 }, [x * c.area.w * (ring ? .6 : .42), y * c.area.h * (ring ? .56 : .41), -170 - 120 * ring + 60 * Math.sin(e * Math.PI) + 12 * Math.sin(c.time + i)], turned(y * 10, x * -15, 90 * (1 - e)), long / h);
+  o.page = VIVID[(i * 5) % VIVID.length];
+  o.aside = e < .5 ? 1 : 0;
+  o.light = (ring ? .62 : .9) * clamp((Math.abs(e - .5) - .06) / .2);
+  return o;
+}
+
+/** A wall of them, and a wave goes through it: they stand up, and lie down again. */
+export function turns(o, i, c) {
+  const across = c.area.w > c.area.h * .9 ? 8 : 6, down = Math.ceil(c.count / across), cell = Math.min(c.area.w / across, c.area.h / down), k = i % across, row = Math.floor(i / across), { h } = sizeOf(i);
+  const beat = ((c.time * .13 - (k + row) * .03) % 1 + 1) % 1, e = smooth(beat / .17) - smooth((beat - .5) / .17);
+  stand(o, { turn: turned(-6 + (c.tip?.[1] || 0), -14 + (c.tip?.[0] || 0), 0), x: c.area.x, y: c.area.y, z: 0 }, [(k - (across - 1) / 2) * cell, ((down - 1) / 2 - row) * cell, 34 * Math.sin(e * Math.PI)], about(0, 0, 1, 90 * (1 - e)), cell * .9 / h);
+  o.page = VIVID[(i * 5) % VIVID.length];
+  o.aside = e < .5 ? 1 : 0;
+  o.light = .95 * clamp((Math.abs(e - .5) - .06) / .2);
+  return o;
+}
+
+const ICONS = [[.03, .38, 1], [.1, .72, .25], [1, .5, .05], [.95, .16, .22], [.42, .2, .9], [0, .62, .68], [1, .72, .06], [.93, .2, .55]];
+/** One as tall as the room, made of phones: its edge, its notch and the icons on it. `c.device` says how wide it is and how many icons stand side by side. */
+export function device(o, i, c) {
+  const { wide, notch, across, down } = c.device, dock = across, icons = across * down + dock, edge = c.count - icons - (notch ? 1 : 0), tall = Math.min(c.area.h, c.area.w * .94 / wide), w = tall * wide, r = Math.min(w, tall) * .2, { h } = sizeOf(i);
+  const frame = { turn: turned(-7 + (c.tip?.[1] || 0), -17 + (c.tip?.[0] || 0), 0), x: c.area.x, y: c.area.y, z: 0 }, flat = w - 2 * r, high = tall - 2 * r, arc = Math.PI * r / 2, all = 2 * flat + 2 * high + 4 * arc, long = all / edge;
+  if (i < edge) {      // once around, from the upper left corner
+    let s = (i + .5) * long, side = 0;
+    while (s > (side % 2 ? high : flat) + arc) { s -= (side % 2 ? high : flat) + arc; side++; }
+    const run = side % 2 ? high : flat, bend = Math.max(0, s - run) / r, along = Math.min(s, run) - run / 2 + r * Math.sin(bend), out = (side % 2 ? w : tall) / 2 - r + r * Math.cos(bend), a = side * 90;
+    const [x, y] = [[along, out], [out, -along], [-along, -out], [-out, along]][side];
+    stand(o, frame, [x, y, 0], about(0, 0, 1, 90 - a - bend * 180 / Math.PI), long * .97 / h);
+    return o;
+  }
+  const k = i - edge;
+  if (notch && k === icons) return stand(o, frame, [0, tall / 2 - long * .62, 4], about(0, 0, 1, 90), w * .4 / h);
+  const at = k < across * down ? Math.floor(k / across) : down + .28, room = (tall - long * (notch ? 1.5 : 1) - r * .3) / (down + 1.28), cell = (w - long * .9) / across, press = Math.floor(c.time / 1.3) * 7 % icons === k ? Math.sin(c.time / 1.3 % 1 * Math.PI) ** 4 : 0;
+  stand(o, frame, [((k % across) - (across - 1) / 2) * cell, tall / 2 - long * (notch ? .95 : .55) - r * .1 - (at + .5) * room, 8 + 26 * press], about(0, 0, 1, 0), Math.min(room * .84, cell * 1.36) / h);
+  o.plain = [...ICONS[(k * 3 + Math.floor(k / across)) % ICONS.length], 1];
+  o.light = .86 + .3 * press;
+  o.glow = .25 * press;
+  return o;
+}
+
 /** The same phone in all the colours it was sold in, one behind the other, seen from the back. */
 export function colours(o, i, c) {
   if (i >= c.many) return stand(o, { turn: turned(0, 0, 0), x: 0, y: 0, z: 0 }, [c.area.x + c.area.w * 2, 0, -600], turned(0, 0, 0), 0);

@@ -161,7 +161,11 @@ describe('The website', { concurrency: 3 }, () => {
     await tab.getByRole('link', { name: 'More about the Galaxy S5' }).waitFor();
     assert.equal(await tab.evaluate(() => document.getElementById('phone').style.width), '640px', 'the phone that works has the shape of the one that was picked');
     await tab.getByRole('searchbox').fill('no such phone');
-    await tab.getByText('any phone with Android 5 or later works').waitFor();
+    await tab.getByText('Android 5, iOS 15.4 and anything newer will do').waitFor();
+    await tab.getByRole('searchbox').fill('iPhone 6');
+    await tab.getByText('It begins with the iPhone 6s').waitFor();
+    await tab.getByRole('searchbox').fill('ipad 9');
+    await tab.getByRole('button', { name: 'iPad 9', exact: true }).waitFor();
     await tab.getByRole('searchbox').fill('');
     await tab.getByRole('link', { name: 'See all phones' }).waitFor();
     await end();
@@ -176,6 +180,35 @@ describe('The website', { concurrency: 3 }, () => {
     await list.tab.locator('#paint button').nth(1).click();
     assert.equal(await list.tab.locator('#paint button').nth(1).getAttribute('aria-pressed'), 'true');
     await list.end();
+  });
+
+  it('stands the phone up, and its pages with it', async () => {
+    const glass = (tab) => tab.evaluate(() => { const phone = document.getElementById('phone'), inside = document.getElementById('demo').contentWindow; return [phone.offsetWidth, phone.offsetHeight, inside.innerWidth < inside.innerHeight]; });
+    const { tab, scene, press, demo, until, end } = await visit();
+    await scene('shortcuts');
+    assert.deepEqual(await glass(tab), [780, 360, false]);
+    await tab.evaluate(() => { const node = document.getElementById('upright'); scrollTo({ top: node.offsetTop + node.offsetHeight * .8 - innerHeight * .56, behavior: 'instant' }); });
+    await tab.waitForFunction(() => document.getElementById('phone').classList.contains('stands'));
+    await until('page', 'shortcuts');
+    await tab.waitForFunction(() => document.getElementById('phone').classList.contains('notch'), null, { timeout: 20000 });      // it is an iPhone X here
+    assert.deepEqual(await glass(tab), [360, 780, true]);
+    await press('Turn it');
+    await tab.waitForFunction(() => !document.getElementById('phone').classList.contains('stands'));
+    await scene('themes');
+    await tab.waitForFunction(() => !document.getElementById('phone').classList.contains('notch'), null, { timeout: 20000 });
+    assert.deepEqual(await glass(tab), [780, 360, false]);
+    assert.deepEqual(await demo('problems'), []);
+    await end();
+
+    const own = await visit('/phones/iphone-8/');
+    await own.tab.locator('body.ready').waitFor();
+    assert.deepEqual(await glass(own.tab), [640, 360, false]);
+    await own.press('Stand it up');
+    await own.tab.waitForFunction(() => document.getElementById('phone').classList.contains('stands'));
+    assert.deepEqual(await glass(own.tab), [360, 640, true]);
+    await own.press('Lay it down');
+    await own.tab.waitForFunction(() => !document.getElementById('phone').classList.contains('stands'));
+    await own.end();
   });
 
   it('has a phone beside the list of features that shows what one reads', async () => {

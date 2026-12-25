@@ -4,7 +4,7 @@ description: Put an old Android phone beside an Omarchy or Hyprland computer: it
 short: It wears your theme and changes when you change it. What to install, step by step.
 answer: Dekko was made to feel at home on Omarchy. Change the theme, and the phone changes with it. Tap an icon, and the window comes from whatever workspace it is on.
 date: 2026-12-25
-order: 11
+order: 13
 shape: wheel
 next: stream-deck now-playing microphone
 ---

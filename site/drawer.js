@@ -1,5 +1,5 @@
 // "Which phone do you have?" All of them stand for one picture. Who fits what is typed steps forward, and a tap opens the page.
-import { find } from './find.js';
+import { ANYTHING, find, short, tooOld } from './find.js';
 import { PHONES, drawn } from './models.js';
 import { open } from './page.js';
 import { about, family } from './shapes.js';
@@ -8,12 +8,13 @@ import { DAY, onFloor } from './stage.js';
 const $ = (id) => document.getElementById(id), input = $('find').elements.q, told = $('told'), tag = $('tag'), hint = told.textContent;
 const order = PHONES.map((phone, i) => i).sort((a, b) => PHONES[a].kind.localeCompare(PHONES[b].kind) || PHONES[a].size[1] - PHONES[b].size[1]);      // small ones in front, tablets at the back
 const place = order.map((i) => PHONES[i]), sizes = place.map((phone) => ({ w: phone.size[0], h: phone.size[1] })), meant = new Float32Array(place.length), wanted = new Uint8Array(place.length);
-let others = 0, fits = [], pointed = -1;
+let others = 0, fits = [], pointed = -1, low = told.offsetTop + told.offsetHeight;      // low: where the text ends
 
 function setup() {
   const w = innerWidth, canvas = $('crowd'), h = canvas.clientHeight, narrow = w < 900;
-  const across = narrow ? 9 : 20, step = w * (narrow ? 1 : .95) / across, size = step / 83, deep = step * 1.6;
-  return { across, step, size, deep, floor: { turn: about(1, 0, 0, narrow ? 27 : 21), x: 0, y: -h / 2 + (narrow ? 46 : 60), z: 0 } };
+  const across = narrow ? 11 : 20, step = w * (narrow ? 1 : .95) / across, size = step / 83, tilt = narrow ? 27 : 21;
+  const deep = Math.max(step * .9, Math.min(step * 1.6, (h - low - 60 - 250 * size) / Math.ceil(place.length / across) / Math.sin(tilt * Math.PI / 180) * 1.12));      // all of them under the text
+  return { across, step, size, deep, floor: { turn: about(1, 0, 0, tilt), x: 0, y: -h / 2 + (narrow ? 34 : 60), z: 0 } };
 }
 const scene = { shape: family, near: .3, shy: null, delay: (i, n) => .5 * i / n,
   with: (c) => ({ ...setup(c), sizes, meant, others }), view: () => ({ ...DAY, lens: 26, soft: .2, ...onFloor(setup().floor, [-.4, 1, .5]) }) };
@@ -36,11 +37,15 @@ function look() {
   for (const maker of document.querySelectorAll('.maker')) maker.hidden = ![...maker.querySelectorAll('li')].some((row) => !row.hidden);
   told.replaceChildren();
   if (!some) told.textContent = hint;
-  else if (!fits.length) told.textContent = 'Not in this list, which does not mean no: any phone with Android 5 or later works.';
-  else fits.slice(0, 6).forEach((i) => told.append(Object.assign(document.createElement('a'), { href: `/phones/${PHONES[i].id}/`, textContent: PHONES[i].name }), ' '));
+  else if (tooOld(input.value)) told.textContent = tooOld(input.value);
+  else if (!fits.length) told.textContent = 'Not in this list, which does not mean no. ' + ANYTHING;
+  else fits.slice(0, 6).forEach((i) => told.append(Object.assign(document.createElement('a'), { href: `/phones/${PHONES[i].id}/`, textContent: short(PHONES[i].name) }), ' '));
+  low = told.offsetTop + told.offsetHeight;
   stage.touch();
 }
 input.addEventListener('input', look);
+addEventListener('resize', () => { low = told.offsetTop + told.offsetHeight; });
+document.fonts.ready.then(() => { low = told.offsetTop + told.offsetHeight; stage.touch(); });
 $('find').addEventListener('submit', (event) => { event.preventDefault(); if (fits.length) location.href = `/phones/${PHONES[fits[0]].id}/`; });
 input.value = new URLSearchParams(location.search).get('q') || input.value;
 if (input.value) look();

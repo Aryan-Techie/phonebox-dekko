@@ -4,7 +4,7 @@ description: What OLED burn-in is, what tests say about how long it takes, which
 short: An OLED can, an LCD cannot. What tests say about how long it takes, and how to avoid it.
 answer: An OLED screen can, if the same bright picture stands on it for hundreds of hours. An LCD does not burn in like that. Keep it dim, keep it black, let the picture move and let it rest when you do.
 date: 2026-12-25
-order: 3
+order: 5
 shape: clock
 next: plugged-in standby power
 ---

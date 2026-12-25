@@ -154,9 +154,8 @@ void main() {
     c = mix(c, lit + min(shine, vec3(.5)) * mix(1., .3, min(1., shows.w)), on) + shine * (1. - on);
     if (kind >= 3) {
       vec2 key = vec2(0., -box.y + chin * .5);
-      float d = kind == 3 ? slab(vLocal.xy - key, vec2(8.4, 2.9), 2.8) : kind == 4 ? length(vLocal.xy - key) - 3. : 9.;
-      if (kind == 3) { c = mix(c, face.rgb * .9 * falls(n) * .6 + shine * .8, 1. - smoothstep(0., wide, d)); c += body.rgb * studio(mirror, .3) * .5 * ring(d, .28 + .5 * wide); }
-      if (kind == 4) c += .22 * falls(n) * ring(d, .22 + .5 * wide);
+      float d = kind == 3 ? slab(vLocal.xy - key, vec2(8.4, 2.9), 2.8) : length(vLocal.xy - key) - 5.4;
+      if (kind == 3 || kind == 4) { c = mix(c, face.rgb * .9 * falls(n) * .6 + shine * .8, 1. - smoothstep(0., wide, d)); c += body.rgb * studio(mirror, .3) * .5 * ring(d, .28 + .5 * wide); }
     }
     if (top > 2.2) {      // the slit one listens to, and the little camera beside it
       float slit = slab(vLocal.xy - vec2(0., box.y - top * .5), vec2(5.2, .62), .6);

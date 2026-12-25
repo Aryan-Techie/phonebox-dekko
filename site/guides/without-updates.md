@@ -1,16 +1,18 @@
 title: Is an old phone without updates still safe to use?
 heading: Is it safe without updates?
-description: Android 13 and older get no more security fixes. What that means for a phone that only stands on a desk, what the British, New Zealand and German security offices say, and a list to work through before you use it.
+description: Android 13 and older get no more security fixes, an old iPhone sometimes does. What that means for a phone that only stands on a desk, what the British, New Zealand and German security offices say, and a list to work through before you use it.
 short: Not for your bank. For one job on your own network, yes, if you clear it first.
 answer: Not for banking, mail and browsing. For one job on your own desk, yes, if you treat it as a screen and not as a phone. Reset it, leave your accounts off it, and connect it by cable or on a network of its own.
 date: 2026-12-25
-order: 4
+order: 6
 shape: circle
 next: what-to-do plugged-in microphone
 ---
 ## Which phones are concerned
 
 Google’s [security bulletin for December 2026](https://source.android.com/docs/security/bulletin/2026/2026-12-01) lists fixes for Android 14 to 17. Android 13 and everything before it get none. That is nearly every phone in a drawer. Phones with Android 10 or later may still get some repairs through Google Play.
+
+Apple goes on mending old versions for longer. [Its list](https://support.apple.com/en-us/100100) has fixes for iOS 17, 18 and 26 from December 2026, and for iOS 15 and 16 from May. An iPhone 6 or older gets none.
 
 To see yours, open Settings and [look for the Android version](https://support.google.com/android/answer/7680439?hl=en) and the date of the security update.
 

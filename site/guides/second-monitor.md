@@ -4,7 +4,7 @@ description: Yes, with OpenDisplay, spacedesk, SuperDisplay or Deskreen. What ea
 short: Yes, with a free app. Whether you want to is a question of size.
 answer: Yes. OpenDisplay does it for Mac and Linux and spacedesk for Windows, both free. But six inches of desktop is not much. For a chat window it is fine. For things you look at and tap, a panel made for that size is better.
 date: 2026-12-25
-order: 7
+order: 9
 shape: drums
 next: stream-deck now-playing what-to-do
 ---
@@ -28,7 +28,7 @@ The computer draws a desktop, turns it into a video and sends it to the phone. S
 
 The size is the real limit. A phone on its side is about 14 centimetres wide. A window made for 60 centimetres does not become useful there. What does work: a chat, a log that scrolls, a timer, the meters of a recording.
 
-With a tablet all this looks better. If you have an old one, start there.
+With a tablet all this looks better. If you have an old one, start there. Many iPads can do it with nothing but [Apple’s own Sidecar](/guides/old-ipad/).
 
 ## Monitor or panel
 

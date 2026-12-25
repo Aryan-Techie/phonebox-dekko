@@ -1,13 +1,13 @@
 title: Can an old phone stay plugged in all day?
 heading: Can a phone stay plugged in all day?
 tab: Can you leave an old phone plugged in all the time?
-description: A phone on a desk stays on its cable for months. What that does to the battery, how to stop at 80 percent on Pixel, Samsung, Sony, OnePlus and Xiaomi, and how to spot a battery that has to go.
+description: A phone on a desk stays on its cable for months. What that does to the battery, how to stop at 80 percent on Pixel, Samsung, Sony, OnePlus, Xiaomi and iPhone, and how to spot a battery that has to go.
 short: Yes, if it is not kept full. How to stop at 80 percent, with and without a setting for it.
 answer: Yes, but do not keep it full. A battery ages fastest when it is full and warm. Hold it below 80 percent, keep it cool, and throw it out when it swells.
 date: 2026-12-25
 order: 1
 shape: battery
-next: burn-in without-updates power
+next: old-iphone burn-in without-updates
 ---
 ## What a full battery does to itself
 
@@ -28,6 +28,7 @@ Newer phones can do it by themselves. Look for these words in the battery settin
 | Sony Xperia | [Battery Care](https://helpguide.sony.net/mobile/xperia-5m2/v1/en/contents/TP1000335137.html), 80 or 90 percent, already in 2020 |
 | OnePlus with OxygenOS 14 or later | [Charging limit](https://www.androidauthority.com/oneplus-charging-limit-teardown-3456617/) |
 | Xiaomi | [Battery protection](https://www.mi.com/global/support/faq/details/KA-612092/), about 80 percent |
+| iPhone 15 and later | [Charge Limit](https://support.apple.com/en-us/108055), 80 to 100 percent |
 
 In the European Union every smartphone sold since 20 June 2025 [has to offer it](https://eur-lex.europa.eu/eli/reg/2023/1670/oj/eng).
 
@@ -36,6 +37,7 @@ In the European Union every smartphone sold since 20 June 2025 [has to offer it]
 Most phones in drawers are. Then something outside the phone has to pull the plug.
 
 - **By itself.** [PhoneBox](https://github.com/ersinkoc/phonebox) has a widget called Battery care. It asks the phone how full it is and switches a smart plug, or a USB hub that can turn off its ports. Dekko runs on PhoneBox, so you have it already.
+- **An iPhone or iPad** can switch a smart plug itself, with an automation of Apple’s Shortcuts app. [How to set it up](/guides/old-iphone/#battery)
 - **With a reminder.** [PB Battery](https://github.com/Aryan-Techie/pb-battery) is a small open source app that says when to plug in and when to unplug.
 - **By hand.** A plug-in timer that gives it one or two hours a day is crude, and far better than nothing.
 
