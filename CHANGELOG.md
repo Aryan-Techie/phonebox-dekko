@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.5.0 (2026-12-25)
+
+- **Tasks from your own notes.** The Tasks page now also reads the open boxes of an Obsidian vault, a Markdown file or a `todo.txt`: no account, no network. A tick on the phone ticks the line in the file. Dates, priorities, repeats and the global filter work as in Obsidian's Tasks plugin
+- The settings page offers the vaults Obsidian knows
+- The phone says so when Todoist refuses the token or the notes are not where they were. Before, only a log knew
+- On the website: [the guide to notes](https://dekko.aroice.in/guides/obsidian/)
+
 ## 1.4.1 (2026-12-25)
 
 - Standby stays when you lock the computer or walk away right after a hotkey closed a page. Before, it could be gone again after half a second
