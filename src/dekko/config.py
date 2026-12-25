@@ -4,7 +4,7 @@ import re
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from .common import CONFIG_DIR
+from .common import CONFIG_DIR, ME
 from .computer import computer
 from .pages import themes
 
@@ -60,7 +60,7 @@ def load(path=CONFIG_FILE):
     try:
         raw = json.loads(path.read_text(encoding="utf-8"))
     except FileNotFoundError:
-        raise ConfigError(f"{path} does not exist. Copy config.example.json there and edit it.") from None
+        raise ConfigError(f"{path} does not exist yet. {ME} settings makes one.") from None
     except json.JSONDecodeError as error:
         raise ConfigError(f"{path}, line {error.lineno}: not valid JSON ({error.msg}).") from None
     return check(raw)

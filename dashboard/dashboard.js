@@ -47,7 +47,7 @@ function drawing(name) {
 function iconOf(look) {
   const node = el('div', { class: 'icon' });
   if (!look) return node;
-  if (look.icon) node.style.backgroundImage = `url("${look.icon}")`;
+  if (look.icon) node.style.background = `url("${look.icon}") center / contain no-repeat`;
   else {
     node.style.background = `linear-gradient(160deg, ${look.colors[0]}, ${look.colors[1]})`;
     node.append(look.glyph ? drawing(look.glyph) : look.letter);
@@ -371,7 +371,7 @@ function drawParts() {
       flick('live.show', 'Light while they are in use', 'Red, at the upper edge of every page. A tap mutes the microphone for all apps', drawParts),
       ...on('live.show', list('live.ignore', 'No light for', 'Apps that may listen, such as one for dictation, with commas between them'))),
     section(state.linux ? 'Controls' : 'Mac controls',
-      flick('recorder.enabled', 'Record button', 'Screen and sound. Needs ' + (state.linux ? 'gpu-screen-recorder or wf-recorder' : 'macOS 15'), drawParts),
+      state.computer === 'PC' ? null : flick('recorder.enabled', 'Record button', 'Screen and sound. Needs ' + (state.linux ? 'gpu-screen-recorder or wf-recorder' : 'macOS 15'), drawParts),
       ...on('recorder.enabled', flick('recorder.microphone', 'Record your voice too', 'With the microphone in use'), text('recorder.folder', 'Recordings go to', null, { empty: state.defaults.recorder.folder })),
       state.linux ? null : text('controls.focusShortcut', 'Do Not Disturb shortcut', 'The name of your shortcut in the Shortcuts app. Empty hides the button.', { placeholder: 'None' }),
       text('controls.screenshot', 'Screenshot tool', '“system”, or an app link such as shottr://grab/area', { empty: 'system' }),
