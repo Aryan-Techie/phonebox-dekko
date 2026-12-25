@@ -65,6 +65,14 @@ class Dashboard(unittest.TestCase):
             self.assertEqual(self.call("GET", path)[0].status, 404, path)
         self.assertNotIn(self.key.encode(), self.call("GET", "/")[1])
 
+    def test_who_is_refused_hears_why(self):
+        """Also with a lot to say: an answer that comes while somebody still sends gets lost when the line closes."""
+        self.start(CONFIG)
+        much = {"picture": "x" * 6_000_000}
+        self.assertEqual(self.call("POST", "/api/state", much, X_Dekko_Key="from an earlier start")[0].status, 403)
+        self.assertEqual(self.call("POST", "/api/nothing", much, X_Dekko_Key=self.key)[0].status, 404)
+        self.assertEqual(self.call("POST", "/api/icon", {"picture": "x" * 13_000_000}, X_Dekko_Key=self.key)[0].status, 413)
+
     def test_a_first_start_offers_only_what_this_mac_has(self):
         home = self.start()
         status, state = self.ask("state")

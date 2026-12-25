@@ -318,13 +318,18 @@ class Recording:
             if time.monotonic() > wait:
                 raise OSError("Windows gives no picture of this screen")
             time.sleep(.004)
-        self.start, self.drawn, self.heard = now(), -1, 0
+        self.start, self.heard = now(), 0
         self.picture = self.look()
+        self.draw(0)      # at once: Windows cannot finish a film without a picture
         self.sources = [Source(way, self.start) for way in ((sound.OUT, sound.IN) if microphone else (sound.OUT,))]
         self.hears_you = microphone and bool(self.sources[1].client)
 
     def look(self):
         return self.file.piece(self.screen.wide * self.screen.high * 4, self.screen.read)
+
+    def draw(self, n):
+        self.file.write(self.file.video, self.picture, n * SECOND // FPS, SECOND // FPS)
+        self.drawn = n
 
     def step(self, last=False):
         at = now() - self.start
@@ -332,8 +337,7 @@ class Recording:
         if n > self.drawn:      # one for every moment, also where nothing has changed: Windows' encoder fills holes one picture late
             if self.screen.take():
                 self.picture = self.look()
-            self.file.write(self.file.video, self.picture, n * SECOND // FPS, SECOND // FPS)
-            self.drawn = n
+            self.draw(n)
         for source in self.sources:
             source.listen()
         many = at * RATE // SECOND - (0 if last else int(BEHIND * RATE)) - self.heard

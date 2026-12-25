@@ -214,7 +214,7 @@ class Windows(unittest.TestCase):
             self.assertEqual((state["computer"], state["linux"]), ("PC", True))      # the page asks for `linux` where it means: not a Mac
             self.assertEqual(state["file"], str(self.roaming / "Dekko" / "config.json"))
             with self.assertRaises(urllib.error.HTTPError) as refused:
-                urllib.request.urlopen(urllib.request.Request(address + "api/state", b"{}"), timeout=30)
+                urllib.request.urlopen(urllib.request.Request(address + "api/state", b"{" + b" " * 3_000_000 + b"}"), timeout=30)      # Windows cuts the line of somebody it has not heard out
             refused.exception.close()
         finally:
             program.terminate()
@@ -386,6 +386,14 @@ class Parts(unittest.TestCase):
                 source.listen()
         self.assertEqual([one for one in used if one[1] != "asked"], [("speakers", "started"), ("speakers", "stopped"), ("headphones", "started")])
 
+    def test_a_film_that_ends_at_once(self):
+        """Also on a computer without any sound device."""
+        if not can_film():
+            self.skipTest("this Windows gives no pictures of its screen, or has no encoder")
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(sound, "current", lambda way: None):
+            recorder.Recording(str(Path(folder, "short.mp4")), True).close()
+            self.assertGreater(Path(folder, "short.mp4").stat().st_size, 1000)
+
     def test_the_file_is_whole_before_windows_signs_you_out(self):
         done = []
         farewell = recorder.Farewell(lambda: done.append(True))
@@ -431,7 +439,9 @@ def can_film():
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
         try:
             film = recorder.Recording(str(Path(folder, "try.mp4")), False)
-            film.step()
+            for _ in range(20):
+                film.step()
+                time.sleep(.02)
             film.close()
         except OSError as error:
             print("no film on this computer:", error, file=sys.stderr)

@@ -261,18 +261,28 @@ def handler(board, address):
             page = board.previews.get(path[len("/preview/"):]) if path.startswith("/preview/") else None
             return self.answer(200, page.encode(), "text/html", PREVIEW_POLICY) if page else self.answer(404, {"error": "Not here."})
 
+        def sent(self):
+            """What came with the request, or None if it is too much. Also what is refused is read, up to a point: whoever is still
+            sending when the line closes never sees the answer that says why."""
+            size = max(0, int(self.headers.get("Content-Length") or 0))
+            if size <= MOST_BYTES:
+                return self.rfile.read(size)
+            self.close_connection = True
+            for _ in range(min(size, 8 * MOST_BYTES) >> 16):
+                self.rfile.read(1 << 16)
+            return None
+
         def do_POST(self):
+            data = self.sent()
             key = (self.headers.get("X-Dekko-Key") or "").encode()
             if not self.is_ours() or not secrets.compare_digest(key, board.key.encode()):
                 return self.answer(403, {"error": f"This page is from an earlier start. Run {installer.ME} settings again."})
-            size = int(self.headers.get("Content-Length") or 0)
             ask = board.ASKS.get(self.path[len("/api/"):]) if self.path.startswith("/api/") else None
-            if not ask or size > MOST_BYTES:
-                self.close_connection = True
+            if not ask or data is None:
                 return self.answer(413 if ask else 404, {"error": "This picture is too large." if ask else "Not here."})
             board.heard = time.monotonic()
             try:
-                return self.answer(200, ask(board, json.loads(self.rfile.read(size) or b"{}")))
+                return self.answer(200, ask(board, json.loads(data or b"{}")))
             except (config.ConfigError, installer.InstallError, phonebox.PhoneBoxError) as error:
                 return self.answer(400, {"error": str(error)})
             except (KeyError, TypeError, ValueError) as error:

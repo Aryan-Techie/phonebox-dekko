@@ -9,6 +9,7 @@
 - Put on headphones in the middle, and the recording goes on with what you hear there
 - Signing out or shutting down during a recording saves it first
 - On every system: a recording that runs when you uninstall Dekko, or switch the button off, is ended and saved. Before, it went on with no button left to stop it
+- The settings page says why it refuses something, also when that was large, such as a picture above 12 MB. Before, the line sometimes closed without a word
 
 ## 1.10.0 (2026-12-25)
 
