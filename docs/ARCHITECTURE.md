@@ -86,6 +86,12 @@ On Linux it listens to the window manager (Hyprland's, Sway's or niri's socket) 
 
 On Windows it is told when another window comes to the front, when the screens go off, and when Windows writes down that an app took the microphone or camera or that a sound output came. Every 2 s it asks PhoneBox for the song, and Windows whether the screen is locked, whether it is light or dark and how long nobody has touched the computer. There are no libraries for this: `api.py` calls Windows and its COM objects through Python's `ctypes`. Windows has nothing without an administrator that starts a program again when it fails, so `keeper.py` does; it starts at sign-in.
 
+## Recording the screen
+
+The recorder is a program of its own on every system: a small app on the Mac, `gpu-screen-recorder` or `wf-recorder` on Linux, and `recorder.py` on Windows. A tap starts it, the next one tells it to finish its file. If it ends by itself the watcher notices, and taking Dekko away ends and saves a recording first.
+
+On Windows `recorder.py` takes pictures from `Windows.Graphics.Capture`, the sound of the loudspeakers and the microphone from WASAPI, and gives both to Media Foundation, which writes H.264 and AAC with the graphics card's encoder if there is one. Three things keep sound and picture together, and each was found by measuring: the encoder gets a picture for every thirtieth of a second, also when nothing moved, because it fills holes one picture late; it is told not to reorder pictures, because the file would start a tenth of a second late; and every piece of sound goes where its own clock says. A window that nobody sees waits for Windows to sign you out, so that the file is whole before it does.
+
 ## Installing
 
 1. Read and check the config, PhoneBox's version, and what the computer has.

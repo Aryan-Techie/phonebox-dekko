@@ -32,7 +32,7 @@ The pages were easy: they are the same ones. What took the work is everything be
 
 ## What it cannot do yet
 
-Record the screen. Apple's Reminders and Shortcuts stay on the Mac, naturally.
+Record the screen (it can, [since 1.11](/blog/dekko-1-11/)). Apple's Reminders and Shortcuts stay on the Mac, naturally.
 
 ## What nobody has seen
 

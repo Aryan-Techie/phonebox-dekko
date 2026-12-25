@@ -29,7 +29,7 @@ def build(folder, part, oldest):
                                       "-o", str(program), *map(str, sources)], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
 
 
-@unittest.skipUnless(platform.system() == "Darwin" and shutil.which("swiftc"), "needs a Mac with swiftc")
+@unittest.skipUnless(platform.system() == "Darwin", "needs a Mac")
 class Uninstall(unittest.TestCase):
     def test_a_recording_is_ended_and_nothing_else_is(self):
         with tempfile.TemporaryDirectory() as folder, mock.patch.object(mac, "SHARE", Path(folder)):
@@ -46,6 +46,7 @@ class Uninstall(unittest.TestCase):
                 process.kill()
 
 
+@unittest.skipUnless(platform.system() == "Darwin" and shutil.which("swiftc"), "needs a Mac with swiftc")
 class MacTools(unittest.TestCase, RunsCommands):
     @classmethod
     def setUpClass(cls):

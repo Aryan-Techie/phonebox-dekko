@@ -212,7 +212,7 @@
         "enabled": {
           "type": "boolean",
           "default": false,
-          "description": "The Record button. Not on Windows yet."
+          "description": "The Record button. Needs macOS 15, Windows 10 version 1903, or gpu-screen-recorder or wf-recorder on Linux."
         },
         "folder": {
           "type": "string",

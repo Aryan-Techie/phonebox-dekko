@@ -110,12 +110,13 @@ Nothing else has to be installed, and nothing asks for an administrator. This is
 | **Colours** | follow Windows' light or dark mode and your accent colour. A theme of your own goes before that |
 | **Do Not Disturb** | is Windows 11's own switch. It has no public way in, so a future Windows may hide the button |
 | **Screenshot** | opens the Snipping Tool |
+| **Record** | takes the screen with the window in use, with the computer's sound and your voice, into an `.mp4` in *Videos*. Windows draws a yellow frame around that screen for as long; it is not in the film. Needs Windows 10 version 1903 or later |
 | **Commands** | run in `cmd`, in your home folder. For PowerShell write `powershell -File script.ps1` |
 | **Meetings** | come from the calendars you added in PhoneBox's settings |
 | **Notes** | open in Obsidian if they are in a vault, else in your app for them, else in Notepad |
 | **What starts with Windows** | shows Dekko's icon there, but the name *Python*: that is the program it runs in |
 
-Not there yet: recording the screen, and tasks from Apple's Reminders.
+Only Apple's Reminders and Shortcuts are not there.
 
 Windows' firewall asks once whether networks may access PhoneBox, when you add an iPhone or iPad. After a *Cancel* it never asks again: tick *PhoneBoxAgent* under *Windows Security > Firewall & network protection > Allow an app through firewall*.
 

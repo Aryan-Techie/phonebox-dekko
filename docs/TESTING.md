@@ -1,6 +1,6 @@
 # What was tested
 
-Dekko says only what was tried. This is the state of version 1.10.0.
+Dekko says only what was tried. This is the state of version 1.11.0.
 
 ## Tested by the test suite
 
@@ -17,6 +17,7 @@ Dekko says only what was tried. This is the state of version 1.10.0.
 | Tasks from Reminders | With reminders the test makes up: what is shown, moves, priorities, alarms and time zones |
 | The Mac programs | They build without warnings. The helper reads icons, sends its values to the stand-in, and runs and stops commands |
 | The Linux programs | Against stand-ins for Hyprland, the sound server and the desktop's tools: opening, showing, closing, sound, locking, themes, meetings, commands, and that the watcher hears of changes and asks for little |
+| Recording on Windows | A film from tap to tap: that it has a picture and a sound track of the same length, 30 pictures a second and none out of order, and that uninstalling saves one that runs. Where the Windows it runs on has no screen or no encoder, this is left out and says so |
 | Windows | On a Windows of GitHub's: `install.ps1` from nothing, in a home folder with spaces, an umlaut, an `&` and brackets in its name; the settings page; what PhoneBox starts when something is tapped; commands, tasks from notes, opening and closing an app; the update; and that uninstalling leaves nothing but the config. Tasks, notes, the config and the pages' builder run there as well |
 | The website | In Chromium with every run: that the phone follows the text, taps with a mouse, taps and swipes with a finger, what the wall says, sound, the search for a phone, words that nothing covers in seven sizes of window, pages without a script, less motion for those who ask for it, and every link, title and picture of all pages. With a checker for accessibility (axe) on every page, by hand. Once by hand in Firefox and in the WebKit that macOS has for Safari. Not on a real phone |
 | `install.sh`, `update` and `rollback` | With a repository, a Homebrew and releases of their own: from nothing, again, a yes, a no and no answer, going back and forward again, a release that does not install, also after one that did, the internet going away in the middle, a first install that was interrupted, files, commits and a branch of the user's, and PhoneBox that does not answer or is newer than Dekko knows. Refused: a changed `release.json`, files from Homebrew that are not the signed ones, somebody else's key, a tag that was moved, an older version, another version than the one shown. On a Windows of GitHub's also a changed archive and a version that does not start |
@@ -27,6 +28,16 @@ Dekko says only what was tried. This is the state of version 1.10.0.
 | Python 3.9 | The version that comes with Apple's tools |
 
 ## Tried by hand
+
+Version 1.11.0, on Windows 11 (24H2) in a virtual machine without a graphics card:
+
+| | |
+|---|---|
+| Recording | From the tap to the first picture it took about a second, and 0.4 seconds to save. Its colours were right to within 4 of 255 |
+| Sound and picture | A window that turns white when Windows hears a beep, filmed for 45 seconds: the two were 0.04 to 0.11 seconds apart in the film, the window's own delay included, and no further apart at the end |
+| Sizes | 1280×800 and 1920×1080 took about one of six processor cores, 3840×2160 took four, and all had 30 pictures a second. A graphics card does most of that work itself |
+| The microphone | The light on the phone's edge named *Dekko Recorder*. The microphone was one that hears nothing |
+| Windows signing out | A window that Windows asks was asked. The file was whole after 0.3 seconds |
 
 Version 1.10.0: the tests for Windows ran on Windows 11 in a virtual machine as well.
 
@@ -109,7 +120,7 @@ Sway 1.12, on a screen that exists only in memory: hearing of windows, to the fr
 
 ## Not tested yet
 
-- **On Windows:** a real phone, a real microphone or camera, more than one monitor, joining a meeting, sleep, screens off, Windows 10, and a computer with an ARM processor.
+- **On Windows:** a real phone, a real microphone or camera, recording with a graphics card's own encoder, more than one monitor, joining a meeting, sleep, screens off, Windows 10, and a computer with an ARM processor.
 - **An update from GitHub itself**, from a version that asks to the next one: there has been none yet. `brew upgrade` was tried only against a stand-in.
 - **On Linux:** a phone on the cable, locking, sleep, screens off, joining a meeting, i3, niri, and desktops such as GNOME and KDE. The Tasks page runs the same program as on a Mac.
 - **On a real phone:** the Tasks page, meetings, screen recording, lock, screens off and sleep, and Standby while the Mac is locked.

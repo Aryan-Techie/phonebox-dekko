@@ -76,6 +76,8 @@ Some monitors and interfaces have no volume macOS can change.
 **The recording is silent or black**
 Allow *Dekko Recorder* under *Screen & System Audio Recording* and *Microphone*. Films from some streaming services stay black for every recorder.
 
+On Windows, if your voice is missing: *Settings > Privacy & security > Microphone > Let desktop apps access your microphone*. The phone says *no mic* while it records without one. If nothing is recorded at all, `%LOCALAPPDATA%\Dekko\data\state\recorder.log` says why.
+
 **A swipe up or down does nothing**
 In PhoneBox's settings, *Shortcuts* has to be a page of Dekko's. A widget added to that page takes the swipes that start on it.
 

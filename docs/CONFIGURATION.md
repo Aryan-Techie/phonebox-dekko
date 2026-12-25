@@ -85,8 +85,8 @@ The drawings of the pages themselves work too: `speaker` `muted` `moon` `capture
 | `meetings.calendars` | `[]` | Groups of calendars: `{ "name": "Work", "include": ["Team"] }`, on a Mac also whole accounts. Empty shows all of them together |
 | `meetings.minutesBefore` | `2` | When the popup comes. `0` turns it off |
 | `meetings.links` | `[]` | More video calls to recognise: `{ "name": "Huddle", "host": "huddle.example.com" }`. Meet, Zoom, Teams, Webex, FaceTime, Whereby and Jitsi are known |
-| `recorder.enabled` | `false` | The Record button. Needs macOS 15, or `gpu-screen-recorder` or `wf-recorder` on Linux. Not on Windows yet |
-| `recorder.folder` | `"~/Movies"`, on Linux `"~/Videos"` | Where recordings go |
+| `recorder.enabled` | `false` | The Record button. Needs macOS 15, Windows 10 version 1903, or `gpu-screen-recorder` or `wf-recorder` on Linux |
+| `recorder.folder` | `"~/Movies"`, on Windows and Linux `"~/Videos"` | Where recordings go |
 | `recorder.microphone` | `true` | Record your voice as well. `wf-recorder` takes one source: with this on it records your voice and not the computer's sound |
 
 ## Controls

@@ -48,11 +48,10 @@ your apps, tasks, music and controls, beside your keyboard.</p>
 
 |  | Mac | Windows (new, [try it](#known-limits)) | Linux |
 |---|---|---|---|
-| **Needs** | macOS 14 or later (15 for screen recording) and Apple's command line tools: `xcode-select --install` | Windows 11, or 10 from version 1809 on. No administrator | systemd, Python 3.9 or later, and `pactl` |
+| **Needs** | macOS 14 or later (15 for screen recording) and Apple's command line tools: `xcode-select --install` | Windows 11, or 10 from version 1809 on (1903 for screen recording). No administrator | systemd, Python 3.9 or later, and `pactl` |
 | **For Music** | `brew install nowplaying-cli` | Nothing | `playerctl` |
 | **Desktops** |  |  | All of it: Hyprland (so [Omarchy](https://omarchy.org) too) and Sway. Made for i3 and niri as well, but not tried there yet. GNOME, KDE and others open apps, but cannot say which are running |
 | **Websites as shortcuts** | Safari, or a Chromium browser: Chrome, Brave, Edge, Helium, Vivaldi and others | A Chromium browser, such as Edge | A Chromium browser |
-| **Not there yet** |  | Screen recording |  |
 
 You want to read a script before you run it? Here they are: [for Mac and Linux](install.sh), [for Windows](install.ps1). The first clones this repository into `~/.dekko`, puts a command `dekko` in `~/.local/bin` and opens the settings; you can also clone it yourself and run `./dekko settings`. The second puts Dekko and a Python of its own, checked against python.org's sum, into `%LOCALAPPDATA%\Dekko`, and Dekko into your Start menu.
 
@@ -225,7 +224,7 @@ Dekko never updates itself. It takes only releases that are signed with its key,
 
 **Does it work without Todoist, meetings or Raycast?** Yes. Parts you do not switch on are not installed, and tasks can come from a plain text file.
 
-**Windows?** Yes, since 1.8.0, and it is looking for people who try it. Everything but the screen recorder is there. [What is different](docs/SETUP.md#3-on-windows)
+**Windows?** Yes, since 1.8.0, and it is looking for people who try it. Everything is there but Apple's own Reminders and Shortcuts. [What is different](docs/SETUP.md#3-on-windows)
 
 **Why does it build something on my Mac?** The helpers are about 1,000 lines of Swift. Building it where it runs means you can read what you run, and no unsigned download is involved. On Windows and Linux they are Python and nothing is built.
 

@@ -29,13 +29,10 @@ It takes a few seconds and never asks for an administrator. Nothing else has to 
 - **Buttons** that run a command and tell you with a tick or a cross how it ended
 - **Music** from any player that Windows knows, also from a page in the browser: cover, lyrics, the bar to drag
 - **Volume, sound outputs, Do Not Disturb, the Snipping Tool, lock**
+- **Record:** one tap films the screen with its sound and your voice, the next one saves it. [How that compares](/guides/record-screen/)
 - **Tasks** from Todoist, or from your notes: an Obsidian vault, a Markdown file, a `todo.txt`
 - **A clock** when you lock the PC or walk away, and a red light while an app uses the microphone or camera
 - **Your colours.** The phone follows light and dark, with the accent colour you chose
-
-## What is not there yet
-
-Recording the screen. Everything else that Dekko does on a Mac it does here, but for Apple's own Reminders and Shortcuts.
 
 ## What we have not seen
 

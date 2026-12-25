@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.11.0 (2026-12-25)
+
+**Windows records its screen too.** That was the last thing the Mac and Linux could do and Windows could not.
+
+- **The Record button on Windows:** the screen with the window in use, the computer's sound and your voice, in one `.mp4` in *Videos*. Nothing has to be installed for it. Switch it on under *Controls* on the settings page. It needs Windows 11, or 10 from version 1903 on
+- While it runs, Windows draws a yellow frame around the screen, the phone counts the time, and its red light names *Dekko Recorder* if the microphone is used. Without a microphone it says so
+- Signing out or shutting down during a recording saves it first
+- On every system: a recording that runs when you uninstall Dekko, or switch the button off, is ended and saved. Before, it went on with no button left to stop it
+
 ## 1.10.0 (2026-12-25)
 
 **New versions come when you say so, and you can go back.** Dekko never changes itself.
