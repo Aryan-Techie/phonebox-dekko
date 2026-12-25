@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.11.1 (2026-12-26)
+
+- `dekko rollback` straight after an update really runs the version from before. If both happened within the same second, Python could go on with parts of the newer one
+- The website: the headline of the front page no longer shines through behind the word that follows it
+
 ## 1.11.0 (2026-12-25)
 
 **Windows records its screen too.** That was the last thing the Mac and Linux could do and Windows could not.
