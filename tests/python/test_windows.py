@@ -211,7 +211,7 @@ class Windows(unittest.TestCase):
             request = urllib.request.Request(address + "api/state", b"{}", {"X-Dekko-Key": key, "Content-Type": "application/json"})
             with urllib.request.urlopen(request, timeout=30) as answer:
                 state = json.load(answer)
-            self.assertEqual(state["computer"], "PC")
+            self.assertEqual((state["computer"], state["linux"]), ("PC", True))      # the page asks for `linux` where it means: not a Mac
             self.assertEqual(state["file"], str(self.roaming / "Dekko" / "config.json"))
             with self.assertRaises(urllib.error.HTTPError) as refused:
                 urllib.request.urlopen(urllib.request.Request(address + "api/state", b"{}"), timeout=30)

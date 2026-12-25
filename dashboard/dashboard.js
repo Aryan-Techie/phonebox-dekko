@@ -384,7 +384,7 @@ function drawParts() {
       flick('live.show', 'Light while they are in use', 'Red, at the upper edge of every page. A tap mutes the microphone for all apps', drawParts),
       ...on('live.show', list('live.ignore', 'No light for', 'Apps that may listen, such as one for dictation, with commas between them'))),
     section(state.linux ? 'Controls' : 'Mac controls',
-      flick('recorder.enabled', 'Record button', 'Screen and sound. Needs ' + (state.linux ? 'gpu-screen-recorder or wf-recorder' : state.computer === 'PC' ? 'Windows 11, or 10 from version 1903 on' : 'macOS 15'), drawParts),
+      flick('recorder.enabled', 'Record button', 'Screen and sound. Needs ' + ({ Mac: 'macOS 15', PC: 'Windows 11, or 10 from version 1903 on' }[state.computer] || 'gpu-screen-recorder or wf-recorder'), drawParts),
       ...on('recorder.enabled', flick('recorder.microphone', 'Record your voice too', 'With the microphone in use'), text('recorder.folder', 'Recordings go to', null, { empty: state.defaults.recorder.folder })),
       state.linux ? null : text('controls.focusShortcut', 'Do Not Disturb shortcut', 'The name of your shortcut in the Shortcuts app. Empty hides the button.', { placeholder: 'None' }),
       text('controls.screenshot', 'Screenshot tool', '“system”, or an app link such as shottr://grab/area', { empty: 'system' }),

@@ -274,3 +274,16 @@ test('asks nobody but its own program, and says so when that has ended', async (
   await other.locator('#status.wrong', { hasText: 'Run ./dekko settings again' }).waitFor();
   await other.close();
 });
+
+test('offers to record the screen on Windows too, and says what that needs', async () => {
+  const windows = await browser.newPage({ viewport: { width: 1300, height: 1000 } });
+  await windows.route('**/api/state', async (route) => {
+    const answer = await route.fetch();
+    await route.fulfill({ response: answer, json: { ...await answer.json(), computer: 'PC', linux: true } });      // `linux` means: not a Mac
+  });
+  await windows.goto(link);
+  const row = windows.locator('label, .field', { hasText: 'Record button' }).last();
+  await row.waitFor();
+  assert.match(await row.innerText(), /Needs Windows 11, or 10 from version 1903 on/);
+  await windows.close();
+});
