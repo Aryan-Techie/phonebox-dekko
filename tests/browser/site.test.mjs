@@ -43,14 +43,11 @@ describe('The website', { concurrency: 3 }, () => {
     return [at.x / at.w + home.left, at.y / at.w + home.top];
   }, [x, y]);
 
-  /** Until the phone in the photo stands still, however slow the computer. */
-  const rest = async (tab) => {
-    await tab.waitForTimeout(300);
-    await tab.evaluate(async () => {
-      const seen = () => document.getElementById('phone').style.transform;
-      for (let was = seen(), still = 0; still < 5; still = was === (was = seen()) ? still + 1 : 0) await new Promise((done) => setTimeout(done, 60));
-    });
-  };
+  /** Until the phone in the photo stands still, however slow the computer: counted in pictures drawn, not in time. */
+  const rest = (tab) => tab.evaluate(async () => {
+    const seen = () => document.getElementById('phone').style.transform;
+    for (let was = '', still = 0; still < 8; still = was === (was = seen()) ? still + 1 : 0) await new Promise(requestAnimationFrame);
+  });
   /** The word that stands on the wall. */
   const sign = (tab, text) => tab.waitForFunction((wanted) => [...document.querySelectorAll('.sign')].some((node) => node.textContent.trim() === wanted && getComputedStyle(node).visibility === 'visible' && !node.classList.contains('down')), text);
 
