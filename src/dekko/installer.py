@@ -90,7 +90,31 @@ def unused_values(chosen):
 # ---- update
 
 def update(say=print):
-    """Brings this folder up to date, and what is installed with it."""
+    """Brings Dekko up to date, and what is installed with it."""
+    root = update_with_homebrew() if homebrew() else update_with_git()
+    news = news_since((root / "CHANGELOG.md").read_text(encoding="utf-8"), __version__)
+    say(news or "This is the newest version.")
+    if read_state().get("version"):      # with the new code, not with what this process has loaded
+        done = subprocess.run([sys.executable, str(root / "dekko"), "install"], check=False)
+        if done.returncode:
+            raise InstallError(f"The new version is here but not installed. When the above is solved: {ME} install")
+
+
+def homebrew():
+    """Homebrew's folder, such as /opt/homebrew, if this Dekko came with it."""
+    return Path(*ROOT.parts[:ROOT.parts.index("Cellar")]) if "Cellar" in ROOT.parts else None
+
+
+def update_with_homebrew():
+    """Every version has a folder of its own there. Returns that of the newest."""
+    for words in (["update", "--quiet"], ["upgrade", "--quiet", "dekko"]):
+        done = subprocess.run([str(homebrew() / "bin/brew"), *words], capture_output=True, text=True, check=False)
+        if done.returncode:
+            raise InstallError(f"There was no update:\n{done.stderr.strip()}")
+    return homebrew() / "opt/dekko/libexec"
+
+
+def update_with_git():
     if not (ROOT / ".git").exists():
         raise InstallError(f"{tilde(ROOT)} did not come from git, so it cannot update itself. The newest version is at https://github.com/Aryan-Techie/phonebox-dekko")
 
@@ -101,12 +125,7 @@ def update(say=print):
     pulled = git("pull", "--ff-only")
     if pulled.returncode:
         raise InstallError(f"There was no update:\n{pulled.stderr.strip()}")
-    news = news_since((ROOT / "CHANGELOG.md").read_text(encoding="utf-8"), __version__)
-    say(news or "This is the newest version.")
-    if read_state().get("version"):      # with the new code, not with what this process has loaded
-        done = subprocess.run([sys.executable, str(ROOT / "dekko"), "install"], check=False)
-        if done.returncode:
-            raise InstallError(f"The new version is here but not installed. When the above is solved: {ME} install")
+    return ROOT
 
 
 def news_since(changelog, version):
@@ -159,6 +178,8 @@ def uninstall(purge=False, dry_run=False, without_phonebox=False, say=print):
         say("Dekko is gone, with your config, icons, token and backups.")
     else:
         say(f"Dekko is gone. Your config, icons, token and backups are still in {tilde(CONFIG_DIR)}.")
+    if homebrew():
+        return say("What is left is the command. Homebrew takes it away: brew uninstall dekko")
     link = Path("~/.local/bin/dekko").expanduser()
     linked = link.is_symlink() and link.resolve() == ROOT / "dekko"
     say(f"What is left is what you got it with: {tilde(ROOT)}" + (f" and {tilde(link)}" if linked else "") + ". Delete that too if you don't want it back.")

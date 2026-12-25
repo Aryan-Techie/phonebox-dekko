@@ -75,6 +75,37 @@ class Update(unittest.TestCase):
         self.assertIn("You changed Dekko's own files", self.said)
         self.assertEqual((self.place / "README.md").read_text(), "mine")
 
+    def test_with_homebrew(self):
+        """As it is there: a folder for each version, opt/dekko for the newest, and a `brew` that is made up."""
+        prefix = self.home.path / "homebrew"
+        old, new, link = prefix / "Cellar/dekko/1.0.0/libexec", prefix / "Cellar/dekko/99.0.0/libexec", prefix / "bin/dekko"
+        shutil.copytree(self.origin, old, ignore=shutil.ignore_patterns(".git"))
+        for place, goal in ((link, old / "dekko"), (prefix / "opt/dekko", old.parent)):
+            place.parent.mkdir(exist_ok=True)
+            place.symlink_to(goal)
+        brew = prefix / "bin/brew"
+        brew.write_text(f'#!/bin/sh\necho "$@" >> "{prefix}/asked"\n[ "$1" = upgrade ] && [ -d "{new}" ] && ln -sfn "{new.parent}" "{prefix}/opt/dekko"\n[ ! -e "{prefix}/broken" ] || {{ echo "no network" >&2; exit 1; }}\n')
+        brew.chmod(0o755)
+        self.assertEqual(self.run_it(link, "install"), 0, self.said)
+        self.assertEqual(self.run_it(link, "update"), 0, self.said)
+        self.assertIn("This is the newest version.", self.said)
+        self.assertEqual((prefix / "asked").read_text(), "update --quiet\nupgrade --quiet dekko\n")
+
+        shutil.copytree(old, new)
+        (new / "CHANGELOG.md").write_text((old / "CHANGELOG.md").read_text().replace("## ", "## 99.0.0 (2099-01-01)\n\n- Something new\n\n## ", 1))
+        (new / "src/dekko/__init__.py").write_text('__version__ = "99.0.0"\n')
+        self.assertEqual(self.run_it(link, "update"), 0, self.said)
+        self.assertIn("- Something new", self.said)
+        self.assertIn('"version": "99.0.0"', (self.home.share / "state/install.json").read_text())
+
+        self.assertEqual(self.run_it(link, "demo", "--build-only"), 0, self.said)
+        self.assertFalse((old / "build").exists(), "Homebrew's folder is not for files of ours")
+        (prefix / "broken").write_text("")
+        self.assertEqual(self.run_it(link, "update"), 1)
+        self.assertIn("no network", self.said)
+        self.assertEqual(self.run_it(link, "uninstall"), 0, self.said)
+        self.assertIn("brew uninstall dekko", self.said)
+
     def test_a_folder_of_your_own(self):
         done = subprocess.run(["bash", str(ROOT / "install.sh")], cwd=self.home.path, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60,
                               env={**self.home.env(DEKKO_FROM=f"file://{self.origin}", DEKKO_DIR="mine"), "PATH": f"{self.bin}:/usr/bin:/bin:/usr/sbin"})

@@ -6,6 +6,7 @@ import re
 from pathlib import Path
 
 from . import config, icons, pages, settings
+from .computer import computer
 
 ROOT = Path(__file__).resolve().parents[2]
 DEMO_DIR = ROOT / "demo"
@@ -13,7 +14,7 @@ LOGO = DEMO_DIR / "logo.webp"
 
 
 def build(out=None):
-    out = Path(out or ROOT / "build" / "demo.html")
+    out = Path(out or (ROOT / "build" if (ROOT / ".git").exists() else computer.CACHE) / "demo.html")
     chosen = config.check(json.loads(source("config.json")))
     html = render(chosen, icons.pictures(chosen, folder=DEMO_DIR / "icons"))
     out.parent.mkdir(parents=True, exist_ok=True)

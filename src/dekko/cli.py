@@ -15,7 +15,7 @@ def main(words=None):
 
     command = commands.add_parser("demo", help="see every page in your browser; needs no phone and no PhoneBox")
     command.add_argument("--build-only", action="store_true", help="write the page and do not open it")
-    command.add_argument("--out", metavar="FILE", help="where to write it (build/demo.html)")
+    command.add_argument("--out", metavar="FILE", help="where to write it")
 
     command = commands.add_parser("install", help="install, or bring everything up to date after a change")
     command.add_argument("--recommended", action="store_true", help="also set the PhoneBox display settings Dekko looks best with")
