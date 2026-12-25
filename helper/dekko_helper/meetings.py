@@ -12,7 +12,7 @@ import urllib.request
 from datetime import datetime
 
 from . import part
-from .common import STATE, number, private
+from .common import STATE, number, private, swap
 
 LINKS = STATE / "meeting-links.json"
 SERVICES = (("Meet", "meet.google.com"), ("Zoom", "zoom.us"), ("Teams", "teams.microsoft.com"), ("Teams", "teams.live.com"), ("Webex", "webex.com"), ("FaceTime", "facetime.apple.com"),
@@ -122,7 +122,7 @@ class Meetings:
         new = LINKS.with_suffix(".new")
         with open(new, "w", encoding="utf-8", opener=private) as file:
             json.dump(links, file)
-        new.replace(LINKS)
+        swap(new, LINKS)
 
 
 def join(n):

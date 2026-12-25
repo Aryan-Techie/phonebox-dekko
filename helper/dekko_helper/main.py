@@ -1,5 +1,6 @@
 """What a tap on the phone does on the computer. PhoneBox starts this with a fixed word and at most one number or the id of
 a shortcut; what that id opens is looked up here, in the user's own config.json."""
+import sys
 import time
 from pathlib import Path
 
@@ -32,6 +33,8 @@ def main(words):
     if command == "watch":
         from .watcher import Watcher
         return Watcher().run()
+    if command == "keep" and sys.platform == "win32":      # Linux has systemd for this
+        return part("keeper").run()
 
     config = Config()
     agent = Agent(config["phonebox"])

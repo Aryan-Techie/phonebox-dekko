@@ -7,7 +7,7 @@ import urllib.request
 from pathlib import Path
 
 if sys.platform == "win32":
-    HOME = Path(os.environ.get("DEKKO_HOME") or Path(os.environ["LOCALAPPDATA"]) / "Dekko")
+    HOME = Path(os.environ.get("DEKKO_HOME") or Path(os.environ["LOCALAPPDATA"]) / "Dekko" / "data")
 else:
     HOME = Path(os.environ.get("DEKKO_HOME") or "~/.local/share/dekko").expanduser()
 STATE = HOME / "state"
@@ -33,6 +33,17 @@ def number(text):
 def private(path, flags):
     """For open(): a file only the user can read."""
     return os.open(path, flags, 0o600)
+
+
+def swap(new, path):
+    """Puts a file in the place of another. Windows refuses while somebody reads that one, which is soon over."""
+    for wait in (.01, .02, .05, .1, .2, .5, 0):
+        try:
+            return new.replace(path)
+        except PermissionError:
+            if sys.platform != "win32" or not wait:
+                raise
+            time.sleep(wait)
 
 
 class Config:
