@@ -42,10 +42,16 @@ async function tileOf(look = {}, name = '') {
     pen.fillText(look.letter || (name[0] || '?').toUpperCase(), middle, TILE * .69);
   });
   const side = sheet(TILE, TILE, (pen) => { pen.drawImage(front, 0, 0); pen.globalCompositeOperation = 'source-atop'; pen.fillStyle = 'rgba(0, 0, 0, .45)'; pen.fillRect(0, 0, TILE, TILE); });
-  const [r, g, b] = sheet(1, 1, (pen) => { pen.imageSmoothingQuality = 'high'; pen.drawImage(front, 0, 0, 1, 1); }).getContext('2d').getImageData(0, 0, 1, 1).data;
-  const tile = { front, side, light: [r, g, b] };
+  const tile = { front, side, light: icon ? middleOf(front) : [0, 1, 2].map((i) => (look.colors || ['#5e5ce6', '#3634a3']).map(channels).reduce((sum, one, _, all) => sum + one[i] / all.length, 0)) };
   picture.tiles.set(known, tile);
   return tile;
+}
+
+/** The colour of an icon on the whole. */
+function middleOf(front) {
+  const small = sheet(16, 16, (pen) => { pen.imageSmoothingQuality = 'high'; pen.drawImage(front, 0, 0, 16, 16); }).getContext('2d').getImageData(0, 0, 16, 16).data, sum = [0, 0, 0, 0];
+  for (let i = 0; i < small.length; i += 4) for (let c = 0; c < 4; c++) sum[c] += c < 3 ? small[i + c] * small[i + 3] : small[i + 3];
+  return sum.slice(0, 3).map((v) => v / (sum[3] || 1));
 }
 
 function round(pen, x, y, w, h, r) {
@@ -184,6 +190,7 @@ $('save').addEventListener('click', async () => {
   $('made').textContent = 'Saved with your downloads.';
 });
 $('copy').addEventListener('click', async () => {
+  $('made').textContent = 'Your browser may ask whether it may copy.';
   try {
     await navigator.clipboard.write([new ClipboardItem({ 'image/png': last.then(file) })]);
     $('made').textContent = 'Copied. Paste it where you like.';
