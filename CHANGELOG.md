@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.6.0 (2026-12-25)
+
+- **A picture of your panel.** On the settings page, *Show it* draws your phone with your own icons above it, ready to post or to send. The names are left out unless you want them, and so is every icon you click. It is drawn on your computer and sent nowhere
+
 ## 1.5.0 (2026-12-25)
 
 - **Tasks from your own notes.** The Tasks page now also reads the open boxes of an Obsidian vault, a Markdown file or a `todo.txt`: no account, no network. A tick on the phone ticks the line in the file. Dates, priorities, repeats and the global filter work as in Obsidian's Tasks plugin
