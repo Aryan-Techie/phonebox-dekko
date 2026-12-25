@@ -240,6 +240,7 @@ dd { margin: 8px 0 34px; }
 .tour .lead { margin-top: min(4.5svh, 40px); font-size: clamp(19px, 1.6vw, 25px); line-height: 1.34; }
 .keys td, .keys th { padding: 9px 16px 7px 0; }
 .wide-picture { display: block; width: 100%; height: auto; border-radius: 22px; }
+.tall-picture { display: block; width: min(100%, 460px); height: auto; margin-top: 34px; border-radius: 22px; box-shadow: 0 24px 60px rgba(40, 46, 60, .16); }
 .sheet > h2 { font-size: clamp(38px, 4.6vw, 72px); }
 .sheet > h2 + * { margin-top: 26px; }
 .sheet > p { max-width: 36em; }

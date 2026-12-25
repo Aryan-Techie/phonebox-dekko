@@ -412,12 +412,16 @@ async function settings(browser) {
     await tab.locator('#grid .tile', { hasText: 'Notion' }).click();
     await tab.waitForTimeout(1500);
     await tab.screenshot({ path: WORK + 'settings.png' });
+    await tab.click('#picture');
+    await tab.waitForTimeout(1500);
+    writeFileSync(WORK + 'picture.png', Buffer.from((await tab.evaluate(() => document.getElementById('panel').toDataURL('image/png'))).split(',')[1], 'base64'));
     await context.close();
   } finally {
     program.kill();
     rmSync(home, { recursive: true, force: true });
   }
   webp('settings');
+  webp('picture');
 }
 
 // ---- scenes: photos of a real phone whose screen was made flat green, and the stills put in there

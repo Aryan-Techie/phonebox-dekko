@@ -146,6 +146,10 @@ All pictures on this page are made with it, with some well-known apps and a favo
 
 `dekko settings` changes everything: add an app or a website, drag them into order, drop a picture on one for a new icon, switch parts on or off. The preview shows it at once; the phone changes when you press *Apply*.
 
+*Show it* on the same page draws a picture of your panel to post or to send, with your icons and your words. Names stay out of it unless you want them, and so does every icon you click. It is drawn on your computer and sent nowhere.
+
+<img src="docs/media/picture.webp" width="420" alt="A phone lies on a light desk, with app icons above it like lit keys. Over it: My old phone has a new job. 8 apps, 6 websites and 1 command, one tap away">
+
 Behind it is one file, `~/.config/dekko/config.json`, which you can edit as well. This is a complete one:
 
 ```json
