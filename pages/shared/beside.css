@@ -1,0 +1,7 @@
+/* The other half of a tablet (beside.js). A half is as large as a phone, so 1rem is what it would be on that phone. */
+#beside { display: none; }
+#beside iframe { position: absolute; left: 0; top: 0; width: 100%; height: 100%; border: 0; background: var(--bg); will-change: transform; }
+:root.split { font-size: min(calc(var(--wide) / 20), calc(var(--high) / 20)); }
+.split body { padding: 0; }      /* each half keeps clear of the edges it touches */
+.split #beside { display: block; position: relative; flex: 1; overflow: hidden; border-radius: 1rem 0 0 1rem; }
+@media (orientation: portrait) { .split #beside { border-radius: 1rem 1rem 0 0; } }

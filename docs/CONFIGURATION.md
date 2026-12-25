@@ -106,6 +106,14 @@ The drawings of the pages themselves work too: `speaker` `muted` `moon` `capture
 | `music.openPage` | `true` | Go to Music when music starts |
 | `music.coverSearch` | `null` | A country code such as `"US"` looks covers up in Apple's song search. `null` uses the picture the player gives |
 
+## Tablets
+
+| Setting | Default | |
+|---|---|---|
+| `tablet.beside` | `"auto"` | What an iPad or another tablet shows next to your shortcuts. `"auto"`: Music while something plays, and your tasks a minute after it stopped, or the clock if Tasks is off. Always the same first: `"tasks"`, `"music"` or `"clock"`. `"none"`: one page at a time, as on a phone |
+
+A sideways swipe on that half goes on to the next page there. With Tasks on, the Music page has your tasks beside it as well. Phones are not touched by this.
+
 ## Standby and popups
 
 | Setting | Default | |

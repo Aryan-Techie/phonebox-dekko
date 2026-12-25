@@ -1,71 +1,27 @@
 // Mac controls (above) and Standby (below) are pages of their own in two frames that move with Shortcuts.
 // Position 1 shows Mac controls, 0 Shortcuts, -1 Standby; everything between is a finger on its way.
 
-// What a layer gets in place of PhoneBox's bridge: the same phonebox.on, run and goto, passed on by this page.
-// This function runs inside the layer, so like verticalSwipe it uses nothing from outside.
-function layerBridge(verticalSwipe) {
-  const listeners = {}, data = {}, visibility = [];
-  const tell = (type, more) => parent.postMessage(Object.assign({ dekko: type }, more), '*');
-  window.phonebox = {
-    data,
-    on(kind, fn) { (listeners[kind] = listeners[kind] || []).push(fn); if (kind in data) fn(data[kind]); },
-    run(id, value) { tell('run', { id, value }); },
-    goto(page) { tell('goto', { page }); },
-  };
-  window.dekkoLayer = { onVisible(fn) { visibility.push(fn); } };
-  addEventListener('message', (event) => {
-    const message = event.data;
-    if (event.source !== parent || !message || !message.dekko) return;
-    if (message.dekko === 'visible') visibility.forEach((fn) => fn(message.on === true));
-    if (message.dekko !== 'data') return;
-    data[message.kind] = message.value;
-    (listeners[message.kind] || []).forEach((fn) => { try { fn(message.value); } catch (error) { console.error(error); } });
-  });
-  verticalSwipe({
-    start() { tell('start'); },
-    move(dy) { tell('move', { dy }); },
-    end(speed) { tell('end', { speed }); },
-    side(step) { tell('side', { step }); },
-  });
-  addEventListener('load', () => tell('ready'));
-}
-
-const LAYER_HEAD = '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
-  + '<meta name="color-scheme" content="dark"><script>(' + layerBridge + ')(' + verticalSwipe + ')</' + 'script>';
-const KINDS = ['state', 'push', 'weather'];
-
-const latest = {};
 const layers = [['controls', 1], ['standby', -1]].map(([name, at]) => {
-  const frame = el('iframe', { class: 'layer', title: name });
-  frame.srcdoc = LAYER_HEAD + LAYERS[name];
-  return { name, at, frame, shown: false, ready: false, told: false };
+  const item = Object.assign(inside(name, name), {
+    at,
+    goto: (page) => leaveFor(() => panel.goto(page)),
+    side: (step) => leaveFor(() => openPage(step > 0 ? 'music' : PAGES[(PAGES.indexOf('shortcuts') + PAGES.length - 1) % PAGES.length])),
+  });
+  item.frame.className = 'layer';
+  hosted.push(item);
+  return item;
 });
+isSeen = (item) => item.shown && (layers.includes(item) || $('desk').style.visibility !== 'hidden');
 const layerNamed = (name) => layers.find((item) => item.name === name);
 
 let position = 0, resting = 0, frameRequest = 0, settling = 0, leaving = false;
-
-function send(item, message) {
-  if (item.ready) item.frame.contentWindow.postMessage(message, '*');
-}
-const sendData = (item, kind) => { if (kind in latest) send(item, { dekko: 'data', kind, value: latest[kind] }); };
-
-/** A layer hears a real true or false. While it is out of sight it gets no data and runs no timers. */
-function tellVisible() {
-  for (const item of layers) {
-    const on = item.shown && visible;
-    if (on === item.told || !item.ready) continue;
-    item.told = on;
-    if (on) KINDS.forEach((kind) => sendData(item, kind));
-    send(item, { dekko: 'visible', on });
-  }
-}
 
 function draw(ms) {
   const move = (node, at) => {
     node.style.transition = ms ? 'transform ' + ms + 'ms cubic-bezier(.2, .9, .25, 1)' : 'none';
     node.style.transform = at ? 'translateY(' + at * 100 + '%)' : 'none';
   };
-  move($('deck'), position);
+  move($('desk'), position);
   layers.forEach((item) => move(item.frame, position - item.at));
 }
 
@@ -83,14 +39,14 @@ function settle(to, ms) {
   leaving = false;
   cancelAnimationFrame(frameRequest);
   const from = position;
-  $('deck').style.visibility = '';
+  $('desk').style.visibility = '';
   showLayers((item) => item.at === to || (ms > 0 && from * item.at > 0));
-  void $('deck').offsetHeight;   // the start of the move is on screen before its end is set
+  void $('desk').offsetHeight;   // the start of the move is on screen before its end is set
   position = resting = to;
   draw(ms);
   settling = setTimeout(() => {
+    $('desk').style.visibility = position ? 'hidden' : '';
     showLayers((item) => item.at === position);
-    $('deck').style.visibility = position ? 'hidden' : '';
   }, ms + 30);
 }
 
@@ -98,7 +54,7 @@ const swipe = {
   start() {
     clearTimeout(settling);
     resting = position;
-    $('deck').style.visibility = '';
+    $('desk').style.visibility = '';
   },
   move(dy) {
     position = clamp(resting + dy / innerHeight, resting > 0 ? 0 : -1, resting < 0 ? 0 : 1);
@@ -125,26 +81,11 @@ function leaveFor(open) {
   settling = setTimeout(() => settle(0, 0), 500);
 }
 
-addEventListener('message', (event) => {
-  const message = event.data, item = layers.find(({ frame }) => frame.contentWindow === event.source);
-  if (!item || !message) return;
-  switch (message.dekko) {
-    case 'ready': item.ready = true; item.told = false; sendData(item, 'push'); tellVisible(); break;
-    case 'run': panel.run(message.id, message.value); break;
-    case 'goto': leaveFor(() => panel.goto(message.page)); break;
-    case 'side': leaveFor(() => openPage(message.step > 0 ? 'music' : PAGES[(PAGES.indexOf('shortcuts') + PAGES.length - 1) % PAGES.length])); break;
-    case 'start': swipe.start(); break;
-    case 'move': swipe.move(message.dy); break;
-    case 'end': swipe.end(message.speed); break;
-  }
+Object.assign(asks, {
+  start: () => swipe.start(),
+  move: (item, { dy }) => swipe.move(dy),
+  end: (item, { speed }) => swipe.end(speed),
 });
-
-KINDS.forEach((kind) => panel.on(kind, (value) => {
-  latest[kind] = value;
-  layers.forEach((item) => { if (item.told) sendData(item, kind); });
-}));
-onPush('theme', () => layers.forEach((item) => sendData(item, 'push')));   // also while out of sight, so that a layer never comes in in the wrong colours
-onVisible(tellVisible);
 
 // The computer locks: Standby until it is unlocked.
 let locked = false, away = false;

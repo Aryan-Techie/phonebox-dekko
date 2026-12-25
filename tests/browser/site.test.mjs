@@ -146,7 +146,7 @@ describe('The website', { concurrency: 3 }, () => {
     await tab.waitForTimeout(600);
     const names = [...asked.keys()], weight = [...asked.values()].reduce((sum, size) => sum + size, 0) / 1024;
     assert.ok(!names.some((name) => name.endsWith('.mp3')), names.join());
-    assert.ok(weight < 540, `${Math.round(weight)} KB`);
+    assert.ok(weight < 560, `${Math.round(weight)} KB`);
     assert.ok(await tab.evaluate(() => window.jumped) < .03);
     await Promise.all([tab.waitForResponse(/tide\.mp3$/), tab.evaluate(() => scrollTo({ top: document.querySelector('[data-act="music"]').offsetTop + 60, behavior: 'instant' }))]);
     await context.close();

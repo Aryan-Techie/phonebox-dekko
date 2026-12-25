@@ -70,6 +70,20 @@ test('a switch shows its page, and undo takes it back', async () => {
   await tab.locator('#views button', { hasText: 'Tasks' }).waitFor({ state: 'detached' });
 });
 
+test('shows a tablet, and what is beside the shortcuts there', async () => {
+  assert.equal(await phone('shortcuts').locator('#beside iframe').count(), 0);
+  await tab.getByLabel('Beside your shortcuts').selectOption('clock');
+  await phone('shortcuts').locator('#beside iframe[title="standby beside"]').waitFor();
+  assert.equal(await tab.locator('#tablet').getAttribute('aria-pressed'), 'true');
+  await tab.getByLabel('Beside your shortcuts').selectOption('none');
+  await phone('shortcuts').locator('#beside iframe').first().waitFor({ state: 'detached' });
+  await phone('shortcuts').locator('.app').first().waitFor();
+  await tab.click('#undo');
+  await phone('shortcuts').locator('#beside iframe[title="music beside"]').waitFor();
+  await tab.click('#tablet');
+  assert.equal(await tab.locator('#tablet').getAttribute('aria-pressed'), 'false');
+});
+
 test('tasks can come from notes, and the vault Obsidian knows is offered', async () => {
   await tab.getByLabel('Tasks page').check();
   await tab.getByLabel('Your tasks are in').selectOption('My notes');

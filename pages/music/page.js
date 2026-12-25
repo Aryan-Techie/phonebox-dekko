@@ -5,7 +5,9 @@ let readAt = 0;          // when that position was true
 let scrub = null;        // where the finger is on the progress bar, in ms
 let flipUntil = 0;       // after a tap on play, show the new state until the Mac confirms it
 let seekUntil = 0;       // after a jump, believe it and not a reading from before the player moved
-const upright = matchMedia('(orientation: portrait)');      // the screen stands: volume and backdrop follow
+// Does it stand? Of a tablet the page has only one half when Tasks is in the other, and that stands while the tablet lies.
+const standing = matchMedia('(orientation: portrait)');
+const isUpright = () => standing.matches !== (!layer && !!CONFIG.beside && tablet.matches);
 
 const isPlaying = () => (Date.now() < flipUntil ? !media.playing : media.playing);
 
@@ -122,7 +124,7 @@ function resized(image, ...sizes) {
 
 function paintBackdrop(image) {
   const canvas = $('backdrop'), context = canvas.getContext('2d');
-  [canvas.width, canvas.height] = upright.matches ? [54, 96] : [96, 54];      // this also empties it
+  [canvas.width, canvas.height] = isUpright() ? [54, 96] : [96, 54];      // this also empties it
   if (!image) return;
   const scale = Math.max(canvas.width / image.naturalWidth, canvas.height / image.naturalHeight) * 1.25;
   const width = image.naturalWidth * scale, height = image.naturalHeight * scale;
@@ -154,13 +156,18 @@ onPush('cover', (address) => {
   };
   image.src = wanted;
 });
-upright.addEventListener('change', () => paintBackdrop(cover));
+function takeShape() {
+  document.documentElement.classList.toggle('upright', isUpright());
+  paintBackdrop(cover);
+}
+[standing, tablet].forEach((query) => query.addEventListener('change', takeShape));
+takeShape();
 
 // ---- volume
 
 const volume = volumeSlider($('volume'), {
-  travel: () => (upright.matches ? $('track').clientWidth : innerHeight * .6),
-  sideways: () => upright.matches,
+  travel: () => (isUpright() ? $('track').clientWidth : $('half').clientHeight * .6),
+  sideways: isUpright,
   paint(level) {
     $('level').style.setProperty('--level', level / 100);
     setText($('percent'), level + '%');

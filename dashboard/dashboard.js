@@ -2,7 +2,7 @@
 const $ = (id) => document.getElementById(id);
 const key = location.hash.slice(1);
 
-let state, config, saved, pictures = { grid: [], dock: [] }, chosen = null, view = 'shortcuts';
+let state, config, saved, pictures = { grid: [], dock: [] }, chosen = null, view = 'shortcuts', onTablet = false;
 
 async function ask(what, body = {}) {
   let response;
@@ -98,10 +98,20 @@ async function preview() {
 
 function drawViews(tasks) {
   const views = [['shortcuts', 'Shortcuts'], tasks && ['tasks', 'Tasks'], ['music', 'Music'], ['controls', state.linux ? 'Controls' : 'Mac controls'], ['standby', 'Standby']].filter(Boolean);
-  redraw($('views'), () => $('views').replaceChildren(...views.map(([name, label]) => el('button', { 'aria-pressed': String(view === name), onclick: () => { view = name; preview(); } }, label))));
+  redraw($('views'), () => $('views').replaceChildren(...views.map(([name, label]) => el('button', { 'aria-pressed': String(view === name), onclick: () => { view = name; preview(); } }, label)),
+    el('button', { id: 'tablet', 'aria-pressed': String(onTablet), onclick: () => showTablet(!onTablet) }, 'On a tablet')));
 }
 
-function fitPhone() { $('preview').style.transform = `scale(${$('phone').clientWidth * .97 / 780})`; }
+function fitPhone() {
+  $('phone').classList.toggle('tablet', onTablet);
+  $('preview').style.transform = `scale(${$('phone').clientWidth * .97 / (onTablet ? 1024 : 780)})`;
+}
+
+function showTablet(on) {
+  onTablet = on;
+  fitPhone();
+  $('tablet')?.setAttribute('aria-pressed', String(on));
+}
 
 // ---- the grid and the dock
 
@@ -367,6 +377,9 @@ function drawParts() {
       minutes('standby.darkAfter', 'Dark screen after', 'In minutes. The phone shows a dim clock, which saves its screen. A touch wakes it. 0 turns it off.', 600),
       flick('popups.sessions', 'AI sessions', 'Say when one has finished'),
       ...quotes()),
+    section('On a tablet',
+      choice('tablet.beside', 'Beside your shortcuts', [['auto', 'Music while it plays, else ' + (get('tasks.enabled') ? 'tasks' : 'the clock')], ...(get('tasks.enabled') ? [['tasks', 'Tasks']] : []), ['music', 'Music'], ['clock', 'The clock'], ['none', 'Nothing, one page at a time']], () => showTablet(true)),
+      el('p', { class: 'hint' }, 'A tablet shows two pages at once' + (get('tasks.enabled') ? ', and has your tasks beside the music too.' : '.') + ' Swipe on that half for the next page. Phones stay as they are.')),
     section('Microphone and camera',
       flick('live.show', 'Light while they are in use', 'Red, at the upper edge of every page. A tap mutes the microphone for all apps', drawParts),
       ...on('live.show', list('live.ignore', 'No light for', 'Apps that may listen, such as one for dictation, with commas between them'))),

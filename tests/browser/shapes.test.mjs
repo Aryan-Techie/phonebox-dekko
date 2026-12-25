@@ -19,9 +19,10 @@ after(() => browser.close());
 const still = (frame) => frame.evaluate(() => Promise.allSettled(document.getAnimations().filter((motion) => motion.effect.getComputedTiming().endTime < 5000).map((motion) => motion.finished)));
 
 /** `edges`: what a notch, a status bar and a home bar take, top, right, bottom and left. */
-async function open(page, width, height, edges) {
+async function open(page, width, height, edges, init) {
   const context = await browser.newContext({ viewport: { width, height }, hasTouch: true, isMobile: true, locale: 'en-GB' });
   await moveClock(context, '2026-09-15T10:09:00');
+  if (init) await context.addInitScript(init);
   const tab = await context.newPage(), errors = [];
   tab.on('pageerror', (error) => errors.push(String(error)));
   tab.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
@@ -36,9 +37,9 @@ async function open(page, width, height, edges) {
 
 /** What sticks out of the screen, or is cut off by its card. Lists scroll and may be longer. */
 const misplaced = ([top, right, bottom, left] = [0, 0, 0, 0]) => {
-  const found = [], shown = (node) => node.getClientRects().length && getComputedStyle(node).visibility !== 'hidden' && !node.closest('.scroll, #lyrics, #popup, #live, #menu, .layer, [hidden]');
+  const found = [], shown = (node) => node.getClientRects().length && getComputedStyle(node).visibility !== 'hidden' && !node.closest('.scroll, #lyrics, #popup, #live, #menu, .layer, #beside, [hidden]');
   for (const node of document.querySelectorAll('body *')) {
-    if (!shown(node) || node.closest('#backdrop, #shade, svg svg') || node.id === 'standby') continue;      // Standby drifts a little, so that nothing burns in
+    if (!shown(node) || node.closest('#backdrop, #shade, svg svg') || node.id === 'standby' || /^(half|desk|deck)$/.test(node.id)) continue;      // Standby drifts a little, so that nothing burns in
     const box = node.getBoundingClientRect(), name = node.tagName.toLowerCase() + (node.id ? '#' + node.id : '.' + (node.getAttribute('class') || '')) + ' ' + node.textContent.trim().slice(0, 20);
     if (!box.width || !box.height) continue;
     if (box.left < left - 1 || box.top < top - 1 || box.right > innerWidth - right + 1 || box.bottom > innerHeight - bottom + 1) found.push('off the screen: ' + name);
@@ -64,7 +65,7 @@ for (const [name, [short, long]] of Object.entries(SCREENS)) {
   }
 }
 
-for (const [name, width, height, edges] of [['standing', 390, 844, [47, 0, 34, 0]], ['with an island, standing', 402, 874, [62, 0, 34, 0]], ['lying', 844, 390, [0, 47, 21, 47]], ['with a home button, standing', 375, 667, [20, 0, 0, 0]]]) {
+for (const [name, width, height, edges] of [['standing', 390, 844, [47, 0, 34, 0]], ['with an island, standing', 402, 874, [62, 0, 34, 0]], ['lying', 844, 390, [0, 47, 21, 47]], ['with a home button, standing', 375, 667, [20, 0, 0, 0]], ['or iPad, lying', 1180, 820, [24, 0, 20, 0]], ['or iPad, standing', 820, 1180, [24, 0, 20, 0]]]) {
   test(`an iPhone ${name}: nothing under its notch and its bars`, async () => {
     for (const page of PAGES) {
       const deck = await open(page, width, height, edges);
@@ -138,4 +139,110 @@ test('the layers above and below Shortcuts fill a standing phone, and leave agai
   await until(async () => (await layers()).standby?.[0] === 0, 'Standby comes up');
   assert.deepEqual(deck.errors, []);
   await deck.close();
+});
+
+// ---- a tablet shows two pages at once
+
+/** The page in the other half: its name, its frame, and where it is. */
+async function besideOf({ frame }) {
+  const found = await frame.evaluate(() => [...document.querySelectorAll('#beside iframe')].filter((node) => getComputedStyle(node).visibility === 'visible')
+    .map((node) => { const { left, top, width, height } = node.getBoundingClientRect(); return { name: node.title.replace(' beside', ''), box: [left, top, width, height].map(Math.round) }; }));
+  if (found.length !== 1) return null;      // none, or one on its way
+  for (const one of frame.childFrames()) if ((await (await one.frameElement()).getAttribute('title')) === found[0].name + ' beside') return { ...found[0], frame: one };
+  return null;
+}
+const isBeside = (deck, name) => until(async () => (await besideOf(deck))?.name === name, name + ' beside');
+/** A quick finger to the side, made in the page like the one above. */
+const flick = (frame, dx) => frame.evaluate((way) => {
+  const target = document.elementFromPoint(innerWidth / 2, 20), x = innerWidth / 2;
+  for (const [type, at] of [['touchstart', x], ['touchmove', x + way / 2], ['touchend', x + way]]) {
+    const touch = { identifier: 1, target, clientX: at, clientY: 20, screenX: at, screenY: 20 }, down = type === 'touchend' ? [] : [touch];
+    const event = new Event(type, { bubbles: true, cancelable: true });
+    for (const [name, value] of Object.entries({ touches: down, targetTouches: down, changedTouches: [touch] })) Object.defineProperty(event, name, { value });
+    target.dispatchEvent(event);
+  }
+}, dx);
+
+for (const [name, width, height, half] of [['lying', 1024, 768, [512, 0, 512, 768]], ['standing', 768, 1024, [0, 512, 768, 512]], ['lying, wide', 1280, 800, [640, 0, 640, 800]]]) {
+  test(`a tablet, ${name}: both halves fit, whatever is in the second`, async () => {
+    const icons = await open('shortcuts', width, height);
+    for (const side of ['music', 'standby', 'tasks']) {
+      await isBeside(icons, side);
+      const other = await besideOf(icons);
+      assert.deepEqual(other.box, half, side);
+      await until(() => other.frame.evaluate(() => innerWidth > 0 && document.readyState === 'complete'), 'its size');
+      await still(other.frame);
+      assert.deepEqual(await other.frame.evaluate(misplaced), [], side);
+      await flick(other.frame, -120);
+      await icons.tab.waitForTimeout(450);
+    }
+    await isBeside(icons, 'music');      // once round
+    const covered = await icons.frame.evaluate(([left, top]) => [...document.querySelectorAll('#deck .icon, #dock')].filter((node) => { const box = node.getBoundingClientRect(); return left ? box.right > left : box.bottom > top; }).length, half);
+    assert.equal(covered, 0, 'icons under the other half');
+    assert.deepEqual(icons.errors, []);
+    await icons.close();
+
+    const music = await open('music', width, height);
+    await isBeside(music, 'tasks');
+    assert.deepEqual((await besideOf(music)).box, half);
+    for (const lyrics of [false, true]) {
+      if (lyrics) await music.frame.locator('#toggle').tap();
+      await music.tab.waitForTimeout(400);
+      const over = await music.frame.evaluate(([left, top]) => [...document.querySelectorAll('#half *')].filter((node) => {
+        const box = node.getBoundingClientRect();
+        return box.width && !node.closest('#lyrics') && (left ? box.right > left + 1 : box.bottom > top + 1);
+      }).map((node) => node.id || node.className), half);
+      assert.deepEqual(over, [], lyrics ? 'with lyrics' : 'without');
+    }
+    assert.deepEqual(music.errors, []);
+    await music.close();
+  });
+}
+
+test('the other half: music while it plays, tasks a minute after, and what a finger put there stays', async () => {
+  const deck = await open('shortcuts', 1024, 768, null, () => { const wait = window.setTimeout; window.setTimeout = (act, ms, ...more) => wait(act, ms === 60e3 ? 1500 : ms, ...more); }), { tab } = deck;
+  const press = () => tab.evaluate(() => window.demo.mac.run('play'));
+  await isBeside(deck, 'music');
+  await press();
+  await tab.waitForTimeout(700);
+  assert.equal((await besideOf(deck)).name, 'music', 'a short pause changes nothing');
+  await press();
+  await tab.waitForTimeout(1800);
+  assert.equal((await besideOf(deck)).name, 'music', 'it went on');
+  await press();
+  await isBeside(deck, 'tasks');
+  await press();
+  await isBeside(deck, 'music');
+  await flick((await besideOf(deck)).frame, 120);
+  await isBeside(deck, 'tasks');
+  await tab.waitForTimeout(2500);
+  assert.equal((await besideOf(deck)).name, 'tasks', 'a finger chose tasks while the music goes on');
+  assert.deepEqual(deck.errors, []);
+  await deck.close();
+});
+
+test('the other half works: a task is done there, and a list keeps the finger that moves on it', async () => {
+  const deck = await open('shortcuts', 1024, 768), { frame, tab } = deck;
+  await isBeside(deck, 'music');
+  await flick((await besideOf(deck)).frame, 120);
+  await isBeside(deck, 'tasks');
+  const tasks = (await besideOf(deck)).frame;
+  await tasks.locator('.task').first().waitFor();
+  const box = await tasks.locator('.list').first().boundingBox();
+  assert.ok(box.x > 512);
+  await swipe(tasks, [250, 200], [250, 500]);
+  await tab.waitForTimeout(500);
+  assert.equal(await frame.evaluate(() => document.getElementById('desk').style.transform), 'none', 'Controls stays away');
+  assert.ok((await tab.evaluate(() => window.demo.runs)).includes('dekko-task-sync'), 'pulling the list syncs it');
+  await swipe(frame, [200, 60], [200, 600]);
+  await until(() => frame.evaluate(() => document.getElementById('desk').style.visibility === 'hidden'), 'Controls over both halves');
+  assert.deepEqual(deck.errors, []);
+  await deck.close();
+});
+
+test('a phone has one page', async () => {
+  const phone = await open('music', 844, 390);
+  assert.equal(await besideOf(phone), null);
+  assert.equal(await phone.frame.evaluate(() => document.querySelectorAll('#beside iframe').length), 0, 'nothing is built that nobody sees');
+  await phone.close();
 });

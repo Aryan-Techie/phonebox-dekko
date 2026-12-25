@@ -13,6 +13,7 @@ ICONS_DIR = CONFIG_DIR / "icons"
 
 GRID_MAX, DOCK_MAX = 12, 6
 TILE_COLOURS = ["#5e5ce6", "#3634a3"]
+BESIDE = ("auto", "tasks", "music", "clock", "none")      # what a tablet shows next to the shortcuts
 THEME_COLOURS = ("background", "foreground", "accent", "red", "orange", "yellow", "green", "cyan", "purple")
 
 # what a shortcut can open, and what is said when its value is no good
@@ -44,6 +45,7 @@ DEFAULTS = {
     },
     "music": {"lyrics": True, "openPage": True, "coverSearch": None},
     "standby": {"onLock": True, "whenAway": 10, "darkAfter": 30, "quotes": "built-in"},
+    "tablet": {"beside": "auto"},
     "live": {"show": True, "ignore": []},
     "popups": {"sessions": True},
 }
@@ -93,6 +95,7 @@ def check(raw):
     _need(not away or not dark or dark > away, "standby.darkAfter", f"must be more than standby.whenAway, which is {away}, or 0 for never")
     country = config["music"]["coverSearch"]
     _need(country is None or re.fullmatch(r"[A-Z]{2}", country), "music.coverSearch", 'must be null or a country code such as "US"')
+    _need(config["tablet"]["beside"] in BESIDE, "tablet.beside", "must be " + " or ".join(f'"{name}"' for name in BESIDE))
     quotes = config["standby"]["quotes"]
     _need(quotes == "built-in" or (isinstance(quotes, list) and all(_is_quote(quote) for quote in quotes)), "standby.quotes",
           'must be "built-in" or a list of ["text", "author"]')

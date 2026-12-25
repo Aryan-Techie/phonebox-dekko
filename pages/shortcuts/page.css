@@ -3,7 +3,7 @@
 :root { --icon: min(20vh, calc(50vw / var(--widest))); }
 :root.no-dock { --icon: min(25vh, calc(50vw / var(--widest))); }
 
-#deck { height: 100%; display: flex; flex-direction: column; padding: .34rem .5rem .3rem; will-change: transform; }
+#deck { height: 100%; display: flex; flex-direction: column; padding: .34rem .5rem .3rem; }
 
 #grid { flex: 1; display: grid; grid-template-columns: repeat(var(--columns), 1fr); align-content: center; row-gap: .44rem; }
 
@@ -59,4 +59,25 @@
   #grid { grid-template-columns: repeat(var(--upright), 1fr); align-content: space-evenly; row-gap: .2rem; }
   .name { font-size: .34rem; }
   #dock { --icon: min(15vw, calc(70vw / var(--docked))); padding: .26rem .2rem; }
+}
+
+/* A tablet, in two halves (shared/beside.js sets .split). Each half is as large as a phone, so its layouts are the ones for a phone:
+   the icons of a standing one while the tablet lies, and of a lying one while it stands. */
+.split #desk { display: flex; }
+.split #deck { flex: none; }
+
+@media (orientation: landscape) {
+  :root.split { --icon: min(10.5vw, calc(54vh / var(--rows))); }
+  .split #deck { width: 50%; padding: calc(.9rem + var(--top)) .5rem calc(.5rem + var(--bottom)) calc(.5rem + var(--left)); }
+  .split #grid { grid-template-columns: repeat(var(--upright), 1fr); align-content: space-evenly; row-gap: .2rem; }
+  .split .name { font-size: .34rem; }
+  .split #dock { --icon: min(7.5vw, calc(35vw / var(--docked))); padding: .26rem .2rem; }
+}
+@media (orientation: portrait) {
+  :root.split { --icon: min(10vh, calc(64vw / var(--widest))); }
+  .split #desk { flex-direction: column; }
+  .split #deck { height: 50%; padding: calc(.34rem + var(--top)) calc(.5rem + var(--right)) .3rem calc(.5rem + var(--left)); }
+  .split #grid { grid-template-columns: repeat(var(--columns), 1fr); align-content: center; row-gap: .7rem; }
+  .split .name { font-size: .31rem; }
+  .split #dock { --icon: inherit; padding: .2rem .24rem; }
 }

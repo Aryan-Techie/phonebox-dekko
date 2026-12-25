@@ -71,6 +71,8 @@ svg { display: block; fill: none; stroke: currentColor; stroke-width: 1.7; strok
 
 #phone { position: relative; width: 100%; aspect-ratio: 804 / 384; overflow: hidden; border-radius: 26px; background: #050506; box-shadow: 0 0 0 1px #44444b, 0 0 0 4px #232327; }
 #preview { position: absolute; left: 1.5%; top: 3.1%; width: 780px; height: 360px; border: 0; border-radius: 24px; transform-origin: 0 0; background: #000; }
+#phone.tablet { aspect-ratio: 1056 / 800; }
+#phone.tablet #preview { top: 2%; width: 1024px; height: 768px; }
 #views { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 18px 0 12px; }
 #views button { background: none; color: var(--soft); }
 #views button[aria-pressed="true"] { background: var(--field); color: var(--text); }

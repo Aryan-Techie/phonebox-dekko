@@ -12,13 +12,17 @@ from .computer import computer
 PAGES_DIR = Path(__file__).resolve().parents[2] / "pages"
 SYSTEM_FONT = '-apple-system, "SF Pro Text", Roboto, system-ui, sans-serif'
 
+# what every page starts with. The pages inside another one get it once for all of them
+BASE_STYLES = ["shared/base.css"]
+BASE_SCRIPTS = ["shared/glyphs.js", "shared/base.js", "shared/theme.js", "shared/press.js"]
+
 # page -> its styles, its markup, its scripts, in order
 PARTS = {
     "shortcuts": (
-        ["shared/base.css", "shortcuts/page.css", "shortcuts/layers.css", "shared/popups.css", "shared/live.css"],
+        ["shared/base.css", "shortcuts/page.css", "shortcuts/layers.css", "shared/beside.css", "shared/popups.css", "shared/live.css"],
         "shortcuts/page.html",
         ["shared/glyphs.js", "shared/base.js", "shared/theme.js", "shared/press.js", "shortcuts/page.js", "shared/popups.js", "shared/live.js",
-         "shared/hotkeys.js", "shared/swipe.js", "shortcuts/layers.js"],
+         "shared/hotkeys.js", "shared/swipe.js", "shared/inside.js", "shortcuts/layers.js", "shared/beside.js"],
     ),
     "tasks": (
         ["shared/base.css", "tasks/page.css", "shared/popups.css", "shared/live.css"],
@@ -26,21 +30,23 @@ PARTS = {
         ["shared/glyphs.js", "shared/base.js", "shared/theme.js", "shared/press.js", "tasks/page.js", "shared/popups.js", "shared/live.js", "shared/hotkeys.js"],
     ),
     "music": (
-        ["shared/base.css", "music/page.css", "shared/popups.css", "shared/live.css"],
+        ["shared/base.css", "music/page.css", "shared/beside.css", "shared/popups.css", "shared/live.css"],
         "music/page.html",
         ["shared/glyphs.js", "shared/base.js", "shared/theme.js", "shared/press.js", "shared/volume.js", "music/page.js", "shared/popups.js", "shared/live.js",
          "shared/hotkeys.js"],
     ),
-    "controls": (
-        ["shared/base.css", "controls/page.css"],
-        "controls/page.html",
-        ["shared/glyphs.js", "shared/base.js", "shared/theme.js", "shared/press.js", "shared/volume.js", "controls/page.js"],
-    ),
-    "standby": (
-        ["shared/base.css", "standby/page.css"],
-        "standby/page.html",
-        ["shared/glyphs.js", "shared/base.js", "shared/theme.js", "shared/press.js", "standby/page.js"],
-    ),
+}
+
+# only when Music has another page to show beside it
+BESIDE_MUSIC = ["shared/swipe.js", "shared/inside.js", "shared/beside.js"]
+
+# The pages that can be inside another one, beyond the base: Controls above Shortcuts, Standby below it, and on a tablet the
+# page in the other half. Popups, the red light and hotkeys stay with the page around them.
+INSIDE = {
+    "controls": (["controls/page.css"], "controls/page.html", ["shared/volume.js", "controls/page.js"]),
+    "standby": (["standby/page.css"], "standby/page.html", ["standby/page.js"]),
+    "tasks": (["tasks/page.css"], "tasks/page.html", ["tasks/page.js"]),
+    "music": (["music/page.css"], "music/page.html", ["shared/volume.js", "music/page.js"]),
 }
 
 
@@ -71,14 +77,34 @@ def font_css(google_font):
     return link, f'"{google_font}", {SYSTEM_FONT}'
 
 
+def sheet(styles, font):
+    font_import, font_list = font
+    return font_import + "\n".join(read(part) for part in styles).replace("__FONT__", font_list)
+
+
+def start(name, settings):
+    return [f"const PAGE = {script_json(name)};", f"const CONFIG = {script_json(settings)};"]
+
+
+def build_layers(names, options, font, head=""):
+    """The pages inside another one, in parts that inside.js puts together."""
+    return {
+        "head": head,
+        "css": sheet(BASE_STYLES, font),
+        "js": "\n".join(read(part) for part in BASE_SCRIPTS),
+        "pages": {name: {"css": sheet(INSIDE[name][0], ("", font[1])), "html": read(INSIDE[name][1]), "start": "\n".join(start(name, options[name])),
+                         "js": "\n".join(read(part) for part in INSIDE[name][2])} for name in names},
+    }
+
+
 def build_page(name, settings, layers=None, font=None, head=""):
     """One page as HTML. `head` is put first; only the demo uses it."""
     styles, markup, scripts = PARTS[name]
-    font_import, font_list = font if font else font_css(None)
-    css = font_import + "\n".join(read(part) for part in styles).replace("__FONT__", font_list)
-    code = [f"const PAGE = {script_json(name)};", f"const CONFIG = {script_json(settings)};"]
+    css = sheet(styles, font or font_css(None))
+    code = start(name, settings)
     if layers:
         code.append(f"const LAYERS = {script_json(layers)};")
+        scripts = scripts + (BESIDE_MUSIC if name == "music" else [])
     code += [read(part) for part in scripts]
     script = "\n".join(code)
     if "</script" in script:
@@ -97,19 +123,21 @@ def build_pages(config, apps, font=None, head=""):
         "computer": computer.NAME,
         "theme": theme(config["theme"]),
     }
+    beside = None if config["tablet"]["beside"] == "none" else config["tablet"]["beside"]      # the other half of a tablet
+    with_tasks = config["tasks"]["enabled"]
     options = {
-        "shortcuts": {**shared, **apps, "standbyOnLock": config["standby"]["onLock"], "standbyWhenAway": bool(config["standby"]["whenAway"])},
+        "shortcuts": {**shared, **apps, "beside": beside, "standbyOnLock": config["standby"]["onLock"], "standbyWhenAway": bool(config["standby"]["whenAway"])},
         "tasks": {**shared, "source": tasks_source(config["tasks"])},
-        "music": {**shared, "lyrics": config["music"]["lyrics"]},
+        "music": {**shared, "beside": "tasks" if beside and with_tasks else None, "lyrics": config["music"]["lyrics"]},
         "controls": {**shared, "hiddenControls": hidden_controls(config)},
         "standby": {**shared, "meetings": config["meetings"]["enabled"], "quotes": quotes(config)},
     }
-    layers = {name: build_page(name, options[name], font=font, head=head) for name in ("controls", "standby")}
-    pages = {"shortcuts": build_page("shortcuts", options["shortcuts"], layers, font, head)}
-    for name in ("tasks", "music"):
-        if name == "music" or config["tasks"]["enabled"]:
-            pages[name] = build_page(name, options[name], font=font, head=head)
-    return pages
+    inside = {"shortcuts": ["controls", "standby"], "music": [], "tasks": []}
+    if beside:
+        inside["shortcuts"] += ["tasks", "music"] if with_tasks else ["music"]
+        inside["music"] += ["tasks"] if with_tasks else []
+    return {name: build_page(name, options[name], inside[name] and build_layers(inside[name], options, font, head), font, head)
+            for name in inside if name != "tasks" or with_tasks}
 
 
 def tasks_source(tasks):

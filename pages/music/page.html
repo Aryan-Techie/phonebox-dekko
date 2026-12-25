@@ -1,17 +1,19 @@
-<canvas id="backdrop" width="96" height="54"></canvas>
-<div id="shade"></div>
-<div id="player">
-  <div id="volume" data-drag><b id="percent"></b><div id="track"><div id="level"></div></div><div id="mute"></div></div>
-  <div id="now">
-    <div id="cover"></div>
-    <div id="panel">
-      <h1 id="title"></h1><h2 class="clip" id="artist"></h2>
-      <div id="seek"><div id="bar"><div id="played"></div></div></div>
-      <div id="times"><span id="elapsed">0:00</span><span id="left">-0:00</span></div>
-      <div id="keys"><div class="key" id="previous" data-glyph="previous"></div><div class="key" id="play"></div><div class="key" id="next" data-glyph="next"></div></div>
+<div id="half">
+  <canvas id="backdrop" width="96" height="54"></canvas>
+  <div id="shade"></div>
+  <div id="player">
+    <div id="volume" data-drag><b id="percent"></b><div id="track"><div id="level"></div></div><div id="mute"></div></div>
+    <div id="now">
+      <div id="cover"></div>
+      <div id="panel">
+        <h1 id="title"></h1><h2 class="clip" id="artist"></h2>
+        <div id="seek"><div id="bar"><div id="played"></div></div></div>
+        <div id="times"><span id="elapsed">0:00</span><span id="left">-0:00</span></div>
+        <div id="keys"><div class="key" id="previous" data-glyph="previous"></div><div class="key" id="play"></div><div class="key" id="next" data-glyph="next"></div></div>
+      </div>
     </div>
+    <div id="lyrics" data-drag><div id="lines"></div><p id="message"></p></div>
   </div>
-  <div id="lyrics"><div id="lines"></div><p id="message"></p></div>
+  <div id="toggle"><span data-glyph="lyrics"></span>Lyrics</div>
+  <div id="nothing"><div data-glyph="music"></div>Nothing playing</div>
 </div>
-<div id="toggle"><span data-glyph="lyrics"></span>Lyrics</div>
-<div id="nothing"><div data-glyph="music"></div>Nothing playing</div>

@@ -44,6 +44,9 @@ function setText(node, text) {
   if (node.textContent !== String(text)) node.textContent = text;
 }
 
+// two pages fit beside each other (beside.js)
+const tablet = matchMedia('(min-width: 900px) and (min-height: 660px), (min-width: 660px) and (min-height: 900px)');
+
 // ---- the panel
 
 /** Runs one of Dekko's own PhoneBox shortcuts. Only its id and, at most, one number leave the page. */

@@ -55,12 +55,23 @@ class Build(unittest.TestCase):
     def test_no_outside_address_unless_asked_for(self):
         for name, page in self.build().items():
             hosts = set(re.findall(r"https?://([\w.-]+)", page)) - {"www.w3.org"}
-            self.assertEqual(hosts, {"lrclib.net"} if name == "music" else set(), name)
+            self.assertEqual(hosts, set() if name == "tasks" else {"lrclib.net"}, name)      # Shortcuts has Music in it, for tablets
         self.assertIn("fonts.googleapis.com", self.build(font="Inter")["music"])
 
     def test_small_enough_to_save_often(self):
         for name, page in self.build().items():
-            self.assertLess(len(page), 150_000, name)
+            self.assertLess(len(page), 160_000, name)
+
+    def test_the_other_half_of_a_tablet(self):
+        inside = lambda page: set(re.findall(r'"(\w+)": {"css"', page)) or set(re.findall(r'"(\w+)":{"css"', page))
+        built = self.build(tasks={"enabled": True})
+        self.assertEqual(inside(built["shortcuts"]), {"controls", "standby", "tasks", "music"})
+        self.assertEqual(inside(built["music"]), {"tasks"})
+        self.assertEqual(inside(self.build()["shortcuts"]), {"controls", "standby", "music"})
+        self.assertEqual(inside(self.build()["music"]), set())
+        off = self.build(tasks={"enabled": True}, tablet={"beside": "none"})
+        self.assertEqual(inside(off["shortcuts"]), {"controls", "standby"})
+        self.assertEqual(inside(off["music"]), set())
 
     def test_tasks_only_when_on(self):
         self.assertNotIn("tasks", self.build())
