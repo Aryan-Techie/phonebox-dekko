@@ -13,10 +13,10 @@ scripts: <script type="module" src="/cv.js"></script>
       <p id="fits" role="status"></p>
       <p class="acts" id="paint" role="group" aria-label="Its colour"></p>
       <label class="called">What do you call it?<input type="text" name="called" maxlength="24" placeholder="It has no name"></label>
-      <p class="years"><label>It was mine from <select name="from"></select></label> <label>to <select name="to"></select></label> <button type="button" id="story" class="quiet">Another drawer story</button></p>
-      <p class="acts" id="today" role="group" aria-label="What does it do today?"><span>And today?</span> <button type="button">Open to work</button> <button type="button">Touch panel on my desk</button></p>
-      <fieldset><legend>What has it been through?</legend><p class="acts" id="marks"></p><input type="text" name="own" maxlength="32" aria-label="In your own words" placeholder="Or in your own words"></fieldset>
-      <p class="acts out"><button type="button" id="send" hidden>Share the picture</button> <button type="button" id="save">Save the picture</button> <button type="button" id="copy">Copy it</button></p>
+      <p class="years"><label>It was mine from <select name="from"><option>2017</option></select></label> <label>to <select name="to"><option>2020</option></select></label> <button type="button" id="story" class="quiet">Another drawer story</button></p>
+      <p class="acts" id="today" role="group" aria-label="What does it do today?"><span>And today?</span> <button type="button" aria-pressed="true">Open to work</button> <button type="button">Touch panel on my desk</button></p>
+      <fieldset><legend>What has it been through?</legend><p class="acts" id="marks"><button type="button">Cracked, still works</button> <button type="button">Never wore a case</button> <button type="button" aria-pressed="true">Knows every Wi-Fi password</button> <button type="button">Fell into the sink once</button> <button type="button">Took my best pictures</button> <button type="button">Lost twice, came back twice</button> <button type="button">Battery lasts until lunch</button> <button type="button">4,000 photos, none sorted</button> <button type="button">Survived the washing machine</button></p><input type="text" name="own" maxlength="32" aria-label="In your own words" placeholder="Or in your own words"></fieldset>
+      <p class="acts out"><button type="button" id="send">Share the picture</button> <button type="button" id="save">Save the picture</button> <button type="button" id="copy">Copy it</button></p>
     </form>
     <div class="held"><div class="scene"><canvas id="crowd" aria-hidden="true"></canvas></div><img id="paper" width="1080" height="1350" alt=""></div>
   </header>

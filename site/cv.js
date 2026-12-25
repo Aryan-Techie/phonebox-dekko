@@ -8,7 +8,6 @@ import { DAY } from './stage.js';
 
 const $ = (id) => document.getElementById(id), form = $('cv').elements, paper = $('paper'), NOW = new Date().getFullYear(), query = new URLSearchParams(location.search);
 const W = 1080, H = 1350, EDGE = 74, SOFT = '#000000ad';
-const MARKS = ['Cracked, still works', 'Never wore a case', 'Knows every Wi-Fi password', 'Fell into the sink once', 'Took my best pictures', 'Lost twice, came back twice', 'Battery lasts until lunch', '4,000 photos, none sorted', 'Survived the washing machine'];
 const DRAWER = ['On call the whole time. Nobody called.', 'With three cables and a key that fits nothing.', 'Second from the top. No light, no complaints.', 'Night shift. Day shift, too.', 'Between the batteries and a takeaway menu.'];
 
 let phone, colour = 0, story = 0, count = 0, ready = false, hired = query.has('hired'), blob = null, said = '';
@@ -156,7 +155,7 @@ $('cv').addEventListener('submit', (event) => { event.preventDefault(); $('fits'
 form.called.addEventListener('input', again);
 form.from.addEventListener('change', () => { if (+form.to.value < +form.from.value) form.to.value = form.from.value; again(); });
 form.to.addEventListener('change', () => { if (+form.to.value < +form.from.value) form.from.value = form.to.value; again(); });
-$('marks').replaceChildren(...MARKS.map((text) => Object.assign(document.createElement('button'), { type: 'button', textContent: text, onclick() { if (!marks.delete(text)) add(text); marked(); } })));
+for (const one of $('marks').children) one.onclick = () => { if (!marks.delete(one.textContent)) add(one.textContent); marked(); };
 function add(text) { marks.add(text); if (marks.size > 3) marks.delete([...marks][0]); }      // three fit: the one that was picked first makes room
 function marked() { for (const one of $('marks').children) one.setAttribute('aria-pressed', String(marks.has(one.textContent))); again(); }
 let own = '';

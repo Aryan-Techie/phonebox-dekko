@@ -343,11 +343,13 @@ dd { margin: 8px 0 34px; }
 .write legend { padding: 0; }
 .write .opening .acts { margin-top: 12px !important; }
 .write #paint { min-height: 34px; }
-.write #marks { gap: 8px; max-width: 620px; margin-bottom: 12px; }
+.write #marks { gap: 8px; max-width: 680px; margin-bottom: 12px; }
 .write :is(#marks, #today) button { padding: 10px 14px 7px; font-size: 16px; background: #fff; color: #000; box-shadow: 0 0 0 1.5px #0003; }
 .write :is(#marks, #today) button[aria-pressed="true"] { background: #000; color: #fff; box-shadow: none; }
 .write fieldset input { width: min(100%, 17em); font-size: 17px !important; }
 .write .out { position: absolute !important; z-index: 4; left: 75%; top: calc(var(--high) / 2 + var(--tall) / 2 + 74px); translate: -50% 0; width: max-content; margin: 0 !important; }
+@media (pointer: fine) { .write #send { display: none; } }
+@media (pointer: coarse) { .write #copy { display: none; } }
 .write .quiet { background: none; color: inherit; padding-inline: 6px; text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1.5px; }
 .held { position: absolute; inset: 0; pointer-events: none; }
 .held .scene canvas { -webkit-mask-image: none; mask-image: none; }
