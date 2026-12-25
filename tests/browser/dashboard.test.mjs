@@ -107,6 +107,42 @@ test('a new command is asked for, not refused, and the keyboard stays where it w
   await tab.click('#undo');
 });
 
+test('an iPhone gets an address and a code, and the page says when it was used', async () => {
+  assert.equal(await tab.textContent('#connected'), 'PhoneBox does not answer.');
+  assert.ok(await tab.isDisabled('#pair'));
+  const page = await browser.newPage({ viewport: { width: 1300, height: 1000 } }), asked = [];
+  let isOpen = false, isPaired = false;
+  const answers = {
+    state: async (route) => ({ ...await (await route.fetch()).json(), installed: true, connected: { phone: 1, browser: 0 } }),
+    pair: (route) => { isOpen ||= route.request().postDataJSON().turnOn; return isOpen ? { enabled: true, port: 8766, code: 'ABCD-EFGH', check: 'E7B7 60CC', claims: 3, attempt: 9, expiresAt: Date.now() + 3e5, urls: ['https://192.0.2.4:8766/panel/'], qr: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2 2" width="16" height="16"><path d="M0 0h1v1h-1z"/></svg>' } : { enabled: false, port: 8766, urls: [] }; },
+    paired: () => ({ paired: isPaired, name: 'Old iPhone' }),
+    here: () => ({ connected: { phone: 1, browser: Number(isPaired) } }),
+    cancel: () => ({}),
+  };
+  for (const [name, answer] of Object.entries(answers)) await page.route('**/api/' + name, async (route) => { asked.push(name); await route.fulfill({ json: await answer(route) }); });
+  await page.goto(link);
+  await page.getByText('Connected now: 1 phone.').waitFor();
+  await page.getByText('Everything is applied.').waitFor();
+  assert.ok(await page.isDisabled('#apply'), 'there is nothing to apply');
+  assert.ok(await page.locator('#apply').evaluate((node) => getComputedStyle(node).opacity < 1 || getComputedStyle(node).backgroundColor !== 'rgb(10, 132, 255)'), 'and it does not look so');
+  await page.click('#pair');
+  await page.getByText('port 8766 of this').waitFor();
+  assert.equal(await page.locator('.code').count(), 0, 'no code before it is turned on');
+  await page.click('#steps button');
+  await page.locator('.code strong', { hasText: 'ABCD-EFGH' }).waitFor();
+  assert.ok(await page.locator('.code img').evaluate((node) => node.complete && node.naturalWidth > 0), 'the QR code is no picture');
+  await page.locator('#waiting', { hasText: 'Waiting for the device' }).waitFor();
+  await page.click('#leave');
+  await page.waitForRequest('**/api/cancel');
+  await page.click('#pair');
+  await page.locator('.code strong').waitFor();
+  isPaired = true;
+  await page.getByText('“Old iPhone” is paired').waitFor();
+  await page.getByText('Connected now: 1 phone and 1 browser.').waitFor();
+  assert.equal(asked.filter((name) => name === 'cancel').length, 1);
+  await page.close();
+});
+
 test('asks nobody but its own program, and says so when that has ended', async () => {
   assert.deepEqual(requests, []);
   assert.deepEqual(problems.filter((text) => !text.includes('400')), []);      // the mistake above

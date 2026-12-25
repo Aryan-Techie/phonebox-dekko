@@ -4,7 +4,7 @@ import getpass
 import json
 import sys
 
-from . import __version__, config, dashboard, demo, icons, installer, phonebox
+from . import __version__, config, dashboard, demo, icons, installer, pair, phonebox
 from .computer import computer
 
 
@@ -24,6 +24,9 @@ def main(words=None):
 
     command = commands.add_parser("settings", help="change apps, icons and everything else on a page in your browser")
     command.add_argument("--no-open", action="store_true", help="print the address and do not open it")
+
+    command = commands.add_parser("pair", help="show Dekko on an iPhone, an iPad or any other browser")
+    command.add_argument("--yes", action="store_true", help="turn PhoneBox's browser panel on without asking")
 
     command = commands.add_parser("icons", help="say where each icon comes from, and how to use your own")
     command.add_argument("--open", action="store_true", help="also open the icons folder and macosicons.com")
@@ -62,6 +65,8 @@ def run(options):
         installer.install(options.recommended, options.untested, options.dry_run)
     elif options.command == "settings":
         dashboard.serve(not options.no_open)
+    elif options.command == "pair":
+        return pair.run(phonebox.PhoneBox(config.load()["phonebox"]), options.yes)
     elif options.command == "icons":
         chosen = config.load()
         config.ICONS_DIR.mkdir(parents=True, exist_ok=True)

@@ -184,10 +184,13 @@ final class Watcher {
         }
     }
 
+    /// A phone with PhoneBox's app, or a browser that was paired with it: an iPhone, an iPad. PhoneBox keeps the two apart.
     private func lookForPhone() {
-        let phones = agent.json("phones") as? [[String: Any]] ?? []
-        let now = Date().timeIntervalSince1970 * 1000
-        let online = phones.contains { now - (($0["lastSeen"] as? Double) ?? 0) < 20_000 }
+        func anyIsHere(_ devices: Any?) -> Bool {
+            let now = Date().timeIntervalSince1970 * 1000
+            return (devices as? [[String: Any]] ?? []).contains { now - (($0["lastSeen"] as? Double) ?? 0) < 20_000 }
+        }
+        let online = anyIsHere(agent.json("phones")) || anyIsHere((agent.json("browsers") as? [String: Any])?["browsers"])
         let isBack = online && !phoneOnline
         phoneOnline = online
         if isBack { sendAll() }

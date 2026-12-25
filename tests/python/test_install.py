@@ -6,6 +6,7 @@ import os
 import platform
 import plistlib
 import stat
+import time
 import unittest
 
 from helpers import CONFIG, ROOT, THEIRS, Home
@@ -316,6 +317,12 @@ class Uninstall(Install):
         self.assertEqual(home.dekko("status"), 0, home.said)
         self.assertIn("Watcher: running", home.said)
         self.assertIn("2 pages", home.said)
+        self.assertIn("Connected: no phone, and no browser", home.said)
+        now = time.time() * 1000
+        self.box.phones = [{"id": "p", "lastSeen": now}, {"id": "q", "lastSeen": now - 60000}]
+        self.box.browsers = [{"id": "b", "name": "iPhone", "lastSeen": now}, {"id": "c", "name": "iPad", "lastSeen": now}]
+        home.dekko("status")
+        self.assertIn("Connected: 1 phone and 2 browsers", home.said)
         self.assertEqual(self.box.saves, before)
 
 

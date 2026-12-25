@@ -85,5 +85,22 @@ dialog form { position: sticky; top: 0; display: flex; gap: 8px; padding: 16px; 
 #found { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 6px; padding: 0 16px 16px; }
 #found .tile { cursor: pointer; }
 
+#device { margin-top: 18px; }
+#device p { margin: 6px 0 14px; }
+#device p:last-child { margin: 12px 0 0; }
+#pairing { width: min(720px, 92vw); height: fit-content; max-height: 92vh; padding: 28px; }
+#pairing[open] { display: flex; flex-direction: column; }
+#pairing p { margin-top: 12px; }
+#pairing button { margin-top: 18px; }
+#leave { align-self: end; }
+#pairing.done h2, #pairing.done #waiting { order: -1; }
+#pairing.done #waiting { font-size: 17px; font-weight: 600; }
+.code { display: grid; grid-template-columns: 220px 1fr; gap: 26px; align-items: start; margin-top: 20px; }
+.code img { border-radius: 14px; background: #fff; }
+.code ol { display: grid; gap: 14px; margin: 0; padding-left: 20px; overflow-wrap: anywhere; }
+.code strong { display: block; margin-top: 4px; font-size: 34px; font-weight: 700; letter-spacing: .04em; font-variant-numeric: tabular-nums; }
+#waiting:empty { display: none; }
+
+@media (max-width: 620px) { .code { grid-template-columns: 1fr; } }
 @media (max-width: 960px) { main { grid-template-columns: 1fr; } aside { position: static; order: -1; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

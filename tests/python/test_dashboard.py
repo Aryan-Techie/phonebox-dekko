@@ -8,6 +8,7 @@ import re
 import stat
 import subprocess
 import sys
+import time
 import unittest
 
 from helpers import CONFIG, ROOT, THEIRS, Home
@@ -65,6 +66,28 @@ class Dashboard(unittest.TestCase):
         names = {app["name"] for app in state["apps"]}
         self.assertTrue(all(item["app"] in names for part in state["config"]["shortcuts"].values() for item in part))
         self.assertFalse(home.config.exists())      # nothing is written before Apply
+
+    def test_a_browser_gets_its_code(self):
+        home = self.start(CONFIG)
+        home.dekko("install")
+        self.assertEqual(self.ask("state")[1]["connected"], {"phone": 0, "browser": 0})
+        status, offer = self.ask("pair")
+        self.assertEqual((status, offer["enabled"], offer["port"]), (200, False, 8766))
+        self.assertNotIn("lan", self.box.settings)      # only a yes opens it
+        status, offer = self.ask("pair", {"turnOn": True})
+        self.assertEqual((status, offer["enabled"], offer["code"]), (200, True, "ABCD-EFGH"))
+        self.assertEqual(self.box.settings["lan"], {"enabled": True, "browserPanel": True})
+        self.assertFalse(self.ask("paired", {"claims": offer["claims"]})[1]["paired"])
+        self.box.claims, self.box.browsers = 1, [{"id": "b", "name": "iPhone", "created": 5, "lastSeen": time.time() * 1000}]
+        self.assertEqual(self.ask("paired", {"claims": offer["claims"]})[1], {"paired": True, "name": "iPhone"})
+        self.assertEqual(self.ask("here")[1]["connected"], {"phone": 0, "browser": 1})
+        self.assertEqual(self.ask("cancel", {"attempt": offer["attempt"]})[0], 200)
+        self.box.server.shutdown()
+        self.box.server.server_close()
+        self.assertIsNone(self.ask("here")[1]["connected"])
+        status, answer = self.ask("pair")
+        self.assertEqual(status, 400)
+        self.assertIn("does not answer", answer["error"])
 
     def test_apply_saves_installs_and_keeps_the_old_file(self):
         home = self.start(CONFIG)

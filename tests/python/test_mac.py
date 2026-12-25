@@ -101,7 +101,8 @@ class MacTools(unittest.TestCase, RunsCommands):
             self.assertEqual(self.run_helper(*words).returncode, 1, words)
 
     def test_watcher(self):
-        self.box.phones = [{"id": "p", "lastSeen": time.time() * 1000 + 60000}]
+        self.box.phones = [{"id": "p", "lastSeen": time.time() * 1000 - 60000}]      # that one is gone
+        self.box.browsers = [{"id": "b", "name": "Old iPhone", "lastSeen": time.time() * 1000 + 60000}]
         self.box.art = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAIAAAB7QOjdAAAAD0lEQVR4nGP4z8DAAMQACf4B/8hXyFkAAAAASUVORK5CYII=")
         self.box.state = {"media": {"app": "Music", "title": "Slow Tide", "artist": "The Quiet Meridian", "playing": True, "artId": 1, "durMs": 1000}}
         watcher = subprocess.Popen([str(self.helper), "watch"], env=self.env, stderr=subprocess.PIPE, text=True)

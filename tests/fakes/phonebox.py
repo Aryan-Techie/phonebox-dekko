@@ -6,6 +6,10 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
 
+QR = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 3 3" shape-rendering="crispEdges" width="24" height="24">\n'
+      '<rect x="0" y="0" width="3" height="3" fill="#ffffff"/>\n<path fill="#000000" d="M0 0h2v1h-2zM1 1h1v1h-1zM2 2h1v1h-1z"/></svg>')      # drawn as PhoneBox draws one
+
+
 class FakeServer:
     """`with FakeServer() as box:` serves on a free port of this Mac. Every request is kept in `box.asked`."""
 
@@ -51,7 +55,9 @@ class FakePhoneBox(FakeServer):
     def __init__(self, settings=None, version="0.13.0"):
         super().__init__()
         self.version, self.revision, self.settings = version, 9007199254740993, settings or {}     # more than a JSON number holds
-        self.state, self.phones, self.art, self.saves = {}, [], b"", 0
+        self.state, self.phones, self.browsers, self.art, self.saves = {}, [], [], b"", 0
+        self.in_network = bool((self.settings.get("lan") or {}).get("enabled"))      # as it was when "started"
+        self.codes, self.claims, self.code_lasts = 0, 0, 300      # codes made, codes used, and s one works
         self.calendar = {"events": []}
         self.on_read = None      # called after the settings were read: lets a test change them in between
 
@@ -73,6 +79,23 @@ class FakePhoneBox(FakeServer):
             return ok
         if (method, path) == ("GET", "/api/phones"):
             return 200, self.phones, {}
+        if (method, path) == ("GET", "/api/browsers"):
+            return 200, {"claims": self.claims, "browsers": self.browsers}, {}
+        lan = self.settings.get("lan") or {}
+        if (method, path) == ("GET", "/api/lan"):
+            on = bool(lan.get("enabled"))
+            return 200, {"configured": on, "active": self.in_network, "port": 8766, "restartNeeded": on != self.in_network, "portProblem": None}, {}
+        if (method, path) == ("POST", "/api/restart"):
+            self.in_network = bool(lan.get("enabled"))
+            return ok
+        if (method, path) == ("POST", "/api/browsers/start"):
+            if not self.in_network or not lan.get("browserPanel"):
+                return 200, {"enabled": False, "wifi": self.in_network, "panel": bool(lan.get("browserPanel"))}, {}
+            self.codes += 1
+            return 200, {"enabled": True, "code": "ABCD-EFGH", "expiresAt": (time.time() + self.code_lasts) * 1000, "attempt": 7, "claims": self.claims,
+                         "urls": ["https://192.0.2.4:8766/panel/", "https://172.18.0.1:8766/panel/", "https://192.0.2.5:8766/panel/"], "check": "E7B7 60CC", "qr": QR}, {}
+        if (method, path) == ("POST", "/api/browsers/cancel"):
+            return ok
         if (method, path) == ("GET", "/api/state"):
             return 200, self.state, {}
         if (method, path) == ("GET", "/api/calendar"):

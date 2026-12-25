@@ -13,7 +13,7 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from . import config, demo, icons, installer, pages, phonebox
+from . import config, demo, icons, installer, pages, pair, phonebox
 from .computer import computer
 
 FOLDER = installer.ROOT / "dashboard"
@@ -49,7 +49,7 @@ class Dashboard:
         return {"config": raw, "defaults": config.DEFAULTS, "stamp": stamp(), "file": installer.tilde(config.CONFIG_FILE), "apps": apps,
                 "glyphs": icons.TILE_GLYPHS, "most": {"grid": config.GRID_MAX, "dock": config.DOCK_MAX},
                 "computer": computer.NAME, "linux": computer.NAME != "Mac", "iconFiles": sorted(icons.FILE_TYPES), "themes": looks(),
-                "installed": installer.STATE_FILE.exists(), "token": installer.TOKEN_FILE.exists()}
+                "installed": installer.STATE_FILE.exists(), "token": installer.TOKEN_FILE.exists(), "connected": self._connected()}
 
     def preview(self, asked):
         chosen = config.check(asked["config"])
@@ -112,10 +112,39 @@ class Dashboard:
         """The names in Apple's Shortcuts app. Asked only when somebody adds one."""
         return {"names": computer.apple_shortcuts() if computer.NAME == "Mac" else []}
 
-    def here(self, _):
+    def pair(self, asked):
+        """What an iPhone, an iPad or any other browser needs: an address, its QR code and a one-time code."""
+        box = self._box()
+        if asked.get("turnOn") is True:
+            with self.busy:
+                pair.turn_on(box)
+        return {**pair.code(box), "port": box.lan().get("port")}
+
+    def paired(self, asked):
+        answer = self._box().pairings()
+        return {"paired": answer["claims"] > asked["claims"], "name": pair.newest(answer["browsers"])}
+
+    def cancel(self, asked):
+        self._box().cancel_code(asked["attempt"])
         return {}
 
-    ASKS = {"state": state, "preview": preview, "picture": picture, "icon": save_icon, "token": save_token, "apply": apply, "shortcuts": shortcuts, "here": here}
+    def here(self, _):
+        return {"connected": self._connected()}
+
+    @staticmethod
+    def _box():
+        try:
+            return phonebox.PhoneBox(config.load()["phonebox"])
+        except config.ConfigError:
+            return phonebox.PhoneBox(config.DEFAULTS["phonebox"])
+
+    def _connected(self):
+        try:
+            return self._box().connected()
+        except phonebox.PhoneBoxError:
+            return None
+
+    ASKS = {"pair": pair, "paired": paired, "cancel": cancel, "state": state, "preview": preview, "picture": picture, "icon": save_icon, "token": save_token, "apply": apply, "shortcuts": shortcuts, "here": here}
 
     # ---- pictures
 
@@ -207,7 +236,7 @@ def handler(board, address):
             board.heard = time.monotonic()
             try:
                 return self.answer(200, ask(board, json.loads(self.rfile.read(size) or b"{}")))
-            except config.ConfigError as error:
+            except (config.ConfigError, installer.InstallError, phonebox.PhoneBoxError) as error:
                 return self.answer(400, {"error": str(error)})
             except (KeyError, TypeError, ValueError) as error:
                 return self.answer(400, {"error": f"This request makes no sense: {error!r}"})

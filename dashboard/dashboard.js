@@ -377,6 +377,71 @@ function drawAdd() {
     onclick: () => { if (!make) return pickApp((name) => add({ name, app: name })); add(make()); $('editor').querySelector('input')?.select(); } }, label)));
 }
 
+// ---- an iPhone, an iPad or any other browser: PhoneBox makes the code, this shows it and says when it was used
+
+let pairing = 0;      // counts up, so that only the newest code is waited for
+const pause = (ms) => new Promise((done) => setTimeout(done, ms));
+
+function drawConnected(now) {
+  const some = Object.entries(now || {}).filter(([, count]) => count).map(([kind, count]) => `${count} ${kind === 'phone' ? 'phone' : 'browser'}${count > 1 ? 's' : ''}`);
+  $('connected').textContent = !now ? 'PhoneBox does not answer.' : some.length ? `Connected now: ${some.join(' and ')}.` : 'Nothing is connected now.';
+  $('pair').disabled = !now || !state.installed;
+  $('pair').title = state.installed ? '' : 'Apply first, so that there is something to show';
+}
+
+async function pairDevice(turnOn = false) {
+  const turn = ++pairing, still = () => turn === pairing && $('pairing').open;
+  if (!$('pairing').open) { fill($('steps')); $('pairing').classList.remove('done'); $('pairing').showModal(); }
+  $('waiting').textContent = turnOn ? 'Turning it on. PhoneBox restarts, which takes a few seconds…' : '';
+  try {
+    const offer = await ask('pair', { turnOn });
+    if (!still()) return;
+    if (!offer.enabled) return askToOpen(offer.port);
+    drawCode(offer);
+    while (still() && Date.now() < offer.expiresAt) {
+      const left = Math.max(0, Math.round((offer.expiresAt - Date.now()) / 1000));
+      $('waiting').textContent = `Waiting for the device. The code works for ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')} more.`;
+      const answer = await ask('paired', { claims: offer.claims });
+      if (still() && answer.paired) return drawPaired(answer.name);
+      await pause(1000);
+    }
+    if (still()) { $('waiting').textContent = 'The code has ended.'; $('steps').append(el('button', { class: 'main', onclick: () => pairDevice() }, 'New code')); }
+    else ask('cancel', { attempt: offer.attempt }).catch(() => {});
+  } catch (error) { if (still()) $('waiting').textContent = error.message; }
+}
+
+function askToOpen(port) {
+  $('waiting').textContent = '';
+  fill($('steps'),
+    el('p', {}, 'They show Dekko in their browser. For that, PhoneBox has to answer in your network, and it does not yet.'),
+    el('p', { class: 'hint' }, `It would then listen on port ${port} of this ${state.computer}, encrypted, and let in only devices you pair with a code. It restarts once. Uninstalling Dekko turns it off again.`),
+    el('button', { class: 'main', onclick: () => { fill($('steps')); pairDevice(true); } }, 'Turn it on'));
+}
+
+function drawCode({ urls, qr, code, check }) {
+  const [address, ...others] = urls;
+  fill($('steps'), el('div', { class: 'code' },
+    el('img', { src: 'data:image/svg+xml,' + encodeURIComponent(qr || ''), alt: 'QR code of the address', width: 220, height: 220 }),
+    el('ol', {},
+      el('li', {}, 'Point the camera of the device at the picture, or open ', el('b', {}, address), others.length ? el('small', {}, ` If that does not open: ${others.join(' or ')}`) : null),
+      el('li', {}, 'The browser warns once, because the certificate is PhoneBox’s own. In Safari: Show Details, visit this website.', el('small', {}, ` The certificate’s fingerprint starts with ${check}.`)),
+      el('li', {}, 'Type this code:', el('strong', {}, code)))),
+    state.linux ? null : el('p', { class: 'hint' }, 'If macOS asks whether PhoneBox may accept connections, allow it.'));
+}
+
+function drawPaired(name) {
+  $('waiting').textContent = `“${name}” is paired, and Dekko is on it.`;
+  $('pairing').classList.add('done');
+  fill($('steps'),
+    el('p', {}, 'For the full screen: Share, Add to Home Screen.'),
+    el('p', {}, 'So that it stays on: Settings, Display & Brightness, Auto-Lock, Never.'),
+    el('p', { class: 'hint' }, 'It works upright and lying down. PhoneBox’s own settings list every paired browser, and can end it: General, Wi-Fi & Tailscale.'));
+  ask('here').then((answer) => drawConnected(answer.connected), () => {});
+}
+
+$('pair').addEventListener('click', () => pairDevice());
+$('leave').addEventListener('click', () => $('pairing').close());
+
 // ---- apply, undo and the start
 
 $('apply').addEventListener('click', async () => {
@@ -388,6 +453,7 @@ $('apply').addEventListener('click', async () => {
     Object.assign(state, { stamp: answer.stamp, installed: answer.installed });
     saved = JSON.stringify(config);
     $('suit').hidden = state.installed;
+    drawConnected((await ask('here')).connected);
     box.textContent = answer.problem ? 'Saved, but not on the phone yet.\n' + answer.problem : answer.lines.join('\n');
     box.classList.toggle('wrong', Boolean(answer.problem));
     say(answer.problem ? 'Saved, but not on the phone yet.' : 'Applied.', Boolean(answer.problem));
@@ -406,7 +472,7 @@ $('search').addEventListener('input', listApps);
 addEventListener('resize', fitPhone);
 for (const name of ['dragover', 'drop']) addEventListener(name, (event) => event.preventDefault());      // a picture beside a tile must not replace the page
 addEventListener('beforeunload', (event) => { if (config && JSON.stringify(config) !== saved && state.installed) event.preventDefault(); });
-setInterval(() => ask('here').catch((error) => say(error.message, true)), 30e3);
+setInterval(() => ask('here').then((answer) => drawConnected(answer.connected), (error) => say(error.message, true)), 30e3);
 
 (async () => {
   try {
@@ -419,6 +485,7 @@ setInterval(() => ask('here').catch((error) => say(error.message, true)), 30e3);
     drawAdd();
     drawParts();
     drawDeck();
+    drawConnected(state.connected);
     changed();
   } catch (error) { say(error.message, true); }
 })();

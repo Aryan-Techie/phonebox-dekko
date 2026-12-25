@@ -36,11 +36,23 @@
     <p class="hint">Your shortcuts and settings on an invented computer. It works like the phone: tap, hold and swipe it.</p>
     <label id="suit" class="switch" hidden><span><b>Set PhoneBox’s display to suit</b><small>Black theme, no page bar, pages that go round, full width, Shortcuts as the home page, and Dekko’s own “session finished” message. Uninstalling puts yours back.</small></span><input type="checkbox" role="switch" checked></label>
     <div id="result" hidden></div>
+    <section id="device">
+      <h2>On your phone</h2>
+      <p id="connected" role="status"></p>
+      <button id="pair">Add an iPhone or iPad</button>
+      <p class="hint">Or anything else with a browser. An Android phone connects through PhoneBox’s own app.</p>
+    </section>
   </aside>
 </main>
 <dialog id="apps">
   <form method="dialog"><input id="search" type="search" placeholder="Search your apps" aria-label="Search your apps" autocomplete="off"><button value="">Close</button></form>
   <div id="found"></div>
+</dialog>
+<dialog id="pairing" aria-labelledby="pairing-name">
+  <h2 id="pairing-name">Add an iPhone, an iPad or any other browser</h2>
+  <div id="steps"></div>
+  <p id="waiting" role="status"></p>
+  <button id="leave">Close</button>
 </dialog>
 <script src="glyphs.js"></script>
 <script src="dashboard.js"></script>

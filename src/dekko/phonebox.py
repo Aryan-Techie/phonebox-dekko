@@ -1,6 +1,7 @@
 """PhoneBox's settings and push API, as far as Dekko needs them. Only this computer is ever asked: config.py refuses any
 other address."""
 import json
+import time
 import urllib.error
 import urllib.request
 
@@ -43,6 +44,31 @@ class PhoneBox:
 
     def phones(self):
         return self._json("phones")
+
+    def pairings(self):
+        """The browsers paired with PhoneBox's browser panel, which is how an iPhone shows Dekko, and how often a code was used."""
+        return {"claims": 0, "browsers": [], **self._json("browsers")}
+
+    def connected(self):
+        """What shows PhoneBox now: {"phone": number, "browser": number}. A phone has PhoneBox's app."""
+        def here(devices):
+            return sum(time.time() * 1000 - (device.get("lastSeen") or 0) < 20000 for device in devices)
+        return {"phone": here(self.phones()), "browser": here(self.pairings()["browsers"])}
+
+    def lan(self):
+        """Whether PhoneBox answers in the network, and whether it has to start again for that."""
+        return self._json("lan")
+
+    def new_code(self):
+        """The address, a one-time code and a QR code for a browser, or {"enabled": False} while the browser panel is off."""
+        with self._ask("browsers/start", "POST", {}) as answer:
+            return json.load(answer)
+
+    def cancel_code(self, attempt):
+        self._ask(f"browsers/cancel?attempt={int(attempt)}", "POST", {}).close()
+
+    def restart(self):
+        self._ask("restart", "POST", {}).close()
 
     def settings(self):
         """(the settings, their version). The version goes back with `save`, so a change by someone else is noticed."""

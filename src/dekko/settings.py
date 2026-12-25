@@ -259,14 +259,30 @@ def recommend(settings):
     return result, before
 
 
-def restore(settings, before):
+def restore(settings, before, part="display", made=RECOMMENDED):
     """Puts back display values that are still what `recommend` made them. One changed since then stays."""
     result = deepcopy(settings)
-    display = result.setdefault("display", {})
+    values = result.setdefault(part, {}) if before else {}
     for key, value in before.items():
-        if display.get(key) == RECOMMENDED.get(key):
-            display[key] = value
+        if values.get(key) == made.get(key):
+            values[key] = value
     return result
+
+
+PANEL = {"enabled": True, "browserPanel": True}      # PhoneBox answers in the network, browsers too
+
+
+def open_panel(settings):
+    """(settings with PhoneBox's browser panel on, the values it had before)"""
+    result = deepcopy(settings)
+    lan = result["lan"] = {**(result.get("lan") or {})}
+    before = {key: lan.get(key, False) for key, value in PANEL.items() if lan.get(key) != value}
+    lan.update(PANEL)
+    return result, before
+
+
+def close_panel(settings, before):
+    return restore(settings, before, "lan", PANEL)
 
 
 def summary(before, after):
@@ -282,8 +298,9 @@ def summary(before, after):
         words = ", ".join(f"{count} {what}" for count, what in counts if count)
         if words:
             lines.append(f"{part}: {words}")
-    old, new = before.get("display") or {}, after.get("display") or {}
-    changed = sorted(key for key in old.keys() | new.keys() if old.get(key) != new.get(key))
-    if changed:
-        lines.append("display: " + ", ".join(changed))
+    for part, name in (("display", "display"), ("lan", "network")):
+        old, new = before.get(part) or {}, after.get(part) or {}
+        changed = sorted(key for key in old.keys() | new.keys() if old.get(key) != new.get(key))
+        if changed:
+            lines.append(f"{name}: " + ", ".join(changed))
     return lines

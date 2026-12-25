@@ -192,8 +192,10 @@ class Watcher:
     # ---- the phone, and whether anybody is there
 
     def look_for_phone(self):
-        now = time.time() * 1000
-        online = any(now - (phone.get("lastSeen") or 0) < 20_000 for phone in self.agent.json("phones") or [])
+        """A phone with PhoneBox's app, or a browser that was paired with it: an iPhone, an iPad. PhoneBox keeps the two apart."""
+        def any_is_here(devices):
+            return any(time.time() * 1000 - (device.get("lastSeen") or 0) < 20_000 for device in devices or [])
+        online = any_is_here(self.agent.json("phones")) or any_is_here((self.agent.json("browsers") or {}).get("browsers"))
         is_back, self.phone_online = online and not self.phone_online, online
         if is_back:
             self.send_all()

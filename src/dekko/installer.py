@@ -61,9 +61,9 @@ def install(recommended=False, untested=False, dry_run=False, say=print):
         say(f"Saved PhoneBox's settings from before to {tilde(back_up(before))}")
         # written first, with the old items too: if the computer stops here, uninstall still knows what to take out and put back
         both = {part: sorted({*items[part], *(old.get(part) or [])}) for part in items}
-        write_private(STATE_FILE, json.dumps({"version": __version__, "displayBefore": display_before, "items": both, "grids": grids}))
+        write_private(STATE_FILE, json.dumps({**state, "version": __version__, "displayBefore": display_before, "items": both, "grids": grids}))
         box.save(after, revision)
-    write_private(STATE_FILE, json.dumps({"version": __version__, "displayBefore": display_before, "items": items, "grids": grids}))
+    write_private(STATE_FILE, json.dumps({**state, "version": __version__, "displayBefore": display_before, "items": items, "grids": grids}))
     computer.start_agents(chosen)
     unused = unused_values(chosen)
     if unused:
@@ -131,7 +131,7 @@ def uninstall(purge=False, dry_run=False, without_phonebox=False, say=print):
         except phonebox.PhoneBoxError as error:
             raise phonebox.PhoneBoxError(f"{error}\nNothing was removed. If PhoneBox is no longer on this computer, add --without-phonebox.") from None
         after = settings.remove(settings.restore(before, state.get("displayBefore") or {}), state.get("items"))
-        after = settings.free_grids(after, state.get("grids") or [])
+        after = settings.close_panel(settings.free_grids(after, state.get("grids") or []), state.get("lanBefore") or {})
         changes = settings.summary(before, after)
         say("PhoneBox: " + ("; ".join(changes) if changes else "nothing to remove"))
     if dry_run:
@@ -144,6 +144,9 @@ def uninstall(purge=False, dry_run=False, without_phonebox=False, say=print):
             say(f"Saved PhoneBox's settings from before to {tilde(back_up(before))}")
             box.save(after, revision)
         box.forget(settings.PREFIX)
+        if (before.get("lan") or {}) != (after.get("lan") or {}) and box.lan().get("restartNeeded"):
+            say("PhoneBox restarts once, to close its port in your network.")
+            box.restart()
     for folder in (SHARE, computer.CACHE):
         if folder.exists():
             shutil.rmtree(folder)
@@ -193,9 +196,8 @@ def status(say=print):
         current, _ = box.settings()
         counts = [f"{sum(map(settings.is_ours, current.get(part) or []))} {part}" for part in ("pages", "shortcuts", "rules")]
         say("        " + ", ".join(counts) + " of Dekko's")
-        now = time.time() * 1000
-        online = [phone for phone in box.phones() if now - (phone.get("lastSeen") or 0) < 20000]
-        say(f"Phone: {'connected' if online else 'not connected'}")
+        here = [f"{count} {kind}{'s' if count > 1 else ''}" for kind, count in box.connected().items() if count]
+        say(f"Connected: {' and '.join(here) or 'no phone, and no browser'}")
     except phonebox.PhoneBoxError as error:
         say(f"PhoneBox: {error}")
     for name in computer.our_agents():
