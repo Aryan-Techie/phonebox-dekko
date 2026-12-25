@@ -33,6 +33,8 @@ your apps, tasks, music and controls, beside your keyboard.</p>
    curl -fsSL https://raw.githubusercontent.com/Aryan-Techie/phonebox-dekko/main/install.sh | bash
    ```
 
+   Or with [Homebrew](https://brew.sh): `brew install aryan-techie/tap/dekko`, then `dekko settings`.
+
 3. A page opens in your browser. Pick your apps and websites and press *Apply*.
 4. An iPhone, an iPad or anything else with a browser? Press *Add an iPhone or iPad* on the same page, scan the picture and type the code. [What to expect](docs/SETUP.md#an-iphone-an-ipad-or-anything-with-a-browser)
 
@@ -116,7 +118,7 @@ Red at the edge of every page while an app uses your microphone or camera, with 
 
 <img src="docs/media/loop-tasks.webp" width="620" alt="Holding a task opens a menu that moves it to tomorrow">
 
-From Todoist, or from your own notes: an Obsidian vault, a Markdown file or a `todo.txt`, with no account and no network. Tick a task off (you have six seconds to change your mind), tap to open it on the computer, hold to move it or set its priority. Optional. [What it reads and writes](docs/SETUP.md#tasks-from-your-notes)
+From Todoist, from Apple's Reminders, or from your own notes: an Obsidian vault, a Markdown file or a `todo.txt`. Tick a task off (you have six seconds to change your mind), tap to open it on the computer, hold to move it or set its priority. Optional. [Reminders](docs/SETUP.md#tasks-from-apples-reminders), [notes](docs/SETUP.md#tasks-from-your-notes)
 
 ### Music
 
@@ -187,7 +189,7 @@ dekko update      # the newest version
 dekko uninstall   # takes it out of PhoneBox and off your computer; keeps your config, icons, token and backups
 ```
 
-`uninstall --purge` deletes those as well.
+`uninstall --purge` deletes those as well. If Dekko came with Homebrew, `brew uninstall dekko` takes away the command afterwards.
 
 ## Known limits
 

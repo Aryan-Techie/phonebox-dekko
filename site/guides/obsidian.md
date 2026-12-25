@@ -7,7 +7,7 @@ answer: Dekko finds every open task in your vault and shows on an old phone what
 date: 2026-12-25
 order: 8
 shape: tick
-next: old-iphone what-to-do second-monitor
+next: reminders old-iphone what-to-do
 ---
 ![A tap on the circle of a task on the phone, and in the note behind it the box is ticked](loop-notes.webp "The wait is cut short here. In truth the tick waits six seconds, so that you can take it back")
 

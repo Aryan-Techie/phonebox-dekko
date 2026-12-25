@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.7.0 (2026-12-25)
+
+- **Tasks from Apple's Reminders,** on a Mac. What is due and what has no date is on the phone, with the colours of your lists. A tick completes it, a hold moves it to another day at the same time, and its alarm moves along. [How to](https://dekko.aroice.in/guides/reminders/)
+- **Homebrew:** `brew install aryan-techie/tap/dekko`. `dekko update` knows when Dekko came that way
+- A release can be downloaded as half a megabyte: without the website, its pictures and the tests
+
 ## 1.6.0 (2026-12-25)
 
 - **A picture of your panel.** On the settings page, *Show it* draws your phone with your own icons above it, ready to post or to send. The names are left out unless you want them, and so is every icon you click. It is drawn on your computer and sent nowhere

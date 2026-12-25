@@ -80,6 +80,7 @@ class Update(unittest.TestCase):
         prefix = self.home.path / "homebrew"
         old, new, link = prefix / "Cellar/dekko/1.0.0/libexec", prefix / "Cellar/dekko/99.0.0/libexec", prefix / "bin/dekko"
         shutil.copytree(self.origin, old, ignore=shutil.ignore_patterns(".git"))
+        (old / "CHANGELOG.md").rename(old.parent / "CHANGELOG.md")      # Homebrew does that
         for place, goal in ((link, old / "dekko"), (prefix / "opt/dekko", old.parent)):
             place.parent.mkdir(exist_ok=True)
             place.symlink_to(goal)
@@ -91,8 +92,8 @@ class Update(unittest.TestCase):
         self.assertIn("This is the newest version.", self.said)
         self.assertEqual((prefix / "asked").read_text(), "update --quiet\nupgrade --quiet dekko\n")
 
-        shutil.copytree(old, new)
-        (new / "CHANGELOG.md").write_text((old / "CHANGELOG.md").read_text().replace("## ", "## 99.0.0 (2099-01-01)\n\n- Something new\n\n## ", 1))
+        shutil.copytree(old.parent, new.parent)
+        (new.parent / "CHANGELOG.md").write_text((old.parent / "CHANGELOG.md").read_text().replace("## ", "## 99.0.0 (2099-01-01)\n\n- Something new\n\n## ", 1))
         (new / "src/dekko/__init__.py").write_text('__version__ = "99.0.0"\n')
         self.assertEqual(self.run_it(link, "update"), 0, self.said)
         self.assertIn("- Something new", self.said)

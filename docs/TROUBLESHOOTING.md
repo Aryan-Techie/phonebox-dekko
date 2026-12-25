@@ -57,7 +57,9 @@ On a Mac `brew install nowplaying-cli`, on Linux the package `playerctl`. Then r
 It opens for music apps, and in a browser for music sites. A video on YouTube does not count.
 
 **Tasks stay empty**
-`./dekko status` shows whether the token was refused. If so, run `./dekko token` again.
+With Todoist: `./dekko status` shows whether the token was refused. If so, run `./dekko token` again.
+
+With Apple's Reminders: allow *Dekko Reminders* under *Privacy & Security > Reminders*, then run `./dekko install`. If you named lists, the names have to be the ones Reminders shows.
 
 **No meetings**
 On Linux, look whether PhoneBox's own Agenda shows them. On a Mac, allow *Dekko Meetings* under *Privacy & Security > Calendars*, then run `./dekko install`. With `calendars` set, the names have to be the ones the Calendar app shows.

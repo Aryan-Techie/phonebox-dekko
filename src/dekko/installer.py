@@ -91,8 +91,9 @@ def unused_values(chosen):
 
 def update(say=print):
     """Brings Dekko up to date, and what is installed with it."""
-    root = update_with_homebrew() if homebrew() else update_with_git()
-    news = news_since((root / "CHANGELOG.md").read_text(encoding="utf-8"), __version__)
+    root = update_with_homebrew(say) if homebrew() else update_with_git()
+    changelog = next(folder / "CHANGELOG.md" for folder in (root, root.parent) if (folder / "CHANGELOG.md").exists())      # Homebrew moves it up
+    news = news_since(changelog.read_text(encoding="utf-8"), __version__)
     say(news or "This is the newest version.")
     if read_state().get("version"):      # with the new code, not with what this process has loaded
         done = subprocess.run([sys.executable, str(root / "dekko"), "install"], check=False)
@@ -105,8 +106,9 @@ def homebrew():
     return Path(*ROOT.parts[:ROOT.parts.index("Cellar")]) if "Cellar" in ROOT.parts else None
 
 
-def update_with_homebrew():
+def update_with_homebrew(say):
     """Every version has a folder of its own there. Returns that of the newest."""
+    say("Homebrew looks for a newer version. That can take a minute.")
     for words in (["update", "--quiet"], ["upgrade", "--quiet", "dekko"]):
         done = subprocess.run([str(homebrew() / "bin/brew"), *words], capture_output=True, text=True, check=False)
         if done.returncode:

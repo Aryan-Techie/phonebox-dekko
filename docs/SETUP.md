@@ -16,6 +16,13 @@ curl -fsSL https://raw.githubusercontent.com/Aryan-Techie/phonebox-dekko/main/in
 
 [The script](../install.sh) puts Dekko in `~/.dekko`, makes a command `dekko` in `~/.local/bin`, and opens the settings page. Pick your apps and websites there and press *Apply*. If your shell does not find `dekko` afterwards, `~/.local/bin` is not on its path: use `~/.dekko/dekko`.
 
+Or with [Homebrew](https://brew.sh), on a Mac or on Linux:
+
+```sh
+brew install aryan-techie/tap/dekko
+dekko settings
+```
+
 Or with git, which is the same without the command:
 
 ```sh
@@ -24,13 +31,13 @@ cd phonebox-dekko
 ./dekko settings
 ```
 
-The rest of these pages writes `./dekko`. With the script it is `dekko`.
+The rest of these pages writes `./dekko`. With the script or Homebrew it is `dekko`.
 
 By hand it is `./dekko install`. The first run only makes `~/.config/dekko/config.json`. Put your own apps and sites in it ([every setting](CONFIGURATION.md)) and run `./dekko install --recommended`.
 
 *Set PhoneBox's display to suit* on the page, or `--recommended` by hand, also sets the PhoneBox display settings Dekko looks best with: the black theme, a hidden page bar, pages that go round, full width beside the camera, Shortcuts as the home page, pixel shift against burn-in, and PhoneBox's own "session finished" message off, because Dekko shows one. Uninstalling puts your old values back. Leave it out to keep PhoneBox as it is.
 
-Keep the folder: you need it to change, update or uninstall.
+Keep the folder, or what Homebrew installed: you need it to change, update or uninstall.
 
 ## An iPhone, an iPad, or anything with a browser
 
@@ -189,4 +196,4 @@ On Linux there is nothing to set up, except with mako: its config has to say wha
 ./dekko update
 ```
 
-It gets the newest version, says what is new, and installs it. Running `install` or `update` again is always safe: they change only what is different.
+It gets the newest version, says what is new, and installs it. With Homebrew it asks `brew` for the newest one; after a `brew upgrade` of your own, `dekko update` brings it to the phone. Running `install` or `update` again is always safe: they change only what is different.

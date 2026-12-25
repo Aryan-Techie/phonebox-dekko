@@ -41,6 +41,7 @@ def main(words=None):
     command.add_argument("--without-phonebox", action="store_true", help="when PhoneBox is gone from this computer: stop and delete Dekko's own programs only")
 
     options = parser.parse_args(words)
+    sys.stdout.reconfigure(line_buffering=True)      # in order with what a program we start says, into a file as well
     try:
         return run(options)
     except (config.ConfigError, installer.InstallError, phonebox.PhoneBoxError) as error:

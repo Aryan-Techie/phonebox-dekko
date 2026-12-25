@@ -14,8 +14,8 @@ class InstallError(Exception):
     """Something the user has to do first. The text says what."""
 
 
-# how the user calls this: `dekko` when install.sh has put it on the path, ./dekko in the folder it was cloned to
-ME = "dekko" if Path(sys.argv[0]).is_symlink() else "./dekko"
+# how the user calls this: `dekko` when install.sh or Homebrew has put it on the path, ./dekko in the folder it was cloned to
+ME = "dekko" if Path(sys.argv[0]).is_symlink() or Path(shutil.which("dekko") or ".").resolve() == ROOT / "dekko" else "./dekko"
 
 
 def write_private(path, text):
