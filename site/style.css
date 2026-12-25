@@ -69,7 +69,7 @@ button:active, .button:active { translate: 0 4px; box-shadow: inset 0 1px 0 #fff
 .inner h2 { font-size: clamp(32px, 3.5vw, 54px); line-height: .96; }
 .opening { --wide: min(50vw, 92svh, 1180px); position: relative; isolation: isolate; display: flex; flex-direction: column; justify-content: center; min-height: min(94svh, 1040px); padding: clamp(104px, 15svh, 170px) var(--side) 80px; overflow: hidden; }
 .inner h1 { font-family: Wide, Wide Stand-in, sans-serif; font-weight: 780; font-stretch: 96%; letter-spacing: -.035em; line-height: .9; }
-.opening h1 { position: relative; z-index: 1; width: 47vw; font-size: clamp(44px, min(6.9vw, 13svh), 150px); }
+.opening h1 { position: relative; z-index: 1; width: 44vw; font-size: clamp(44px, min(6.9vw, 13svh), 150px); }
 .opening h1.long { font-size: clamp(40px, min(5.3vw, 10svh), 112px); }
 .opening .lead { margin-top: min(4svh, 34px); max-width: min(38vw, 27em); font-size: clamp(19px, 1.55vw, 26px); line-height: 1.34; text-wrap: pretty; }
 .opening .acts { margin-top: 28px !important; }

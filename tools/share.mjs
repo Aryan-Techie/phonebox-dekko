@@ -18,7 +18,7 @@ const LOOK = `
   html { overflow: hidden; } ::-webkit-scrollbar { display: none; } * { transition: none !important; }
   #head { padding: 34px 48px !important; } .name { font-size: 34px !important; } .name img { width: 50px; height: 50px; }
   .opening { height: 630px !important; min-height: 0 !important; padding: 44px 48px 0 !important; } .stand { top: calc(53% - var(--wide) * .25) !important; }
-  .opening h1, .tour h1 { width: auto !important; max-width: 555px !important; font-size: var(--big, 88px) !important; line-height: .92 !important; }
+  .opening h1, .tour h1 { width: auto !important; max-width: 505px !important; font-size: var(--big, 88px) !important; line-height: .92 !important; }
   h1.sign { top: 106px !important; font-size: 102px !important; }
   .tour header { margin-left: 48px !important; padding: 0 !important; height: 630px; display: flex; align-items: center; }
   body::after { content: "dekko.aroice.in"; position: fixed; z-index: 9; left: 48px; bottom: 32px; font-size: 25px; }
@@ -35,7 +35,7 @@ async function take(browser, address, file = '') {
   await tab.evaluate(async () => {
     const title = document.querySelector('h1');
     let big = 108;
-    do { title.style.setProperty('--big', `${big}px`); big -= 3; } while (big > 46 && (title.offsetHeight > 330 || title.scrollWidth > 556));
+    do { title.style.setProperty('--big', `${big}px`); big -= 3; } while (big > 46 && (title.offsetHeight > 330 || title.scrollWidth > 506));
     await document.fonts.ready;
     window.dispatchEvent(new Event('resize'));
   });

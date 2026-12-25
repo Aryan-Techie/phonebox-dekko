@@ -8,8 +8,6 @@ date: 2026-12-25
 desk: music
 next: dekko-1-3 made-of-phones ninety-one-phones
 ---
-![An iPad, an iPhone 8 and an iPhone X show Dekko's pages, drawn to the same scale](devices.webp "An iPad, an iPhone 8 and an iPhone X, drawn to the same scale. The pages are the real ones, with invented songs and tasks")
-
 ## Scan, type, done
 
 There is no app for the iPhone, and it needs none. Safari is already there, and it is all this takes.
