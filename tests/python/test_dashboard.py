@@ -188,15 +188,21 @@ class Dashboard(unittest.TestCase):
         self.assertEqual(self.ask("look", {"now": True}), (200, {"newer": found, "problem": None}))
         self.assertEqual([path for path, _ in asked], ["/latest/download/release.json", "/latest/download/release.json.sig"])
         self.assertLessEqual({name.lower() for _, headers in asked for name in headers}, {"accept-encoding", "host", "user-agent", "connection"})
-        self.assertRegex(asked[0][1]["User-Agent"], r"^Python-urllib/[\d.]+$")
+        self.assertEqual({headers["User-Agent"] for _, headers in asked}, {"Dekko"}, "no version of anything")
         self.assertEqual(self.ask("look")[1]["newer"], found, "what it knows it says again, without asking")
         self.assertEqual(len(asked), 2)
+
+        state = home.share / "state/updates.json"
+        state.write_text(json.dumps({**json.loads(state.read_text()), "skip": "99.0.0"}))      # somebody went back from it
+        self.assertEqual(self.ask("look")[1]["newer"], None, "who went back is left in peace")
+        self.assertEqual(self.ask("look", {"now": True})[1]["newer"], found, "but who asks is told")
+        state.write_text(json.dumps({**json.loads(state.read_text()), "skip": None}))
+        del asked[2:]
 
         home.write_config({"phonebox": self.box.address, **CONFIG, "updates": {"check": True}})
         self.start(home=home, **where)
         self.ask("look")
         self.assertEqual(len(asked), 2, "not twice a day")
-        state = home.share / "state/updates.json"
         state.write_text(json.dumps({**json.loads(state.read_text()), "checked": time.time() - 90000}))
         self.ask("look")
         self.ask("look")

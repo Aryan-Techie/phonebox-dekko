@@ -10,6 +10,8 @@
 - **Dekko can tell you** that there is a newer version: a small button on the settings page. It is off until you switch on *Look for new versions*, looks once a day at most and only when you open that page, and says nothing about you. `dekko update --check` and the button *Look for a newer one* look when you ask
 - `dekko update`, `install.sh` and `install.ps1` bring the newest release, and no longer whatever is on `main`. [How all of this works](docs/UPDATING.md)
 - **Easier to extend, for people and for coding agents:** [AGENTS.md](AGENTS.md), [what goes where](docs/EXTENDING.md), [schemas](docs/schemas) of the settings, of a popup and of a release, and [examples](examples) that work as they are
+- Who said yes to a PhoneBox that Dekko was not tested with (`--untested`) is not asked again for that version
+- If the first install is interrupted, the same line finishes it. Before, it said that all was well and nothing worked
 - `dekko check` says whether your `config.json`, or a copy of it, is right. `dekko demo --config` shows a deck before you use it. `dekko status --json` is for scripts
 - Windows: if a new version does not start at all, the installer puts the one from before back. A rare crash in the background program is gone
 

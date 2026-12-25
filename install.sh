@@ -11,6 +11,18 @@ set -eu
 say() { printf '%s\n' "$@"; }
 stop() { printf '%s\n' "$*" >&2; exit 1; }
 
+# the files of a commit, in a folder that has none yet
+fill() {
+  git -C "$1" config core.sparseCheckout true &&
+    mkdir -p "$1/.git/info" &&
+    printf '%s\n' '/*' '!/docs/media/' '!/site/' '!/tests/' > "$1/.git/info/sparse-checkout" &&
+    git -C "$1" checkout --quiet --force -B main "$2" &&
+    # so that git knows where main comes from, for whoever wants to pull by hand
+    git -C "$1" config remote.origin.fetch '+refs/heads/main:refs/remotes/origin/main' &&
+    git -C "$1" config branch.main.remote origin &&
+    git -C "$1" config branch.main.merge refs/heads/main
+}
+
 # all of it is one function, so that half a download does nothing
 main() {
   local from=${DEKKO_FROM:-https://github.com/Aryan-Techie/phonebox-dekko} releases=${DEKKO_RELEASES:-https://github.com/Aryan-Techie/phonebox-dekko/releases} tag="" commit="" place=${DEKKO_DIR:-$HOME/.dekko} link=$HOME/.local/bin/dekko missing="" run
@@ -38,7 +50,12 @@ if re.fullmatch(r"\d+\.\d+\.\d+", r["version"]) and re.fullmatch("[0-9a-f]{40}",
 EOF
   [ -n "$commit" ] || stop "GitHub does not say which release is the newest. Nothing was changed. Try again in a while."
 
-  if [ -d "$place/.git" ]; then
+  if [ -d "$place/.git" ] && [ ! -e "$place/dekko" ] && [ "$(git -C "$place" config remote.origin.url)" = "$from" ]; then
+    say "Finishing what was interrupted in $place"
+    { git -C "$place" fetch --quiet --no-tags --depth 1 --filter=blob:none origin "refs/tags/$tag" 2> /dev/null || git -C "$place" fetch --quiet --no-tags --depth 1 origin "refs/tags/$tag"; } &&
+      [ "$(git -C "$place" rev-parse 'FETCH_HEAD^{commit}')" = "$commit" ] && fill "$place" "$commit" ||
+      stop "$place could not be finished. If that stays so, move it away and run this again."
+  elif [ -d "$place/.git" ]; then
     say "Updating $place to $tag"
     git -C "$place" fetch --quiet --no-tags origin "refs/tags/$tag" && [ "$(git -C "$place" rev-parse 'FETCH_HEAD^{commit}')" = "$commit" ] && git -C "$place" merge --quiet --ff-only "$commit" ||
       stop "$place could not be updated. If you changed files in it, move it away and run this again."
@@ -53,14 +70,7 @@ EOF
       rm -rf "$place"
       stop "What came as $tag is not what the release says. Nothing was changed."
     fi
-    git -C "$place" config core.sparseCheckout true
-    mkdir -p "$place/.git/info"
-    printf '%s\n' '/*' '!/docs/media/' '!/site/' '!/tests/' > "$place/.git/info/sparse-checkout"
-    git -C "$place" checkout --quiet -B main
-    # so that git knows where main comes from, for whoever wants to pull by hand
-    git -C "$place" config remote.origin.fetch '+refs/heads/main:refs/remotes/origin/main'
-    git -C "$place" config branch.main.remote origin
-    git -C "$place" config branch.main.merge refs/heads/main
+    fill "$place" "$commit" || stop "The rest of Dekko did not come. Run this again to finish."
   fi
 
   place=$(CDPATH='' cd "$place" && pwd)

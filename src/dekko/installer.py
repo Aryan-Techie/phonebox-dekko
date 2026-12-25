@@ -32,10 +32,14 @@ def install(recommended=False, untested=False, dry_run=False, say=print):
     if tasks_from == "todoist" and not TOKEN_FILE.is_file():
         raise InstallError(f"The Tasks page needs your Todoist token. Run: {ME} token")
     box = phonebox.PhoneBox(chosen["phonebox"])
-    version = box.version()
-    if not phonebox.is_tested(version) and not untested:
+    version, state = box.version(), read_state()
+    unknown = None if phonebox.is_tested(version) else ".".join(version.split(".")[:2])
+    if unknown and not untested and state.get("untested") != unknown:      # who said yes to it once is not asked again
         raise InstallError(f"This is PhoneBox {version}. Dekko {__version__} was tested with {', '.join(phonebox.TESTED)}.x only. "
                            "To try it anyway, add --untested.")
+    if unknown:
+        hints = [*hints, f"This is PhoneBox {version}, which Dekko {__version__} was not tested with."]
+    state["untested"] = unknown
 
     if computer.NAME == "Mac":
         say("Building the Mac tools" + ("" if computer.PROGRAM.exists() else " (the first time takes a minute)"))
@@ -43,7 +47,7 @@ def install(recommended=False, untested=False, dry_run=False, say=print):
     built = pages.build_pages(chosen, icons.pictures(chosen, helper, say, config.ICONS_DIR))
 
     before, revision = box.settings()
-    want, state = settings.wanted(chosen, built), read_state()
+    want = settings.wanted(chosen, built)
     after, grids = settings.keep_grids(settings.apply(before, want, state.get("items")), state.get("grids") or [])
     display_before = state.get("displayBefore") or {}
     if recommended:

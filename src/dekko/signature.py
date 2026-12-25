@@ -7,11 +7,15 @@ arithmetic is safe here. It follows RFC 8032, section 5.1.7, and OpenSSH's PROTO
 import base64
 import binascii
 import hashlib
+import re
 
 P = 2**255 - 19
 ORDER = 2**252 + 27742317777372353535851937790883648493
 D = -121665 * pow(121666, -1, P) % P
 ROOT_OF_MINUS_ONE = pow(2, (P - 1) // 4, P)
+
+
+BLOCK = re.compile(b"-----BEGIN SSH SIGNATURE-----(.*?)-----END SSH SIGNATURE-----", re.S)
 
 
 class BadSignature(Exception):
@@ -20,11 +24,20 @@ class BadSignature(Exception):
 
 def check(content, signature, keys, purpose):
     """Returns if `signature` is one of `keys`' for these bytes, made for this purpose. Raises BadSignature if not. `keys` are
-    lines as in a .pub file."""
+    lines as in a .pub file. There may be several signatures, one after the other: one that fits is enough, so that a release can
+    be signed with an old key and with a new one."""
+    problem = "no signature"
+    for one in BLOCK.findall(signature)[:9]:
+        try:
+            return _check(content, one, keys, purpose)
+        except BadSignature as error:
+            problem = error
+    raise BadSignature(str(problem))
+
+
+def _check(content, one, keys, purpose):
     try:
-        lines = signature.decode("ascii").split()
-        start, end = lines.index("SIGNATURE-----"), len(lines) - 1 - lines[::-1].index("-----END")
-        blob = base64.b64decode("".join(lines[start + 1:end]), validate=True)
+        blob = base64.b64decode(b"".join(one.split()), validate=True)
         if blob[:10] != b"SSHSIG\0\0\0\1":
             raise ValueError("another format")
         key, signed_for, reserved, kind, made = _texts(blob[10:], 5)

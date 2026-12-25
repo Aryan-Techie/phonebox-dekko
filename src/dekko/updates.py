@@ -6,7 +6,7 @@ Nothing here runs by itself. A release on GitHub carries three files (tools/rele
   dekko-X.Y.Z.zip    the archive
 Nothing of a release is shown, unpacked or run before the signature fits. Then the way Dekko came decides how the code gets here:
   git         the commit that release.json names, and only if nothing else than new commits lies between
-  Homebrew    `brew upgrade`, which compares the checksum in its formula
+  Homebrew    `brew upgrade`. What it put there has to be, file for file, what is in the signed archive
   Windows     the archive, compared with the checksum in release.json, and its own install.ps1
 If the new version cannot be installed, the one before comes back by itself. `dekko rollback` does the same later.
 """
@@ -34,7 +34,7 @@ KEYS = Path(__file__).with_name("release.pub")      # one in each line, so that 
 PURPOSE = "dekko-release"
 STATE = SHARE / "state" / "updates.json"
 PREVIOUS = SHARE / "previous"      # the version from before, where git does not keep it
-BEFORE = "refs/dekko/before"
+BEFORE, AFTER = "refs/dekko/before", "refs/dekko/after"      # the last update went from the one to the other
 MOST, MOST_ARCHIVE = 128 * 1024, 64 * 1024 * 1024
 A_DAY = 24 * 3600
 HOW, PROBLEMS = "https://dekko.aroice.in/#install", "https://github.com/Aryan-Techie/phonebox-dekko/issues"
@@ -42,6 +42,10 @@ HOW, PROBLEMS = "https://dekko.aroice.in/#install", "https://github.com/Aryan-Te
 
 class UpdateError(InstallError):
     """There was no update. The text says why, and that nothing was changed."""
+
+
+class NotBack(InstallError):
+    """The new version does not install, and the one from before no longer does either."""
 
 
 # ---- what is new
@@ -83,7 +87,7 @@ def get(path, most):
     else:
         fetch = urllib.request.urlopen
     try:
-        with fetch(urllib.request.Request(f"{RELEASES}/{path}"), timeout=20) as answer:
+        with fetch(urllib.request.Request(f"{RELEASES}/{path}", headers={"User-Agent": "Dekko"}), timeout=20) as answer:
             content = answer.read(most + 1)
     except urllib.error.HTTPError as error:
         raise UpdateError(f"GitHub has no {path.rpartition('/')[2]} for the newest release ({error.code}). It may be on its way. Nothing was changed.") from None
@@ -106,11 +110,11 @@ def remember(**what):
     write_private(STATE, json.dumps({**known(), **what}))
 
 
-def notice():
-    """The newer version the last look found: {version, date, news}, or None. Not the one you went back from."""
+def notice(asked=False):
+    """The newer version the last look found: {version, date, news}, or None. Not the one you went back from, unless you ask."""
     found = known()
     release = found.get("release") or {"version": __version__}
-    if number(release["version"]) <= number(__version__) or release["version"] == found.get("skip"):
+    if number(release["version"]) <= number(__version__) or release["version"] == found.get("skip") and not asked:
         return None
     return {"version": release["version"], "date": release["date"], "news": news(release)}
 
@@ -152,11 +156,20 @@ def update(yes=False, check=False, only=None, say=print):
     say(f"Dekko {release['version']} came out on {release['date']}. You have {__version__}.\n\n{news(release)}\n")
     if check:
         return say(f"Nothing was changed. To get it: {ME} update")
-    if installed:      # better now than half way
+    way.ready()      # better now than half way
+    if installed:
         phonebox.PhoneBox(config.load()["phonebox"]).version()
     if not agreed(f"Get {release['version']} {way.FROM}" + (" and install it?" if installed else "?"), yes, say):
         return
-    switch(lambda: way.forward(release), way.back, installed, release["version"], say)
+    try:
+        switch(lambda: way.forward(release), way.back, installed, release["version"], say)
+    except NotBack:
+        way.settle()
+        raise
+    except InstallError:
+        way.drop()      # the version kept from an earlier update is still there
+        raise
+    way.settle()
     remember(skip=None)
     say(f"Dekko {release['version']} is here. To go back to {__version__}: {ME} rollback")
 
@@ -167,12 +180,13 @@ def rollback(yes=False, say=print):
     before = way.before()
     if not before or before == __version__ == (installed or __version__):
         raise UpdateError("There is no version to go back to. Dekko keeps the one from before its last update, and there was none yet.")
+    way.ready(going_back=True)
     if installed:
         phonebox.PhoneBox(config.load()["phonebox"]).version()
     if not agreed(f"Go back from {__version__} to {before}?" + (" Your settings stay as they are." if installed else ""), yes, say):
         return
     way.keep_this()
-    switch(way.back, way.forth, installed, before, say)
+    switch(way.back, way.forth, installed, before, say, "--untested")      # it ran here before, whatever PhoneBox is by now
     way.forget()
     remember(skip=__version__)
     say(f"Dekko {before} is back." + way.STAYS + f" The settings page does not mention {__version__} any more. `{ME} update` still offers it.")
@@ -191,28 +205,31 @@ def agreed(question, yes, say):
     return False
 
 
-def switch(there, back, installed, version, say):
+def switch(there, back, installed, version, say, *more):
     """Changes the code, and then what is installed with it. `there` changes all or nothing. If the second fails, both come back."""
     command = there()
-    if not installed or run_install(command):
+    if not installed or run_install(command, *more):
         return
     say(f"\nDekko {version} could not be installed; why is above. {installed} comes back.")
-    restored = run_install(back())
-    raise InstallError(f"Nothing is different from before: Dekko {installed} runs." if restored else
-                       f"The code of {installed} is back, but it does not install either; why is above. When that is solved: {ME} install")
+    if run_install(back(), "--untested"):
+        raise InstallError(f"Nothing is different from before: Dekko {installed} runs.")
+    raise NotBack(f"The code of {installed} is back, but it does not install either; why is above. When that is solved: {ME} install")
 
 
-def run_install(command):
-    """With the code that is there now, not with what this process has loaded."""
+def run_install(command, *more):
+    """With the code that is there now, not with what this process has loaded. It writes nothing compiled: Python takes such a file
+    for good if the source has its size and its second, and if this version goes again, the one from before can have both."""
     sys.stdout and sys.stdout.flush()
-    return subprocess.run([*command, "install"], check=False).returncode == 0
+    return subprocess.run([*command, "install", *more], env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}, check=False).returncode == 0
 
 
 # ---- how the code gets here. Each has:
 #   FROM                where from, for the question
-#   forward(release)    brings that version, proven, and returns the words that start it. What is there now is kept
-#   before()            the version that is kept, or None        forget()    drops it
-#   back()              brings the kept version, and returns the words that start it
+#   ready()             raises if this folder is not as Dekko left it, before anybody is asked
+#   forward(release)    brings that version, proven, and returns the words that start it. What is there now is put aside
+#   settle()            the new one runs: what was put aside is the version to go back to        drop()    it does not: as before
+#   before()            the version to go back to, or None        forget()    there is none any more
+#   back()              brings what was put aside, or else the version to go back to, and returns the words that start it
 #   keep_this()         before going back: remembers the version that is there now        forth()    brings that one again
 
 def how():
@@ -225,52 +242,76 @@ def how():
     raise UpdateError(f"{tilde(ROOT)} came neither with git nor with an installer, so it cannot change itself. Nothing was changed. Get Dekko anew: {HOW}")
 
 
+def signed_archive(release):
+    archive = release["archive"]
+    content = get(f"download/v{release['version']}/dekko-{release['version']}.zip", archive["size"])
+    if len(content) != archive["size"] or hashlib.sha256(content).hexdigest() != archive["sha256"]:
+        raise UpdateError("The archive that came is not the one that was signed. Nothing was changed. Try again, and please report it if it stays so: " + PROBLEMS)
+    return content
+
+
 class Git:
-    FROM, STAYS, now = "from GitHub", "", None
+    FROM, STAYS = "from GitHub", ""
+    was = now = None
 
     @staticmethod
-    def git(*words, wrong="There was no update"):
-        done = subprocess.run(["git", "-C", str(ROOT), *words], capture_output=True, text=True, check=False)
+    def run(*words):
+        return subprocess.run(["git", "-C", str(ROOT), *words], capture_output=True, text=True, check=False)
+
+    @classmethod
+    def git(cls, *words):
+        done = cls.run(*words)
         if done.returncode:
-            raise UpdateError(f"{wrong}:\n{done.stderr.strip()}")
+            raise UpdateError(f"There was no update:\n{done.stderr.strip()}")
         return done.stdout.strip()
 
     @classmethod
-    def is_untouched(cls):
+    def ready(cls, going_back=False):
         if cls.git("status", "--porcelain", "--untracked-files=no"):
-            raise UpdateError(f"You changed Dekko's own files in {tilde(ROOT)}. Commit them, or put them aside with `git stash`, and try again.")
+            raise UpdateError(f"You changed Dekko's own files in {tilde(ROOT)}. Nothing was changed. Put them aside with `git stash`, and try again.")
         if cls.git("rev-parse", "--abbrev-ref", "HEAD") != "main":
             raise UpdateError(f"{tilde(ROOT)} is not on the branch main, so somebody works in it. Nothing was changed. To go on: git -C {tilde(ROOT)} switch main")
+        if going_back and cls.git("rev-parse", "HEAD") != cls.run("rev-parse", "--verify", "--quiet", AFTER).stdout.strip():
+            raise UpdateError(f"{tilde(ROOT)} has moved on since the last `{ME} update`, or has commits of its own, so Dekko does not touch it. Nothing was changed.")
 
     @classmethod
     def forward(cls, release):
-        cls.is_untouched()
-        tag = f"v{release['version']}"
-        before = cls.git("rev-parse", "HEAD")
-        cls.git("fetch", "--quiet", "--no-tags", "origin", f"refs/tags/{tag}")
+        cls.ready()
+        tag, was = f"v{release['version']}", cls.git("rev-parse", "HEAD")
+        cls.git("fetch", "--quiet", "--no-tags", "--no-filter", "origin", f"refs/tags/{tag}")      # with all it needs, so that the next step works without the internet
         if cls.git("rev-parse", "FETCH_HEAD^{commit}") != release["commit"]:
             raise UpdateError(f"What git brought as {tag} is not the commit that was signed. Nothing was changed. Please report it: {PROBLEMS}")
-        cls.git("merge", "--ff-only", "--quiet", release["commit"], wrong=f"{tilde(ROOT)} has commits of its own, so Dekko does not touch it")
-        cls.git("update-ref", BEFORE, before)
+        if cls.run("merge-base", "--is-ancestor", "HEAD", release["commit"]).returncode:
+            raise UpdateError(f"{tilde(ROOT)} has commits of its own, so Dekko does not touch it. Nothing was changed.")
+        done = cls.run("merge", "--ff-only", "--quiet", release["commit"])
+        if done.returncode:
+            cls.run("reset", "--hard", "--quiet", was)      # git may have stopped half way. There was nothing of the user's in it
+            raise UpdateError(f"There was no update. Nothing was changed:\n{done.stderr.strip()}")
+        cls.was = was
         return cls.command()
 
     @classmethod
+    def settle(cls):
+        cls.git("update-ref", BEFORE, cls.was)
+        cls.git("update-ref", AFTER, "HEAD")
+
+    @staticmethod
+    def drop():
+        """The two names were not touched."""
+
+    @classmethod
     def before(cls):
-        done = subprocess.run(["git", "-C", str(ROOT), "show", f"{BEFORE}:src/dekko/__init__.py"], capture_output=True, text=True, check=False)
-        return version_in(done.stdout)
+        return version_in(cls.run("show", f"{BEFORE}:src/dekko/__init__.py").stdout)
 
     @classmethod
     def back(cls):
-        cls.git("reset", "--keep", "--quiet", BEFORE)
+        cls.git("reset", "--keep", "--quiet", cls.was or BEFORE)
         return cls.command()
 
     @classmethod
     def keep_this(cls):
-        cls.is_untouched()
+        cls.ready(going_back=True)
         cls.now = cls.git("rev-parse", "HEAD")
-        released = subprocess.run(["git", "-C", str(ROOT), "merge-base", "--is-ancestor", BEFORE, "HEAD"], capture_output=True, check=False)
-        if released.returncode:
-            raise UpdateError(f"{tilde(ROOT)} has moved to something else since the last update, so Dekko does not touch it.")
 
     @classmethod
     def forth(cls):
@@ -279,7 +320,8 @@ class Git:
 
     @classmethod
     def forget(cls):
-        cls.git("update-ref", "-d", BEFORE)
+        for name in (BEFORE, AFTER):
+            cls.git("update-ref", "-d", name)
 
     @staticmethod
     def command():
@@ -287,8 +329,12 @@ class Git:
 
 
 class Copy:
-    """Where git does not keep it, the version from before is a folder. It is named so only when the newer one is in place."""
-    NEXT = PREVIOUS.with_name("previous.new")
+    """Where git does not keep it, the version from before is a folder."""
+    ASIDE = PREVIOUS.with_name("previous.new")
+
+    @staticmethod
+    def ready(going_back=False):
+        """Nobody works in these folders."""
 
     @staticmethod
     def keep(place):
@@ -296,9 +342,13 @@ class Copy:
         shutil.copytree(ROOT, place, ignore=shutil.ignore_patterns("__pycache__", "build", "node_modules"))
 
     @classmethod
-    def is_kept(cls):
+    def settle(cls):
         remove_folder(PREVIOUS)
-        patiently(lambda: cls.NEXT.replace(PREVIOUS))
+        patiently(lambda: cls.ASIDE.replace(PREVIOUS))
+
+    @classmethod
+    def drop(cls):
+        remove_folder(cls.ASIDE)
 
     @staticmethod
     def before():
@@ -306,6 +356,10 @@ class Copy:
             return version_in((PREVIOUS / "src/dekko/__init__.py").read_text(encoding="utf-8"))
         except OSError:
             return None
+
+    @classmethod
+    def kept(cls):
+        return cls.ASIDE if cls.ASIDE.exists() else PREVIOUS
 
     @staticmethod
     def forget():
@@ -315,23 +369,50 @@ class Copy:
 class Homebrew(Copy):
     FROM = "with Homebrew"
     STAYS = f" Homebrew itself cannot go back: the command stays {__version__}, and the next `{ME} install` or Apply brings that again."
+    ELSEWHERE = ("CHANGELOG.md", "LICENSE", "README.md")      # Homebrew puts these beside the folder, and leaves out what begins with a dot
+
+    @staticmethod
+    def brew(*words):
+        done = subprocess.run([str(installer.homebrew() / "bin/brew"), *words], capture_output=True, text=True, check=False)
+        if done.returncode:
+            raise UpdateError(f"There was no update:\n{done.stderr.strip()}")
+        return done.stdout
 
     @classmethod
     def forward(cls, release):
-        cls.keep(cls.NEXT)
-        for words in (["update", "--quiet"], ["upgrade", "--quiet", "dekko"]):
-            done = subprocess.run([str(installer.homebrew() / "bin/brew"), *words], capture_output=True, text=True, check=False)
-            if done.returncode:
-                raise UpdateError(f"There was no update:\n{done.stderr.strip()}")
-        root = installer.homebrew() / "opt/dekko/libexec"
+        version, root = release["version"], installer.homebrew() / "opt/dekko/libexec"
+        cls.brew("update", "--quiet")
+        try:
+            offered = json.loads(cls.brew("info", "--json=v2", "--formula", "dekko"))["formulae"][0]["versions"]["stable"]
+        except (ValueError, LookupError, TypeError):
+            raise UpdateError("Homebrew does not say which Dekko it has. Nothing was changed.") from None
+        if offered != version:
+            raise UpdateError(f"Homebrew does not have {version} yet, only {offered}. It follows within some hours. Nothing was changed.")
+        signed = signed_archive(release)
+        cls.keep(cls.ASIDE)
+        cls.brew("upgrade", "--quiet", "--formula", "dekko")
         if version_in((root / "src/dekko/__init__.py").read_text(encoding="utf-8")) == __version__:
-            raise UpdateError(f"Homebrew does not have {release['version']} yet. It follows within some hours. Nothing was changed.")
-        cls.is_kept()
+            raise UpdateError(f"Homebrew has {version} but did not install it. Nothing was changed. `brew upgrade dekko` may say why.")
+        other = cls.difference(root, signed, f"dekko-{version}/")
+        if other:
+            cls.settle()
+            raise UpdateError(f"What Homebrew brought is not what was signed: {other} is different. Dekko did not start it, and {__version__} still runs. "
+                              f"But the command dekko is the other one now, so do not use it, and please report this: {PROBLEMS}")
         return [sys.executable, str(root / "dekko")]
 
-    @staticmethod
-    def back():
-        return [sys.executable, str(PREVIOUS / "dekko")]
+    @classmethod
+    def difference(cls, root, signed, top):
+        """The name of a file that is not as in the signed archive, or None."""
+        with zipfile.ZipFile(io.BytesIO(signed)) as pack:
+            wanted = {name[len(top):]: pack.read(name) for name in pack.namelist() if not name.endswith("/")}
+        wanted = {name: content for name, content in wanted.items() if name[0] != "." and name not in cls.ELSEWHERE}
+        there = {path.relative_to(root).as_posix(): path for path in root.rglob("*") if path.is_symlink() or not path.is_dir()}
+        there = {name: path for name, path in there.items() if name[0] != "." and path.name != ".DS_Store"}
+        return next((name for name in sorted({*wanted, *there}) if name not in wanted or name not in there or there[name].is_symlink() or there[name].read_bytes() != wanted[name]), None)
+
+    @classmethod
+    def back(cls):
+        return [sys.executable, str(cls.kept() / "dekko")]
 
     @staticmethod
     def keep_this():
@@ -348,17 +429,12 @@ class Archive(Copy):
 
     @classmethod
     def forward(cls, release):
-        archive = release["archive"]
-        content = get(f"download/v{release['version']}/dekko-{release['version']}.zip", archive["size"])
-        if len(content) != archive["size"] or hashlib.sha256(content).hexdigest() != archive["sha256"]:
-            raise UpdateError("The archive that came is not the one that was signed. Nothing was changed. Try again, and please report it if it stays so: " + PROBLEMS)
-        cls.keep(cls.NEXT)
+        content = signed_archive(release)
+        cls.keep(cls.ASIDE)
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
             with zipfile.ZipFile(io.BytesIO(content)) as pack:
                 pack.extractall(folder)
-            command = cls.put(Path(folder, f"dekko-{release['version']}"))
-        cls.is_kept()
-        return command
+            return cls.put(Path(folder, f"dekko-{release['version']}"))
 
     @staticmethod
     def put(folder):
@@ -369,7 +445,7 @@ class Archive(Copy):
 
     @classmethod
     def back(cls):
-        return cls.put(PREVIOUS)
+        return cls.put(cls.kept())
 
     @classmethod
     def keep_this(cls):

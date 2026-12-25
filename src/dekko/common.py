@@ -3,6 +3,7 @@ import os
 import shutil
 import sys
 import time
+from importlib.util import cache_from_source
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -63,6 +64,11 @@ def remove_folder(path):
 def copy_file(source, target):
     target.parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(source, target)
+    if target.suffix == ".py":      # what Python compiled from the one before: of the same size and second, it would take it for this one
+        try:
+            os.unlink(cache_from_source(target))
+        except OSError:
+            pass      # there is none, or Windows has it in use
 
 
 def copy_helper(lib, system):

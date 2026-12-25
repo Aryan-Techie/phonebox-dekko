@@ -1,12 +1,14 @@
 """The proof that a release is Dekko's."""
 import json
+import os
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 
-import helpers  # noqa: F401  puts the source on the path
+from helpers import ROOT  # first: it puts the source on the path
 from releases import Maker, public, sign
 
 from dekko import __version__, signature, updates
@@ -47,6 +49,15 @@ class Signature(unittest.TestCase):
                 (b"text", b"\n".join(half[:-1]), [ours.line], "dekko-release"), (b"text", made.replace(b"U1NIU0", b"U1NIU1"), [ours.line], "dekko-release")):
             with self.subTest(proof=proof[:60], purpose=purpose), self.assertRaises(signature.BadSignature):
                 signature.check(content, proof, keys, purpose)
+
+    def test_an_old_and_a_new_key_can_both_sign(self):
+        old, new, other = Maker("old"), Maker("new"), Maker("other")
+        both = old.sign(b"text") + new.sign(b"text")
+        for keys in ([old.line], [new.line], [old.line, new.line]):
+            signature.check(b"text", both, keys, "dekko-release")
+        for content, proof, keys in ((b"text", both, [other.line]), (b"texT", both, [old.line, new.line]), (b"text", old.sign(b"text") + new.sign(b"texT"), [new.line])):
+            with self.assertRaises(signature.BadSignature):
+                signature.check(content, proof, keys, "dekko-release")
 
     @unittest.skipUnless(shutil.which("ssh-keygen"), "there is no ssh-keygen here")
     def test_openssh_agrees(self):
@@ -104,6 +115,71 @@ class Release(unittest.TestCase):
         self.assertEqual(updates.version_in('"""x"""\n\n__version__ = "1.10.0"\n'), "1.10.0")
         self.assertIsNone(updates.version_in(None))
         updates.number(__version__)
+
+
+@unittest.skipIf(sys.platform == "win32" or not shutil.which("ssh-keygen"), "releases are not made here")
+class Making(unittest.TestCase):
+    """tools/release.py, in a repository of its own and with keys made up here."""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.folder = Path(folder.name)
+        self.place, self.key = self.folder / "dekko", self.folder / "keys/key"
+        shutil.copytree(ROOT, self.place, ignore=shutil.ignore_patterns(".git", "node_modules", "build", "media", "site", "__pycache__"))
+        subprocess.run(["git", "init", "--quiet", "--bare", str(self.folder / "origin")], check=True)
+        self.git("init", "--quiet", "--initial-branch=main")
+        self.git("remote", "add", "origin", str(self.folder / "origin"))
+        self.key.parent.mkdir()
+
+    def git(self, *words):
+        return subprocess.run(["git", "-C", str(self.place), "-c", "user.name=A", "-c", "user.email=a@example.com", *words], check=True, capture_output=True, text=True).stdout.strip()
+
+    def tool(self, *words):
+        done = subprocess.run([sys.executable, str(self.place / "tools/release.py"), *words], capture_output=True, text=True, input="",
+                              env={**os.environ, "DEKKO_RELEASE_KEY": str(self.key), "DEKKO_RELEASES": f"file://{self.folder}/releases"})
+        self.said = done.stdout + done.stderr
+        return done.returncode
+
+    def make_key(self, name):
+        subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", "x", "-f", str(self.key.with_name(name))], check=True)
+        return " ".join(self.key.with_name(name + ".pub").read_text().split()[:2]) + " dekko-release"
+
+    def test_from_a_commit_to_what_people_get(self):
+        old = self.make_key("key")
+        (self.place / "src/dekko/release.pub").write_text(old + "\n")
+        self.assertEqual(self.tool("build"), 1)
+        self.assertIn("not committed", self.said)
+        self.git("add", "-A")
+        self.git("commit", "--quiet", "-m", "one")
+        if self.tool("build") and "ssh-keygen" in self.said:
+            self.skipTest("this ssh-keygen is too old to sign")
+        made, head = self.place / "build/release", self.git("rev-parse", "HEAD")
+        self.assertIn(f"git tag v{__version__} {head} ", self.said, "whatever is committed until then")
+        self.assertEqual(json.loads((made / "release.json").read_text())["commit"], head)
+        self.assertEqual(self.tool("verify"), 0, self.said)
+
+        for where in ("latest/download", f"download/v{__version__}"):
+            shutil.copytree(made, self.folder / "releases" / where)
+        self.git("commit", "--quiet", "--allow-empty", "-m", "two")
+        self.git("tag", f"v{__version__}")
+        self.git("push", "--quiet", "origin", f"v{__version__}")
+        self.assertEqual(self.tool("verify", "--published"), 1)
+        self.assertIn("is not on the commit that was signed", self.said)
+        self.git("tag", "--force", "--annotate", "-m", "x", f"v{__version__}", head)
+        self.git("push", "--quiet", "--force", "origin", f"v{__version__}")
+        self.assertEqual(self.tool("verify", "--published"), 0, self.said)
+
+        new = self.make_key("key-2")      # and later with another key beside it
+        (self.place / "src/dekko/release.pub").write_text(f"{old}\n{new}\n")
+        self.git("commit", "--quiet", "-am", "three")
+        self.assertEqual(self.tool("build"), 0, self.said)
+        content, proof = ((made / name).read_bytes() for name in ("release.json", "release.json.sig"))
+        for known in (old, new):
+            signature.check(content, proof, [known], "dekko-release")
+        (self.folder / "known").write_text("dekko " + old)
+        checked = subprocess.run(["ssh-keygen", "-Y", "verify", "-f", str(self.folder / "known"), "-I", "dekko", "-n", "dekko-release", "-s", str(made / "release.json.sig")], input=content, capture_output=True)
+        self.assertEqual(checked.returncode, 0, "OpenSSH looks at the first signature, which is the oldest key's")
 
 
 if __name__ == "__main__":

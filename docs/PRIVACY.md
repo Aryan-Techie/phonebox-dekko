@@ -10,7 +10,7 @@ Dekko has no server, no account and no statistics. It runs on your computer and 
 | Computer | `api.todoist.com` | Your token, and the changes you make on the phone | Every 30 s, every 2 min while nobody is at the computer | `tasks.enabled: false` (default), or `tasks.from: "notes"` or `"reminders"`, which ask nobody |
 | Computer | `itunes.apple.com` | Artist, title and your country code | Once per song | `music.coverSearch: null` (default) |
 | Computer, on Windows and Linux | The calendars you added in PhoneBox | What PhoneBox sends as well: their address | Every 15 min, to find the links to video calls | `meetings.enabled: false` (default) |
-| Computer | `github.com` | Nothing about you, and not which version you have | When you run `dekko update` or press *Look for a newer one*. With `updates.check` on, also when the settings page opens, once a day at most. If Dekko came with Homebrew, `brew` asks there as well when you update | `updates.check: false` (default) |
+| Computer | `github.com` | That it is Dekko who asks. Nothing about you, and not which version you have | When you run `dekko update` or press *Look for a newer one*. With `updates.check` on, also when the settings page opens, once a day at most. If Dekko came with Homebrew, `brew` asks there as well when you update | `updates.check: false` (default) |
 | Computer, on Windows | `python.org` | Nothing about you | When you install Dekko, and at an update that brings a newer Python | |
 | Phone | `*.mzstatic.com` (Apple) | Loads the cover found there | Once per song | the same setting |
 | Phone | `fonts.googleapis.com`, `fonts.gstatic.com` | Loads the font you named | When a page loads | `font: null` (default) |

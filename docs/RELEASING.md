@@ -15,7 +15,8 @@ It makes `~/.config/dekko-release/key`, asks for a passphrase, and writes the pu
 - **Keep a copy** where this computer cannot lose it, such as a password manager. Without the key no Dekko takes another update, and everybody has to install anew
 - **Never** put it on GitHub, also not as a secret of an Action. That it is not there is the point: a stolen GitHub account cannot reach anybody's computer
 - `ssh-keygen -p -f ~/.config/dekko-release/key` changes the passphrase
-- **Another key:** add its line to `src/dekko/release.pub` and make a release with the old key. The release after that can be signed with the new one, and then the old line can go. If the old key got into wrong hands, do this at once
+- **Another key:** `python3 tools/release.py key` makes a second one, and from then on both sign. Each Dekko needs only one of them that it knows. Keep signing with both for a year or more: whoever has not updated since knows only the old one, and would be told that the release is not Dekko's
+- **If the old key got into wrong hands,** do the same at once, and take its line out of `src/dekko/release.pub`. Those who take that release no longer trust it. The others still do, so say publicly that they should update
 
 ## Each time
 
@@ -31,7 +32,7 @@ It makes `~/.config/dekko-release/key`, asks for a passphrase, and writes the pu
 4. Tag it, publish the release with its three files, check what is there, and only then push `main`:
 
    ```sh
-   git tag v1.10.0 && git push origin v1.10.0
+   git tag v1.10.0 COMMIT && git push origin v1.10.0      # the commit that was built, not whatever came after it
    gh release create v1.10.0 --verify-tag …
    python3 tools/release.py verify --published
    git push origin main

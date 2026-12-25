@@ -144,7 +144,7 @@ class Dashboard:
             pass      # there is no config yet, or a mistake in it, which the page says elsewhere
         except installer.InstallError as error:
             problem = str(error)
-        return {"newer": updates.notice(), "problem": problem}
+        return {"newer": updates.notice(asked.get("now") is True), "problem": problem}
 
     def update(self, asked):
         """What `dekko update` does, for the version the page has shown. The click was the yes."""

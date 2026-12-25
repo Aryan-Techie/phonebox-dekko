@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Makes the files of a release and signs them. It publishes nothing: at the end it says what to type for that.
 
-  python3 tools/release.py key       once: makes the key that signs, and writes its public half to src/dekko/release.pub
+  python3 tools/release.py key       once: makes the key that signs, and writes its public half to src/dekko/release.pub.
+                                     Again, for a next one: from then on both sign
   python3 tools/release.py build     dekko-X.Y.Z.zip, release.json and release.json.sig from the last commit, in build/release
   python3 tools/release.py verify    checks what is in build/release the way every Dekko does
   python3 tools/release.py verify --published    the same with what is on GitHub now
@@ -35,14 +36,22 @@ def git(*words, text=True):
     return subprocess.run(["git", "-C", str(ROOT), *words], check=True, capture_output=True, text=text).stdout
 
 
+def signers():
+    """The keys, the oldest first."""
+    return sorted(path for path in KEY.parent.glob(KEY.name + "*") if re.fullmatch(re.escape(KEY.name) + r"(-\d+)?", path.name))
+
+
 def key():
-    if KEY.exists():
-        sys.exit(f"{KEY} is there already. A second key goes into src/dekko/release.pub beside the first, and signs from the release after that.")
+    old = signers()
+    new = KEY.with_name(f"{KEY.name}-{len(old) + 1}") if old else KEY
+    if old and input(f"{old[-1]} is there already. Make another one that signs beside it? [y/N] ").strip().lower() not in ("y", "yes"):
+        return
     KEY.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-    subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-C", updates.PURPOSE, "-f", str(KEY)], check=True)      # asks for a passphrase
-    kind, value = KEY.with_name("key.pub").read_text(encoding="ascii").split()[:2]
-    updates.KEYS.write_text(f"{kind} {value} {updates.PURPOSE}\n", encoding="ascii")
-    print(f"Made {KEY}. Keep a copy where this computer cannot lose it: without it nobody's Dekko takes an update from you, and all have to be installed anew.\n"
+    subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-C", updates.PURPOSE, "-f", str(new)], check=True)      # asks for a passphrase
+    kind, value = new.with_name(new.name + ".pub").read_text(encoding="ascii").split()[:2]
+    before = updates.KEYS.read_text(encoding="ascii") if old else ""
+    updates.KEYS.write_text(f"{before}{kind} {value} {updates.PURPOSE}\n", encoding="ascii")
+    print(f"Made {new}. Keep a copy where this computer cannot lose it: without it nobody's Dekko takes an update from you, and all have to be installed anew.\n"
           f"Its public half is in {updates.KEYS.relative_to(ROOT)}. Commit that.")
 
 
@@ -63,17 +72,23 @@ def build():
                "archive": {"name": FILES[0], "size": len(archive), "sha256": hashlib.sha256(archive).hexdigest()}, "news": "".join(parts).strip()}
     (OUT / FILES[0]).write_bytes(archive)
     (OUT / "release.json").write_text(json.dumps(release, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    subprocess.run(["ssh-keygen", "-q", "-Y", "sign", "-f", str(KEY), "-n", updates.PURPOSE, str(OUT / "release.json")], check=True)
+    proof = OUT / "release.json.sig"
+    signatures = []
+    for one in signers() or sys.exit(f"There is no {KEY}. docs/RELEASING.md says how to make it."):
+        subprocess.run(["ssh-keygen", "-q", "-Y", "sign", "-f", str(one), "-n", updates.PURPOSE, str(OUT / "release.json")], check=True)
+        signatures.append(proof.read_bytes())
+        proof.unlink()
+    proof.write_bytes(b"".join(signatures))
     verify(lambda path: (OUT / path.rpartition("/")[2]).read_bytes())
     (OUT / "notes.md").write_text(re.sub(r"\A## .*\n+", "", parts[0]).strip() + "\n", encoding="utf-8")
     print(f"\nNothing is published. When it should be, in this order (docs/RELEASING.md says why):\n"
-          f"  git tag v{__version__} && git push origin v{__version__}\n"
+          f"  git tag v{__version__} {release['commit']} && git push origin v{__version__}\n"
           f"  gh release create v{__version__} --verify-tag --title 'Dekko {__version__}' --notes-file build/release/notes.md {' '.join(f'build/release/{name}' for name in FILES)}\n"
           f"  python3 tools/release.py verify --published\n"
           f"  git push origin main")
 
 
-def verify(get):
+def verify(get, published=False):
     """With the code that every Dekko uses."""
     text = get("latest/download/release.json")
     release = updates.read(text, get("latest/download/release.json.sig"))
@@ -84,6 +99,10 @@ def verify(get):
         inside = updates.version_in(pack.read(f"dekko-{release['version']}/src/dekko/__init__.py").decode())
     if inside != release["version"]:
         sys.exit(f"The archive holds {inside}, not {release['version']}.")
+    if published:
+        tags = git("ls-remote", "origin", f"refs/tags/v{release['version']}", f"refs/tags/v{release['version']}^{{}}").split()[::2]
+        if not tags or tags[-1] != release["commit"]:
+            sys.exit(f"The tag v{release['version']} on GitHub is not on the commit that was signed, {release['commit']}.")
     print(f"Dekko {release['version']} of {release['date']}: the signature fits, and so does the archive ({release['archive']['size'] // 1024} KB, commit {release['commit'][:12]}).")
 
 
@@ -94,7 +113,7 @@ if __name__ == "__main__":
     options = parser.parse_args()
     try:
         if options.what == "verify":
-            verify((lambda path: updates.get(path, updates.MOST_ARCHIVE)) if options.published else lambda path: (OUT / path.rpartition("/")[2]).read_bytes())
+            verify((lambda path: updates.get(path, updates.MOST_ARCHIVE)) if options.published else lambda path: (OUT / path.rpartition("/")[2]).read_bytes(), options.published)
         else:
             {"key": key, "build": build}[options.what]()
     except (InstallError, OSError) as error:

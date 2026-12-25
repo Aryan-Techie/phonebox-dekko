@@ -1,5 +1,6 @@
 """install.sh, `dekko update` and `dekko rollback`, with a repository and releases of their own in place of those on GitHub."""
 import copy
+import io
 import json
 import os
 import platform
@@ -7,6 +8,7 @@ import shutil
 import subprocess
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 
 from helpers import CONFIG, ROOT, THEIRS, Home
@@ -59,8 +61,10 @@ class Update(unittest.TestCase):
         changelog.write_text(changelog.read_text().replace("## ", f"## {NEW} (2099-01-01)\n\n- Something new\n\n## ", 1))
         (place / "src/dekko/__init__.py").write_text(f'__version__ = "{NEW}"\n')
 
-    def run_it(self, *words, input=None, **more):
+    def run_it(self, *words, input=None, compiled=False, **more):
         env = self.home.env(DEKKO_FROM=f"file://{self.origin}", DEKKO_RELEASES=f"file://{self.releases}", **more)
+        if compiled:
+            del env["PYTHONDONTWRITEBYTECODE"]
         done = subprocess.run([str(word) for word in words], env={**env, "PATH": f"{self.bin}:{env['PATH']}"}, input=input or "", capture_output=True, text=True, timeout=60)
         self.said = done.stdout + done.stderr
         return done.returncode
@@ -192,6 +196,117 @@ class Update(unittest.TestCase):
         self.assertIn(f"Nothing is different from before: Dekko {NOW} runs.", self.said)
         self.assertUntouched(head)
 
+    def test_what_does_not_install_leaves_nothing_compiled(self):
+        """Python takes a compiled file for good if the source has its size and its second, and "1.10.0" is as long as "1.11.0"."""
+        self.write_new()
+        there = self.origin / "src/dekko/__init__.py"
+        there.write_text(f'__version__ = "{NOW}"\n')      # the same length as the next one
+        same = NOW[:-1] + "9"
+        self.release(NOW)
+        self.get()
+        there.write_text(f'__version__ = "{same}"\n')
+        (self.origin / "src/dekko/pages.py").write_text("raise SystemExit('this one is broken')\n")
+        self.release(same)
+        for _ in range(3):
+            self.assertEqual(self.run_it(self.link, "update", "--yes", compiled=True), 1)
+            self.assertEqual(self.run_it(self.link, "--version", compiled=True), 0)
+            self.assertIn(NOW, self.said)
+            self.assertEqual(self.installed(), NOW)
+
+    def test_a_failed_update_leaves_the_way_back_of_the_one_before(self):
+        self.get()
+        self.write_new()
+        self.release(NEW)
+        self.assertEqual(self.run_it(self.link, "update", "--yes"), 0, self.said)
+        (self.origin / "src/dekko/__init__.py").write_text('__version__ = "99.0.1"\n')
+        (self.origin / "src/dekko/pages.py").write_text("raise SystemExit('this one is broken')\n")
+        self.release("99.0.1")
+        self.assertEqual(self.run_it(self.link, "update", "--yes"), 1)
+        self.assertIn(f"Dekko {NEW} runs.", self.said)
+        self.assertEqual(self.run_it(self.link, "rollback", "--yes"), 0, self.said)
+        self.assertEqual(self.installed(), NOW)
+
+    def test_going_back_leaves_commits_alone(self):
+        self.get()
+        self.write_new()
+        self.release(NEW)
+        self.assertEqual(self.run_it(self.link, "update", "--yes"), 0, self.said)
+        (self.place / "mine.txt").write_text("mine")
+        self.git("add", "mine.txt", place=self.place)
+        self.git("commit", "--quiet", "-m", "mine", place=self.place)
+        mine = self.git("rev-parse", "HEAD", place=self.place)
+        self.assertEqual(self.run_it(self.link, "rollback", "--yes"), 1)
+        self.assertIn("has commits of its own", self.said)
+        self.assertEqual((self.git("rev-parse", "HEAD", place=self.place), self.installed()), (mine, NEW))
+        self.git("reset", "--quiet", "--hard", "HEAD~1", place=self.place)
+        self.assertEqual(self.run_it(self.link, "rollback", "--yes"), 0, self.said)
+
+    def test_the_internet_goes_away_in_the_middle(self):
+        for name in ("allowFilter", "allowAnySHA1InWant"):      # as GitHub has it: install.sh then gets only the files it needs
+            self.git("config", f"uploadpack.{name}", "true")
+        head = self.get()
+        self.assertEqual(self.git("config", "remote.origin.partialclonefilter", place=self.place), "blob:none")
+        self.write_new()
+        (self.origin / "raycast/next.sh").unlink()
+        (self.origin / "raycast/forward.sh").write_text("# new, and git would get it only when it is needed\n")
+        self.release(NEW)
+        away = self.origin.with_name("away")
+        self.program("git", f'case "$*" in *" merge "*) echo "no internet" >&2; rm "{self.place}/src/dekko/notes.py"; exit 1 ;; esac; exec /usr/bin/git "$@"')
+        self.assertEqual(self.run_it(self.link, "update", "--yes"), 1)
+        self.assertIn("Nothing was changed:\nno internet", self.said)
+        self.assertUntouched(head)
+        self.program("git", f'case "$*" in *" merge "*) mv "{self.origin}" "{away}" ;; esac; exec /usr/bin/git "$@"')
+        self.assertEqual(self.run_it(self.link, "update", "--yes"), 0, self.said)
+        self.assertEqual(self.installed(), NEW)
+        self.program("git", 'exec /usr/bin/git "$@"')
+        self.assertEqual(self.run_it(self.link, "rollback", "--yes"), 0, self.said)      # there is still no internet
+        self.assertUntouched(head)
+
+    def test_an_interrupted_beginning_can_be_finished(self):
+        self.program("git", 'case "$*" in *" checkout "*) echo "no internet" >&2; exit 1 ;; esac; exec /usr/bin/git "$@"')
+        self.assertEqual(self.run_it("bash", ROOT / "install.sh"), 1)
+        self.assertIn("Run this again to finish", self.said)
+        self.assertFalse((self.place / "dekko").exists() or self.link.exists())
+        self.program("git", 'exec /usr/bin/git "$@"')
+        self.write_new()
+        self.release(NEW)      # and in the meantime there is another one
+        self.assertEqual(self.run_it("bash", ROOT / "install.sh"), 0, self.said)
+        self.assertIn("Finishing what was interrupted", self.said)
+        self.assertEqual(self.run_it(self.link, "--version"), 0, self.said)
+        self.assertIn(NEW, self.said)
+        self.assertEqual(self.git("status", "--porcelain", place=self.place), "")
+        self.assertEqual(self.run_it(self.link, "update"), 0, self.said)
+
+    def test_a_folder_of_somebody_else_is_not_filled(self):
+        self.place.mkdir()
+        self.git("init", "--quiet", place=self.place)
+        (self.place / "theirs").write_text("theirs")
+        self.assertEqual(self.run_it("bash", ROOT / "install.sh"), 1)
+        self.assertEqual(sorted(path.name for path in self.place.iterdir()), [".git", "theirs"])
+
+    def test_phonebox_has_moved_on(self):
+        self.get()
+        self.box.version = "0.99.1"
+        self.assertEqual(self.run_it(self.link, "install"), 1)
+        self.assertIn("add --untested", self.said)
+        self.write_new()
+        (self.origin / "src/dekko/pages.py").write_text("raise SystemExit('this one is broken')\n")
+        self.release(NEW)
+        phonebox = self.origin / "src/dekko/phonebox.py"
+        self.assertEqual(self.run_it(self.link, "update", "--yes"), 1)
+        self.assertIn(f"Dekko {NOW} runs.", self.said, "it ran with this PhoneBox before, so it comes back")
+        self.git("checkout", "--quiet", "HEAD~1", "--", "src/dekko/pages.py")
+        phonebox.write_text(phonebox.read_text().replace('TESTED = (', 'TESTED = ("0.99", '))
+        (self.origin / "src/dekko/__init__.py").write_text('__version__ = "99.0.1"\n')
+        self.release("99.0.1")
+        self.assertEqual(self.run_it(self.link, "update", "--yes"), 0, self.said)
+        self.assertNotIn("was not tested with", self.said)
+        self.assertEqual(self.run_it(self.link, "rollback", "--yes"), 0, self.said)
+        self.assertIn(f"This is PhoneBox 0.99.1, which Dekko {NOW} was not tested with.", self.said)
+        self.assertEqual(self.run_it(self.link, "install"), 0, "who said yes to 0.99 is not asked again")
+        self.box.version = "1.0.0"
+        self.assertEqual(self.run_it(self.link, "install"), 1, "but for another one")
+
     def test_going_back_to_a_version_that_does_not_know_a_setting(self):
         self.get()
         self.write_new()
@@ -237,6 +352,9 @@ class Update(unittest.TestCase):
         self.assertEqual(self.run_it(self.link, "update", "--yes"), 1)
         self.assertIn("has commits of its own", self.said)
         self.assertEqual(self.installed(), NOW)
+        self.git("switch", "--quiet", "idea", place=self.place)
+        self.run_it(self.link, "update")
+        self.assertNotIn("[y/N]", self.said, "nobody is asked for a yes that leads to nothing")
 
     def test_with_homebrew(self):
         """As it is there: a folder for each version, opt/dekko for the newest, and a `brew` that is made up."""
@@ -247,27 +365,59 @@ class Update(unittest.TestCase):
         for place, goal in ((link, prefix / "opt/dekko/libexec/dekko"), (prefix / "opt/dekko", old.parent)):
             place.parent.mkdir(exist_ok=True)
             place.symlink_to(goal)
-        brew, asked = prefix / "bin/brew", prefix / "asked"
-        brew.write_text(f'#!/bin/sh\necho "$@" >> "{asked}"\n[ "$1" = upgrade ] && [ -d "{new}" ] && ln -sfn "{new.parent}" "{prefix}/opt/dekko"\n[ ! -e "{prefix}/broken" ] || {{ echo "no network" >&2; exit 1; }}\n')
+        brew, asked, offered = prefix / "bin/brew", prefix / "asked", prefix / "offered"
+        brew.write_text(f"""#!/bin/sh
+echo "$@" >> "{asked}"
+[ "$1" = info ] && printf '{{"formulae": [{{"versions": {{"stable": "%s"}}}}]}}' "$(cat "{offered}")"
+[ "$1" = upgrade ] && [ -d "{new}" ] && ln -sfn "{new.parent}" "{prefix}/opt/dekko"
+[ ! -e "{prefix}/broken" ] || {{ echo "no network" >&2; exit 1; }}
+""")
         brew.chmod(0o755)
+        offered.write_text(NOW)
         self.assertEqual(self.run_it(link, "install"), 0, self.said)
         self.assertEqual(self.run_it(link, "update"), 0, self.said)
         self.assertIn("is the newest version", self.said)
         self.assertFalse(asked.exists(), "brew has nothing to do")
-        self.release(NEW)
+
+        shutil.copytree(old.parent, new.parent)      # what the formula of the next version will put there
+        self.write_new(new)
+        packed = io.BytesIO()
+        with zipfile.ZipFile(packed, "w") as pack:
+            for file in new.rglob("*"):
+                if file.is_file():
+                    pack.write(file, f"dekko-{NEW}/{file.relative_to(new)}")
+            pack.write(new.parent / "CHANGELOG.md", f"dekko-{NEW}/CHANGELOG.md")
+            pack.writestr(f"dekko-{NEW}/.hidden", "Homebrew leaves this out")
+        for name in ("README.md", "LICENSE"):
+            (new / name).rename(new.parent / name)
+        self.release(NEW, archive=packed.getvalue())
         self.assertEqual(self.run_it(link, "update"), 1)
         self.assertFalse(asked.exists(), "not before the yes")
-        self.assertEqual(self.run_it(link, "update", "--yes"), 1)
-        self.assertIn(f"Homebrew does not have {NEW} yet", self.said)
-        self.assertEqual(asked.read_text(), "update --quiet\nupgrade --quiet dekko\n")
+        for there in (NOW, "98.0.0"):      # the newest one of Homebrew is not yet the one that was shown
+            offered.write_text(there)
+            asked.write_text("")
+            self.assertEqual(self.run_it(link, "update", "--yes"), 1)
+            self.assertIn(f"Homebrew does not have {NEW} yet, only {there}.", self.said)
+            self.assertEqual(asked.read_text(), "update --quiet\ninfo --json=v2 --formula dekko\n")
+        offered.write_text(NEW)
         (prefix / "broken").write_text("")
         self.assertEqual(self.run_it(link, "update", "--yes"), 1)
         self.assertIn("no network", self.said)
         self.assertEqual(self.installed(), NOW)
         (prefix / "broken").unlink()
 
-        shutil.copytree(old.parent, new.parent)
-        self.write_new(new)
+        planted, good = new / "src/dekko/planted.py", (new / "src/dekko/cli.py").read_bytes()
+        for spoil, mend, name in ((lambda: planted.write_text(""), planted.unlink, "planted.py"),
+                                  (lambda: (new / "src/dekko/cli.py").write_text("print('bad')"), lambda: (new / "src/dekko/cli.py").write_bytes(good), "cli.py"),
+                                  (lambda: (new / "src/dekko/cli.py").unlink(), lambda: (new / "src/dekko/cli.py").write_bytes(good), "cli.py")):
+            spoil()
+            self.assertEqual(self.run_it(link, "update", "--yes"), 1)
+            self.assertIn(f"What Homebrew brought is not what was signed: src/dekko/{name} is different", self.said)
+            self.assertNotIn("bad\n", self.said)
+            self.assertEqual(self.installed(), NOW)
+            mend()
+            (prefix / "opt/dekko").unlink()
+            (prefix / "opt/dekko").symlink_to(old.parent)
         self.assertEqual(self.run_it(link, "update", input="y\n"), 0, self.said)
         self.assertIn("- Something new", self.said)
         self.assertEqual(self.installed(), NEW)

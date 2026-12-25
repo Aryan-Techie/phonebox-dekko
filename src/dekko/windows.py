@@ -155,8 +155,8 @@ def _forget_old_pythons():
     """An update may bring a newer Python. By now nothing on the phone starts the one before, but it may still run this very
     update: a folder in use cannot be renamed, and waits for the next time. A settings page from before the update is the older
     one itself, so the one that `dekko` names stays as well, and so does the one that the version kept for `dekko rollback` needs."""
-    kept = SHARE / "previous/install.ps1"
-    needed = re.findall(r"^ *\$version = '([\d.]+)'", kept.read_text(encoding="utf-8"), re.M) if kept.exists() else []
+    kept = [SHARE / name / "install.ps1" for name in ("previous", "previous.new")]
+    needed = [version for file in kept if file.exists() for version in re.findall(r"^ *\$version = '([\d.]+)'", file.read_text(encoding="utf-8"), re.M)]
     for folder in FOLDER.glob("python-*"):
         if folder.name not in (WINDOWLESS.parent.name, Path(new_command()[0]).parent.name, *(f"python-{version}" for version in needed)):
             gone = folder.with_name(f"python-gone-{os.getpid()}")
