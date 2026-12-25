@@ -7,7 +7,7 @@ answer: Download PhoneBox only from its page on GitHub. It has no other website,
 date: 2026-12-26
 order: 2
 desk: keys
-next: what-to-do stream-deck plugged-in
+next: phonebox-mac what-to-do stream-deck
 ---
 ## What it is
 
@@ -33,7 +33,7 @@ If you ran such a copy, treat the computer as infected. [What to remove](https:/
 | | Take | What you will see |
 |---|---|---|
 | Windows 10 and 11 | The file that ends in `setup.exe` | "Windows protected your PC". Choose *More info*, *Run anyway* |
-| Mac | The `.dmg` with `arm64`, on an Intel Mac the one with `x64` | macOS blocks it the first time. *System Settings*, *Privacy & Security*, *Open Anyway* |
+| Mac | The `.dmg` with `arm64`, on an Intel Mac the one with `x64` | macOS blocks it the first time. *System Settings*, *Privacy & Security*, *Open Anyway*. [More about Macs](/guides/phonebox-mac/) |
 | Linux | The `.deb` or `.rpm` for your system | It installs like any package you download |
 
 The warnings come because the program is not signed yet, not because something was found in it. They are the reason why the address you got it from matters so much.

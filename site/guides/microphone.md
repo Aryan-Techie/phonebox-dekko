@@ -5,7 +5,7 @@ answer: On a Mac, open Control Center: the app is named at the top, beside an or
 date: 2026-12-25
 order: 10
 desk: live
-next: without-updates stream-deck standby
+next: on-air-light without-updates stream-deck
 ---
 ## On a Mac
 
