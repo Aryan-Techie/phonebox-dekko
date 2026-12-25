@@ -86,7 +86,7 @@ Neighbours are always on the same side. Tasks is left, Music right, Controls abo
 
 ## Drawings
 
-All made for this project on a grid of 24, line 2 (1.7 on icon tiles), round ends. Icons of real apps are never redrawn or shipped: they are read from your computer. The ones in the demo are invented. The pictures in the README show a few real ones, from the Mac they were made on.
+All made for this project on a grid of 24, line 2 (1.7 on icon tiles), round ends. Icons of real apps are never redrawn or shipped: they are read from your computer. The ones in the demo are invented. The pictures in the README and the phone on the website show a few real ones, to show what it looks like on a desk. Those of the website are in `site/tiles` and are not part of what is installed.
 
 ## When you add something
 
