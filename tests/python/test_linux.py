@@ -8,6 +8,7 @@ import socket
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import unittest
 from pathlib import Path
@@ -328,6 +329,27 @@ class Commands(OnLinux, RunsCommands):
         self.assertEqual(sleeping(), [])
         time.sleep(.3)
         self.assertEqual([key for key in self.box.pushed if key.startswith("dekko-")], [])
+
+    @unittest.skipUnless(Path("/proc/self").exists(), "looks for the recorder where Linux lists its programs")
+    def test_uninstalling_saves_a_recording(self):
+        film, recorder = self.computer.path / "film.mp4", self.computer.path / "gpu-screen-recorder"
+        recorder.write_text(f"""#!{sys.executable}
+import pathlib, signal, sys, time
+def end(*_):
+    pathlib.Path(sys.argv[-1]).write_text("whole")
+    sys.exit()
+signal.signal(signal.SIGINT, end)
+print("on", flush=True)
+time.sleep(60)
+""")
+        recorder.chmod(0o755)
+        process = subprocess.Popen([str(recorder), "-o", str(film)], stdout=subprocess.PIPE)
+        threading.Thread(target=process.wait, daemon=True).start()      # as the system would, once the helper that started it has gone
+        self.assertEqual(process.stdout.readline(), b"on\n")
+        (self.state / "recording").write_text(f"{process.pid}\n{film}")
+        self.assertEqual(self.computer.dekko("uninstall"), 0, self.computer.said)
+        self.assertEqual(film.read_text(), "whole")
+        process.stdout.close()
 
     def test_the_commands_stay_on_the_computer(self):
         self.assertNotIn("no such thing", json.dumps(self.box.settings))

@@ -2,12 +2,14 @@
 for this."""
 import ctypes
 import json
+import sys
 import winreg
 from ctypes import byref, c_void_p
 from ctypes import wintypes as w
 
 from ..common import STATE
 from .api import function, guid, program
+from .recorder import NAME
 from .sound import IN, devices
 
 MUTED = STATE / "muted-microphones.json"      # the microphones Dekko muted
@@ -19,6 +21,8 @@ CONSENT = r"Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\Co
 
 def _app_name(process):
     path, id = program(process)
+    if path.lower() == sys.executable.lower():
+        return NAME
     if id:
         from .apps import name_of
         name = name_of(id)

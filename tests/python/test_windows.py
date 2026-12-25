@@ -1,7 +1,9 @@
 """Dekko for Windows the way a user gets it: install.ps1 with this folder as its source, into a home of its own, against a
 stand-in for PhoneBox. It also writes what an app writes when it is installed, such as an entry in the Start menu's list and on the
 PATH, and takes that away again. So it runs only where nobody minds: on GitHub, or with CI=1 set."""
+import array
 import copy
+import ctypes
 import io
 import json
 import os
@@ -17,7 +19,7 @@ import unittest
 import urllib.error
 import urllib.request
 import zipfile
-from functools import partial
+from functools import cache, partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from unittest import mock
@@ -35,11 +37,11 @@ if WINDOWS:
     sys.path.insert(0, str(ROOT / "helper"))
     from dekko import windows
     from dekko_helper.common import is_ours
-    from dekko_helper.windows import apps, desktop, live, pictures, programs, sound, system, theme, trust
+    from dekko_helper.windows import api, apps, desktop, live, pictures, programs, recorder, sound, system, theme, trust
 
 TODAY = time.strftime("%Y-%m-%d")
 NOTE = f"# House\r\n\r\n- [ ] Pay rent 🔁 every month 📅 {TODAY}\r\n- [ ] Call the bank\r\n"
-CHOSEN = {"theme": "desktop", "tasks": {"enabled": True, "from": "notes", "notes": "~/My notes"}, "recorder": {"enabled": False}, "meetings": {"enabled": False},
+CHOSEN = {"theme": "desktop", "tasks": {"enabled": True, "from": "notes", "notes": "~/My notes"}, "recorder": {"enabled": True, "folder": "~/My films"}, "meetings": {"enabled": False},
           "standby": {"whenAway": 1}, "shortcuts": {"dock": [], "grid": [
               {"name": "Letters", "app": os.path.expandvars(r"%SystemRoot%\System32\charmap.exe")}, {"name": "Papers", "path": "~/My notes"}, {"name": "Long", "run": "echo begun & ping -n 60 127.0.0.1"},
               {"name": "Good", "run": "echo \"%USERPROFILE%\"> \"%TEMP%\\it ran.txt\""}, {"name": "Bad", "run": "echo no such thing 1>&2 & exit 3"}, {"name": "Gone", "app": "No Such App"}]}}
@@ -138,9 +140,6 @@ class Windows(unittest.TestCase):
         self.assertEqual(self.box.asked, [])
 
     def test_3_installs(self):
-        self.config({**CHOSEN, "recorder": {"enabled": True}})
-        self.assertEqual(self.dekko("install"), 1)
-        self.assertIn("cannot record the screen on Windows yet", self.said)
         self.config(CHOSEN)
         self.box.phones = [{"id": "p", "lastSeen": time.time() * 1000 + 3_600_000}]
         self.assertEqual(self.dekko("install", "--dry-run"), 0, self.said)
@@ -178,6 +177,23 @@ class Windows(unittest.TestCase):
         self.assertEqual(self.pushed("ran"), {"id": "bad", "ok": False}, "a stopped command neither worked nor failed")
         for words in (["volume", 30], ["output", 1], ["refresh"]):      # also on a computer without loudspeakers
             self.assertEqual(self.tap(*words), 0, words)
+
+    def test_5_the_screen(self):
+        if not can_film():
+            self.skipTest("this Windows gives no pictures of its screen, or has no encoder")
+        self.assertEqual(self.tap("record"), 0)
+        said = (self.local / "Dekko/data/state/recorder.log").read_text(encoding="utf-8")
+        self.assertEqual(self.pushed("recording")["on"], True, said)
+        time.sleep(2)
+        self.assertEqual(self.tap("record"), 0)
+        self.assertEqual(self.pushed("recording"), {"on": False, "saved": True}, said)
+        film, = (self.home / "My films").glob("Recording *.mp4")
+        tracks = tracks_of(film)
+        self.assertEqual(sorted(tracks), ["soun", "vide"])
+        self.assertGreater(tracks["vide"]["long"], 1.8)
+        self.assertAlmostEqual(tracks["vide"]["long"], tracks["soun"]["long"], delta=.15)
+        self.assertAlmostEqual(tracks["vide"]["many"] / tracks["vide"]["long"], 30, delta=1)
+        self.assertFalse(tracks["vide"]["reordered"], "players would show each picture later than its sound")
 
     def test_6_tasks(self):
         rent = self.pushed("tasks")["today"][0]["n"]
@@ -269,7 +285,12 @@ class Windows(unittest.TestCase):
     def test_9_leaves_nothing(self):
         self.tap("open-long")
         self.assertTrue(until(pings))
+        films = len(list(self.home.glob("My films/*")))
+        if can_film():
+            self.tap("record")
         self.assertEqual(self.dekko("uninstall"), 0, self.said)
+        if can_film():
+            self.assertEqual([sorted(tracks_of(film)) for film in self.home.glob("My films/*")], [["soun", "vide"]] * (films + 1), "a recording that runs is saved")
         self.assertEqual(pings(), [], "a command still runs that nothing on the phone could end")
         self.assertEqual([item for part in ("pages", "shortcuts", "rules") for item in self.box.settings[part] if item["id"].startswith("dekko-")], [])
         self.assertEqual(self.box.pushed, {})
@@ -332,6 +353,27 @@ class Parts(unittest.TestCase):
             live.unmute()
             self.assertFalse(live.MUTED.exists())
 
+    def test_two_sounds_in_one_film(self):
+        with mock.patch.object(recorder.Source, "open"):
+            source = recorder.Source(sound.OUT, 0)
+        tone = lambda value, many: array.array("h", [value, value] * many)
+        source.add(tone(5, 480), 2000)      # nothing played before
+        source.add(tone(6, 480), 2483)      # clocks that differ a little
+        source.add(tone(7, 2000), 1500)      # begins with what was there already
+        given = source.give(4000)[::2]
+        self.assertEqual([given.index(value) for value in (5, 6, 7)] + [given[3499], given[3500], len(given)], [2000, 2480, 2960, 7, 0, 4000])
+        source.add(tone(8, 10), 100)      # older than what the film has: too late
+        self.assertEqual(max(source.give(100)), 0)
+        self.assertEqual(list(recorder.mix([array.array("h", [1, 30000, -30000]), array.array("h", [2, 9000, -9000])])), [3, 32767, -32768])
+
+    def test_the_file_is_whole_before_windows_signs_you_out(self):
+        done = []
+        farewell = recorder.Farewell(lambda: done.append(True))
+        window = api.function("user32", "FindWindowW", ctypes.c_void_p, ctypes.c_wchar_p, ctypes.c_wchar_p)("STATIC", recorder.NAME)
+        self.assertEqual(api.function("user32", "SendMessageW", ctypes.c_ssize_t, ctypes.c_void_p, ctypes.c_uint, ctypes.c_void_p, ctypes.c_void_p)(window, 0x11, None, None), 1)
+        self.assertEqual(done, [True])
+        farewell.listen()
+
     def test_whose_phonebox_it_is(self):
         self.assertTrue(is_ours({}))
         self.assertTrue(is_ours({"configPath": __file__}))
@@ -358,6 +400,48 @@ class Parts(unittest.TestCase):
         self.assertNotIn("secret", str(went.call_args))
         with mock.patch.object(trust.urllib.request, "urlopen", side_effect=[unknown, unknown]), mock.patch.object(trust.subprocess, "run"), self.assertRaises(trust.urllib.error.URLError):
             trust.fetch("https://bad.example.com/", 5)
+
+
+@cache
+def can_film():
+    """A Windows without a screen, or one for servers without its media part, cannot."""
+    if not (WINDOWS and system.can_record()):
+        return False
+    api.function("ole32", "CoInitializeEx", ctypes.c_long, ctypes.c_void_p, ctypes.c_ulong)(None, 0)
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
+        try:
+            film = recorder.Recording(str(Path(folder, "try.mp4")), False)
+            film.step()
+            film.close()
+        except OSError as error:
+            print("no film on this computer:", error, file=sys.stderr)
+            return False
+    return True
+
+
+def boxes(data):
+    """What an .mp4 is made of: (name, content), one after the other."""
+    while data:
+        size = int.from_bytes(data[:4], "big")
+        begin = 8
+        if size == 1:
+            size, begin = int.from_bytes(data[8:16], "big"), 16
+        yield data[4:8].decode("latin-1"), data[begin:size or len(data)]
+        data = data[size or len(data):]
+
+
+def tracks_of(film):
+    found = {}
+    for name, track in boxes(dict(boxes(film.read_bytes()))["moov"]):
+        if name == "trak":
+            media = dict(boxes(dict(boxes(track))["mdia"]))
+            table = dict(boxes(dict(boxes(media["minf"]))["stbl"]))
+            at = 20 if media["mdhd"][0] else 12
+            rate = int.from_bytes(media["mdhd"][at:at + 4], "big")
+            long = int.from_bytes(media["mdhd"][at + 4:at + (12 if media["mdhd"][0] else 8)], "big")
+            shifts = {table["ctts"][i + 4:i + 8] for i in range(8, len(table["ctts"]), 8)} if "ctts" in table else set()
+            found[media["hdlr"][8:12].decode()] = {"long": long / rate, "many": int.from_bytes(table["stsz"][8:12], "big"), "reordered": len(shifts) > 1}
+    return found
 
 
 class Quiet(SimpleHTTPRequestHandler):

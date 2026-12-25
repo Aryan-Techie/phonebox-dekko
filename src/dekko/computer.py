@@ -7,6 +7,7 @@
   check(chosen)              raises InstallError when something is missing; returns hints for what would be nice to have
   build_tools(chosen, dry)   puts the helper in place and returns the words that start it
   start_agents(chosen)       our_agents()   is_running(name)   stop_agents()
+  end_recording()            ends the screen recorder if it runs, with the film saved
   installed_apps()           open(what)        colours()
   first_config()             what config.json holds before anything was changed in it
 """

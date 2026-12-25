@@ -171,6 +171,13 @@ def is_running(name):
     return systemctl("is-active", "--quiet", place_of(name).name).returncode == 0
 
 
+def end_recording():
+    """Saves the film of a recorder that runs."""
+    now = system.recording()
+    if now:
+        system.stop_recording(*now)
+
+
 def stop_agents():
     names = our_agents()
     for name in names:

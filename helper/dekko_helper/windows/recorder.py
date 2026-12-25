@@ -1,6 +1,7 @@
 """Records the screen and the sound into an .mp4 file, with what Windows has for it: its capture, its mixer, its encoder.
 
-Runs as a program of its own until it is told to stop: python -m dekko_helper.windows.recorder FILE MICROPHONE
+Runs as a program of its own (python -m dekko_helper.windows.recorder FILE MICROPHONE) until it is told to stop, so that a tap
+can end it and nothing else can. The file is whole once this program has ended.
 """
 import array
 import ctypes
@@ -10,15 +11,16 @@ import time
 from ctypes import POINTER, byref, c_void_p
 from ctypes import wintypes as w
 
-from ..common import log
-from . import sound
+from ..common import STATE, log
+from . import events, jobs, sound
 from .api import Com, create, function, guid
 
-FPS, STILL = 30, 1.0      # pictures a second at most, and seconds after which one that did not change is written again
+FPS = 30
 RATE, CHANNELS = 48000, 2
 BEHIND = .25              # seconds the sound is written after it was heard, so that every source has arrived
 SECOND = 10_000_000       # Windows counts in tenths of a microsecond
-STOP = "Local\\DekkoRecorderStop"
+JOB, STOP, NAME = "recorder", "recorder-stop", "Dekko Recorder"
+RUNS = STATE / "recording"      # whether it hears the microphone, and the file it writes
 
 ITEM, ITEMS = "79c3f95b-31f7-4ec2-a464-632ef5d30760", "3628e81b-3cac-4c60-b7f4-23ce0e0c3356"
 POOLS = "589b103f-6bbc-5df5-a991-02e28b3b66d5"
@@ -37,6 +39,10 @@ PIXEL_SHAPE, STRIDE = "c6376a1e-8d0a-4027-be45-6d9a0ad39bb6", "644b4e48-1e02-451
 A_CHANNELS, A_RATE, A_BITS = "37e48bf5-645e-4c5b-89de-ada9e29b696a", "5faeeae7-0290-4c31-9e8a-c534f68d9dba", "f2deb57f-40fa-4764-aa33-ed4f2d1ff669"
 A_BYTES, A_BLOCK = "1aab75c8-cfef-451c-ab95-ac034b8e1731", "322de230-9eeb-43bd-ab7a-ff412251541d"
 HARDWARE = "a634a91c-822b-41b9-a494-4de4643612b0"
+LOW_LATENCY = "9c27891a-ed7a-40e1-88e8-b22727a024ee"
+PROFILE, RANGE = "ad76a80b-2d5c-4e0b-b375-64e520137036", "c21b8ee5-b956-4071-8daf-325edf5cab11"
+# which red, green and blue the numbers stand for: those of every screen and of HD television. Untold, each player guesses
+COLOURS = [("3e23d450-2c75-4d25-a00e-b91670d12327", 1), ("dbfbe4d7-0740-4ee0-8192-850ab0e21935", 2), ("5fb0fce9-be5c-4935-a811-ec838f8eed93", 5)]
 
 
 class SIZE(ctypes.Structure):
@@ -114,17 +120,19 @@ class Screen:
         self.session.do(6)
 
     def take(self):
-        """The bytes of a new picture and when it was there, or None if nothing has changed."""
-        address = self.pool.get(7, c_void_p)
-        if not address:
-            return None
-        frame = Com(address)
-        at = frame.get(7, ctypes.c_longlong)
+        """Fetches the newest picture. False if nothing has changed since the last one."""
+        frame = None
+        while address := self.pool.get(7, c_void_p):
+            if frame:
+                frame.other(CLOSABLE).do(6)
+            frame = Com(address)
+        if not frame:
+            return False
         texture = Com(frame.object(6).other(SURFACE).get(3, c_void_p, byref(guid(TEXTURE))))
         call(self.context, 46, c_void_p, w.UINT, w.UINT, w.UINT, w.UINT, c_void_p, w.UINT, c_void_p)(
             self.copy, 0, 0, 0, 0, texture, 0, byref(BOX(0, 0, 0, self.wide, self.high, 1)))
         frame.other(CLOSABLE).do(6)
-        return at
+        return True
 
     def read(self, into):
         mapped = self.context.get(14, MAPPED, self.copy, w.UINT(0), w.UINT(1), w.UINT(0))
@@ -219,20 +227,27 @@ def mix(pieces):
 # ---- the file
 
 class File:
-    def __init__(self, path, wide, high, sounds):
+    def __init__(self, path, wide, high):
         function("mfplat", "MFStartup", ctypes.HRESULT, w.ULONG, w.DWORD)(0x20070, 0)
-        settings, found = self.kind([(HARDWARE, 1)]), c_void_p()
+        try:
+            self.open(path, wide, high, 1)
+        except OSError as error:      # the encoder of this graphics card does not want it. Windows has one of its own
+            log(f"recorder: without the graphics card's encoder: {error}")
+            self.writer = None
+            self.open(path, wide, high, 0)
+
+    def open(self, path, wide, high, hardware):
+        settings, found = self.kind([(HARDWARE, hardware), (LOW_LATENCY, 1)]), c_void_p()
         function("mfreadwrite", "MFCreateSinkWriterFromURL", ctypes.HRESULT, w.LPCWSTR, c_void_p, c_void_p, c_void_p)(path, None, settings.address, byref(found))
         self.writer = Com(found.value)
         size, rate = wide << 32 | high, FPS << 32 | 1
         shape = [(FRAME_SIZE, size), (FRAME_RATE, rate), (PIXEL_SHAPE, 1 << 32 | 1), (INTERLACE, 2)]
         bits = max(2_500_000, min(40_000_000, wide * high * FPS // 10))      # a screen is mostly still: about 6 Mbit/s for Full HD
-        self.video = self.stream([(MAJOR, VIDEO), (SUBTYPE, H264), (BITRATE, bits), *shape], [(MAJOR, VIDEO), (SUBTYPE, RGB32), (STRIDE, wide * 4), *shape])
-        self.audio = None
-        if sounds:
-            shape = [(A_CHANNELS, CHANNELS), (A_RATE, RATE), (A_BITS, 16)]
-            self.audio = self.stream([(MAJOR, AUDIO), (SUBTYPE, AAC), (A_BYTES, 24000), *shape],
-                                     [(MAJOR, AUDIO), (SUBTYPE, PCM), (A_BYTES, RATE * CHANNELS * 2), (A_BLOCK, CHANNELS * 2), *shape])
+        self.video = self.stream([(MAJOR, VIDEO), (SUBTYPE, H264), (BITRATE, bits), (PROFILE, 100), (RANGE, 2), *COLOURS, *shape],
+                                 [(MAJOR, VIDEO), (SUBTYPE, RGB32), (STRIDE, wide * 4), (RANGE, 1), *COLOURS, *shape])
+        shape = [(A_CHANNELS, CHANNELS), (A_RATE, RATE), (A_BITS, 16)]
+        self.audio = self.stream([(MAJOR, AUDIO), (SUBTYPE, AAC), (A_BYTES, 24000), *shape],
+                                 [(MAJOR, AUDIO), (SUBTYPE, PCM), (A_BYTES, RATE * CHANNELS * 2), (A_BLOCK, CHANNELS * 2), *shape])
         self.writer.do(5)
 
     @staticmethod
@@ -257,20 +272,25 @@ class File:
         self.writer.do(4, w.DWORD(n), self.kind(comes, "MFCreateMediaType"), None)
         return n
 
-    def write(self, stream, size, fill, at, long):
-        buffer, sample = c_void_p(), c_void_p()
-        function("mfplat", "MFCreateMemoryBuffer", ctypes.HRESULT, w.DWORD, c_void_p)(size, byref(buffer))
-        buffer = Com(buffer.value)
-        place = c_void_p()
+    @staticmethod
+    def piece(size, fill):
+        """A picture or a bit of sound, in memory of Windows'."""
+        found, place = c_void_p(), c_void_p()
+        function("mfplat", "MFCreateMemoryBuffer", ctypes.HRESULT, w.DWORD, c_void_p)(size, byref(found))
+        buffer = Com(found.value)
         buffer.do(3, byref(place), None, None)
         try:
             fill(place.value)
         finally:
             buffer.do(4)
         buffer.do(6, w.DWORD(size))
-        function("mfplat", "MFCreateSample", ctypes.HRESULT, c_void_p)(byref(sample))
-        sample = Com(sample.value)
-        sample.do(42, buffer)
+        return buffer
+
+    def write(self, stream, piece, at, long):
+        found = c_void_p()
+        function("mfplat", "MFCreateSample", ctypes.HRESULT, c_void_p)(byref(found))
+        sample = Com(found.value)
+        sample.do(42, piece)
         sample.do(36, ctypes.c_longlong(at))
         sample.do(38, ctypes.c_longlong(long))
         self.writer.do(6, w.DWORD(stream), sample)
@@ -282,43 +302,95 @@ class File:
 
 # ---- all together
 
-def record(path, microphone, stopped):
-    function("ole32", "CoInitializeEx", ctypes.c_long, c_void_p, w.DWORD)(None, 0)
-    screen = Screen()
-    start = now()
-    sources = [Source(way, start) for way in ((sound.OUT, sound.IN) if microphone else (sound.OUT,))]
-    file = File(path, screen.wide, screen.high, True)
-    size, heard, drawn, first = screen.wide * screen.high * 4, 0, -SECOND, True
-    try:
-        while True:
-            end = stopped()
-            at = now() - start
-            if at - drawn >= SECOND / FPS * .9:
-                new = screen.take()
-                if (new or at - drawn >= STILL * SECOND or end) and (new or not first):
-                    file.write(file.video, size, screen.read, at if drawn >= 0 else 0, SECOND // FPS)
-                    drawn, first = at, False
-            for source in sources:
-                source.listen()
-            until = at * RATE // SECOND - (0 if end else int(BEHIND * RATE))
-            if until - heard >= RATE // 50:
-                piece = mix([source.give(until - heard) for source in sources]).tobytes()
-                file.write(file.audio, len(piece), lambda place: ctypes.memmove(place, piece, len(piece)), heard * SECOND // RATE, (until - heard) * SECOND // RATE)
-                heard = until
-            if end:
-                break
+class Recording:
+    def __init__(self, path, microphone):
+        self.screen = Screen()
+        self.file = File(path, self.screen.wide, self.screen.high)
+        wait = time.monotonic() + 5
+        while not self.screen.take():
+            if time.monotonic() > wait:
+                raise OSError("Windows gives no picture of this screen")
             time.sleep(.004)
-    finally:
-        for source in sources:
-            source.close()
-        screen.close()
+        self.start, self.drawn, self.heard = now(), -1, 0
+        self.picture = self.look()
+        self.sources = [Source(way, self.start) for way in ((sound.OUT, sound.IN) if microphone else (sound.OUT,))]
+        self.hears_you = microphone and bool(self.sources[1].client)
+
+    def look(self):
+        return self.file.piece(self.screen.wide * self.screen.high * 4, self.screen.read)
+
+    def step(self, last=False):
+        at = now() - self.start
+        n = at * FPS // SECOND - 1      # a new picture is about that old when it arrives
+        if n > self.drawn:      # one for every moment, also where nothing has changed: Windows' encoder fills holes one picture late
+            if self.screen.take():
+                self.picture = self.look()
+            self.file.write(self.file.video, self.picture, n * SECOND // FPS, SECOND // FPS)
+            self.drawn = n
+        for source in self.sources:
+            source.listen()
+        many = at * RATE // SECOND - (0 if last else int(BEHIND * RATE)) - self.heard
+        if many >= RATE // 50:
+            heard = mix([source.give(many) for source in self.sources]).tobytes()
+            piece = self.file.piece(len(heard), lambda place: ctypes.memmove(place, heard, len(heard)))
+            self.file.write(self.file.audio, piece, self.heard * SECOND // RATE, many * SECOND // RATE)
+            self.heard += many
+
+    def close(self):
+        """Makes the file whole, also when something has just failed. The second time there is nothing left to do."""
+        if not self.file:
+            return
+        try:
+            self.step(last=True)
+        except OSError as error:
+            log(f"recorder: the end is missing: {error}")
+        file, self.file = self.file, None
         file.close()
+        for source in self.sources:
+            source.close()
+        self.screen.close()
+
+
+class Farewell:
+    """Before Windows signs you out or shuts down it asks every program with a window, seen or not. This one says yes when the file is whole."""
+
+    def __init__(self, finish):
+        usual = function("user32", "DefWindowProcW", ctypes.c_ssize_t, w.HWND, w.UINT, w.WPARAM, w.LPARAM)
+
+        def answer(window, message, a, b):
+            if message == 0x11:
+                finish()
+                return 1
+            return usual(window, message, a, b)
+        self.answer = ctypes.WINFUNCTYPE(ctypes.c_ssize_t, w.HWND, w.UINT, w.WPARAM, w.LPARAM)(answer)
+        window = function("user32", "CreateWindowExW", w.HWND, w.DWORD, w.LPCWSTR, w.LPCWSTR, w.DWORD, *[ctypes.c_int] * 4, w.HWND, w.HMENU, w.HINSTANCE, w.LPVOID)(
+            0, "STATIC", NAME, 0x80000000, 0, 0, 0, 0, None, None, None, None)
+        function("user32", "SetWindowLongPtrW", c_void_p, w.HWND, ctypes.c_int, c_void_p)(window, -4, ctypes.cast(self.answer, c_void_p))
+        self.message, self.next = w.MSG(), function("user32", "PeekMessageW", w.BOOL, c_void_p, w.HWND, w.UINT, w.UINT, w.UINT)
+
+    def listen(self):
+        while self.next(byref(self.message), None, 0, 0, 1):
+            pass
 
 
 def main(path, microphone):
-    event = function("kernel32", "CreateEventW", w.HANDLE, c_void_p, w.BOOL, w.BOOL, w.LPCWSTR)(None, True, False, STOP)
-    waits = function("kernel32", "WaitForSingleObject", w.DWORD, w.HANDLE, w.DWORD)
-    record(path, microphone == "1", lambda: waits(event, 0) == 0)
+    job = jobs.Job.new(JOB)
+    if not job:
+        return
+    stop = events.Event(STOP)
+    function("ole32", "CoInitializeEx", ctypes.c_long, c_void_p, w.DWORD)(None, 0)
+    recording = Recording(path, microphone == "1")
+    try:
+        farewell = Farewell(recording.close)
+        RUNS.write_text(f"{int(recording.hears_you)}\n{path}", encoding="utf-8")
+        job.take()      # from here on it is seen to run
+        while recording.file and not stop.is_set():
+            recording.step()
+            farewell.listen()
+            time.sleep(.004)
+    finally:
+        recording.close()
+        RUNS.unlink(missing_ok=True)
 
 
 if __name__ == "__main__":

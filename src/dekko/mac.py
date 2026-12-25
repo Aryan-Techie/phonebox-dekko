@@ -5,6 +5,7 @@ import os
 import platform
 import plistlib
 import shutil
+import signal
 import subprocess
 import time
 from pathlib import Path
@@ -184,6 +185,20 @@ def our_agents():
 
 def is_running(name):
     return launchctl("print", f"gui/{os.getuid()}/{LABEL}{name}").returncode == 0
+
+
+def end_recording():
+    """Saves the film of a recorder that runs. The number in its file may long be another program's."""
+    try:
+        id = int((SHARE / "state/recorder.pid").read_text())
+    except (OSError, ValueError):
+        return
+    for i in range(100):
+        if not subprocess.run(["ps", "-o", "comm=", "-p", str(id)], capture_output=True, text=True).stdout.strip().endswith("/dekko-recorder"):
+            return
+        if i == 0:
+            os.kill(id, signal.SIGINT)
+        time.sleep(.1)
 
 
 def stop_agents():

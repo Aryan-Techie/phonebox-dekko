@@ -70,6 +70,8 @@ def install(recommended=False, untested=False, dry_run=False, say=print):
         write_private(STATE_FILE, json.dumps({**state, "version": __version__, "displayBefore": display_before, "items": both, "grids": grids}))
         box.save(after, revision)
     write_private(STATE_FILE, json.dumps({**state, "version": __version__, "displayBefore": display_before, "items": items, "grids": grids}))
+    if not chosen["recorder"]["enabled"]:      # without the button nothing on the phone could
+        computer.end_recording()
     computer.start_agents(chosen)
     unused = unused_values(chosen)
     if unused:
@@ -148,7 +150,8 @@ def homebrew():
 
 
 def end_commands():
-    """Ends the commands of tiles that still run: nothing on the phone could do that any more."""
+    """Ends the commands of tiles that still run, and a recording: nothing on the phone could do that any more."""
+    computer.end_recording()
     try:
         chosen = json.loads((SHARE / "config.json").read_text(encoding="utf-8"))["shortcuts"]
     except (OSError, ValueError, KeyError):

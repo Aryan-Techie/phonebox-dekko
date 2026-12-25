@@ -1,12 +1,18 @@
 """The buttons on the controls page."""
 import ctypes
 import os
+import subprocess
+import sys
+import time
 import winreg
 from ctypes import byref
 from ctypes import wintypes as w
 from pathlib import Path
 
+from ..common import STATE
+from . import events, jobs
 from .api import create, function, guid
+from .recorder import JOB, RUNS, STOP
 
 QUIET = ("f53321fa-34f8-4b7f-b9a3-361877cb94cf", "6bff4732-81ec-4ffb-ae67-b6c1bc29631f", 4)      # what the bell in the corner uses; it is not documented
 LOUD, SILENT = "Microsoft.QuietHoursProfile.Unrestricted", "Microsoft.QuietHoursProfile.PriorityOnly"
@@ -109,15 +115,46 @@ def screenshots(chosen=None):
     return Path.home()
 
 
-# ---- videos of the screen: not on Windows yet
+# ---- videos of the screen
+
+def can_record():
+    """Windows lets a program take pictures of a whole screen since version 1903."""
+    return sys.getwindowsversion().build >= 18362
+
 
 def recording():
-    return None
+    """(whether it hears you, file) of the recorder that runs, or None. It writes this down itself."""
+    try:
+        return tuple(RUNS.read_text(encoding="utf-8").split("\n", 1)) if jobs.is_running(JOB) else None
+    except OSError:
+        return None
 
 
 def start_recording(folder, microphone, screen=None):
+    """What the phone should show."""
+    folder = Path(folder).expanduser()
+    folder.mkdir(parents=True, exist_ok=True)
+    STATE.mkdir(parents=True, exist_ok=True)
+    file = folder / time.strftime("Recording %Y-%m-%d at %H.%M.%S.mp4")
+    with open(STATE / "recorder.log", "w", encoding="utf-8") as log:
+        process = subprocess.Popen([sys.executable, "-m", "dekko_helper.windows.recorder", str(file), str(int(microphone))], stdin=subprocess.DEVNULL, stdout=log, stderr=log,
+                                   creationflags=0x08000000)      # no window
+    for _ in range(100):
+        now = recording()
+        if now:
+            return {"on": True, "since": int(time.time() * 1000), "microphone": now[0] == "1"}
+        if process.poll():      # not 0, as when a second tap came too soon
+            break
+        time.sleep(.1)
+    if process.poll() is None:
+        process.kill()
     return {"on": False, "error": True}
 
 
-def stop_recording(id, file):
-    return {"on": False}
+def stop_recording(hears_you, file):
+    events.tell(STOP)      # it closes the file, then ends
+    for _ in range(200):
+        if not jobs.is_running(JOB):
+            break
+        time.sleep(.1)
+    return {"on": False, "saved": True} if os.path.isfile(file) and os.path.getsize(file) else {"on": False, "error": True}

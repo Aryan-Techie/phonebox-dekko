@@ -5,16 +5,19 @@ import json
 import os
 import platform
 import shutil
+import signal
 import subprocess
 import tempfile
+import threading
 import time
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from helpers import COMMANDS, ROOT, RunsCommands, until
 from phonebox import FakePhoneBox
 
-from dekko import config
+from dekko import config, mac
 
 CHOSEN = {"browsers": ["No Such Browser"], "shortcuts": {"grid": [{"name": "Finder", "app": "Finder"}, {"name": "Dock", "app": "Dock"}, {"name": "Gone", "app": "No Such App"}, *COMMANDS]}}
 
@@ -27,6 +30,22 @@ def build(folder, part, oldest):
 
 
 @unittest.skipUnless(platform.system() == "Darwin" and shutil.which("swiftc"), "needs a Mac with swiftc")
+class Uninstall(unittest.TestCase):
+    def test_a_recording_is_ended_and_nothing_else_is(self):
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(mac, "SHARE", Path(folder)):
+            (Path(folder) / "state").mkdir()
+            mac.end_recording()      # there is none
+            for name, ends in (("dekko-recorder", True), ("something-else", False)):
+                program = Path(folder, name)
+                program.symlink_to("/bin/sleep")
+                process = subprocess.Popen([str(program), "20"], preexec_fn=lambda: signal.signal(signal.SIGINT, signal.SIG_DFL))
+                threading.Thread(target=process.wait, daemon=True).start()
+                (Path(folder) / "state/recorder.pid").write_text(str(process.pid))
+                mac.end_recording()
+                self.assertEqual(until(lambda: process.poll() is not None, 1), ends, name)
+                process.kill()
+
+
 class MacTools(unittest.TestCase, RunsCommands):
     @classmethod
     def setUpClass(cls):

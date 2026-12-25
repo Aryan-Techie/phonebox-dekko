@@ -48,8 +48,8 @@ def check(chosen):
         raise InstallError("Dekko needs Windows 11, or Windows 10 from version 1809 on.")
     if not came_with_installer():
         raise InstallError("On Windows Dekko brings a Python of its own. In PowerShell, from this folder: $env:DEKKO_FROM = $pwd; .\\install.ps1")
-    if chosen["recorder"]["enabled"]:
-        raise InstallError("Dekko cannot record the screen on Windows yet. Set recorder.enabled to false in config.json.")
+    if chosen["recorder"]["enabled"] and not system.can_record():
+        raise InstallError("Screen recording needs Windows 11, or Windows 10 from version 1903 on. Set recorder.enabled to false in config.json.")
     return []
 
 
@@ -176,6 +176,13 @@ def our_agents():
 
 def is_running(name):
     return jobs.is_running(keeper.job_of(name))
+
+
+def end_recording():
+    """Saves the film of a recorder that runs."""
+    now = system.recording()
+    if now:
+        system.stop_recording(*now)
 
 
 def stop_agents():
