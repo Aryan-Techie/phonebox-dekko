@@ -12,7 +12,7 @@
                                         └────────────────────────────────────────────┘
 ```
 
-On Linux `dekko-mac` is `dekko-linux`, with the same words.
+On Linux `dekko-mac` is `dekko-linux`, and on Windows `pythonw -m dekko_helper`, with the same words.
 
 Dekko adds no connection of its own. Values go **to** the phone through PhoneBox's push API under keys that start with `dekko-`. Taps come **back** as PhoneBox shortcuts.
 
@@ -31,10 +31,11 @@ The phone sends the id of a shortcut and at most one number. Never a command, a 
 | `src/dekko/installer.py` | Install, status, uninstall |
 | `src/dekko/pair.py` | `./dekko pair`: turns on PhoneBox's panel for browsers, after asking, and shows the address, the QR code and the code |
 | `src/dekko/dashboard.py`, `dashboard/` | `./dekko settings`: a small server for this computer only, and its page. The preview is the demo with your settings |
-| `src/dekko/computer.py`, `mac.py`, `linux.py` | What is different between the two: which tools, how they are built and started. Both have the same functions |
+| `src/dekko/computer.py`, `mac.py`, `linux.py`, `windows.py` | What is different between them: which tools, how they are built and started. All have the same functions |
 | `src/dekko/tasks.py`, `notes.py` | Tasks from Todoist, or from Markdown and `todo.txt` files. They run on the computer by themselves, so they import nothing else of Dekko. Taps on reminders are handed on to `mac/reminders` |
 | `mac/helper/` | `dekko-mac`: what taps do, and the watcher |
-| `linux/dekko_linux/` | `dekko-linux`: the same in Python, with calendars and the desktop's colours |
+| `helper/dekko_helper/` | The same in Python, with calendars and the desktop's colours. What Linux and Windows share is in the folder itself, the rest in `linux/` and `windows/` |
+| `install.sh`, `install.ps1` | Get Dekko, on Windows with a Python of its own |
 | `mac/meetings/`, `mac/reminders/`, `mac/recorder/` | Three small apps, because macOS gives access to calendars, reminders and the screen to apps by name |
 | `demo/` | The pages with an invented computer |
 
@@ -64,7 +65,7 @@ PhoneBox keeps the page on screen and its neighbours alive. So:
 | `dekko-away`, `dekko-dark` | `true` when nobody has been there for a while. Two more rules: Standby, and PhoneBox's night screen |
 | `dekko-dnd`, `dekko-recording`, `dekko-lyrics` | How these three are |
 | `dekko-ran` | `{ id, ok }`: a command has ended |
-| `dekko-theme` | The desktop's colours, on Linux |
+| `dekko-theme` | The desktop's colours, on Windows and Linux |
 | `dekko-notify` | A [popup](CONFIGURATION.md#your-own-popups) |
 | `dekko-go` | `{ to }`: a page, `next` or `previous` |
 
@@ -72,7 +73,7 @@ Song, volume, battery and load come from PhoneBox itself.
 
 ## Commands
 
-PhoneBox ends whatever it started after 20 seconds. So a tap starts a second helper in a session of its own, which runs the command, waits, and pushes `dekko-ran`. It holds a lock on `state/run-<id>.lock` for as long; whether a command runs is whether somebody holds that lock, and the lock is gone when its holder is, whatever happened. On Linux each app and command gets a systemd scope, so that nothing ends together with PhoneBox.
+PhoneBox ends whatever it started after 20 seconds. So a tap starts a second helper in a session of its own, which runs the command, waits, and pushes `dekko-ran`. It holds a lock on `state/run-<id>.lock` for as long; whether a command runs is whether somebody holds that lock, and the lock is gone when its holder is, whatever happened. On Linux each app and command gets a systemd scope, so that nothing ends together with PhoneBox. On Windows a command and all it starts are in a job object with a name: whether it runs is whether that job has a process in it, and a hold asks its windows to close and then ends the job.
 
 ## The watcher
 
@@ -80,14 +81,16 @@ On a Mac it waits for macOS to say that an app opened, the lock changed or a sou
 
 On Linux it listens to the window manager (Hyprland's, Sway's or niri's socket) and the sound server, and every 2 s asks PhoneBox for the song and looks whether the screen is locked, the camera is open and the theme is another one. The sound server says when an app starts to record, and the desktop itself says when nobody has touched it for a while (`idle.py`, a few lines of Wayland). On a laptop with Omarchy that takes 0.4 % of one processor core and 27 MB of memory.
 
+On Windows it is told when another window comes to the front, when the screens go off, and when Windows writes down that an app took the microphone or camera or that a sound output came. Every 2 s it asks PhoneBox for the song, and Windows whether the screen is locked, whether it is light or dark and how long nobody has touched the computer. There are no libraries for this: `api.py` calls Windows and its COM objects through Python's `ctypes`. Windows has nothing without an administrator that starts a program again when it fails, so `keeper.py` does; it starts at sign-in.
+
 ## Installing
 
 1. Read and check the config, PhoneBox's version, and what the computer has.
-2. Build what changed, all compilers at once. On Linux there is nothing to build.
+2. Build what changed, all compilers at once. On Windows and Linux there is nothing to build.
 3. Build the pages, with icons read from the computer.
 4. `GET /api/settings` with its version. Add Dekko's items or update them where they are; every other item, field and order stays, also a widget you put on one of Dekko's pages. Only ids that Dekko wrote down as its own are ever removed. Two things of yours are touched. With `--recommended`, which the settings page offers the first time, eight display settings get the values in `RECOMMENDED` (`settings.py`). And PhoneBox's own grid of shortcuts shows every shortcut there is unless it is told which, and would fill with Dekko's. It is told to keep showing yours; those you make later join at the next `install`. Uninstalling undoes both, except where you changed something since.
 5. Save the old settings to `~/.config/dekko/backups` (the last ten are kept).
 6. `PUT /api/settings` with the same version. If the settings changed since step 4, PhoneBox refuses and nothing is saved.
-7. Start the LaunchAgents, or the systemd user services.
+7. Start the LaunchAgents, the systemd user services, or on Windows the keeper.
 
 A second run finds nothing to change and saves nothing. A page you switched off in PhoneBox stays off.

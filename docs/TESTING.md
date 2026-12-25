@@ -1,6 +1,6 @@
 # What was tested
 
-Dekko says only what was tried. This is the state of version 1.7.0.
+Dekko says only what was tried. This is the state of version 1.8.0.
 
 ## Tested by the test suite
 
@@ -17,11 +17,25 @@ Dekko says only what was tried. This is the state of version 1.7.0.
 | Tasks from Reminders | With reminders the test makes up: what is shown, moves, priorities, alarms and time zones |
 | The Mac programs | They build without warnings. The helper reads icons, sends its values to the stand-in, and runs and stops commands |
 | The Linux programs | Against stand-ins for Hyprland, the sound server and the desktop's tools: opening, showing, closing, sound, locking, themes, meetings, commands, and that the watcher hears of changes and asks for little |
+| Windows | On a Windows of GitHub's: `install.ps1` from nothing, in a home folder with spaces, an umlaut, an `&` and brackets in its name; the settings page; what PhoneBox starts when something is tapped; commands, tasks from notes, opening and closing an app; the update; and that uninstalling leaves nothing but the config. Tasks, notes, the config and the pages' builder run there as well |
 | The website | In Chromium with every run: that the phone and the crowd follow the text, taps with a mouse, taps and swipes with a finger, windows, sound, the search for a phone, words that nothing covers in six sizes of window, drawing without WebGL and after the graphics card was lost, less motion for those who ask for it, and every link, title and picture of all pages. Once by hand in the engine of Safari and with a checker for accessibility (axe). Not in Firefox, and not on a real phone |
 | `install.sh` and `update` | With a repository of their own: from nothing, again, with news, and with files the user changed |
 | Python 3.9 | The version that comes with Apple's tools |
 
 ## Tried by hand
+
+Version 1.8.0, on Windows 11 (24H2) in a virtual machine, with the official PhoneBox 0.13.0 and its own panel in a browser as the phone:
+
+| | |
+|---|---|
+| Installing | 4.5 seconds from nothing, its Python included. After a restart it was there by itself |
+| Shortcuts | Apps, websites, a folder and commands: opening, to the front, to the taskbar, closing, with their dots. From the tap to the window it took 0.1 to 0.3 seconds, for an app that had to start first 1.2 |
+| Controls | Volume, sound output, Do Not Disturb, the Snipping Tool, locking |
+| Music | A page in Edge: title, artist, cover, pause, seeking, next |
+| Tasks from notes | Done with its next line, moved to tomorrow, opened in Notepad |
+| Colours | Light and dark, within a second |
+| The watcher | Ended by force, it was back after 30 seconds |
+| Adding a device | PhoneBox answered in the network as soon as Windows' firewall was told to allow it |
 
 Version 1.7.0, on a Mac with macOS 27 and a list of reminders made for it:
 
@@ -86,6 +100,7 @@ Sway 1.12, on a screen that exists only in memory: hearing of windows, to the fr
 
 ## Not tested yet
 
+- **On Windows:** a real phone, a real microphone or camera, more than one monitor, sleep, screens off, meetings, Windows 10, and a computer with an ARM processor.
 - **On Linux:** a phone on the cable, locking, sleep, screens off, joining a meeting, i3, niri, and desktops such as GNOME and KDE. The Tasks page runs the same program as on a Mac.
 - **On a real phone:** the Tasks page, meetings, screen recording, lock, screens off and sleep, and Standby while the Mac is locked.
 - **Reading calendars**, which needs a person to give permission.

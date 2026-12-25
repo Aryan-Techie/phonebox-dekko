@@ -3,7 +3,7 @@
   NAME, HELPER, CACHE        what to call it, the words that start the helper, and where things built only to look at go
   tap(words), task(words)    (program, words) for PhoneBox to start: the helper, or what the Tasks page needs
   DEFAULTS, SCREENSHOTS      settings that differ from config.py's, and what controls.screenshot may be besides a link
-  TASKS_FROM                 where the tasks can be
+  TASKS_FROM, MAY_ASK        where the tasks can be, and what the system may ask when PhoneBox starts to answer in the network
   check(chosen)              raises InstallError when something is missing; returns hints for what would be nice to have
   build_tools(chosen, dry)   puts the helper in place and returns the words that start it
   start_agents(chosen)       our_agents()   is_running(name)   stop_agents()

@@ -9,7 +9,7 @@ Bug reports and small, focused changes are welcome. For something larger, open a
 npm install                                   # playwright-core, for the browser tests only
 npm test                                      # every page and gesture, in an installed Chromium browser
 npm run test:safari                           # all screen shapes in Safari's engine; first: npx playwright-core install webkit
-python3 -m unittest discover -s tests/python  # config, builder, installer, tasks, Mac and Linux tools
+python3 -m unittest discover -s tests/python  # config, builder, installer, tasks, and the tools of this kind of computer
 ```
 
 The tests never touch a real PhoneBox, Todoist or phone: they bring their own. The browser is one you have (`DEKKO_BROWSER` names another), with a profile that is thrown away.
@@ -17,7 +17,8 @@ The tests never touch a real PhoneBox, Todoist or phone: they bring their own. T
 ## What to keep in mind
 
 - **No new dependencies** unless there is no other way. Python's standard library, Swift, plain JavaScript.
-- **Two kinds of computer.** What a page shows is the same on both. `DEKKO_COMPUTER=Linux` makes the installer's tests take a Mac for a Linux PC, and `Darwin` the other way.
+- **Three kinds of computer.** What a page shows is the same on all. `DEKKO_COMPUTER=Linux` makes the installer's tests take a Mac for a Linux PC, and `Darwin` the other way.
+- **On Windows** `$env:DEKKO_FROM = $pwd; .\install.ps1` installs from the folder you work in. `tests/python/test_windows.py` installs and removes a Dekko for real, so it only runs with `CI=1`, best in a virtual machine.
 - **Old phones.** Pages keep to what Chromium 80 knows. A test looks for the usual slips.
 - **No personal data**, also not in tests, screenshots or examples. Use `example.com` and made-up names.
 - **The phone sends ids and numbers**, never commands, paths or links.

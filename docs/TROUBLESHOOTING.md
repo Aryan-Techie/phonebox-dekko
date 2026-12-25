@@ -18,7 +18,7 @@ Dekko does not know that version yet. Look for a newer Dekko, or try `./dekko in
 In PhoneBox, *Settings > Phones* can give a phone a choice of pages. Add Dekko's pages to it.
 
 **The iPhone or iPad cannot open the address**
-Both have to be in the same network, and guest networks often keep devices apart. A VPN on either one can be in the way. On a Mac, *System Settings > Network > Firewall* has to let *PhoneBox* accept connections. If Dekko names a second address, try that.
+Both have to be in the same network, and guest networks often keep devices apart. A VPN on either one can be in the way. On a Mac, *System Settings > Network > Firewall* has to let *PhoneBox* accept connections. On Windows, *PhoneBoxAgent* has to be ticked in *Windows Security > Firewall & network protection > Allow an app through firewall*, and Windows asks for that only once. If Dekko names a second address, try that.
 
 **Safari says "This Connection Is Not Private"**
 It is right that it does not know the certificate: PhoneBox made it itself. *Show Details*, *visit this website*. If it asks again and again, or the page on the Home Screen stays empty, use [Tailscale](SETUP.md#an-iphone-an-ipad-or-anything-with-a-browser).
@@ -30,7 +30,7 @@ PhoneBox says so on iOS 15. Close it: Dekko's pages do not need the newer one.
 *Settings > Display & Brightness > Auto-Lock > Never*. In Low Power Mode it goes dark all the same.
 
 **A tap does nothing**
-Try it on the computer: `~/.local/share/dekko/bin/dekko-mac open mail` (`dekko-linux` on Linux), with the shortcut's name in small letters. If that works on a Mac, it is a permission: *System Settings > Privacy & Security > Automation > PhoneBox*.
+Try it on the computer: `~/.local/share/dekko/bin/dekko-mac open mail` (`dekko-linux` on Linux), with the shortcut's name in small letters. On Windows, in PowerShell: `& (gi "$env:LOCALAPPDATA\Dekko\python-*\python.exe") -m dekko_helper open mail`. If that works on a Mac, it is a permission: *System Settings > Privacy & Security > Automation > PhoneBox*.
 
 **A command shows a cross**
 `~/.local/share/dekko/state/run-<name>.log` has what it printed. A program that is found in your terminal but not here is on the path only in `~/.zshrc` or `~/.bashrc`, which are read by terminals alone. Name its full path, or move that line to `~/.zprofile` or `~/.profile`.

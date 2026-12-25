@@ -28,6 +28,7 @@ DEFAULTS = {}
 SCREENSHOTS = ("system", "macos")      # "macos" is what 1.0 called it
 TASKS_FROM = ("todoist", "notes", "reminders")
 THEMES = ()
+MAY_ASK = "If macOS asks whether PhoneBox may accept connections, allow it."
 
 
 def check(chosen):

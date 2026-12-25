@@ -239,7 +239,7 @@ function drawEditor() {
       ...get('browsers').map((name) => el('option', { selected: name === (item.browser || get('browsers')[0]) }, name)))) : null,
     field('Icon', el('div', {}, file, el('button', { onclick: () => file.click() }, 'Choose a picture'),
       item.icon || item.glyph ? el('button', { onclick: () => { delete item.icon; delete item.glyph; delete item.colours; drawEditor(); changed(); } }, item.app ? 'Back to the app’s own' : 'Back to the usual one') : null),
-      `PNG, ${state.linux ? 'SVG' : 'ICNS'}, JPEG or WebP, any size. macosicons.com has many, free for personal use.`),
+      `PNG, ${{ Mac: 'ICNS', PC: 'ICO' }[state.computer] || 'SVG'}, JPEG or WebP, any size. macosicons.com has many, free for personal use.`),
     field('Or a drawing', el('div', { class: 'glyphs' }, ...state.glyphs.map((name) => el('button', { title: name, 'aria-label': name, 'aria-pressed': String(item.glyph === name),
       onclick: () => { item.glyph = name; delete item.icon; drawEditor(); changed(); } }, drawing(name))))),
     item.icon || (('app' in item || 'path' in item) && !item.glyph) ? null : field('Its colours', el('div', {}, colour(0, 'Top colour'), colour(1, 'Bottom colour'))),
@@ -439,7 +439,7 @@ function drawCode({ urls, qr, code, check }) {
       el('li', {}, 'Point the camera of the device at the picture, or open ', el('b', {}, address), others.length ? el('small', {}, ` If that does not open: ${others.join(' or ')}`) : null),
       el('li', {}, 'The browser warns once, because the certificate is PhoneBox’s own. In Safari: Show Details, visit this website.', el('small', {}, ` The certificate’s fingerprint starts with ${check}.`)),
       el('li', {}, 'Type this code:', el('strong', {}, code)))),
-    state.linux ? null : el('p', { class: 'hint' }, 'If macOS asks whether PhoneBox may accept connections, allow it.'));
+    state.mayAsk ? el('p', { class: 'hint' }, state.mayAsk) : null);
 }
 
 function drawPaired(name) {

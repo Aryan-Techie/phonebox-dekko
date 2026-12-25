@@ -5,7 +5,7 @@
 Install [PhoneBox](https://github.com/ersinkoc/phonebox) on the computer. On an Android phone, install its app as well and connect the two; its own pages should show there before you go on. An iPhone, an iPad and everything else needs no app and [comes later](#an-iphone-an-ipad-or-anything-with-a-browser). Then:
 
 - For Music on a Mac: `brew install nowplaying-cli`. Without it PhoneBox sees only the Music and Spotify apps.
-- For Music on Linux: the package `playerctl`.
+- For Music on Linux: the package `playerctl`. On Windows nothing is needed.
 - For the weather on Standby: set your place in PhoneBox's settings.
 
 ## 2. Dekko
@@ -23,7 +23,15 @@ brew install aryan-techie/tap/dekko
 dekko settings
 ```
 
-Or with git, which is the same without the command:
+On Windows, in PowerShell:
+
+```powershell
+irm https://raw.githubusercontent.com/Aryan-Techie/phonebox-dekko/main/install.ps1 | iex
+```
+
+[That script](../install.ps1) puts Dekko in `%LOCALAPPDATA%\Dekko`, with a Python of its own from python.org, makes a command `dekko`, puts Dekko in the Start menu, and opens the settings page.
+
+Or with git on a Mac or on Linux, which is the same without the command:
 
 ```sh
 git clone https://github.com/Aryan-Techie/phonebox-dekko
@@ -31,7 +39,7 @@ cd phonebox-dekko
 ./dekko settings
 ```
 
-The rest of these pages writes `./dekko`. With the script or Homebrew it is `dekko`.
+The rest of these pages writes `./dekko`. With a script or Homebrew it is `dekko`. They also write `~/.config/dekko`, which on Windows is `%APPDATA%\Dekko`, and `~/.local/share/dekko`, which is `%LOCALAPPDATA%\Dekko\data`.
 
 By hand it is `./dekko install`. The first run only makes `~/.config/dekko/config.json`. Put your own apps and sites in it ([every setting](CONFIGURATION.md)) and run `./dekko install --recommended`.
 
@@ -47,7 +55,7 @@ PhoneBox has an app for Android only. Everything else shows Dekko in its browser
 ./dekko pair
 ```
 
-1. The first time it asks whether PhoneBox may answer in your network. Then PhoneBox listens on port 8766, encrypted, and lets in only what you pair with a code. It restarts once. If macOS asks whether it may accept connections, allow it.
+1. The first time it asks whether PhoneBox may answer in your network. Then PhoneBox listens on port 8766, encrypted, and lets in only what you pair with a code. It restarts once. If macOS asks whether it may accept connections, or Windows whether networks may access PhoneBox, allow it.
 2. Point the camera of the device at the QR code. Both have to be in the same network.
 3. The browser warns once, because PhoneBox made its certificate itself. In Safari it is *Show Details*, then *visit this website*; in Chrome *Advanced*, then *Proceed*. Dekko shows how the certificate's fingerprint has to start.
 4. Type the code. It works once, for five minutes.
@@ -90,6 +98,26 @@ macOS asks the first time something needs one. If you said no by accident, chang
 | **Dekko Recorder** wants to record the screen and use the microphone | Screen recording | The microphone is optional: `recorder.microphone` |
 
 Rebuilt programs have to ask again. Dekko only rebuilds one when its source changed.
+
+## 3. On Windows
+
+Nothing else has to be installed, and nothing asks for an administrator. This is different from a Mac:
+
+| | |
+|---|---|
+| **Websites** | open in a window of their own with a Chromium browser, such as Edge or Chrome. Firefox opens a tab, which Dekko cannot find again |
+| **Holding an app** | asks its windows to close, as a click on their cross does. An app that then lives on beside the clock goes on running there |
+| **Colours** | follow Windows' light or dark mode and your accent colour. A theme of your own goes before that |
+| **Do Not Disturb** | is Windows 11's own switch. It has no public way in, so a future Windows may hide the button |
+| **Screenshot** | opens the Snipping Tool |
+| **Commands** | run in `cmd`, in your home folder. For PowerShell write `powershell -File script.ps1` |
+| **Meetings** | come from the calendars you added in PhoneBox's settings |
+| **Notes** | open in Obsidian if they are in a vault, else in your app for them, else in Notepad |
+| **What starts with Windows** | shows Dekko's icon there, but the name *Python*: that is the program it runs in |
+
+Not there yet: recording the screen, and tasks from Apple's Reminders.
+
+Windows' firewall asks once whether networks may access PhoneBox, when you add an iPhone or iPad. After a *Cancel* it never asks again: tick *PhoneBoxAgent* under *Windows Security > Firewall & network protection > Allow an app through firewall*.
 
 ## 3. Programs on Linux
 
@@ -163,7 +191,7 @@ The page has what is due today or earlier on the left and what has no date on th
 
 ## Meetings
 
-Set `"meetings": { "enabled": true }` and run `./dekko install`. On a Mac it shows the calendars of the Calendar app; on Linux those you added in PhoneBox's settings. To choose or group them:
+Set `"meetings": { "enabled": true }` and run `./dekko install`. On a Mac it shows the calendars of the Calendar app; on Windows and Linux those you added in PhoneBox's settings. To choose or group them:
 
 ```json
 "meetings": {
@@ -179,7 +207,7 @@ Set `"meetings": { "enabled": true }` and run `./dekko install`. On a Mac it sho
 
 ## Do Not Disturb
 
-On Linux there is nothing to set up, except with mako: its config has to say what the mode does, with a section `[mode=do-not-disturb]` and `invisible=1` in it. macOS gives this switch only to the Shortcuts app, so you make a small shortcut once:
+On Windows 11 there is nothing to set up. On Linux neither, except with mako: its config has to say what the mode does, with a section `[mode=do-not-disturb]` and `invisible=1` in it. macOS gives this switch only to the Shortcuts app, so you make a small shortcut once:
 
 1. Open *Shortcuts*, make a new shortcut and call it `Toggle Do Not Disturb`.
 2. Add the action **Set Focus**: *Toggle* *Do Not Disturb*.
@@ -196,4 +224,4 @@ On Linux there is nothing to set up, except with mako: its config has to say wha
 ./dekko update
 ```
 
-It gets the newest version, says what is new, and installs it. With Homebrew it asks `brew` for the newest one; after a `brew upgrade` of your own, `dekko update` brings it to the phone. Running `install` or `update` again is always safe: they change only what is different.
+It gets the newest version, says what is new, and installs it. On Windows that includes its Python. With Homebrew it asks `brew` for the newest one; after a `brew upgrade` of your own, `dekko update` brings it to the phone. Running `install` or `update` again is always safe: they change only what is different.

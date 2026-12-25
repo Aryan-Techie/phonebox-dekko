@@ -39,6 +39,8 @@ DEFAULTS = {
 SCREENSHOTS = ("system",)
 TASKS_FROM = ("todoist", "notes")
 THEMES = ("desktop",)
+MAY_ASK = ("If Windows asks whether networks may access PhoneBox, press Allow. After a Cancel it never asks again: then tick PhoneBoxAgent in "
+           "Windows Security > Firewall & network protection > Allow an app through firewall.")
 
 
 def check(chosen):

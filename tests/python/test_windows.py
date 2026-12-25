@@ -31,7 +31,7 @@ TODAY = time.strftime("%Y-%m-%d")
 NOTE = f"# House\r\n\r\n- [ ] Pay rent 🔁 every month 📅 {TODAY}\r\n- [ ] Call the bank\r\n"
 CHOSEN = {"theme": "desktop", "tasks": {"enabled": True, "from": "notes", "notes": "~/My notes"}, "recorder": {"enabled": False}, "meetings": {"enabled": False},
           "standby": {"whenAway": 1}, "shortcuts": {"dock": [], "grid": [
-              {"name": "Notepad", "app": "Notepad"}, {"name": "Papers", "path": "~/My notes"}, {"name": "Long", "run": "echo begun & ping -n 60 127.0.0.1"},
+              {"name": "Letters", "app": os.path.expandvars(r"%SystemRoot%\System32\charmap.exe")}, {"name": "Papers", "path": "~/My notes"}, {"name": "Long", "run": "echo begun & ping -n 60 127.0.0.1"},
               {"name": "Good", "run": "echo \"%USERPROFILE%\"> \"%TEMP%\\it ran.txt\""}, {"name": "Bad", "run": "echo no such thing 1>&2 & exit 3"}, {"name": "Gone", "app": "No Such App"}]}}
 
 
@@ -174,16 +174,16 @@ class Windows(unittest.TestCase):
             program.communicate()
 
     def test_7_windows(self):
-        def note():
-            return [window for window in desktop.find().windows() if window.kind.lower().startswith("microsoft.windowsnotepad") or window.kind.lower().endswith("notepad.exe")]
-        if note():
-            self.skipTest("somebody has Notepad open")
-        code = self.tap("open-notepad")
-        self.assertTrue(until(note, 20), f"no window came: {code}, {vars(apps.find('Notepad'))}, {[tuple(window) for window in desktop.find().windows()]}")
-        self.assertTrue(until(lambda: "notepad" in self.pushed("running")), self.pushed("running"))
-        self.tap("close-notepad")
-        self.assertTrue(until(lambda: not note(), 10), "it is still open")
-        self.assertTrue(until(lambda: "notepad" not in self.pushed("running")))
+        def mine():
+            return [window for window in desktop.find().windows() if window.kind.lower().endswith("charmap.exe")]
+        if mine():
+            self.skipTest("somebody has the Character Map open")
+        self.assertEqual(self.tap("open-letters"), 0)
+        self.assertTrue(until(mine, 20), f"no window came, only {[tuple(window) for window in desktop.find().windows()]}")
+        self.assertTrue(until(lambda: "letters" in self.pushed("running")), self.pushed("running"))
+        self.tap("close-letters")
+        self.assertTrue(until(lambda: not mine(), 10), "it is still open")
+        self.assertTrue(until(lambda: "letters" not in self.pushed("running")))
 
     def test_8_updates(self):
         older, used = (self.local / "Dekko" / name for name in ("python-3.14.0", "python-3.14.1"))

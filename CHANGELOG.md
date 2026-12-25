@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.8.0 (2026-12-25)
+
+**Dekko runs on Windows.** It is new there, and looking for people who try it.
+
+- **One line in PowerShell** installs it, without an administrator: `irm https://raw.githubusercontent.com/Aryan-Techie/phonebox-dekko/main/install.ps1 | iex`. It is in the Start menu and among the installed apps afterwards, like any other app
+- Apps with their own icons and dots, websites in windows of their own, folders, commands, tasks, music, volume and sound outputs, Do Not Disturb, screenshot, lock, the light for microphone and camera, Standby when you lock or leave. The phone follows Windows' light or dark mode and your accent colour. Not there yet: recording the screen
+- [What is different on Windows](docs/SETUP.md#3-on-windows), and [what was tried](docs/TESTING.md)
+- `dekko pair` and the settings page say what the system may ask when a device is added
+
 ## 1.7.0 (2026-12-25)
 
 - **Tasks from Apple's Reminders,** on a Mac. What is due and what has no date is on the phone, with the colours of your lists. A tick completes it, a hold moves it to another day at the same time, and its alarm moves along. [How to](https://dekko.aroice.in/guides/reminders/)

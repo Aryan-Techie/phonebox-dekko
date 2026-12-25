@@ -10,6 +10,7 @@ import time
 
 from . import installer, phonebox, settings
 from .common import ME, InstallError, write_private
+from .computer import computer
 
 EXPLAINED = ("An iPhone, an iPad or any other browser needs PhoneBox to answer in your network, and it does not yet. It would then listen on "
              "port {port} of this computer, encrypted, and let in only devices you pair with a code. `uninstall` turns it off again.")
@@ -82,7 +83,7 @@ def run(box, yes=False):
         print("   If it does not open there, try " + " or ".join(others))
     print("2. The browser warns once, because the certificate is PhoneBox's own. In Safari: Show Details, visit this website.\n"
           f"   The certificate's fingerprint starts with {offer.get('check')}.\n"
-          f"3. Type the code {offer['code']}. It works once, for five minutes.\n\nWaiting for the device. Ctrl-C ends it.")
+          f"3. Type the code {offer['code']}. It works once, for five minutes.\n\n" + (computer.MAY_ASK and computer.MAY_ASK + "\n\n") + "Waiting for the device. Ctrl-C ends it.")
     try:
         while time.time() * 1000 < offer["expiresAt"]:
             answer = box.pairings()

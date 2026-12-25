@@ -3,7 +3,7 @@
 <h1 align="center">Dekko</h1>
 
 <p align="center"><b>Your old phone has a new job.</b><br>
-The iPhone, iPad or Android phone in your drawer becomes a touch panel for your Mac or Linux PC:<br>
+The iPhone, iPad or Android phone in your drawer becomes a touch panel for your Mac, Windows or Linux PC:<br>
 your apps, tasks, music and controls, beside your keyboard.</p>
 
 <p align="center"><picture>
@@ -35,21 +35,28 @@ your apps, tasks, music and controls, beside your keyboard.</p>
 
    Or with [Homebrew](https://brew.sh): `brew install aryan-techie/tap/dekko`, then `dekko settings`.
 
+   On Windows, in PowerShell:
+
+   ```powershell
+   irm https://raw.githubusercontent.com/Aryan-Techie/phonebox-dekko/main/install.ps1 | iex
+   ```
+
 3. A page opens in your browser. Pick your apps and websites and press *Apply*.
 4. An iPhone, an iPad or anything else with a browser? Press *Add an iPhone or iPad* on the same page, scan the picture and type the code. [What to expect](docs/SETUP.md#an-iphone-an-ipad-or-anything-with-a-browser)
 
 <img src="docs/media/settings.webp" width="860" alt="The settings page. On the left are the shortcuts with their icons and the settings of the chosen one, on the right is a preview of the phone">
 
-|  | Mac | Linux |
-|---|---|---|
-| **Needs** | macOS 14 or later (15 for screen recording) and Apple's command line tools: `xcode-select --install` | systemd, Python 3.9 or later, and `pactl` |
-| **For Music** | `brew install nowplaying-cli` | `playerctl` |
-| **Desktops** |  | All of it: Hyprland (so [Omarchy](https://omarchy.org) too) and Sway. Made for i3 and niri as well, but not tried there yet. GNOME, KDE and others open apps, but cannot say which are running |
-| **Websites as shortcuts** | Safari, or a Chromium browser: Chrome, Brave, Edge, Helium, Vivaldi and others | A Chromium browser |
+|  | Mac | Windows (new, [try it](#known-limits)) | Linux |
+|---|---|---|---|
+| **Needs** | macOS 14 or later (15 for screen recording) and Apple's command line tools: `xcode-select --install` | Windows 11, or 10 from version 1809 on. No administrator | systemd, Python 3.9 or later, and `pactl` |
+| **For Music** | `brew install nowplaying-cli` | Nothing | `playerctl` |
+| **Desktops** |  |  | All of it: Hyprland (so [Omarchy](https://omarchy.org) too) and Sway. Made for i3 and niri as well, but not tried there yet. GNOME, KDE and others open apps, but cannot say which are running |
+| **Websites as shortcuts** | Safari, or a Chromium browser: Chrome, Brave, Edge, Helium, Vivaldi and others | A Chromium browser, such as Edge | A Chromium browser |
+| **Not there yet** |  | Screen recording |  |
 
-You want to read a script before you run it? [Here it is](install.sh). It clones this repository into `~/.dekko`, puts a command `dekko` in `~/.local/bin` and opens the settings. You can also clone it yourself and run `./dekko settings`.
+You want to read a script before you run it? Here they are: [for Mac and Linux](install.sh), [for Windows](install.ps1). The first clones this repository into `~/.dekko`, puts a command `dekko` in `~/.local/bin` and opens the settings; you can also clone it yourself and run `./dekko settings`. The second puts Dekko and a Python of its own, checked against python.org's sum, into `%LOCALAPPDATA%\Dekko`, and Dekko into your Start menu.
 
-[docs/SETUP.md](docs/SETUP.md) has the permissions macOS asks for, what Linux needs, and how to set up Todoist, meetings and Do Not Disturb.
+[docs/SETUP.md](docs/SETUP.md) has the permissions macOS asks for, what Windows and Linux need, and how to set up Todoist, meetings and Do Not Disturb.
 
 ## On whatever is in your drawer
 
@@ -74,7 +81,7 @@ Three pages side by side, with two more above and below the middle one:
 
 <img src="docs/media/loop-apps.webp" width="620" alt="Tapping icons opens apps, holding one quits it">
 
-Your apps and websites, with their own icons, read from your computer when you install. Tap to open or bring to the front, tap again to hide it (on Linux: to go back to where you were), hold to quit an app or close a site. A dot shows what is running. On a Mac a website finds its open tab instead of opening another one; on Linux it has a window of its own.
+Your apps and websites, with their own icons, read from your computer when you install. Tap to open or bring to the front, tap again to hide it (on Linux: to go back to where you were), hold to quit an app or close a site. A dot shows what is running. On a Mac a website finds its open tab instead of opening another one; on Windows and Linux it has a window of its own.
 
 ### Buttons that do something
 
@@ -86,7 +93,7 @@ A tile can run a command of yours, a shortcut from Apple's Shortcuts app, or ope
 
 <img src="docs/media/loop-themes.webp" width="620" alt="The page changes from black to Tokyo Night, Gruvbox, Rosé Pine and Latte">
 
-Black by default. Or Tokyo Night, Catppuccin, Gruvbox, Nord, Rosé Pine, Everforest, Kanagawa, Latte, or a few colours of your own. On Linux the phone wears your desktop's theme: change it in Omarchy, and the phone changes too. pywal works as well.
+Black by default. Or Tokyo Night, Catppuccin, Gruvbox, Nord, Rosé Pine, Everforest, Kanagawa, Latte, or a few colours of your own. On Linux the phone wears your desktop's theme: change it in Omarchy, and the phone changes too. pywal works as well. On Windows it follows light, dark and your accent colour.
 
 ### Controls
 
@@ -152,7 +159,7 @@ All pictures on this page are made with it, with some well-known apps and a favo
 
 <img src="docs/media/picture.webp" width="420" alt="A phone lies on a light desk, with app icons above it like lit keys. Over it: My old phone has a new job. 8 apps, 6 websites and 1 command, one tap away">
 
-Behind it is one file, `~/.config/dekko/config.json`, which you can edit as well. This is a complete one:
+Behind it is one file, `~/.config/dekko/config.json` (on Windows `%APPDATA%\Dekko\config.json`), which you can edit as well. This is a complete one:
 
 ```json
 {
@@ -181,7 +188,7 @@ Out of the box one thing leaves your home: when you open the lyrics, the phone a
 
 ## What it changes, and how to undo it
 
-Dekko adds pages, shortcuts and rules to PhoneBox, all with ids that start with `dekko-`, and changes none of yours. Two settings are different: PhoneBox's own page of shortcuts is told to keep showing only yours, and its display gets the look Dekko was made for (black, no page bar, Shortcuts first), unless you untick that when you apply for the first time. Uninstalling puts both back. It saves a copy of PhoneBox's settings first, and stops if someone else changed them in the meantime. Its own files are in `~/.config/dekko` and `~/.local/share/dekko`, plus up to three LaunchAgents or systemd user services, and `~/.dekko` if you used the script.
+Dekko adds pages, shortcuts and rules to PhoneBox, all with ids that start with `dekko-`, and changes none of yours. Two settings are different: PhoneBox's own page of shortcuts is told to keep showing only yours, and its display gets the look Dekko was made for (black, no page bar, Shortcuts first), unless you untick that when you apply for the first time. Uninstalling puts both back. It saves a copy of PhoneBox's settings first, and stops if someone else changed them in the meantime. Its own files are in `~/.config/dekko` and `~/.local/share/dekko`, plus up to three LaunchAgents or systemd user services, and `~/.dekko` if you used the script. On Windows they are in `%APPDATA%\Dekko` and `%LOCALAPPDATA%\Dekko`, with an entry in your PATH, in the Start menu, among the installed apps and in what starts with Windows. *Settings > Apps > Installed apps* takes Dekko away again as well.
 
 ```sh
 dekko status      # what is installed and running
@@ -197,6 +204,7 @@ dekko uninstall   # takes it out of PhoneBox and off your computer; keeps your c
 - **PhoneBox 0.13 only.** Dekko uses PhoneBox's local settings, which can change between versions, so it refuses versions it was not tested with. `--untested` overrides that.
 - **Not with Firefox.** It opens websites, but no program can ask it for its tabs.
 - **Some monitors have no volume** of their own; the computer cannot change it either.
+- **Windows is new.** Dekko was tried there on Windows 11 in a virtual machine, with the real PhoneBox and its panel in a browser, and its tests run on a Windows of GitHub's with every change. Nobody has used it on a desk yet, with a phone, a headset and two monitors. If you do, please [say how it goes](https://github.com/Aryan-Techie/phonebox-dekko/issues), also when it goes well.
 - **On Linux** Dekko was tried on one laptop with Omarchy and one phone over Wi-Fi. If yours is different, please [say how it goes](https://github.com/Aryan-Techie/phonebox-dekko/issues).
 - **Lyrics** are only as good as [LRCLIB](https://lrclib.net), which people fill in by hand.
 
@@ -210,9 +218,9 @@ dekko uninstall   # takes it out of PhoneBox and off your computer; keeps your c
 
 **Does it work without Todoist, meetings or Raycast?** Yes. Parts you do not switch on are not installed, and tasks can come from a plain text file.
 
-**Windows?** PhoneBox runs there, Dekko does not yet. If you would like to help, [ARCHITECTURE.md](docs/ARCHITECTURE.md) shows what a helper has to do.
+**Windows?** Yes, since 1.8.0, and it is looking for people who try it. Everything but the screen recorder is there. [What is different](docs/SETUP.md#3-on-windows)
 
-**Why does it build something on my Mac?** The helpers are about 1,000 lines of Swift. Building it where it runs means you can read what you run, and no unsigned download is involved. On Linux they are Python and nothing is built.
+**Why does it build something on my Mac?** The helpers are about 1,000 lines of Swift. Building it where it runs means you can read what you run, and no unsigned download is involved. On Windows and Linux they are Python and nothing is built.
 
 **Can I change how it looks?** The pages are plain HTML, CSS and JavaScript in [`pages/`](pages). [docs/DESIGN.md](docs/DESIGN.md) explains the values and the reasons behind them, [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) how the parts fit.
 

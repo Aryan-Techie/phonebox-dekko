@@ -9,8 +9,9 @@ Dekko has no server, no account and no statistics. It runs on your computer and 
 | Phone | `lrclib.net` | Artist, title and length of the song | Once per song, **only while the lyrics are open** | `music.lyrics: false`. This is the only one that is on from the start |
 | Computer | `api.todoist.com` | Your token, and the changes you make on the phone | Every 30 s, every 2 min while nobody is at the computer | `tasks.enabled: false` (default), or `tasks.from: "notes"` or `"reminders"`, which ask nobody |
 | Computer | `itunes.apple.com` | Artist, title and your country code | Once per song | `music.coverSearch: null` (default) |
-| Computer, on Linux | The calendars you added in PhoneBox | What PhoneBox sends as well: their address | Every 15 min, to find the links to video calls | `meetings.enabled: false` (default) |
+| Computer, on Windows and Linux | The calendars you added in PhoneBox | What PhoneBox sends as well: their address | Every 15 min, to find the links to video calls | `meetings.enabled: false` (default) |
 | Computer | `github.com` | Nothing about you | Only when you run `dekko update`. If Dekko came with Homebrew, `brew` asks there instead | |
+| Computer, on Windows | `python.org` | Nothing about you | When you install Dekko, and at an update that brings a newer Python | |
 | Phone | `*.mzstatic.com` (Apple) | Loads the cover found there | Once per song | the same setting |
 | Phone | `fonts.googleapis.com`, `fonts.gstatic.com` | Loads the font you named | When a page loads | `font: null` (default) |
 
@@ -22,6 +23,8 @@ PhoneBox makes requests of its own, such as the weather from Open-Meteo for the 
 
 ## What is kept, and where
 
+On Windows `~/.config/dekko` is `%APPDATA%\Dekko`, and `~/.local/share/dekko` is `%LOCALAPPDATA%\Dekko\data`. Both are in your own profile, which only you and an administrator can read.
+
 | | |
 |---|---|
 | `~/.config/dekko/config.json` | Your settings |
@@ -30,7 +33,7 @@ PhoneBox makes requests of its own, such as the weather from Open-Meteo for the 
 | `~/.config/dekko/todoist-token` | Your token. Readable only by you |
 | `~/.config/dekko/backups/` | PhoneBox's settings before each change, the last ten. PhoneBox leaves its keys and tokens out of what it hands over. Addresses of your calendars and feeds and the commands of your shortcuts are in there, so do not share these files. Readable only by you |
 | `~/.local/share/dekko/` | The programs, a checked copy of your settings, which number stands for which task and meeting link, what each of your commands printed the last time, and logs of what went wrong |
-| `~/Library/Caches/dekko/`, on Linux `~/.cache/dekko/` | The programs again, built for a dry run or for the icons on the settings page |
+| `~/Library/Caches/dekko/`, on Linux `~/.cache/dekko/`, on Windows `%LOCALAPPDATA%\Dekko\cache` | The programs again, built for a dry run or for the icons on the settings page |
 
 PhoneBox itself keeps the last values it was given, in `data.json` beside its own config: titles of tasks and meetings, names of open apps, the cover. Switching a part off and installing again deletes its values; uninstalling deletes all of Dekko's.
 

@@ -2,7 +2,7 @@
 
 The easy way is `./dekko settings`, a page in your browser with a preview of the phone. It runs only while it is open and only on your computer. It writes the file below, keeps what you wrote there by hand, and saves the version before as `config.before.json`.
 
-Everything is in `~/.config/dekko/config.json`. Leave out what you do not need: the value in the table is used instead. Run `./dekko install` after a change. A mistake is named with its place, and nothing is installed.
+Everything is in `~/.config/dekko/config.json`, on Windows in `%APPDATA%\Dekko\config.json`. Leave out what you do not need: the value in the table is used instead. Run `./dekko install` after a change. A mistake is named with its place, and nothing is installed.
 
 ## General
 
@@ -12,8 +12,8 @@ Everything is in `~/.config/dekko/config.json`. Leave out what you do not need: 
 | `clock` | `"12h"` | or `"24h"` |
 | `locale` | `"en-GB"` | How dates are written, as a language tag |
 | `font` | `null` | `null` uses the phone's own font. The name of a [Google font](https://fonts.google.com), such as `"Inter"`, makes the phone load it from Google |
-| `theme` | `"dekko"`, on Linux `"desktop"` | The colours of every page, see below |
-| `browsers` | `["Google Chrome"]`, on Linux `["default"]` | Your browsers, by the name of the app: Safari and those made from Chromium. The first one opens the sites that name no other. `"default"` is the desktop's own choice (Linux only) |
+| `theme` | `"dekko"`, on Windows and Linux `"desktop"` | The colours of every page, see below |
+| `browsers` | `["Google Chrome"]`, on Windows and Linux `["default"]` | Your browsers, by the name of the app: Safari and those made from Chromium. The first one opens the sites that name no other. `"default"` is the desktop's own choice (not on a Mac) |
 
 ### Themes
 
@@ -21,7 +21,7 @@ Everything is in `~/.config/dekko/config.json`. Leave out what you do not need: 
 
 - `"dekko"`: black, with the colours of the pictures in the README
 - `"tokyo-night"` `"catppuccin"` `"gruvbox"` `"nord"` `"rose-pine"` `"everforest"` `"kanagawa"` `"latte"`
-- `"desktop"`, on Linux: the colours of your desktop. The phone changes with it, within a few seconds. Read from [Omarchy](https://omarchy.org)'s current theme, or from `~/.cache/wal/colors.json`, which pywal writes and other tools can. Any other tool can write `~/.config/dekko/theme.json`, an object like the one below. Without any of these it is `"dekko"`
+- `"desktop"`, on Linux: the colours of your desktop. The phone changes with it, within a few seconds. Read from [Omarchy](https://omarchy.org)'s current theme, or from `~/.cache/wal/colors.json`, which pywal writes and other tools can. Any other tool can write `~/.config/dekko/theme.json`, an object like the one below. Without any of these it is `"dekko"`. On Windows: light or dark, as your apps are, with your accent colour
 - colours of your own: `{ "background": "#1a1b26", "foreground": "#c0caf5" }`. You can add `accent`, `red`, `orange`, `yellow`, `green`, `cyan` and `purple`. The shades between are made from the first two, so light themes work as well
 
 Music keeps the colours of the cover in every theme.
@@ -41,14 +41,14 @@ Music keeps the colours of the cover in every theme.
 | In an item | |
 |---|---|
 | `name` | The words under the icon |
-| `app` | An app's name, path or bundle id; on Linux its name or the name of its `.desktop` file. Web apps you installed from a browser count as apps |
-| `url` | A site. A tap shows its tab, or opens it. A hold closes that one tab. On Linux a Chromium browser gives each site a window of its own instead |
+| `app` | An app's name, path or bundle id; on Linux its name or the name of its `.desktop` file; on Windows its name in the Start menu or the path of its program. Web apps you installed from a browser count as apps |
+| `url` | A site. A tap shows its tab, or opens it. A hold closes that one tab. On Windows and Linux a Chromium browser gives each site a window of its own instead |
 | `run` | A command in one line, see below |
 | `path` | A file or folder, opened in its usual app |
 | `shortcut` | The name of a shortcut in Apple's Shortcuts app (Mac only). It runs like a command |
 | `match` | A part of an address that means "this site is open", wherever it stands in the address. Left out, every page of the same site at or below the path of `url` counts |
 | `browser` | The browser for this site, if not the first of `browsers` |
-| `icon` | The path of a picture of yours: PNG, JPEG, WebP, ICNS on a Mac or SVG on Linux, any size. Mostly easier: the icons folder, below |
+| `icon` | The path of a picture of yours: PNG, JPEG, WebP, ICNS on a Mac, ICO on Windows or SVG on Linux, any size. Mostly easier: the icons folder, below |
 | `glyph` | One of the drawings below, on a coloured tile |
 | `colours` | The tile's two colours, top and bottom: `["#5e5ce6", "#3634a3"]` |
 
@@ -56,7 +56,7 @@ Apps and folders bring their own icon. A site without a picture or `glyph` shows
 
 ### Commands
 
-A tap runs the command in your own shell, in your home folder, as if you had just logged in. The phone shows a dot while it runs, then a tick, or a cross if it failed. A second tap does nothing until it has ended; a hold stops it and all it has started. So a server you develop with is a switch: tap for on, hold for off.
+A tap runs the command in your own shell (on Windows in `cmd`), in your home folder, as if you had just logged in. The phone shows a dot while it runs, then a tick, or a cross if it failed. A second tap does nothing until it has ended; a hold stops it and all it has started. So a server you develop with is a switch: tap for on, hold for off.
 
 - Nobody can type an answer to it: a command that asks something fails or waits.
 - What it printed is in `~/.local/share/dekko/state/run-<name>.log` until the next time.
@@ -85,7 +85,7 @@ The drawings of the pages themselves work too: `speaker` `muted` `moon` `capture
 | `meetings.calendars` | `[]` | Groups of calendars: `{ "name": "Work", "include": ["Team"] }`, on a Mac also whole accounts. Empty shows all of them together |
 | `meetings.minutesBefore` | `2` | When the popup comes. `0` turns it off |
 | `meetings.links` | `[]` | More video calls to recognise: `{ "name": "Huddle", "host": "huddle.example.com" }`. Meet, Zoom, Teams, Webex, FaceTime, Whereby and Jitsi are known |
-| `recorder.enabled` | `false` | The Record button. Needs macOS 15, or `gpu-screen-recorder` or `wf-recorder` on Linux |
+| `recorder.enabled` | `false` | The Record button. Needs macOS 15, or `gpu-screen-recorder` or `wf-recorder` on Linux. Not on Windows yet |
 | `recorder.folder` | `"~/Movies"`, on Linux `"~/Videos"` | Where recordings go |
 | `recorder.microphone` | `true` | Record your voice as well. `wf-recorder` takes one source: with this on it records your voice and not the computer's sound |
 
@@ -95,8 +95,8 @@ The drawings of the pages themselves work too: `speaker` `muted` `moon` `capture
 |---|---|---|
 | `controls.hideOutputs` | `[]` | Sound outputs you never use, by a part of their name |
 | `controls.screenshot` | `"system"` | `"system"` opens the computer's own screenshot tool. An app link starts another one, for example `"shottr://grab/area"` |
-| `controls.screenshotFolder` | `"~/Desktop"`, on Linux `"~/Pictures"` | What a hold on Screenshot opens |
-| `controls.focusShortcut` | `null`, on Linux `"auto"` | Mac: the name of your [Do Not Disturb shortcut](SETUP.md#do-not-disturb). Linux: `"auto"` uses your desktop's own switch. `null` hides the button |
+| `controls.screenshotFolder` | `"~/Desktop"`, on Linux `"~/Pictures"`, on Windows `"~/Pictures/Screenshots"` | What a hold on Screenshot opens |
+| `controls.focusShortcut` | `null`, on Windows 11 and Linux `"auto"` | Mac: the name of your [Do Not Disturb shortcut](SETUP.md#do-not-disturb). Windows and Linux: `"auto"` uses your desktop's own switch. `null` hides the button |
 
 ## Music
 
