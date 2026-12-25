@@ -20,6 +20,13 @@ const webp = (name) => tool('cwebp', '-quiet', '-metadata', 'none', '-q', 90, `$
 // Real lyrics belong to their writers. In the pictures the lines say what the page does instead (tools/pictures.json).
 const middle = (deck) => deck.mac('run', 'seek', 61000);      // here one of them says "This line is playing now"
 const layer = (name) => async (deck) => { await deck.mac('go', name); await deck.wait(1300); };
+/** The next page in the other half of a tablet, or the one before. */
+const beside = (step) => async (deck) => {
+  await deck.wait(600);
+  const frame = await deck.frame('shortcuts');
+  for (const one of frame.childFrames()) if ((await (await one.frameElement()).getAttribute('title')) === 'music beside') await one.evaluate((way) => parent.postMessage({ dekko: 'side', step: way }, '*'), step);
+  await deck.wait(700);
+};
 const STILLS = {
   shortcuts: ['shortcuts'],
   tasks: ['tasks'],
@@ -35,6 +42,9 @@ const STILLS = {
     await deck.press(await deck.frame('shortcuts'), '#popup');
     await deck.wait(900);
   }],
+  // the screen of a tablet, as it is, for the README and the pages about iPads
+  'tablet-shortcuts': ['shortcuts', beside(-1), [1024, 768, 2]],
+  'tablet-music': ['music', null, [1024, 768, 2]],
   // only parts of other pictures: a screen that stands, an iPad, an iPhone 8 and one with a notch
   'up-shortcuts': ['shortcuts', null, [360, 780, 3]],
   'up-music': ['music', null, [360, 780, 3]],
@@ -51,7 +61,7 @@ async function still(browser, name) {
   await deck.wait(400);
   await deck.tab.screenshot({ path: `${WORK}${name}.png` });
   await deck.close();
-  if (!size) webp(name);
+  if (!size || name.startsWith('tablet-')) webp(name);
 }
 
 // ---- videos

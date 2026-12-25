@@ -13,6 +13,9 @@ const pages = [...readFileSync(site.folder + 'sitemap.xml', 'utf8').matchAll(/<l
 const nameOf = (address) => { const [kind, one] = address.split('/').filter(Boolean); return !kind ? 'index' : !one ? kind : kind === 'phones' ? 'phone-' + one : one; };
 const asked = process.argv.slice(2), wanted = asked.length && asked[0] !== 'all' ? asked : pages.filter((page) => asked[0] === 'all' || !existsSync(`${OUT}${nameOf(page)}.jpg`));
 
+// pages about tablets show the screen of one instead of the phone
+const SCREENS = { 'dekko-1-9': 'tablet-music', 'old-ipad': 'tablet-shortcuts' };
+
 const LOOK = `
   #head nav, #head::before, .opening :is(.lead, .acts, .aside, form), .copy, #note, .tour section, .tour .lead, .opening::after { display: none !important; }
   html { overflow: hidden; } ::-webkit-scrollbar { display: none; } * { transition: none !important; }
@@ -32,6 +35,14 @@ async function take(browser, address, file = '') {
   await moveClock(context, new Date(2026, 11, 25, 10, 9));      // the same on every picture
   await tab.goto(site.address + address);
   await tab.addStyleTag({ content: LOOK });
+  if (SCREENS[name]) await tab.evaluate(async (screen) => {
+    const picture = new Image();
+    picture.src = `/media/${screen}.webp`;
+    picture.style.cssText = 'position:absolute;z-index:4;right:-60px;top:70px;width:680px;border-radius:26px;box-shadow:0 0 0 1px #ffffff26, 0 40px 90px #000c';
+    await picture.decode();
+    document.querySelector('.stand').style.visibility = 'hidden';
+    document.querySelector('.opening').append(picture);
+  }, SCREENS[name]);
   await tab.evaluate(async () => {
     const title = document.querySelector('h1');
     let big = 108;
