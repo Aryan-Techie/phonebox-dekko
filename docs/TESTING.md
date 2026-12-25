@@ -35,7 +35,8 @@ Version 1.11.0, on Windows 11 (24H2) in a virtual machine without a graphics car
 |---|---|
 | Recording | From the tap to the first picture it took about a second, and 0.4 seconds to save. Its colours were right to within 4 of 255 |
 | Sound and picture | A window that turns white when Windows hears a beep, filmed for 45 seconds: the two were 0.04 to 0.11 seconds apart in the film, the window's own delay included, and no further apart at the end |
-| Sizes | 1280×800 and 1920×1080 took about one of six processor cores, 3840×2160 took four, and all had 30 pictures a second. A graphics card does most of that work itself |
+| Sizes | All had 30 pictures a second. 1280×800 and 1920×1080 took about one of six processor cores while little moved, 1920×1080 with everything moving two and a half, 3840×2160 four. A graphics card should take over much of that |
+| Memory | About 195 MB in Full HD, the same after 24 seconds of movement as at the start |
 | The microphone | The light on the phone's edge named *Dekko Recorder*. The microphone was one that hears nothing |
 | Windows signing out | A window that Windows asks was asked. The file was whole after 0.3 seconds |
 

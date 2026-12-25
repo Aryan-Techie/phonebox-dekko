@@ -366,6 +366,26 @@ class Parts(unittest.TestCase):
         self.assertEqual(max(source.give(100)), 0)
         self.assertEqual(list(recorder.mix([array.array("h", [1, 30000, -30000]), array.array("h", [2, 9000, -9000])])), [3, 32767, -32768])
 
+    def test_headphones_put_on_in_the_middle(self):
+        """What is recorded is what is heard: the loudspeakers first, then nothing, then the headphones."""
+        used = []
+        class Device:
+            def __init__(self, id):
+                self.id, self.com = id, self
+            def object(self, *_):
+                return self
+            def do(self, place, *_):
+                used.append((self.id, {3: "asked", 10: "started", 11: "stopped"}[place]))
+            def get(self, *_):
+                return 0
+        with mock.patch.object(sound, "current", lambda way: Device(now) if now else None):
+            now = "speakers"
+            source = recorder.Source(sound.OUT, 0)
+            for now in ("speakers", None, "headphones", "headphones"):
+                source.again = 0
+                source.listen()
+        self.assertEqual([one for one in used if one[1] != "asked"], [("speakers", "started"), ("speakers", "stopped"), ("headphones", "started")])
+
     def test_the_file_is_whole_before_windows_signs_you_out(self):
         done = []
         farewell = recorder.Farewell(lambda: done.append(True))

@@ -179,9 +179,13 @@ class Source:
 
     def listen(self):
         """Takes what has come since the last time. A gap, as the speakers have one while nothing plays, stays one."""
-        if not self.client:
-            if time.monotonic() > self.again:
+        if time.monotonic() > self.again:      # once a second: is it still the one in use? You may have put headphones on
+            self.again = time.monotonic() + 1
+            device = sound.current(self.way)
+            if (device and device.id) != (self.client and self.id):
+                self.close()
                 self.open()
+        if not self.client:
             return
         try:
             while self.box.get(5, w.UINT):
@@ -191,7 +195,7 @@ class Source:
                     piece = array.array("h", bytes(many.value * CHANNELS * 2) if flags.value & 2 else ctypes.string_at(data.value, many.value * CHANNELS * 2))
                     self.add(piece, (clock.value - self.start) * RATE // SECOND)
                 self.box.do(4, many)
-        except OSError:      # the device is gone, or another one is in use now
+        except OSError:      # the device is gone
             self.open()
 
     def add(self, piece, at):
@@ -213,7 +217,10 @@ class Source:
 
     def close(self):
         if self.client:
-            self.client.do(11)
+            try:
+                self.client.do(11)
+            except OSError:      # it was unplugged
+                pass
 
 
 def mix(pieces):
