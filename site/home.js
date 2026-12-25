@@ -170,7 +170,7 @@ let telling = 0;
 /** Another sign for a while. The one of the act steps down behind the phone. */
 function tell(label, colour = BONE, ms = 2600) {
   clearTimeout(telling);
-  told.dataset.label = label; told.firstChild.textContent = label; told.style.color = `color-mix(in srgb, ${colour} 14%, ${BONE})`;
+  told.act = now; told.dataset.label = label; told.firstChild.textContent = label; told.style.color = `color-mix(in srgb, ${colour} 14%, ${BONE})`;
   hang(told, now);
   told.classList.add('down'); void told.offsetWidth; told.classList.remove('down');
   title.classList.add('down'); signs.get(now.id)?.classList.add('down');
@@ -201,7 +201,7 @@ const turn = (page) => { mac.go(page); demo.show(page); };
 const label = (id, text) => { const node = $(id).querySelector('b') || $(id).firstElementChild; if (node.textContent !== text) node.textContent = text; };
 /** The act that is reached tells the phone what to show. */
 function arrive() {
-  if (told.dataset.label) quiet(); else usual();
+  if (told.dataset.label && told.act !== now) quiet(); else usual();      // one that was told here, a moment after the arrival, stays
   for (const act of [now, acts[acts.indexOf(now) + 1]]) if (act) look(act);
   if (!mac) return;
   const id = now.id;
