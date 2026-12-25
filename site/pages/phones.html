@@ -4,12 +4,11 @@ description: Look up the old iPhone, iPad or Android phone in your drawer: how l
 scripts: <script type="module" src="/drawer.js"></script>
 ---
 <main id="story">
-  <header class="opening photo">
+  <header class="opening">
     <h1>Which phone do you have?</h1>
+    <!-- desk keys -->
     <form id="find" role="search" action="/phones/"><input type="search" name="q" aria-label="The name of your phone" placeholder="Galaxy S8, iPhone X…" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go"></form>
-    <p class="lead" id="told" role="status">Android 5, iOS 15.4 and anything newer will do. These are drawn from their real measurements.</p>
-    <div class="scene"><canvas id="crowd" aria-hidden="true"></canvas></div>
-    <p id="tag" aria-hidden="true"></p>
+    <p class="lead" id="told" role="status">Android 5, iOS 15.4 and anything newer will do. It need not be in this list.</p>
   </header>
   <div class="sheet" id="all"><!-- phones -->
     <p class="lead">Yours is not here? It works all the same, and <a href="https://github.com/Aryan-Techie/phonebox-dekko/issues/new?template=phone.yml">you can add it</a>.</p>

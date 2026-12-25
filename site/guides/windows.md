@@ -6,7 +6,7 @@ short: Your apps, music, tasks and volume, on the phone from your drawer. One li
 answer: Yes, an old phone can be the touch panel of a Windows PC. Dekko puts your apps, the song that plays, your tasks, the volume and a clock on it. It is free, needs no administrator, and an old iPhone or iPad will do as well as an Android phone. It is new on Windows, so tell us how it goes.
 date: 2026-12-25
 order: 3
-shape: keys
+desk: keys
 next: what-to-do stream-deck old-iphone
 ---
 ## Three steps

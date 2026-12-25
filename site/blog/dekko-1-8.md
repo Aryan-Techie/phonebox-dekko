@@ -5,7 +5,7 @@ description: Dekko 1.8 brings the touch panel made of an old phone to Windows 11
 short: One line in PowerShell, no administrator. It has only seen a virtual machine so far, so it needs you.
 answer: What people asked most about Dekko was one word: Windows? From today the answer is yes. It has your apps, your music, your tasks and your colours. What it has not had yet is a real desk, and that is where you come in.
 date: 2026-12-25
-shape: rising
+desk: keys
 next: dekko-1-4 dekko-1-3 made-of-phones
 ---
 ## One line

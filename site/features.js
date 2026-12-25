@@ -1,34 +1,14 @@
-// The phone beside the text shows what the text is about, until somebody touches it. The crowd around it shows the same page.
-import { calm } from './calm.js';
-import { drawn, phone } from './models.js';
-import { pictures } from './pictures.js';
-import { PAGES, halo, turned } from './shapes.js';
-import { DAY, NIGHT, lay, makeStage } from './stage.js';
+// The phone beside the text shows what the text is about, until somebody touches it.
+import { shine, working } from './live.js';
 
-const $ = (id) => document.getElementById(id), canvas = $('crowd'), frame = $('demo'), sections = [...document.querySelectorAll('.tour section, .tour header')];
-let mac = null, demo = null, now = null, waiting = 0, themes = 0, wide = 780, shown = null, dark = false;
-
-const narrow = () => innerWidth < 900;
-const area = () => (narrow() ? { x: 0, y: -innerHeight * 2, w: innerWidth, h: innerHeight * .4 } : { x: innerWidth * .245, y: 0, w: innerWidth * .5, h: innerHeight * .82 });
-function live(o) {
-  const w = innerWidth, h = canvas.clientHeight, long = narrow() ? Math.min(w * .94, h * .6) : Math.min(w * .43, h * .82);
-  o.at = narrow() ? [0, -h / 2 + long * .24 + 22, 40] : [w * .245, 0, 60]; o.size = long / 144; o.turn = narrow() ? turned(-5, 0, 90) : turned(-6, -11, 90);
-  o.page = 0; o.light = 0; o.plain = [0, 0, 0, 0]; o.lamp = 0; o.aside = 1; o.glow = 0;
-}
-const scene = { shape: halo, live, shy: 130, with: () => ({ area: area(), shown }), view: () => ({ ...(dark ? NIGHT : DAY), ground: [0, 0, 1, -330] }) };
-const stage = window.stage = makeStage(canvas, { count: 48, layers: 45, calm });
-stage.dress(stage.LIVE, drawn(phone('pixel-4a')));
-let ground = '';
-stage.onDraw = (view) => {
-  const colour = '#' + view.background.map((v) => Math.round(255 * (v <= .0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - .055)).toString(16).padStart(2, '0')).join('');
-  if (colour !== ground) { ground = colour; document.documentElement.style.setProperty('--ground', colour); }
-  $('phone').style.transform = lay(wide, 360, stage.crowd.corners(stage.LIVE));
-};
+const sections = [...document.querySelectorAll('.tour section, .tour header')];
+let mac = null, demo = null, now = null, waiting = 0, themes = 0;
 
 /** The pages do not hear it while they still load, so the phone is told, too. */
 function turn(page) { mac.go(page); demo.show(page); }
-const WALL = { shortcuts: PAGES.shortcuts, commands: PAGES.shortcuts, live: PAGES.shortcuts, music: PAGES.tide, tasks: PAGES.tasks, controls: PAGES.controls, standby: PAGES.standby, popups: PAGES.shortcuts };
+const LIGHT = { live: ['#ff1d12', 1], music: ['#ff7a45', .85, .8], controls: ['#8fb4ff', .3], standby: ['#5b74ff', .5, .3], tasks: ['#ffb84a', .45], popups: ['#ffb84a', .3], commands: ['#22bfae', .5] };
 const SHOW = {
+  top() { turn('shortcuts'); },
   shortcuts() { turn('shortcuts'); },
   commands() { turn('shortcuts'); mac.run('open-publish'); },
   live() { turn('shortcuts'); mac.call(true); },
@@ -37,10 +17,11 @@ const SHOW = {
   controls() { mac.go('controls'); },
   standby() { mac.lock(true); },
   popups() { turn('shortcuts'); mac.announceMeeting(); },
+  upright() { turn('shortcuts'); },
   themes() {
     const all = Object.values(demo.themes);
     let i = 0;
-    const next = () => mac.push('theme', all[i++ % all.length]);
+    const next = () => { const one = all[i++ % all.length]; mac.push('theme', one); shine(one.accent, .7); };
     turn('shortcuts');
     next();
     themes = setInterval(next, 1700);
@@ -56,31 +37,19 @@ function show(name) {
   if (!mac || name === now) return;
   TIDY[now]?.();
   now = name;
+  shine(...(LIGHT[name] || ['#fff']));
   SHOW[name]?.();
-  shown = WALL[name] ?? null;
-  stage.touch();
 }
 function follow() {
-  const line = innerHeight * .5, current = sections.findLast((section) => section.getBoundingClientRect().top < line) || sections[0];
+  const line = innerHeight * .55, current = sections.findLast((section) => section.getBoundingClientRect().top < line) || sections[0];
   clearTimeout(waiting);
   waiting = setTimeout(show, 220, current.id || 'top');
 }
 addEventListener('scroll', follow, { passive: true });
-addEventListener('pointermove', (event) => { if (event.pointerType === 'mouse') stage.point(event.clientX, event.clientY); }, { passive: true });
-
-function start() {
-  demo = frame.contentWindow.demo;
-  mac = demo.mac;
-  if (mac.playing) mac.run('play');      // nothing plays before somebody asks for it
+working.then((phone) => {
+  demo = phone; mac = demo.mac;
   const act = mac.run.bind(mac);
   mac.run = (id, value) => { act(id, value); if (['play', 'next', 'previous', 'seek', 'song', 'volume', 'mute', 'output'].includes(id)) sound.follow(mac); };
   addEventListener('pointerdown', () => sound.resume());
-  document.body.classList.add('ready');
   follow();
-}
-new IntersectionObserver(([seen]) => stage.rest(!seen.isIntersecting)).observe(canvas);
-stage.go(scene);
-stage.start();
-pictures(stage, true);
-frame.addEventListener('load', () => { if (frame.contentWindow.demo) start(); });
-frame.src = '/demo.html?bare';
+});

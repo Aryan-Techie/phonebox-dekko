@@ -5,7 +5,7 @@ short: Seven ways to get keys that do things, with prices, and an honest word on
 answer: If you want keys that click, buy a Stream Deck. If you want keys that open things, and a phone lies in your drawer, you need not buy anything. Here is what the phone can do, with which app, and what it costs.
 date: 2026-12-25
 order: 4
-shape: keys
+desk: keys
 next: now-playing plugged-in second-monitor
 ---
 ## What you would pay

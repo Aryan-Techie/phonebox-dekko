@@ -6,7 +6,7 @@ short: What Android has instead of the iPhone’s clock, from a setting that is 
 answer: Not under that name. Android has had screen savers for charging phones since 2012, Pixels have a good one, and apps bring the look of the iPhone’s. If the phone stands beside a computer, it can also turn into a clock when you lock that.
 date: 2026-12-25
 order: 8
-shape: clock
+desk: standby
 next: burn-in plugged-in what-to-do
 ---
 ## What the iPhone does

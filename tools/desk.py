@@ -108,9 +108,36 @@ def write(name, picture, quality):
     print(name, (OUT / f"{name}.webp").stat().st_size // 1024, "KB")
 
 
+# what the phone shows on the other pages of the website, and in which photo it does
+SHOWN = {"keys": "side", "controls": "side", "music": "desk", "lyrics": "desk", "live": "desk", "tasks": "clock", "standby": "clock", "theme": "clock"}
+
+
+def shown(name, scene, body, places):
+    """The phone cut out of its photo, with a page of the panel (tools/screens.mjs) in its screen."""
+    page = cv2.imread(str(ROOT / f"build/screens/{name}.png")).astype(np.float32)
+    high, wide = page.shape[:2]
+    row, col = np.mgrid[0:high, 0:wide].astype(np.float32)
+    along = np.clip((col / wide * .34 + 1 - row / high) / 1.34, 0, 1)[..., None]                     # the sheen that home.css lays over the glass
+    page = page * .86 + np.array([92, 78, 74], np.float32) * (.06 + .11 * along)
+    left, top = places[scene]["phone"][:2]
+    corners = np.array(places[scene]["screen"], np.float32) - [left, top]
+    middle = corners.mean(axis=0)
+    corners = (corners + np.sign(corners - middle) * 1.6).astype(np.float32)
+    turn = cv2.getPerspectiveTransform(np.array([[0, 0], [wide, 0], [wide, high], [0, high]], np.float32), corners)
+    size, more = body.shape[1::-1], 3                                                                 # laid down three times as large, then made small: smooth edges
+    turn = np.diag([more, more, 1.]) @ turn
+    big = (size[0] * more, size[1] * more)
+    lit = cv2.resize(cv2.warpPerspective(page, turn, big, flags=cv2.INTER_AREA), size, interpolation=cv2.INTER_AREA)
+    part = cv2.resize(cv2.warpPerspective(np.ones((high, wide), np.float32), turn, big), size, interpolation=cv2.INTER_AREA)
+    alpha = body[..., 3] / 255
+    colour = body[..., :3] * alpha[..., None] + lit * (1 - alpha[..., None])
+    whole = alpha + part * (1 - alpha)
+    write(f"at-{name}", np.dstack([colour / np.maximum(whole, .001)[..., None], whole * 255]), 88)
+
+
 def main():
     OUT.mkdir(exist_ok=True)
-    places = {}
+    places, bodies = {}, {}
     with tempfile.TemporaryDirectory() as folder:
         folder = Path(folder)
         subprocess.run(["swiftc", "-O", str(ROOT / "tools/lift.swift"), "-o", str(folder / "lift")], check=True)
@@ -136,11 +163,14 @@ def main():
             alpha *= smooth((np.arange(alpha.shape[1]) - far) / 110)                 # the cable goes on in the room: no hard end where the phone moves
             ys, xs = np.nonzero(alpha > .01)
             x0, x1, y0, y1 = max(0, xs.min() - 2), xs.max() + 3, ys.min() - 2, ys.max() + 3
-            write(f"{name}-phone", np.dstack([calm, alpha * 255])[y0:y1, x0:x1], 90)
+            bodies[name] = np.dstack([calm, alpha * 255])[y0:y1, x0:x1]
+            write(f"{name}-phone", bodies[name], 90)
             room, wall = wider(np.clip(calm * cover[..., None], 0, 255), int(x1) + 6, shade)
             write(f"{name}-room", room, 82)
             places[name] = {"room": [room.shape[1], room.shape[0]], "phone": [int(x0 + LEFT), int(y0 + TOP), int(x1 - x0), int(y1 - y0)],
                             "screen": [[round(x + LEFT, 2), round(y + TOP, 2)] for x, y in corners], "wall": [round(float(v)) for v in wall[::-1]]}
+    for name, scene in SHOWN.items():
+        shown(name, scene, bodies[scene], places)
     lines = ",\n".join(f"  {name}: {json.dumps(place)}" for name, place in places.items())
     (ROOT / "site/places.js").write_text(f"// Where the phone and its screen are in the pictures of site/desk. Made by tools/desk.py.\nexport const PLACES = {{\n{lines},\n}};\n")
     grain = np.random.default_rng(7).normal(128, 26, (160, 160, 1)).repeat(3, axis=2)      # over all of it: a photo that was made larger has none of its own

@@ -1,59 +1,39 @@
 // A CV for an old phone: a picture that is drawn here, in the browser, and goes nowhere unless somebody sends it.
-import { AT, LOOK, SHOWS, light, makeCrowd, wear } from './crowd.js';
 import { ANYTHING, find, short, tooOld } from './find.js';
-import { PHONES, drawn, glass, phone as phoneOf } from './models.js';
-import { open } from './page.js';
-import { around, turned } from './shapes.js';
-import { DAY } from './stage.js';
+import { PHONES, glass, phone as phoneOf } from './models.js';
 
 const $ = (id) => document.getElementById(id), form = $('cv').elements, paper = $('paper'), NOW = new Date().getFullYear(), query = new URLSearchParams(location.search);
 const W = 1080, H = 1350, EDGE = 74, SOFT = '#000000ad';
 const DRAWER = ['On call the whole time. Nobody called.', 'With three cables and a key that fits nothing.', 'Second from the top. No light, no complaints.', 'Night shift. Day shift, too.', 'Between the batteries and a takeaway menu.'];
 
-let phone, colour = 0, story = 0, count = 0, ready = false, hired = query.has('hired'), blob = null, said = '';
+let phone, colour = 0, story = 0, count = 0, hired = query.has('hired'), blob = null, said = '';
 const marks = new Set(['Knows every Wi-Fi password']);
 
-// ---- the paper hangs in a ring of phones that move on slowly
-const canvas = $('crowd');
-const scene = { shape: around, near: .2, with: () => { const a = canvas.getBoundingClientRect(), b = paper.getBoundingClientRect(); return { paper: { x: b.left + b.width / 2 - a.left - a.width / 2, y: a.top + a.height / 2 - b.top - b.height / 2, w: b.width, h: b.height } }; }, view: { ...DAY, ground: [0, 0, 1, -60] } };
-try { open(scene); } catch (error) { console.warn(error); }
-
-// ---- its photo: from behind, in its colour, and from the front with its new job on the screen. Drawn once, on a canvas of its own
-const studio = document.createElement('canvas'), screen_ = Object.assign(document.createElement('canvas'), { width: 768, height: 354 }), sheet = new Image();
-let camera = null;
-/** The page of icons as it stands on this phone, drawn on its side, as all pages of the crowd are. */
-function icons() {
-  const pen = screen_.getContext('2d'), [sw, sh] = glass(phone), long = Math.min(768, 354 * sh / sw), cell = sheet.width / 4, across = phone.kind === 'tablet' ? 4 : 3, step = 354 / across, size = step * .66, part = cell / 768 * 236;
-  pen.setTransform(1, 0, 0, 1, 0, 0);
-  pen.fillStyle = '#000'; pen.fillRect(0, 0, 768, 354);
-  pen.setTransform(0, -1, 1, 0, (768 - long) / 2, 354);
+// ---- its passport photo: from behind, in its colour and its true proportions
+const LENSES = {      // places in millimetres from the upper left corner of the back, and what is around them
+  corner: () => [[[10, 10]], null], 'pill-corner': () => [[[10.5, 11], [10.5, 24]], [5, 5, 11, 25, 5.5]], 'square-corner': () => [[[11, 11.5], [11, 25], [23, 18]], [4.5, 5, 25, 26.5, 7]],
+  centre: (w) => [[[w / 2, 13]], null], 'centre-stack': (w) => [[[w / 2, 12], [w / 2, 25]], [w / 2 - 5.5, 6, 11, 25, 5.5]], bar: (w) => [[[w * .26, 17], [w * .42, 17]], [0, 10, w, 14, 0]],
+};
+function photo(ground, body, x, y, wide, high) {
+  const [w, h] = phone.size, size = Math.min(high * .84 / h, wide * .74 / w), dark = (by) => `rgb(${body.map((part) => Math.round(part * by)).join()})`, pale = (by) => `rgb(${body.map((part) => Math.round(part + (255 - part) * by)).join()})`;
   const box = (...its) => { pen.beginPath(); if (pen.roundRect) pen.roundRect(...its); else pen.rect(...its.slice(0, 4)); };      // iOS 15 has no round ones
-  pen.fillStyle = '#ffffff24'; box(9, long - step - 4, 336, step - 8, 30); pen.fill();
-  const rows = Math.max(1, Math.floor((long - step * 1.45) / (step * .98)));
-  for (let i = 0; i < across * (rows + 1); i++) {
-    const at = 17 + i * 7 % 15, row = Math.floor(i / across), x = step * (i % across + .5), y = row === rows ? long - step / 2 - 8 : step * (.72 + row * .98);
-    pen.save();
-    box(x - size / 2, y - size / 2, size, size, size * .23); pen.clip();
-    pen.drawImage(sheet, at % 4 * cell + (cell - part) / 2, Math.floor(at / 4) * cell * 354 / 768 + (cell * 354 / 768 - part) / 2, part, part, x - size / 2, y - size / 2, size, size);
-    pen.restore();
-  }
-  return screen_;
-}
-/** `top` and `low`: between which lines of the paper there is room for it. */
-function photo(ground, top, low) {
-  camera ??= makeCrowd(studio, { count: 2, layers: 1, pageWidth: 768, pageHeight: 354 });
-  const made = drawn(phone, colour), [, , wide, high] = made, size = Math.min((low - top) / 2 * .86 / high, 132 / wide), y = (H - top - low) / 4, by = wide * size * .36;
-  camera.size(W / 2, H / 2, 2);
-  if (ready) camera.put(0, icons());
-  for (const [i, at, turn] of [[0, [133 - by, y + 10, 20], turned(3, 180 + 15, -5)], [1, [133 + by, y - 10, 80], turned(-3, -14, -5)]]) {
-    wear(camera.table, i, made);
-    camera.table.set([...at, size, ...turn], i * 56 + AT);
-    camera.table.set([0, 0, 1, i], i * 56 + SHOWS);
-    camera.table.set([0, 1, 0], i * 56 + LOOK);
-  }
-  const view = { ...DAY, background: light(ground), ground: [0, 0, 1, -24], soft: .5, moments: 1, time: 0, music: [0, 0] };
-  for (let i = 0; i < 2; i++) camera.draw(view, 1);      // twice: nothing has moved then, and what stands still is sharp
-  return studio;
+  const dot = (cx, cy, r, colour) => { pen.beginPath(); pen.arc(cx, cy, r, 0, 7); pen.fillStyle = colour; pen.fill(); };
+  const [lenses, around] = (LENSES[phone.lens] || LENSES.corner)(w), round = Math.min(phone.kind === 'tablet' ? 9 : 10.5, w / 5);
+  pen.save();
+  pen.fillStyle = '#ffffffd0'; pen.fillRect(x, y, wide, high);
+  pen.fillStyle = ground; pen.fillRect(x + 12, y + 12, wide - 24, high - 24); pen.fillStyle = '#0000001f'; pen.fillRect(x + 12, y + 12, wide - 24, high - 24);
+  pen.translate(x + wide / 2, y + high / 2); pen.rotate(-.045); pen.scale(size, size); pen.translate(-w / 2, -h / 2);
+  pen.shadowColor = '#0000006b'; pen.shadowBlur = 34; pen.shadowOffsetX = -10; pen.shadowOffsetY = 20;
+  pen.fillStyle = dark(.62); box(0, 0, w, h, round); pen.fill();
+  pen.shadowColor = '#0000';
+  const sheen = pen.createLinearGradient(0, 0, w, h * .9);
+  for (const [at, colour] of [[0, pale(.2)], [.34, pale(.06)], [.36, dark(.97)], [1, dark(.82)]]) sheen.addColorStop(at, colour);
+  pen.fillStyle = sheen; box(.8, .8, w - 1.6, h - 1.6, round - .7); pen.fill();
+  if (around) { pen.fillStyle = dark(.72); box(...around); pen.fill(); }
+  for (const [cx, cy] of lenses) { dot(cx, cy, 4.4, '#0c0c0f'); dot(cx, cy, 2.6, '#23242c'); dot(cx - 1, cy - 1, .8, '#8d93a8'); }
+  if (phone.lens === 'corner') dot(20, 10, 1.7, '#fff4d8');
+  if (phone.touch === 'back') { dot(w / 2, h * .27, 6.4, dark(.7)); dot(w / 2, h * .27, 5.5, dark(.9)); }
+  pen.restore();
 }
 
 // ---- the words
@@ -98,7 +78,7 @@ function draw() {
   const [size, lines] = its.title.map(fit).sort((a, b) => b[0] - a[0])[0];
   const first = EDGE + size * .74, born = first + (lines.length - 1) * size * .92 + 84, top = born + 34, low = H - 336;
   pen.fillStyle = ground; pen.fillRect(0, 0, W, H);
-  pen.drawImage(photo(ground, top, low), 0, 0, W, H);
+  photo(ground, body, W - EDGE - 384, top + 8, 384, low - top - 34);
   type(620, size, true); pen.fillStyle = '#000';
   lines.forEach((line, i) => pen.fillText(line, EDGE - size * .03, first + i * size * .92));
   type(450, 35); pen.fillStyle = SOFT; pen.fillText(its.born, EDGE, born);
@@ -179,8 +159,6 @@ $('copy').addEventListener('click', async () => { try { await navigator.clipboar
 const logo = new Image();
 logo.onload = again;
 logo.src = '/media/logo.svg';
-sheet.src = Math.min(innerWidth, innerHeight) < 500 ? '/media/crowd-small.webp' : '/media/crowd.webp';
 become(phoneOf(query.get('phone')) ? query.get('phone') : 'iphone-8', phoneOf(query.get('phone')) ? 0 : 3);
-sheet.decode().then(() => { ready = true; again(); });
 Promise.all(['620 60px "Anek Narrow"', '430 30px Anek'].map((one) => document.fonts.load(one))).then(again);
 window.cv = { words, get said() { return said; }, get blob() { return blob; } };

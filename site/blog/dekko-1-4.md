@@ -5,7 +5,7 @@ description: Dekko 1.4 runs on every iPhone from the 6s and every iPad from the 
 short: iPhones from the 6s, iPads from the Air 2, with nothing to install on them. And phones that stand up.
 answer: Until now you needed an old Android phone for this. From today an iPhone 6s from 2015 will do, or an iPad Air 2, or the browser of whatever else lies in your drawer. There is nothing to install on it. And it may stand up.
 date: 2026-12-25
-shape: turns
+desk: music
 next: dekko-1-3 made-of-phones ninety-one-phones
 ---
 ![An iPad, an iPhone 8 and an iPhone X show Dekko's pages, drawn to the same scale](devices.webp "An iPad, an iPhone 8 and an iPhone X, drawn to the same scale. The pages are the real ones, with invented songs and tasks")

@@ -4,7 +4,7 @@ short: The cover, the lyrics and three buttons beside your keyboard, whatever pl
 answer: The simplest way is the Spotify app on the old phone, which controls the one on your computer. If you use more than one player, or want lyrics in time and a page that turns up by itself, use a panel that reads what your computer plays.
 date: 2026-12-25
 order: 7
-shape: screen
+desk: lyrics
 next: stream-deck standby plugged-in
 ---
 ## Why people want one

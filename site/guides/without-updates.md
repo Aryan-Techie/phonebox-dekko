@@ -5,7 +5,7 @@ short: Not for your bank. For one job on your own network, yes, if you clear it 
 answer: Not for banking, mail and browsing. For one job on your own desk, yes, if you treat it as a screen and not as a phone. Reset it, leave your accounts off it, and connect it by cable or on a network of its own.
 date: 2026-12-25
 order: 6
-shape: circle
+desk: controls
 next: what-to-do plugged-in microphone
 ---
 ## Which phones are concerned

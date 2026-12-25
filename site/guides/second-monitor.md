@@ -5,7 +5,7 @@ short: Yes, with a free app. Whether you want to is a question of size.
 answer: Yes. OpenDisplay does it for Mac and Linux and spacedesk for Windows, both free. But six inches of desktop is not much. For a chat window it is fine. For things you look at and tap, a panel made for that size is better.
 date: 2026-12-25
 order: 9
-shape: drums
+desk: controls
 next: stream-deck now-playing what-to-do
 ---
 ## The apps

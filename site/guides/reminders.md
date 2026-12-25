@@ -6,7 +6,7 @@ short: What is due, from the Reminders app of your Mac, always in sight. A tap c
 answer: Dekko puts what is due today, what is late and what has no date on an old phone beside your Mac. Tap a circle and it is completed in Reminders, and so on your iPhone and watch as well. The old phone can be an iPhone, an iPad or any Android phone.
 date: 2026-12-25
 order: 8
-shape: tick
+desk: tasks
 next: old-iphone obsidian what-to-do
 ---
 ## Why not open the app?

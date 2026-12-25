@@ -138,18 +138,18 @@ def near(phone, phones):
     return "".join(f'<li><a href="/phones/{one["id"]}/">{html.escape(one["name"])}</a></li>' for one in same + like)
 
 
-def phone_pages(out, phones, write, fill, crumbs, share_picture):
+def phone_pages(out, phones, write, fill, crumbs, share_picture, desk):
     plain = lambda text: html.unescape(re.sub(r"<[^>]+>", "", text))  # noqa: E731
     for phone in phones:
         name, where, asked, (across, down) = phone["name"], f'/phones/{phone["id"]}/', answers(phone, phones), keys(phone)
         system = f', and {system_of(phone)} {phone["system"][1]}' if phone["system"] else ""
         body = fill("phone", {
             "id": phone["id"], "name": html.escape(said(phone)), "together": html.escape(said(phone)[::-1].replace(" ", "\u00a0", 1)[::-1] if apple(phone) else name),
-            "kind": phone["kind"],
-            "lead": f'Dekko makes it a touch panel for your Mac or Linux computer: 15 keys of {across} by {down} mm, {"an OLED" if phone["panel"] == "OLED" else "an LCD"} screen{system}. The one on this page works, so try it.',
+            "kind": phone["kind"], "desk": desk("keys", live=True),
+            "lead": f'Dekko makes it a touch panel for your Mac, Windows or Linux computer: 15 keys of {across} by {down} mm, {"an OLED" if phone["panel"] == "OLED" else "an LCD"} screen{system}. The panel on this page works, so tap it.',
             "answers": "".join(f"<dt>{q}</dt><dd>{a}</dd>" for q, a in asked),
             "drawing": beside(phone), "table": table(phone), "near": near(phone, phones),
-            "source": f'Measurements: {"Apple’s own page and " if apple(phone) else "the maker’s own page and " if phone["checked"] else ""}<a href="{phone["source"]}">Wikipedia</a>. The colours are drawn after pictures, so they are close but not exact. <a href="{REPOSITORY}/issues">Tell us</a> if something is wrong.',
+            "source": f'Measurements: {"Apple’s own page and " if apple(phone) else "the maker’s own page and " if phone["checked"] else ""}<a href="{phone["source"]}">Wikipedia</a>. Its colours, for the CV, are picked from pictures, so they are close but not exact. <a href="{REPOSITORY}/issues">Tell us</a> if something is wrong.',
         })
         faq = {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": plain(q), "acceptedAnswer": {"@type": "Answer", "text": plain(a)}} for q, a in asked]}
         title = f'Old {phone["whole"]}? Turn it into a touch panel for your desk'

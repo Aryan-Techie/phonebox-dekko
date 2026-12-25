@@ -1,8 +1,5 @@
 /* The front page only: one real phone on a real table, photographed, with the working panel in its screen. Everything hangs under body.front.
    Without a script it is the first photo with the text under it. home.js moves the phone, dims the room and changes the sign behind it. */
-@font-face { font-family: Wide; src: url(/anek-wide.woff2) format("woff2"); font-weight: 400 900; font-stretch: 75% 125%; font-display: swap; }
-@font-face { font-family: Dekho; src: url(/anek-dekho.woff2) format("woff2"); font-weight: 400 900; font-display: swap; unicode-range: U+900-97F; }
-@font-face { font-family: Wide Stand-in; src: local("Arial Black"), local("Arial Bold"), local("Arial-BoldMT"), local("Roboto Black"), local("Liberation Sans Bold"); size-adjust: 84%; ascent-override: 130%; descent-override: 60%; line-gap-override: 0%; }
 
 .front { --floor: #0b0b0b; --bone: #f1eee6; --ground: var(--floor); --ink: var(--bone); --soft: #b3b0a8; --wide: min(60vw, 100svh); font-size: clamp(19px, min(1.25vw, 2.2svh), 27px); line-height: 1.42; }
 html:has(.front) { background: #0b0b0b; }
@@ -130,7 +127,15 @@ h1.sign span { display: block; }
   .steps, #fine { grid-template-columns: minmax(0, 1fr); }
   .front #dots { grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 6px; max-width: none; } #dots button.key > span { height: 36px; margin: 0 2px; } #dots i { width: 10px; height: 10px; }
 }
-@media (max-width: 420px) { .key > span { padding: 15px 15px 10px; font-size: 17px; } }
+/* a small phone */
+@media (max-aspect-ratio: 21/20) and (max-height: 719px) {
+  .front { --wide: min(98vw, 52svh); }
+  #rooms { background-position: calc(50vw - var(--wide) * 1.4118) calc(44svh - var(--wide) * 1.0745); }
+  h1.sign { font-size: min(17.4vw, calc((44svh - var(--wide) * .36 - 66px) / 2.5)); }
+  .copy, .right .copy { bottom: 18px; } .copy .small { display: none; } .front .copy h2 { font-size: min(8vw, 30px); margin-bottom: 7px; } .front .acts, .fader { margin-top: 12px !important; }
+  .front #finder input { height: 48px; margin-top: 12px; } .front #fits { min-height: 30px; margin-top: 8px; }
+}
+@media (max-width: 420px) { .key > span { padding: 15px 14px 10px; font-size: 16px; } }
 @media (pointer: coarse) and (max-width: 940px) { .command, .js .systems, .front [data-for] { display: none; } .front #carry { display: inline-block; } }      /* a command is of no use on a phone */
 /* a phone on its side */
 @media (min-aspect-ratio: 21/20) and (max-height: 520px) {

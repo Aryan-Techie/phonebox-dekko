@@ -6,7 +6,7 @@ short: A few dollars a year. The sum, with measurements and current prices.
 answer: About two to five dollars a year. A phone with its screen on and a quiet page draws one to three watts.
 date: 2026-12-25
 order: 12
-shape: stairs
+desk: controls
 next: plugged-in burn-in what-to-do
 ---
 ## The measurements

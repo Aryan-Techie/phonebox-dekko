@@ -6,7 +6,7 @@ short: From the iPhone 6s on, in Safari, with nothing to install on it.
 answer: Every iPhone from the 6s on can do it, and it needs no app. Scan a picture, type a code, and it shows your apps, the song with its lyrics, your tasks and a clock, beside the keyboard of a Mac, Windows or Linux computer.
 date: 2026-12-25
 order: 2
-shape: iphone
+desk: keys
 next: old-ipad plugged-in what-to-do
 ---
 ## Which iPhones can do it

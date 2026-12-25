@@ -6,7 +6,7 @@ short: The open tasks of your vault, a Markdown file or a todo.txt, beside the k
 answer: Dekko finds every open task in your vault and shows on an old phone what is for today and what has no date. Tick one there, and the box in your note is ticked. No account, no plugin and no network: it reads the files on your own computer.
 date: 2026-12-25
 order: 8
-shape: tick
+desk: tasks
 next: reminders old-iphone what-to-do
 ---
 ![A tap on the circle of a task on the phone, and in the note behind it the box is ticked](loop-notes.webp "The wait is cut short here. In truth the tick waits six seconds, so that you can take it back")

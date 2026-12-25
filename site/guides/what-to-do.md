@@ -5,7 +5,7 @@ short: Nine jobs that are worth the cable, and when to give it away instead.
 answer: Give it one job and a fixed place. As a panel for your computer, a webcam, a music player, a clock or a camera for the front door it can run for years. If none of these is for you, trade it in or recycle it. In a drawer it only gets older.
 date: 2026-12-25
 order: 11
-shape: facedown
+desk: music
 next: without-updates plugged-in stream-deck
 ---
 ## You are not alone

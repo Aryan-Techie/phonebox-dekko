@@ -6,7 +6,7 @@ short: Yes, if it is not kept full. How to stop at 80 percent, with and without 
 answer: Yes, but do not keep it full. A battery ages fastest when it is full and warm. Hold it below 80 percent, keep it cool, and throw it out when it swells.
 date: 2026-12-25
 order: 1
-shape: battery
+desk: standby
 next: old-iphone burn-in without-updates
 ---
 ## What a full battery does to itself

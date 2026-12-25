@@ -220,8 +220,8 @@ def article(out, one, others):
     data = [{"@type": "BlogPosting" if one["kind"] == "blog" else "Article", "headline": one["title"], "description": one["description"], "datePublished": one["date"], "dateModified": changed, "author": MAKER, "publisher": MAKER, "mainEntityOfPage": HOME + one["where"], "image": f'{HOME}/{share_picture(one["id"])}'}, crumbs((KINDS[one["kind"]], f'/{one["kind"]}/'), (one["title"], one["where"]))]
     if "<dt>" in body:
         data.append(questions(body))
-    text = fill("article", {"heading": html.escape(one.get("heading", one["title"])), "answer": words(one["answer"], base="/guides/"), "body": body, "contents": contents, "after": after, "line": line, "shape": one.get("shape", "stacks"), "more": f'/{one["kind"]}/', "more_name": f'All {"posts" if one["kind"] == "blog" else "guides"}'})
-    write(out, one["where"], text, one.get("tab", one["title"]), one["description"], share_picture(one["id"]), "article", data, "inner", '<script type="module" src="/page.js"></script>')
+    text = fill("article", {"heading": html.escape(one.get("heading", one["title"])), "answer": words(one["answer"], base="/guides/"), "body": body, "contents": contents, "after": after, "line": line, "desk": desk(one.get("desk", "keys")), "long": ' class="long"' if len(one.get("heading", one["title"])) > 30 else "", "more": f'/{one["kind"]}/', "more_name": f'All {"posts" if one["kind"] == "blog" else "guides"}'})
+    write(out, one["where"], text, one.get("tab", one["title"]), one["description"], share_picture(one["id"]), "article", data, "inner")
 
 
 def listed(kind, all_):
@@ -244,6 +244,19 @@ def working_phone(out):
     out.write_text(demo.render(chosen, icons.pictures(chosen, folder=SITE / "tiles")), encoding="utf-8")
 
 
+# what the phone shows on a page: in which photo it does (tools/desk.py), the light that falls on the wall, how much of it, and how bright the lamp is
+DESKS = {"keys": ("side", "#fff", 0, .74), "controls": ("side", "#8fb4ff", .3, .7), "music": ("desk", "#ff7a45", .85, .8), "lyrics": ("desk", "#2fa796", .75, .8), "live": ("desk", "#ff1d12", 1, .74),
+         "tasks": ("clock", "#ffb84a", .45, .74), "standby": ("clock", "#5b74ff", .5, .3), "theme": ("clock", "#7aa2f7", .7, .74), "off": ("side", "#fff", 0, .5)}
+
+
+def desk(name, live=False):
+    """The real phone on its desk, for the opening of a page. With `live` the panel works in it (site/live.js)."""
+    scene, light, much, lamp = DESKS[name]
+    picture = f"{scene}-phone" if name == "off" else f"at-{name}"
+    panel = '<div id="phone"><iframe id="demo" title="Dekko on a phone, working"></iframe><i id="sheen"></i><div id="glass"></div></div>' if live else ""
+    return f'<div class="stand {scene}" data-scene="{scene}" style="--light:{light};--much:{much};--lamp:{lamp}"><i class="room"></i><i class="tint"></i><i class="shine"></i>{panel}<img class="body" src="/desk/{picture}.webp" alt="" fetchpriority="high"></div>'
+
+
 def build(out):
     from phones import index, phone_pages      # beside this file
 
@@ -257,17 +270,18 @@ def build(out):
         body = body.replace("<!-- changelog -->", news((ROOT / "CHANGELOG.md").read_text(encoding="utf-8")))
         body = body.replace("<!-- privacy -->", markdown((ROOT / "docs/PRIVACY.md").read_text(encoding="utf-8").split("\n", 1)[1], CODE + "docs/"))
         body = body.replace("<!-- phones -->", index(phones))
+        body = re.sub(r"<!-- desk (\w+)( live)? -->", lambda found: desk(found[1], bool(found[2])), body)
         for kind in KINDS:
             body = body.replace(f"<!-- {kind} -->", listed(kind, all_))
         where = {"index": "/", "404": "/404.html"}.get(name, f"/{name}/")
         data = [APP] if name in ("index", "features") else [questions(body)] if name == "questions" else []
         if name not in ("index", "404"):
             data.append(crumbs((top.get("name", top["title"]), where)))
-        write(out, where, body, top["title"], top["description"], share_picture(name), "website", data, top.get("class", "inner"), "" if name == "index" else top.get("scripts", '<script type="module" src="/page.js"></script>'), top.get("extra", "").split())
+        write(out, where, body, top["title"], top["description"], share_picture(name), "website", data, top.get("class", "inner"), top.get("scripts", ""), top.get("extra", "").split())
     for one in all_:
         article(out, one, all_)
     (out / "phones.js").write_text("export default " + json.dumps(phones, ensure_ascii=False, separators=(",", ":")) + ";\n", encoding="utf-8")
-    phone_pages(out, phones, write, fill, crumbs, share_picture)
+    phone_pages(out, phones, write, fill, crumbs, share_picture, desk)
     working_phone(out / "demo.html")
 
     pages = sorted("/" + str(path.parent.relative_to(out)).strip(".") for path in out.rglob("index.html"))

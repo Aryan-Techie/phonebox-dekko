@@ -3,7 +3,7 @@ description: How the website of Dekko draws 48 real phones in the browser withou
 short: One mesh, one table, and the maths of falling dominoes. How this website is made, without a library.
 answer: Everything on this website is made of old phones. They queue, they become a wall of keys, a sea, a clock. It is one page, one canvas and no library. This is how it works.
 date: 2026-12-25
-shape: chain
+desk: theme
 next: ninety-one-phones dekko-1-3
 ---
 ## The idea
