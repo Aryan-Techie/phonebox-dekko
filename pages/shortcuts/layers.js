@@ -42,7 +42,7 @@ const layers = [['controls', 1], ['standby', -1]].map(([name, at]) => {
 });
 const layerNamed = (name) => layers.find((item) => item.name === name);
 
-let position = 0, resting = 0, frameRequest = 0, settling = 0;
+let position = 0, resting = 0, frameRequest = 0, settling = 0, leaving = false;
 
 function send(item, message) {
   if (item.ready) item.frame.contentWindow.postMessage(message, '*');
@@ -80,6 +80,7 @@ function showLayers(isShown) {
 /** Comes to rest at 1, 0 or -1. With ms 0 it is simply there. */
 function settle(to, ms) {
   clearTimeout(settling);
+  leaving = false;
   cancelAnimationFrame(frameRequest);
   const from = position;
   $('deck').style.visibility = '';
@@ -116,10 +117,12 @@ const swipe = {
 };
 verticalSwipe({ start: swipe.start, move: swipe.move, end: swipe.end });
 
-/** To another page. Shortcuts itself is back in place once it is out of sight. */
+/** To another page. Shortcuts itself is back in place once it is out of sight, unless something else moves it before. */
 function leaveFor(open) {
   open();
-  setTimeout(() => settle(0, 0), 500);
+  clearTimeout(settling);
+  leaving = true;
+  settling = setTimeout(() => settle(0, 0), 500);
 }
 
 addEventListener('message', (event) => {
@@ -155,7 +158,7 @@ if (CONFIG.standbyOnLock) onPush('locked', (value) => {
 // Nobody is there: Standby too, until somebody is. If it was open already, it stays.
 if (CONFIG.standbyWhenAway) onPush('away', (value) => {
   if (locked || (value === true) === away) return;
-  if (value === true && position === -1) return;
+  if (value === true && position === -1 && !leaving) return;
   if (value !== true && position !== -1) { away = false; return; }   // someone went on from there with a finger
   away = value === true;
   settle(away ? -1 : 0, visible ? 380 : 0);

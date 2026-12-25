@@ -66,9 +66,10 @@ describe('Mac controls and Standby', { concurrency: 3 }, () => {
     await deck.wait(500);
     assert.equal(await shown(deck), 'standby');
     await deck.mac('go', 'shortcuts');
-    await deck.wait(500);
-    await deck.mac('leave', true);
+    await deck.mac('leave', true);      // at once, while the page still tidies up after itself
     await until(async () => (await shown(deck)) === 'standby', 'Standby again');
+    await deck.wait(700);
+    assert.equal(await shown(deck), 'standby');
     await deck.mac('lock', true);      // the screen locks as well, and unlocking is enough to come back
     await deck.mac('lock', false);
     await until(async () => (await shown(deck)) === 'shortcuts', 'Shortcuts after the lock');
