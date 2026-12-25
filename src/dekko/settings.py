@@ -8,9 +8,6 @@ from copy import deepcopy
 from .computer import computer
 
 PREFIX = "dekko-"
-SHARE = "~/.local/share/dekko"           # PhoneBox itself turns ~ into the home folder; no space, so no quoting
-HELPER = f"{SHARE}/bin/{computer.HELPER.name}"
-TASKS = f"{SHARE}/lib/dekko_tasks.py"
 
 PAGE_TITLES = {"tasks": ("Tasks", "✅"), "shortcuts": ("Shortcuts", "📱"), "music": ("Music", "🎵")}
 NUMBER = {"min": 1, "max": 999999, "step": 1}      # a task, a meeting or a sound output, named by its number
@@ -56,7 +53,9 @@ def _page(name, html):
     }
 
 
-def _shortcut(name, label, cmd, args=None, value=None):
+def _shortcut(name, label, starts, value=None):
+    """`starts` is one of PhoneBox's own commands, or a program and its words."""
+    cmd, args = (starts, None) if isinstance(starts, str) else starts
     item = {"id": PREFIX + name, "label": "Dekko: " + label, "icon": "📱", "cmd": cmd}
     if args:
         item["args"] = args
@@ -66,43 +65,43 @@ def _shortcut(name, label, cmd, args=None, value=None):
 
 
 def _shortcuts(config):
+    tap, task = computer.tap, computer.task
     for item in config["shortcuts"]["grid"] + config["shortcuts"]["dock"]:
-        yield _shortcut("open-" + item["id"], "open " + item["name"], HELPER, "open " + item["id"])      # only its id: PhoneBox and the phone never hold what it opens or runs
-        yield _shortcut("close-" + item["id"], "close " + item["name"], HELPER, "close " + item["id"])
+        yield _shortcut("open-" + item["id"], "open " + item["name"], tap("open " + item["id"]))      # only its id: PhoneBox and the phone never hold what it opens or runs
+        yield _shortcut("close-" + item["id"], "close " + item["name"], tap("close " + item["id"]))
 
-    yield _shortcut("volume", "volume", HELPER, "volume {value}", {"min": 0, "max": 100, "step": 1})
+    yield _shortcut("volume", "volume", tap("volume {value}"), {"min": 0, "max": 100, "step": 1})
     yield _shortcut("mute", "mute", "builtin:mute")
-    yield _shortcut("previous", "previous song", HELPER, "media prev")
-    yield _shortcut("play", "play or pause", HELPER, "media playpause")
-    yield _shortcut("next", "next song", HELPER, "media next")
-    yield _shortcut("seek", "seek", HELPER, "seek {value}", {"min": 0, "max": 36000000, "step": 1})
+    yield _shortcut("previous", "previous song", tap("media prev"))
+    yield _shortcut("play", "play or pause", tap("media playpause"))
+    yield _shortcut("next", "next song", tap("media next"))
+    yield _shortcut("seek", "seek", tap("seek {value}"), {"min": 0, "max": 36000000, "step": 1})
     if config["music"]["lyrics"]:
-        yield _shortcut("lyrics", "lyrics open or closed", HELPER, "lyrics {value}", {"min": 0, "max": 1, "step": 1})
+        yield _shortcut("lyrics", "lyrics open or closed", tap("lyrics {value}"), {"min": 0, "max": 1, "step": 1})
 
-    yield _shortcut("output", "sound output", HELPER, "output {value}", NUMBER)
-    yield _shortcut("refresh", "send sound outputs again", HELPER, "refresh")
-    yield _shortcut("screenshot", "screenshot", HELPER, "screenshot")
-    yield _shortcut("screenshots-folder", "screenshots folder", HELPER, "screenshots-folder")
-    yield _shortcut("lock", "lock", HELPER, "lock")
-    yield _shortcut("screen-saver", "screen saver", HELPER, "screen-saver")
+    yield _shortcut("output", "sound output", tap("output {value}"), NUMBER)
+    yield _shortcut("refresh", "send sound outputs again", tap("refresh"))
+    yield _shortcut("screenshot", "screenshot", tap("screenshot"))
+    yield _shortcut("screenshots-folder", "screenshots folder", tap("screenshots-folder"))
+    yield _shortcut("lock", "lock", tap("lock"))
+    yield _shortcut("screen-saver", "screen saver", tap("screen-saver"))
     yield _shortcut("screens-off", "screens off", "builtin:monitor-off")
-    yield _shortcut("sleep", "sleep", HELPER, "sleep")
+    yield _shortcut("sleep", "sleep", tap("sleep"))
     if config["controls"]["focusShortcut"]:
-        yield _shortcut("dnd", "Do Not Disturb", HELPER, "dnd")
+        yield _shortcut("dnd", "Do Not Disturb", tap("dnd"))
     if config["live"]["show"]:
-        yield _shortcut("microphone", "microphone on or off", HELPER, "microphone")
+        yield _shortcut("microphone", "microphone on or off", tap("microphone"))
     if config["recorder"]["enabled"]:
-        yield _shortcut("record", "record the screen", HELPER, "record")
+        yield _shortcut("record", "record the screen", tap("record"))
     if config["meetings"]["enabled"]:
-        yield _shortcut("join", "join a meeting", HELPER, "join {value}", NUMBER)
+        yield _shortcut("join", "join a meeting", tap("join {value}"), NUMBER)
 
     if config["tasks"]["enabled"]:
-        python = computer.PYTHON
-        yield _shortcut("task-sync", "sync tasks", python, f"{TASKS} sync")
-        yield _shortcut("task-done", "complete a task", python, f"{TASKS} done {{value}}", NUMBER)
-        yield _shortcut("task-open", "open a task", python, f"{TASKS} open {{value}}", NUMBER)
+        yield _shortcut("task-sync", "sync tasks", task("sync"))
+        yield _shortcut("task-done", "complete a task", task("done {value}"), NUMBER)
+        yield _shortcut("task-open", "open a task", task("open {value}"), NUMBER)
         for move in TASK_MOVES:
-            yield _shortcut("task-" + move, "task to " + move, python, f"{TASKS} {move} {{value}}", NUMBER)
+            yield _shortcut("task-" + move, "task to " + move, task(move + " {value}"), NUMBER)
 
 
 def _rules(config):

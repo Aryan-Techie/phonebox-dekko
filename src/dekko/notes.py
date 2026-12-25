@@ -18,6 +18,7 @@ from urllib.parse import quote
 MOST_BYTES = 2_000_000      # a longer file is no note
 DAYS_BACK = 7               # open tasks in the daily notes of the last week still count
 AWAY = 0x40000000           # macOS: the file is in iCloud and not on this Mac. Reading it would fetch it
+AWAY_ON_WINDOWS = 0x401000  # the same with OneDrive
 
 DATE = r"(\d{4}-\d\d-\d\d)"
 BOX = re.compile(r"^((?:\s*>)*)(\s*)((?:[-*+]|\d+[.)])\s+)\[([ /])\]\s+(\S.*?)\s*$")
@@ -262,7 +263,7 @@ class Notes:
     def read(self, path, vault):
         """Every open task of a file: where it is and what it says."""
         about = path.stat()
-        if about.st_size > MOST_BYTES or getattr(about, "st_flags", 0) & AWAY:
+        if about.st_size > MOST_BYTES or getattr(about, "st_flags", 0) & AWAY or getattr(about, "st_file_attributes", 0) & AWAY_ON_WINDOWS:
             return 0, []
         key = (about.st_mtime_ns, about.st_size, vault["filter"])
         if self.kept.get(path, (None,))[0] != key:
@@ -366,7 +367,7 @@ def address(task):
 def vaults(home=None):
     """The folders Obsidian knows on this computer, the one used last first."""
     home = Path(home or "~").expanduser()
-    for place in ("Library/Application Support/obsidian", ".config/obsidian", ".var/app/md.obsidian.Obsidian/config/obsidian"):
+    for place in ("Library/Application Support/obsidian", "AppData/Roaming/obsidian", ".config/obsidian", ".var/app/md.obsidian.Obsidian/config/obsidian"):
         try:
             known = json.loads((home / place / "obsidian.json").read_text(encoding="utf-8"))["vaults"].values()
             return [one["path"] for one in sorted(known, key=lambda one: -one.get("ts", 0)) if Path(one["path"]).is_dir()]

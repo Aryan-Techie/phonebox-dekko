@@ -4,18 +4,18 @@ Everything it writes is in two folders and up to three services:
   ~/.config/dekko              yours: config.json, icons, the Todoist token, backups of PhoneBox's settings
   ~/.local/share/dekko         Dekko's: programs, its copy of the checked config, state. `uninstall` deletes it.
   ~/Library/LaunchAgents/io.github.aryan-techie.dekko.*.plist, or ~/.config/systemd/user/dekko-*.service on Linux
+On Windows the folders are %APPDATA%\\Dekko and %LOCALAPPDATA%\\Dekko, and one program that starts when you sign in.
 In PhoneBox it touches only items whose id starts with "dekko-" (settings.py).
 """
 import json
 import re
-import shutil
 import subprocess
 import sys
 import time
 from pathlib import Path
 
 from . import __version__, config, icons, pages, phonebox, settings
-from .common import CONFIG_DIR, ME, ROOT, SHARE, TOKEN_FILE, InstallError, copy_file, tilde, write_private
+from .common import CONFIG_DIR, ME, ROOT, SHARE, TOKEN_FILE, InstallError, copy_file, remove_folder, tilde, write_private
 from .computer import computer
 
 BACKUPS = CONFIG_DIR / "backups"
@@ -40,7 +40,7 @@ def install(recommended=False, untested=False, dry_run=False, say=print):
                            "To try it anyway, add --untested.")
 
     if computer.NAME == "Mac":
-        say("Building the Mac tools" + ("" if computer.HELPER.exists() else " (the first time takes a minute)"))
+        say("Building the Mac tools" + ("" if computer.PROGRAM.exists() else " (the first time takes a minute)"))
     helper = computer.build_tools(chosen, dry_run)
     built = pages.build_pages(chosen, icons.pictures(chosen, helper, say, config.ICONS_DIR))
 
@@ -91,12 +91,13 @@ def unused_values(chosen):
 
 def update(say=print):
     """Brings Dekko up to date, and what is installed with it."""
-    root = update_with_homebrew(say) if homebrew() else update_with_git()
+    root = update_with_homebrew(say) if homebrew() else computer.NAME == "PC" and computer.update(say) or update_with_git()
     changelog = next(folder / "CHANGELOG.md" for folder in (root, root.parent) if (folder / "CHANGELOG.md").exists())      # Homebrew moves it up
     news = news_since(changelog.read_text(encoding="utf-8"), __version__)
     say(news or "This is the newest version.")
     if read_state().get("version"):      # with the new code, not with what this process has loaded
-        done = subprocess.run([sys.executable, str(root / "dekko"), "install"], check=False)
+        command = computer.new_command() if computer.NAME == "PC" and computer.came_with_installer() else [sys.executable, str(root / "dekko")]
+        done = subprocess.run([*command, "install"], check=False)
         if done.returncode:
             raise InstallError(f"The new version is here but not installed. When the above is solved: {ME} install")
 
@@ -173,15 +174,16 @@ def uninstall(purge=False, dry_run=False, without_phonebox=False, say=print):
             say("PhoneBox restarts once, to close its port in your network.")
             box.restart()
     for folder in (SHARE, computer.CACHE):
-        if folder.exists():
-            shutil.rmtree(folder)
+        remove_folder(folder)
     if purge and CONFIG_DIR.exists():
-        shutil.rmtree(CONFIG_DIR)
+        remove_folder(CONFIG_DIR)
         say("Dekko is gone, with your config, icons, token and backups.")
     else:
         say(f"Dekko is gone. Your config, icons, token and backups are still in {tilde(CONFIG_DIR)}.")
     if homebrew():
         return say("What is left is the command. Homebrew takes it away: brew uninstall dekko")
+    if computer.NAME == "PC" and computer.came_with_installer():
+        return computer.leave()
     link = Path("~/.local/bin/dekko").expanduser()
     linked = link.is_symlink() and link.resolve() == ROOT / "dekko"
     say(f"What is left is what you got it with: {tilde(ROOT)}" + (f" and {tilde(link)}" if linked else "") + ". Delete that too if you don't want it back.")
@@ -194,8 +196,8 @@ def end_commands():
     except (OSError, ValueError, KeyError):
         return
     for item in chosen["grid"] + chosen["dock"]:
-        if item.get("run") and computer.HELPER.exists():
-            subprocess.run([str(computer.HELPER), "close", item["id"]], capture_output=True, check=False, timeout=30)
+        if item.get("run") and Path(computer.HELPER[-1]).exists():
+            subprocess.run([*computer.HELPER, "close", item["id"]], capture_output=True, check=False, timeout=30)
 
 
 # ---- status
@@ -228,7 +230,7 @@ def status(say=print):
     except phonebox.PhoneBoxError as error:
         say(f"PhoneBox: {error}")
     for name in computer.our_agents():
-        lines = (SHARE / "state" / f"{name}.log").read_text().strip().splitlines() if SHARE.exists() else []
+        lines = (SHARE / "state" / f"{name}.log").read_text(encoding="utf-8", errors="replace").strip().splitlines() if SHARE.exists() else []
         say(f"{name.capitalize()}: {'running' if computer.is_running(name) else 'not running'}" + (f" ({lines[-1]})" if lines else ""))
 
 
@@ -236,7 +238,7 @@ def status(say=print):
 
 def read_state():
     try:
-        return json.loads(STATE_FILE.read_text())
+        return json.loads(STATE_FILE.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return {}
 

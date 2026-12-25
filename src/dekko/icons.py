@@ -63,7 +63,7 @@ def small(helper, source):
     """The picture as the page needs it: cut to its visible edge and SIZE px wide. None when it cannot be read."""
     with tempfile.TemporaryDirectory() as folder:
         out = Path(folder) / "icon.png"
-        done = subprocess.run([str(helper), "icon", str(source), str(out), str(SIZE)], capture_output=True, text=True)
+        done = subprocess.run([*helper, "icon", str(source), str(out), str(SIZE)], capture_output=True)
         good = done.returncode == 0 and out.is_file() and out.stat().st_size <= MAX_PICTURE      # not scaled down, where the tool for it is missing
         return data_uri(out) if good else None
 

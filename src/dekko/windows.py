@@ -1,0 +1,267 @@
+"""What is different on Windows: the tools in Python that Linux has too, a program that keeps them running, and the Start
+menu.
+
+install.ps1 puts Dekko and a Python of its own into %LOCALAPPDATA%\\Dekko. Nothing here needs an administrator:
+  app, python-3.x      what install.ps1 brought          bin        the command `dekko`, on your PATH
+  data                 SHARE: what `dekko install` writes
+"""
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+import winreg
+from pathlib import Path
+
+from .common import ROOT, SHARE, InstallError, copy_helper
+
+sys.path.insert(0, str(ROOT / "helper"))
+from dekko_helper.windows import api, apps, events, jobs, keeper, system, theme  # noqa: E402
+
+NAME = "PC"
+FOLDER = SHARE.parent
+WINDOWLESS = str(Path(sys.executable).with_name("pythonw.exe"))      # Python without a black window
+START = SHARE / "lib" / "dekko.pyw"
+HELPER = [WINDOWLESS, "-IS", str(START)]
+CACHE = FOLDER / "cache"
+AT_LOGIN = r"Software\Microsoft\Windows\CurrentVersion\Run"
+INSTALLED = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\Dekko"
+IN_START_MENU = Path(os.environ["APPDATA"]) / r"Microsoft\Windows\Start Menu\Programs\Dekko.lnk"
+OLDEST = 17763      # Windows 10, version 1809
+ICON_FILES = (".ico",)
+DEFAULTS = {
+    "browsers": ["default"],
+    "recorder": {"folder": "~/Videos"},
+    "controls": {"screenshotFolder": "~/Pictures/Screenshots", "focusShortcut": "auto" if system.has_quiet() else None},
+}
+SCREENSHOTS = ("system",)
+TASKS_FROM = ("todoist", "notes")
+THEMES = ("desktop",)
+
+
+def check(chosen):
+    if sys.getwindowsversion().build < OLDEST:
+        raise InstallError("Dekko needs Windows 11, or Windows 10 from version 1809 on.")
+    if chosen["recorder"]["enabled"]:
+        raise InstallError("Dekko cannot record the screen on Windows yet. Set recorder.enabled to false in config.json.")
+    return []
+
+
+def open(what):      # the same word as on the Mac
+    os.startfile(str(what))
+
+
+def complain(text):
+    """For when there is no terminal to say it in: the Start menu opened the settings."""
+    api.function("user32", "MessageBoxW", api.ctypes.c_int, api.w.HWND, api.w.LPCWSTR, api.w.LPCWSTR, api.w.UINT)(None, text, "Dekko", 0x30)
+
+
+# what the first page shows, of the apps that are there: one of each group, the most likely first. By App.key
+USUAL = (("Mail", "outlook.exe", "microsoft.outlookforwindows", "thunderbird.exe"), ("Teams", "msteams", "microsoftteams"), ("Slack", "slack.exe", "com.tinyspeck.slackdesktop"), ("Discord", "update.exe", "discord.exe"),
+         ("Spotify", "spotify.exe", "spotifyab.spotifymusic"), ("Code", "code.exe", "cursor.exe", "devenv.exe", "idea64.exe", "notepad++.exe"), ("Notes", "obsidian.exe", "notion.exe", "onenote.exe"), ("Word", "winword.exe"),
+         ("Excel", "excel.exe"), ("WhatsApp", "5319275a.whatsappdesktop"), ("Telegram", "telegram.exe", "telegrammessengerllp.telegramdesktop"), ("Steam", "steam.exe"), ("Photos", "microsoft.windows.photos"),
+         ("Calculator", "microsoft.windowscalculator"), ("Notepad", "microsoft.windowsnotepad", "notepad.exe"), ("Paint", "microsoft.paint", "mspaint.exe"), ("Settings", "windows.immersivecontrolpanel"))
+DOCK = (("Files", "microsoft.windows.explorer"), ("Terminal", "microsoft.windowsterminal", "powershell.exe"))
+
+
+def short(name):
+    """As people call it: Teams, not Microsoft Teams, and Outlook without the note that it is the new one."""
+    return re.sub(r"^(?:Microsoft|Google) (?=\w)| \((?:new|classic)\)$", "", name)
+
+
+def first_config():
+    """A start made of this computer's own apps: its files, terminal and browser in the dock, and what is well known above."""
+    known, browser = {}, apps.browser().lower()
+    for app in apps.everything():
+        if app.is_shown():
+            known.setdefault(app.key if not app.target.startswith("::") else app.id.lower(), app)
+
+    def of(groups):
+        return [known[key] for _, *keys in groups for key in [next((key for key in keys if key in known), None)] if key]
+    dock = of(DOCK) + [app for app in known.values() if app.target.lower() == browser][:1]
+    names = [app.name for app in known.values()]
+    shortcuts = {part: [{"name": short(app.name), "app": app.name if names.count(app.name) == 1 else app.id} for app in items] for part, items in (("grid", of(USUAL)[:12]), ("dock", dock))}
+    return {"shortcuts": shortcuts, "tasks": {"enabled": False}, "meetings": {"enabled": False}, "recorder": {"enabled": False}}
+
+
+def colours():
+    """Windows' own, or None."""
+    return theme.read()
+
+
+def installed_apps():
+    return [{"name": name} for name in sorted({app.name for app in apps.everything() if app.is_shown()}, key=str.casefold)]
+
+
+# ---- the tools
+
+def tap(words):
+    """What PhoneBox starts for a tap: (program, words). `tasks` is the first of them for the Tasks page."""
+    return WINDOWLESS, f'-IS "{START}" {words}'
+
+
+def task(words):
+    return tap("tasks " + words)
+
+
+def build_tools(chosen, dry_run):
+    """Nothing to build: the helper is Python. It is started by a file of a few lines, so that Python keeps it compiled."""
+    target = CACHE if dry_run else SHARE
+    copy_helper(target / "lib", "windows")
+    (target / "state").mkdir(parents=True, exist_ok=True)
+    (target / "state" / apps.KNOWN.name).unlink(missing_ok=True)      # apps may have come and gone
+    begin = target / START.relative_to(SHARE)
+    begin.write_text(f"""import os
+import sys
+
+os.environ["DEKKO_HOME"] = {str(target)!r}
+sys.path.insert(0, {str(target / 'lib')!r})
+if sys.argv[1:2] == ["tasks"]:
+    from dekko_tasks import main
+    main(sys.argv[2:])
+else:
+    from dekko_helper.main import main
+    main(sys.argv[1:])
+""", encoding="utf-8")
+    return [*HELPER[:-1], str(begin)]
+
+
+# ---- what runs from sign-in on
+
+def start_agents(chosen):
+    stop_agents()
+    (SHARE / "state").mkdir(parents=True, exist_ok=True)
+    agents = {"watcher": [*HELPER, "watch"]}
+    if chosen["tasks"]["enabled"]:
+        agents["tasks"] = [*HELPER, "tasks", "watch"]
+    for name in agents:
+        (SHARE / "state" / f"{name}.log").write_text("", encoding="utf-8")      # one install, one log: it never grows old
+    keeper.AGENTS.write_text(json.dumps(agents), encoding="utf-8")
+    words = subprocess.list2cmdline([*HELPER, "keep"])
+    with winreg.CreateKey(winreg.HKEY_CURRENT_USER, AT_LOGIN) as key:
+        winreg.SetValueEx(key, "Dekko", 0, winreg.REG_SZ, words)
+    for flags in (0x01000008, 0x8):      # apart from this terminal, and from what ends with it, where that is allowed
+        try:
+            subprocess.Popen(words, cwd=Path.home(), creationflags=flags, close_fds=True)
+            break
+        except OSError as error:
+            problem = error
+    else:
+        raise InstallError(f"Windows did not start Dekko: {problem}")
+    end = time.monotonic() + 10
+    while not all(map(is_running, agents)):
+        if time.monotonic() > end:
+            raise InstallError(f"Dekko's watcher did not start. See {SHARE / 'state' / 'watcher.log'}")
+        time.sleep(.05)
+
+
+def our_agents():
+    try:
+        return sorted(json.loads(keeper.AGENTS.read_text(encoding="utf-8")))
+    except (OSError, ValueError):
+        return []
+
+
+def is_running(name):
+    return jobs.is_running(keeper.job_of(name))
+
+
+def stop_agents():
+    events.tell(keeper.STOP)
+    end = time.monotonic() + 5
+    while jobs.is_running(keeper.KEEPER):
+        if time.monotonic() > end:
+            job = jobs.Job.find(keeper.KEEPER)
+            if job:
+                job.end()
+                job.close()
+            break
+        time.sleep(.05)
+    _delete(winreg.HKEY_CURRENT_USER, AT_LOGIN, "Dekko")
+    keeper.AGENTS.unlink(missing_ok=True)
+
+
+def _delete(root, place, name):
+    try:
+        with winreg.OpenKey(root, place, 0, winreg.KEY_SET_VALUE) as key:
+            winreg.DeleteValue(key, name)
+    except OSError:
+        pass
+
+
+# ---- the command, the Start menu, and Windows' list of installed apps. install.ps1 asks for these with `dekko settle`
+
+def came_with_installer():
+    return ROOT == FOLDER / "app"
+
+
+def settle(version):
+    """Makes Dekko an app like any other on this computer."""
+    command, icon = FOLDER / "bin" / "dekko.cmd", FOLDER / "app/dashboard/dekko.ico"
+    command.parent.mkdir(parents=True, exist_ok=True)
+    # one line: it may be replaced while it runs, by `dekko update`
+    command.write_text(f'@"{sys.executable}" -IS "{ROOT / "dekko"}" %* & exit /b\n', encoding="utf-8")
+    _path(lambda folders: folders if str(command.parent).lower() in map(str.lower, folders) else [*folders, str(command.parent)])
+    _link(IN_START_MENU, WINDOWLESS, f'-IS "{ROOT / "dekko"}" settings', icon, "Your old phone has a new job")
+    with winreg.CreateKey(winreg.HKEY_CURRENT_USER, INSTALLED) as key:
+        for name, value in {"DisplayName": "Dekko", "DisplayVersion": version, "DisplayIcon": str(icon), "Publisher": "Aryan Techie", "URLInfoAbout": "https://dekko.aroice.in",
+                            "InstallLocation": str(FOLDER), "UninstallString": f'cmd.exe /c ""{command}" uninstall & pause"', "QuietUninstallString": f'"{command}" uninstall'}.items():
+            winreg.SetValueEx(key, name, 0, winreg.REG_SZ, value)
+        for name, value in {"NoModify": 1, "NoRepair": 1, "EstimatedSize": sum(file.stat().st_size for file in FOLDER.rglob("*") if file.is_file()) // 1024}.items():
+            winreg.SetValueEx(key, name, 0, winreg.REG_DWORD, value)
+
+
+def leave():
+    """Takes all of that away again, and Dekko's folder a moment after this program has ended: it runs from there."""
+    _path(lambda folders: [folder for folder in folders if folder.lower() != str(FOLDER / "bin").lower()])
+    IN_START_MENU.unlink(missing_ok=True)
+    try:
+        winreg.DeleteKey(winreg.HKEY_CURRENT_USER, INSTALLED)
+    except OSError:
+        pass
+    # only what is Dekko's by name, in a folder nobody else has. `ping` is how a batch file waits
+    parts = " ".join(f'"{FOLDER / name}"' for name in ("app", "bin", "cache", "data", *(path.name for path in FOLDER.glob("python-*"))))
+    subprocess.Popen(f'"{os.environ["COMSPEC"]}" /d /s /c "ping -n 4 127.0.0.1 > nul & rmdir /s /q {parts} & rmdir "{FOLDER}""', cwd=os.environ["SystemRoot"], creationflags=0x08000000, close_fds=True)
+
+
+def _path(change):
+    """The user's PATH. It may hold %NAMES%, which have to stay as they are."""
+    with winreg.CreateKeyEx(winreg.HKEY_CURRENT_USER, "Environment", 0, winreg.KEY_READ | winreg.KEY_WRITE) as key:
+        try:
+            before, kind = winreg.QueryValueEx(key, "Path")
+        except OSError:
+            before, kind = "", winreg.REG_EXPAND_SZ
+        folders = [folder for folder in before.split(";") if folder]
+        after = change(folders)
+        if after != folders:
+            winreg.SetValueEx(key, "Path", 0, kind, ";".join(after))
+            # tells running programs, so that the next terminal knows it
+            api.function("user32", "SendMessageTimeoutW", api.w.LPARAM, api.w.HWND, api.w.UINT, api.w.WPARAM, api.w.LPCWSTR, api.w.UINT, api.w.UINT, api.c_void_p)(0xFFFF, 0x1A, 0, "Environment", 2, 1000, None)
+
+
+def _link(place, program, words, icon, about):
+    link = api.create("00021401-0000-0000-c000-000000000046", "000214f9-0000-0000-c000-000000000046", 1)
+    link.do(20, program)
+    link.do(11, words)
+    link.do(7, about)
+    link.do(9, str(Path.home()))
+    link.do(17, str(icon), api.ctypes.c_int(0))
+    place.parent.mkdir(parents=True, exist_ok=True)
+    link.other("0000010b-0000-0000-c000-000000000046").do(6, str(place), api.w.BOOL(True))
+
+
+def update(say):
+    """The same as installing it once more: install.ps1 gets the newest version, and Python if that changed."""
+    if not came_with_installer():
+        return None
+    script = "https://raw.githubusercontent.com/Aryan-Techie/phonebox-dekko/main/install.ps1"
+    done = subprocess.run(["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", f"$ErrorActionPreference='Stop'; irm {script} | iex"], env={**os.environ, "DEKKO_UPDATE": "1"}, check=False)
+    if done.returncode:
+        raise InstallError("There was no update. What went wrong is above.")
+    return ROOT
+
+
+def new_command():
+    """After an update this may be another Python."""
+    return ["cmd.exe", "/d", "/c", str(FOLDER / "bin" / "dekko.cmd")]

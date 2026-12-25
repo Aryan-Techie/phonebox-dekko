@@ -9,7 +9,7 @@ from .computer import computer
 
 
 def main(words=None):
-    parser = argparse.ArgumentParser(prog="dekko", description="A calm phone deck for your Mac or Linux PC, on top of PhoneBox.")
+    parser = argparse.ArgumentParser(prog="dekko", description="A calm phone deck for your Mac, Linux or Windows PC, on top of PhoneBox.")
     parser.add_argument("--version", action="version", version=__version__)
     commands = parser.add_subparsers(dest="command", metavar="command", required=True)
 
@@ -40,12 +40,16 @@ def main(words=None):
     command.add_argument("--purge", action="store_true", help="also delete your config, icons, token and backups")
     command.add_argument("--without-phonebox", action="store_true", help="when PhoneBox is gone from this computer: stop and delete Dekko's own programs only")
 
+    if computer.NAME == "PC":
+        commands.add_parser("settle")      # not in the list above: only for install.ps1
+
     options = parser.parse_args(words)
-    sys.stdout.reconfigure(line_buffering=True)      # in order with what a program we start says, into a file as well
+    for stream in filter(None, (sys.stdout, sys.stderr)):      # there is neither when the Start menu starts this
+        stream.reconfigure(encoding="utf-8", line_buffering=True)      # in order with what a program we start says, into a file as well
     try:
         return run(options)
     except (config.ConfigError, installer.InstallError, phonebox.PhoneBoxError) as error:
-        print(error, file=sys.stderr)
+        print(error, file=sys.stderr) if sys.stderr else computer.complain(str(error))
         return 1
     except KeyboardInterrupt:
         return 130
@@ -90,6 +94,8 @@ def run(options):
             return 1
         installer.write_private(installer.TOKEN_FILE, token + "\n")
         print(f"Saved in {installer.tilde(installer.TOKEN_FILE)}, readable only by you.")
+    elif options.command == "settle":
+        computer.settle(__version__)
     elif options.command == "uninstall":
         installer.uninstall(options.purge, options.dry_run, options.without_phonebox)
     return 0

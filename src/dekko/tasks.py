@@ -11,7 +11,6 @@ Apple's Reminders, Dekko Reminders (mac/reminders) does both, and this only hand
 The phone knows tasks by a number. Which task that is stays in a file on this computer, and so does the token.
 The installer copies this file and notes.py into place, so they use nothing but Python itself.
 """
-import fcntl
 import json
 import os
 import re
@@ -30,8 +29,13 @@ if __package__:
 else:
     import notes
 
-HOME = Path(os.environ.get("DEKKO_HOME") or "~/.local/share/dekko").expanduser()
-TOKEN_FILE = Path("~/.config/dekko/todoist-token").expanduser()
+WINDOWS = sys.platform == "win32"
+if WINDOWS:
+    import msvcrt
+    HOME, TOKEN_FILE = Path(os.environ.get("DEKKO_HOME") or Path(os.environ["LOCALAPPDATA"], "Dekko", "data")), Path(os.environ["APPDATA"], "Dekko", "todoist-token")
+else:
+    import fcntl
+    HOME, TOKEN_FILE = Path(os.environ.get("DEKKO_HOME") or "~/.local/share/dekko").expanduser(), Path("~/.config/dekko/todoist-token").expanduser()
 IDS_FILE = HOME / "state" / "task-ids.json"
 API = os.environ.get("DEKKO_TODOIST") or "https://api.todoist.com/api/v1"     # the tests bring their own
 
@@ -166,7 +170,7 @@ def packed(value):
 
 def known_ids():
     try:
-        return json.loads(IDS_FILE.read_text())
+        return json.loads(IDS_FILE.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return {}
 
@@ -198,9 +202,15 @@ def keep_number(n, task):
 def write_private(path, text):
     path.parent.mkdir(parents=True, exist_ok=True)
     part = path.with_name(f"{path.name}.{os.getpid()}")
-    with open(os.open(part, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as file:
+    with open(os.open(part, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w", encoding="utf-8") as file:
         file.write(text)
-    part.replace(path)
+    for wait in (.01, .02, .05, .1, .2, .5, 0):
+        try:
+            return part.replace(path)
+        except PermissionError:      # Windows: somebody reads the old one, which is soon over
+            if not WINDOWS or not wait:
+                raise
+            time.sleep(wait)
 
 
 # ---- changes
@@ -219,6 +229,15 @@ def target_day(what, today=None):
     }[what])
 
 
+def zone_called(name):
+    """None is this computer's own zone. Python brings no list of the others, and Windows has none it can read."""
+    from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+    try:
+        return ZoneInfo(name) if name else None
+    except (ZoneInfoNotFoundError, ValueError):
+        return None
+
+
 def due_on(due, day):
     """A task's due value moved to another day. Its time, time zone and repeat rule stay."""
     due = due or {}
@@ -226,10 +245,9 @@ def due_on(due, day):
     if len(old) <= 10:
         new = day.isoformat()
     elif old.endswith("Z"):      # a time in a fixed zone is stored in UTC: move it as a local time
-        from zoneinfo import ZoneInfo
-        zone = ZoneInfo(due["timezone"]) if due.get("timezone") else None
+        zone = zone_called(due.get("timezone"))
         moment = datetime.fromisoformat(old.replace("Z", "+00:00")).astimezone(zone)
-        moment = moment.replace(year=day.year, month=day.month, day=day.day)
+        moment = moment.replace(year=day.year, month=day.month, day=day.day, tzinfo=zone)      # None: this computer's own, summer time and all
         new = moment.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     else:
         new = day.isoformat() + old[10:]
@@ -255,16 +273,29 @@ def change(task, what):
         raise RuntimeError(f"Todoist refused the change: {status}")
 
 
+def knows_link(address):
+    """Whether an app has said that it opens such links. Windows would offer its Store otherwise."""
+    import winreg
+    kind = address.split(":")[0]
+    try:
+        winreg.CloseKey(winreg.OpenKey(winreg.HKEY_CLASSES_ROOT, kind))
+        return len(kind) > 1      # one letter is a drive, and what follows the path of a file
+    except OSError:
+        return False
+
+
 def act(what, n):
     place = place_of_notes()
     if place and what != "open":      # PhoneBox runs several ticks at the same time, and they may be about the same note: one after the other
         turn = open(HOME / "state" / "notes.lock", "w")
-        fcntl.flock(turn, fcntl.LOCK_EX)      # until this program ends
+        msvcrt.locking(turn.fileno(), msvcrt.LK_LOCK, 1) if WINDOWS else fcntl.flock(turn, fcntl.LOCK_EX)      # until this program ends
     task = known_ids().get(str(n))
     if not task or bool(place) != ("\n" in task):      # or it is from before, when the tasks came from elsewhere
         return log(f"{what}: no task {n}")
     if what == "open":
         address = notes.address(task) if place else "https://app.todoist.com/app/task/" + task
+        if WINDOWS:
+            return os.startfile(address if place is None or knows_link(address) else task.split("\n")[0])
         if sys.platform != "darwin":
             return subprocess.run([str(HOME / "bin/dekko-linux"), "task", address], check=False)
         if subprocess.run(["/usr/bin/open", address], check=False).returncode and place:      # a vault, but no Obsidian
@@ -288,7 +319,7 @@ def act(what, n):
 # ---- the phone
 
 def push(value):
-    address = json.loads((HOME / "config.json").read_text())["phonebox"]
+    address = json.loads((HOME / "config.json").read_text(encoding="utf-8"))["phonebox"]
     request = urllib.request.Request(address + "/api/push/dekko-tasks", data=packed(value), headers={"Content-Type": "application/json"})
     DIRECT.open(request, timeout=5).close()
 
@@ -296,6 +327,11 @@ def push(value):
 def idle_seconds():
     """How long nobody has touched the computer. 0 where that cannot be known."""
     try:
+        if WINDOWS:
+            import ctypes
+            last = (ctypes.c_uint * 2)(8)      # its own size, then the time
+            ctypes.windll.user32.GetLastInputInfo(last)
+            return (ctypes.windll.kernel32.GetTickCount() - last[1] & 0xFFFFFFFF) / 1000
         if sys.platform != "darwin":
             return 0 if "yes" not in subprocess.run(["loginctl", "show-user", str(os.getuid()), "-p", "IdleHint"], capture_output=True, text=True, timeout=5).stdout else SLOW
         text = subprocess.run(["/usr/sbin/ioreg", "-c", "IOHIDSystem", "-d", "4"], capture_output=True, text=True, timeout=5).stdout

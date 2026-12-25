@@ -13,7 +13,8 @@ from .common import ROOT, SHARE, InstallError, copy_file
 
 NAME = "Mac"
 PYTHON = "/usr/bin/python3"
-HELPER = SHARE / "bin" / "dekko-mac"
+PROGRAM = SHARE / "bin" / "dekko-mac"
+HELPER = [str(PROGRAM)]
 MEETINGS = SHARE / "Dekko Meetings.app"
 RECORDER = SHARE / "Dekko Recorder.app"
 REMINDERS = SHARE / "Dekko Reminders.app"
@@ -73,10 +74,18 @@ def installed_apps():
 
 # ---- the Mac tools
 
+def tap(words):      # PhoneBox itself turns ~ into the home folder; no space, so no quoting
+    return "~/.local/share/dekko/bin/dekko-mac", words
+
+
+def task(words):
+    return PYTHON, "~/.local/share/dekko/lib/dekko_tasks.py " + words
+
+
 def build_tools(chosen, dry_run):
     """Builds what is out of date. macOS ties permissions to the exact program, so an unchanged one is left alone."""
     target = CACHE if dry_run else SHARE
-    helper = target / HELPER.relative_to(SHARE)
+    helper = target / PROGRAM.relative_to(SHARE)
     jobs = [("helper", helper, "14.0")]
     if chosen["meetings"]["enabled"]:
         jobs.append(("meetings", target / MEETINGS.name / "Contents/MacOS/dekko-meetings", "14.0"))
@@ -91,7 +100,7 @@ def build_tools(chosen, dry_run):
     for finish in [start_build(*job) for job in jobs]:      # all compilers run at once
         if finish:
             finish()
-    return helper
+    return [str(helper)]
 
 
 def has_reminders(chosen):
@@ -131,7 +140,7 @@ def start_build(part, program, oldest):
 # ---- LaunchAgents
 
 def wanted_agents(chosen):
-    agents = {"watcher": [str(HELPER), "watch"]}
+    agents = {"watcher": [*HELPER, "watch"]}
     if chosen["tasks"]["enabled"]:
         agents["tasks"] = [str(REMINDERS / "Contents/MacOS/dekko-reminders")] if has_reminders(chosen) else [PYTHON, str(SHARE / "lib/dekko_tasks.py"), "watch"]
     if chosen["meetings"]["enabled"]:

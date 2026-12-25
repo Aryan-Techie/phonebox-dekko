@@ -12,7 +12,8 @@ from dekko_helper.linux import apps, pictures, system, theme  # noqa: E402
 
 NAME = "computer"
 PYTHON = "/usr/bin/python3" if Path("/usr/bin/python3").exists() else shutil.which("python3") or sys.executable
-HELPER = SHARE / "bin" / "dekko-linux"
+PROGRAM = SHARE / "bin" / "dekko-linux"
+HELPER = [str(PROGRAM)]
 TASKS = SHARE / "lib" / "dekko_tasks.py"
 CACHE = Path(os.environ.get("XDG_CACHE_HOME") or "~/.cache").expanduser() / "dekko"
 UNITS_DIR = Path(os.environ.get("XDG_CONFIG_HOME") or "~/.config").expanduser() / "systemd" / "user"
@@ -94,22 +95,30 @@ def installed_apps():
 
 # ---- the tools
 
+def tap(words):      # PhoneBox itself turns ~ into the home folder; no space, so no quoting
+    return "~/.local/share/dekko/bin/dekko-linux", words
+
+
+def task(words):
+    return PYTHON, "~/.local/share/dekko/lib/dekko_tasks.py " + words
+
+
 def build_tools(chosen, dry_run):
     """Nothing to build: the helper is Python. It is started by a file of two lines, so that Python keeps it compiled."""
     target = CACHE if dry_run else SHARE
     shutil.rmtree(target / "lib" / "dekko_linux", ignore_errors=True)      # what 1.7 and before called it
     copy_helper(target / "lib", "linux")
-    helper = target / HELPER.relative_to(SHARE)
+    helper = target / PROGRAM.relative_to(SHARE)
     helper.parent.mkdir(parents=True, exist_ok=True)
     helper.write_text(f"#!{PYTHON} -IS\nimport sys\nsys.path.insert(0, {str(target / 'lib')!r})\nfrom dekko_helper.main import main\nmain(sys.argv[1:])\n")
     helper.chmod(0o755)
-    return helper
+    return [str(helper)]
 
 
 # ---- systemd
 
 def wanted_agents(chosen):
-    agents = {"watcher": f'"{HELPER}" watch'}
+    agents = {"watcher": f'"{PROGRAM}" watch'}
     if chosen["tasks"]["enabled"]:
         agents["tasks"] = f'"{PYTHON}" "{TASKS}" watch'
     return agents

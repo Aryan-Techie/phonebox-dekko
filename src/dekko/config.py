@@ -47,7 +47,7 @@ DEFAULTS = {
     "live": {"show": True, "ignore": []},
     "popups": {"sessions": True},
 }
-for key, value in computer.DEFAULTS.items():      # a few differ on Linux
+for key, value in computer.DEFAULTS.items():      # a few differ on Linux and Windows
     DEFAULTS[key] = {**DEFAULTS[key], **value} if isinstance(value, dict) else value
 
 
@@ -82,9 +82,9 @@ def check(raw):
     _need(config["tasks"]["from"] in computer.TASKS_FROM, "tasks.from", "must be " + " or ".join(f'"{name}"' for name in computer.TASKS_FROM))
     _need(_is_names(config["tasks"]["lists"]), "tasks.lists", "must be a list of names")
     notes = config["tasks"]["notes"]
-    _need((notes is None and config["tasks"]["from"] != "notes") or (notes and notes.startswith(("/", "~/")) and "\n" not in notes), "tasks.notes",
+    _need((notes is None and config["tasks"]["from"] != "notes") or (notes and _is_full_path(notes) and notes != "~" and "\n" not in notes), "tasks.notes",
           'must be the full path of a file or folder with your tasks, such as "~/Notes" or "~/todo.txt"')
-    _need(not notes or Path(notes).expanduser() not in (Path.home(), Path("/")), "tasks.notes", "must be the folder of your notes, not everything you have")
+    _need(not notes or Path(notes).expanduser() not in (Path.home(), Path(Path.home().anchor)), "tasks.notes", "must be the folder of your notes, not everything you have")
     _need(0 <= config["meetings"]["minutesBefore"] <= 30, "meetings.minutesBefore", "must be 0 to 30")
     _need(_is_names(config["live"]["ignore"]), "live.ignore", "must be a list of names")
     away, dark = config["standby"]["whenAway"], config["standby"]["darkAfter"]
@@ -167,7 +167,7 @@ def _shortcut(item, where, first_browser, taken):
     result[kind] = opens
     if kind != "url":
         _need(isinstance(opens, str) and 0 < len(opens.strip()) and len(opens) <= 2000 and "\n" not in opens, f"{where}.{kind}", KINDS[kind])
-        _need(kind != "path" or opens.startswith(("/", "~")), f"{where}.path", KINDS["path"])
+        _need(kind != "path" or _is_full_path(opens), f"{where}.path", KINDS["path"])
         _need("match" not in item and "browser" not in item, where, '"match" and "browser" belong to a "url"')
         return result
     parts = urlsplit(opens) if isinstance(opens, str) else None
@@ -194,6 +194,10 @@ def _is_name(value):
 
 def _is_names(value):
     return isinstance(value, list) and all(_is_name(item) for item in value)
+
+
+def _is_full_path(value):
+    return value == "~" or value.startswith(("~/", "~\\") if computer.NAME == "PC" else "~/") or Path(value).is_absolute()
 
 
 def _is_quote(value):

@@ -82,7 +82,7 @@ class Shortcuts(unittest.TestCase):
         commands = (ROOT / "mac/helper/main.swift").read_text()
         for item in settings.wanted(chosen, {"shortcuts": "", "tasks": "", "music": ""})["shortcuts"]:
             self.assertTrue(item["id"].startswith("dekko-"))
-            if item["cmd"] == settings.HELPER:
+            if item["cmd"] == settings.computer.tap("")[0]:
                 self.assertIn(f'case "{item["args"].split()[0]}"', commands)
             else:
                 self.assertTrue(item["cmd"].startswith("builtin:") or item["cmd"] == "/usr/bin/python3", item)
