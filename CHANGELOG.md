@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.10.0 (2026-12-25)
+
+**New versions come when you say so, and you can go back.** Dekko never changes itself.
+
+- **`dekko update` shows what is new and waits for your yes.** Until now it began at once
+- **`dekko rollback`** brings back the version before the last update, with your settings as they are. If a new version does not install, the one from before comes back by itself
+- **Only what is signed gets in.** Every release now carries a signature, made with a key that is not on GitHub, and Dekko refuses anything else. On Windows an update no longer runs a script straight from the internet
+- **Dekko can tell you** that there is a newer version: a small button on the settings page. It is off until you switch on *Look for new versions*, looks once a day at most and only when you open that page, and says nothing about you. `dekko update --check` and the button *Look for a newer one* look when you ask
+- `dekko update`, `install.sh` and `install.ps1` bring the newest release, and no longer whatever is on `main`. [How all of this works](docs/UPDATING.md)
+- **Easier to extend, for people and for coding agents:** [AGENTS.md](AGENTS.md), [what goes where](docs/EXTENDING.md), [schemas](docs/schemas) of the settings, of a popup and of a release, and [examples](examples) that work as they are
+- `dekko check` says whether your `config.json`, or a copy of it, is right. `dekko demo --config` shows a deck before you use it. `dekko status --json` is for scripts
+- Windows: if a new version does not start at all, the installer puts the one from before back. A rare crash in the background program is gone
+
+To get this version, `dekko update` still works the old way: it begins at once. The next one asks.
+
 ## 1.9.0 (2026-12-25)
 
 **A tablet shows two pages at once.** Phones stay exactly as they are.

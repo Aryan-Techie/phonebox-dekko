@@ -1,6 +1,6 @@
 # What was tested
 
-Dekko says only what was tried. This is the state of version 1.9.0.
+Dekko says only what was tried. This is the state of version 1.10.0.
 
 ## Tested by the test suite
 
@@ -19,10 +19,15 @@ Dekko says only what was tried. This is the state of version 1.9.0.
 | The Linux programs | Against stand-ins for Hyprland, the sound server and the desktop's tools: opening, showing, closing, sound, locking, themes, meetings, commands, and that the watcher hears of changes and asks for little |
 | Windows | On a Windows of GitHub's: `install.ps1` from nothing, in a home folder with spaces, an umlaut, an `&` and brackets in its name; the settings page; what PhoneBox starts when something is tapped; commands, tasks from notes, opening and closing an app; the update; and that uninstalling leaves nothing but the config. Tasks, notes, the config and the pages' builder run there as well |
 | The website | In Chromium with every run: that the phone follows the text, taps with a mouse, taps and swipes with a finger, what the wall says, sound, the search for a phone, words that nothing covers in seven sizes of window, pages without a script, less motion for those who ask for it, and every link, title and picture of all pages. With a checker for accessibility (axe) on every page, by hand. Once by hand in Firefox and in the WebKit that macOS has for Safari. Not on a real phone |
-| `install.sh` and `update` | With a repository of their own: from nothing, again, with news, and with files the user changed |
+| `install.sh`, `update` and `rollback` | With a repository, a Homebrew and releases of their own: from nothing, again, a yes, a no and no answer, going back and forward again, a release that does not install, files, commits and a branch of the user's, and PhoneBox that does not answer. Refused: a changed `release.json`, somebody else's key, a tag that was moved, an older version, another version than the one shown. On a Windows of GitHub's also a changed archive and a version that does not start |
+| The signature | With the examples of the standard (RFC 8032), and against OpenSSH in both directions |
+| Looking for new versions | That nobody is asked while it is off, not twice a day while it is on, and that the request holds nothing about the user |
+| Schemas and examples | The schema of the settings and the program accept and refuse the same, every example is built into pages, and every file and command that AGENTS.md and the docs name is there |
 | Python 3.9 | The version that comes with Apple's tools |
 
 ## Tried by hand
+
+Version 1.10.0: the tests for Windows ran on Windows 11 in a virtual machine as well.
 
 Version 1.8.0, on Windows 11 (24H2) in a virtual machine, with the official PhoneBox 0.13.0 and its own panel in a browser as the phone:
 
@@ -104,6 +109,7 @@ Sway 1.12, on a screen that exists only in memory: hearing of windows, to the fr
 ## Not tested yet
 
 - **On Windows:** a real phone, a real microphone or camera, more than one monitor, joining a meeting, sleep, screens off, Windows 10, and a computer with an ARM processor.
+- **An update from GitHub itself**, from a version that asks to the next one: there has been none yet. `brew upgrade` was tried only against a stand-in.
 - **On Linux:** a phone on the cable, locking, sleep, screens off, joining a meeting, i3, niri, and desktops such as GNOME and KDE. The Tasks page runs the same program as on a Mac.
 - **On a real phone:** the Tasks page, meetings, screen recording, lock, screens off and sleep, and Standby while the Mac is locked.
 - **Reading calendars**, which needs a person to give permission.

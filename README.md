@@ -196,9 +196,12 @@ Dekko adds pages, shortcuts and rules to PhoneBox, all with ids that start with 
 
 ```sh
 dekko status      # what is installed and running
-dekko update      # the newest version
+dekko update      # says what is new, and brings it after your yes
+dekko rollback    # goes back to the version before
 dekko uninstall   # takes it out of PhoneBox and off your computer; keeps your config, icons, token and backups
 ```
+
+Dekko never updates itself. It takes only releases that are signed with its key, and if a new one does not install, the one from before comes back. It can tell you about new versions on its settings page, if you switch that on: [docs/UPDATING.md](docs/UPDATING.md).
 
 `uninstall --purge` deletes those as well. If Dekko came with Homebrew, `brew uninstall dekko` takes away the command afterwards.
 
@@ -226,7 +229,9 @@ dekko uninstall   # takes it out of PhoneBox and off your computer; keeps your c
 
 **Why does it build something on my Mac?** The helpers are about 1,000 lines of Swift. Building it where it runs means you can read what you run, and no unsigned download is involved. On Windows and Linux they are Python and nothing is built.
 
-**Can I change how it looks?** The pages are plain HTML, CSS and JavaScript in [`pages/`](pages). [docs/DESIGN.md](docs/DESIGN.md) explains the values and the reasons behind them, [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) how the parts fit.
+**Can I change how it looks?** The pages are plain HTML, CSS and JavaScript in [`pages/`](pages). [docs/DESIGN.md](docs/DESIGN.md) explains the values and the reasons behind them, [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) how the parts fit, and [docs/EXTENDING.md](docs/EXTENDING.md) which files a new button or setting needs. [Examples](examples) work as they are.
+
+**Can a coding agent do it for me?** Yes. [AGENTS.md](AGENTS.md) tells it where things are, how to try a deck without touching yours, and what it has to ask you first.
 
 **It does not work.** [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md)
 
