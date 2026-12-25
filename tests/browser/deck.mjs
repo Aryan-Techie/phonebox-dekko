@@ -22,9 +22,9 @@ export function buildDemo(name) {
 }
 
 /** The demo with the shortcuts of tools/pictures.json and the icons of this Mac. */
-export function buildPictures() {
-  demoFile = ROOT + 'build/pictures.html';
-  execFileSync('python3', [ROOT + 'tools/pictures.py', demoFile], { stdio: ['ignore', 'ignore', 'inherit'] });
+export function buildPictures(...more) {
+  demoFile = ROOT + `build/pictures${more.join('')}.html`;
+  execFileSync('python3', [ROOT + 'tools/pictures.py', demoFile, ...more], { stdio: ['ignore', 'ignore', 'inherit'] });
 }
 
 /** `flat`: for pictures. With sandboxed frames in a process of their own, as browsers have them, Chromium's emulated

@@ -340,6 +340,59 @@ async function turn(browser) {
   tool('img2webp', '-loop', 0, '-d', Math.round(1000 / FPS), '-lossy', '-q', 72, '-m', 4, ...readdirSync(folder).sort().map((file) => folder + file), '-o', `${OUT}loop-turn.webp`);
 }
 
+/** A tick on the phone, and the line in the note behind it. Drawn picture by picture like the one above. The six seconds in which a tick can be taken back are cut short. */
+async function notes(browser) {
+  buildPictures('--notes');
+  const deck = await openDeck(browser, { page: 'tasks', scale: 3, time: TIME }), page = await deck.frame('tasks');
+  const place = await deck.middle(page, '.task[data-n="3"] .tick'), take = (name) => deck.tab.screenshot({ path: `${WORK}notes-${name}.png` });
+  await take('a');
+  await deck.tap(...place);
+  await deck.wait(700);
+  await take('b');
+  await deck.wait(7000);
+  await take('c');
+  await deck.close();
+  buildPictures();
+  const line = (text, more = '') => `<p ${more}>${text}</p>`, date = (day) => `<i>📅 2026-09-${day}</i>`, water = (day) => `Water the plants <i>🔁 every 3 days</i> ${date(day)}`;
+  const text = line('<b># Home</b>') + line(`- [ ] ${water(18)}`, 'id="next"') + line(`- <s><u id="empty">[ ]</u><u id="full">[x]</u></s> ${water(15)}<span id="stamp"> <i>✅ 2026-09-15</i></span>`, 'id="line"')
+    + line(`- [ ] Read two chapters <em>#evening</em> <i>🔁 every day</i> ${date(15)}`) + line('- [ ] Fix the squeaky door') + line('&nbsp;&nbsp;&nbsp;&nbsp;Oil is in the hall cupboard') + line('- [ ] Try the lentil recipe <em>#cooking</em>');
+  const layouts = {      // [wide, high, the note's place and letters, the phone's place and width]
+    'loop-notes': [1168, 716, [40, 34, 960, 520, 22], [436, 352, 670]],
+    ...(process.env.DEKKO_CLIP ? { clip: [1080, 1350, [40, 130, 1000, 470, 24.5], [47, 690, 960]] } : {}),
+  };
+  for (const [name, [wide, high, [x, y, w, h, letters], [left, top, across]]] of Object.entries(layouts)) {
+    const k = across / 780, tall = 360 * k, frame = 13 * k, folder = `${WORK}${name}/`, seconds = 7.6;
+    const context = await browser.newContext({ viewport: { width: wide, height: high } }), tab = await context.newPage();
+    await tab.setContent(`<!doctype html><meta charset="utf-8"><style>${font()}body{background:#e5e7ea}
+      #note{position:absolute;left:${x}px;top:${y}px;width:${w}px;height:${h}px;border-radius:16px;background:#fdfdfc;color:#1d1d1f;box-shadow:0 0 0 1px rgba(0,0,0,.06),0 24px 60px rgba(40,46,60,.22);overflow:hidden;font:500 ${letters}px/1.75 ui-monospace,Menlo,monospace;padding:${letters * 2.5}px ${letters * 1.3}px 0;letter-spacing:-.03em;white-space:nowrap}
+      #note::before{content:"Home.md";position:absolute;left:0;right:0;top:0;height:${letters * 1.75}px;background:#efeff1;font:500 ${letters * .68}px/${letters * 1.75}px D;text-align:center;color:#6e6e73;letter-spacing:0}
+      p{margin:0;height:1.75em;padding:0 .35em;margin-left:-.35em;border-radius:.3em;overflow:hidden}i,em{font-style:normal}i{color:#6e6e73}em{color:#0a66d8}s,u{text-decoration:none}s{display:inline-grid}u{grid-area:1/1}
+      #phone{position:absolute;left:${left}px;top:${top}px;padding:${frame}px;border-radius:${48 * k}px;background:#050506;box-shadow:0 0 0 1.5px #55555c,0 0 0 ${5 * k}px #26262a,0 30px 60px rgba(20,24,34,.45)}#screen{position:relative;width:${across}px;height:${tall}px;border-radius:${35 * k}px;overflow:hidden}
+      img{position:absolute;inset:0;width:100%;height:100%}#finger{position:absolute;width:${50 * k}px;height:${50 * k}px;margin:-${25 * k}px;border-radius:50%;background:rgba(255,255,255,.34);box-shadow:0 0 0 1.5px rgba(255,255,255,.55),0 6px 18px rgba(0,0,0,.4)}
+      </style><div id="note">${text}</div><div id="phone"><div id="screen">${['a', 'b', 'c'].map((one) => `<img id="${one}" src="${uri(`${WORK}notes-${one}.png`, 'image/png')}">`).join('')}</div></div><div id="finger"></div>${name === 'clip' ? `<div style="position:absolute;left:0;right:0;bottom:62px;display:flex;justify-content:center;align-items:center;gap:14px;font-size:30px;font-weight:600;color:#1d1d1f">${logo(46, 'position:static;height:auto;')}Dekko</div>` : ''}`);
+    await tab.evaluate(() => Promise.all([document.fonts.load('500 20px D'), ...[...document.images].map((image) => image.decode())]));
+    rmSync(folder, { recursive: true, force: true });
+    mkdirSync(folder, { recursive: true });
+    for (let i = 0; i < seconds * FPS; i++) {
+      await tab.evaluate(([now, end, [px, py], [far, low], row]) => {
+        const part = (from, to) => Math.min(1, Math.max(0, (now - from) / (to - from))), soft = (t) => t * t * (3 - 2 * t), put = (id, css) => Object.assign(document.getElementById(id).style, css);
+        const back = soft(part(end - .5, end - .05)), ticked = soft(part(1.85, 2.03)), gone = soft(part(3.5, 3.8)), changed = (1 - back) * soft(part(3.5, 3.75)), here = soft(part(.7, 1.6)) - soft(part(2.2, 3));
+        put('b', { opacity: ticked * (1 - back) });
+        put('c', { opacity: gone * (1 - back) });
+        put('next', { height: `${1.75 * changed}em`, opacity: changed });
+        put('full', { opacity: changed }); put('empty', { opacity: 1 - changed }); put('stamp', { opacity: changed });
+        put('line', { background: `rgba(52,199,89,${.26 * changed * (1 - .55 * part(4.4, 6))})` });
+        put('finger', { left: `${px + far * (1 - here)}px`, top: `${py + low * (1 - here)}px`, opacity: Math.min(1, here * 3), transform: `scale(${1 - .28 * (part(1.68, 1.8) - part(1.95, 2.1))})` });
+      }, [i / FPS, seconds, [left + frame + place[0] * k, top + frame + place[1] * k], [across * .2, tall * .55]]);
+      await tab.screenshot({ path: `${folder}${String(i).padStart(4, '0')}.png` });
+    }
+    await context.close();
+    const pictures = readdirSync(folder).sort().map((file) => folder + file);
+    if (name === 'clip') ffmpeg('-framerate', FPS, '-i', `${folder}%04d.png`, '-f', 'lavfi', '-i', 'anullsrc=r=44100:cl=stereo', '-shortest', '-c:v', 'libx264', '-crf', 17, '-preset', 'slow', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-movflags', '+faststart', '-map_metadata', -1, process.env.DEKKO_CLIP);
+    else tool('img2webp', '-loop', 0, '-d', Math.round(1000 / FPS), '-lossy', '-q', 72, '-m', 4, ...pictures, '-o', `${OUT}${name}.webp`);
+  }
+}
+
 /** The settings page, with a home folder of its own. The preview on it has the same apps as the other pictures. */
 async function settings(browser) {
   const home = mkdtempSync(tmpdir() + '/dekko-'), folder = home + '/.config/dekko/', state = home + '/.local/share/dekko/state/';
@@ -522,6 +575,7 @@ if (wants(['settings']).length) await settings(browser);
 await each(wants(Object.keys(CARDS)), 2, (name) => card(browser, name));
 if (wants(['devices']).length) webp('devices');
 if (wants(['turn']).length) await turn(browser);
+if (wants(['notes']).length) await notes(browser);
 await each(wants(Object.keys(MIXES)), 1, (name) => mix(browser, name));
 await browser.close();
 // a browser of its own per film, and only two at once: more would stutter
