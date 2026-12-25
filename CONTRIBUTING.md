@@ -27,7 +27,7 @@ The tests never touch a real PhoneBox, Todoist or phone: they bring their own. T
 
 ## Add your phone
 
-[dekko.aroice.in/phones](https://dekko.aroice.in/phones/) draws every phone from its real measurements. If yours is missing, copy an entry in [`site/phones.json`](site/phones.json), change it and open a pull request, or [fill in a form](https://github.com/Aryan-Techie/phonebox-dekko/issues/new?template=phone.yml). Sizes are in millimetres, from the maker's page if there is one. `front` is `none`, `notch`, `drop`, `hole-left`, `hole-centre` or `hole-right`, and a colour whose name you cannot prove has `null` for one.
+[dekko.aroice.in/phones](https://dekko.aroice.in/phones/) knows every phone by its real measurements. If yours is missing, copy an entry in [`site/phones.json`](site/phones.json), change it and open a pull request, or [fill in a form](https://github.com/Aryan-Techie/phonebox-dekko/issues/new?template=phone.yml). Sizes are in millimetres, from the maker's page if there is one. `front` is `none`, `notch`, `drop`, `hole-left`, `hole-centre` or `hole-right`, and a colour whose name you cannot prove has `null` for one.
 
 One change per pull request, with a test when it fixes a bug. Say what you ran, and on which phone if you tried it on one.
 
@@ -37,10 +37,10 @@ One change per pull request, with a test when it fixes a bug. Say what you ran, 
 python3 tools/site.py build/site && python3 -m http.server -d build/site 8000
 ```
 
-Pages are in `site/pages`, guides and posts are Markdown in `site/guides` and `site/blog`. No library and no build step but that one. `crowd.js` draws the phones, `shapes.js` says where they stand, `home.js` what happens on the front page. A push to `main` publishes it.
+Pages are in `site/pages`, guides and posts are Markdown in `site/guides` and `site/blog`. No library and no build step but that one. The phone is a photo: `site/desk` has the rooms and the phone cut out of them, `places.js` says where its screen is, `screen.js` lays the panel on it, and `home.js` is the front page. A push to `main` publishes it.
 
 ## Pictures
 
-`node tools/share.mjs` makes the picture that goes with a link to each page of the website, and `node tools/crowd.mjs` what the phones there have on their glass.
+`node tools/share.mjs` makes the picture that goes with a link to each page of the website. `node tools/screens.mjs` photographs the panel and `uv run --with numpy --with opencv-python-headless python tools/desk.py` puts it into the photos of the desk (on a Mac, because it cuts the phone out with Apple's Vision).
 
 `node tools/media.mjs` makes every picture and video in `docs/media` from the demo. It needs `ffmpeg` and `webp` (`brew install ffmpeg webp`). Name some to make only those: `node tools/media.mjs music tasks overview`. `tools/pictures.json` says which apps and song are in them; `tools/pictures.py` where their icons and the cover come from.

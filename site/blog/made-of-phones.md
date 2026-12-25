@@ -1,10 +1,10 @@
 title: A website made of 48 old phones
-description: How the website of Dekko draws 48 real phones in the browser without a library: one mesh, a table on the graphics card, the maths of falling dominoes, and light that comes apart into colours.
-short: One mesh, one table, and the maths of falling dominoes. How this website is made, without a library.
-answer: Everything on this website is made of old phones. They queue, they become a wall of keys, a sea, a clock. It is one page, one canvas and no library. This is how it works.
+description: How the first website of Dekko drew 48 old phones in the browser without a library: one mesh, a table on the graphics card, the maths of falling dominoes, and light that comes apart into colours.
+short: One mesh, one table, and the maths of falling dominoes. How the first website was made, without a library.
+answer: The first big version of this website was made of old phones. They queued, they became a wall of keys, a sea, a clock. It was one page, one canvas and no library. [Today there is one phone](/blog/one-real-phone/), and this is how the 48 worked.
 date: 2026-12-25
 desk: theme
-next: ninety-one-phones dekko-1-3
+next: one-real-phone ninety-one-phones
 ---
 ## The idea
 
@@ -54,6 +54,6 @@ The page measures itself. If pictures take too long, it first draws fewer pixels
 
 ## Look at it
 
-It is [open source](https://github.com/Aryan-Techie/phonebox-dekko/tree/main/site), like Dekko itself. The interesting files are `crowd.js`, which draws, and `shapes.js`, which knows where everybody stands.
+It is [open source](https://github.com/Aryan-Techie/phonebox-dekko/tree/v1.8.0/site), like Dekko itself. The last version that has it is 1.8.0. The interesting files are `crowd.js`, which draws, and `shapes.js`, which knows where everybody stands.
 
 And if one of the 48 is in your drawer: [find it here](/phones/).

@@ -14,17 +14,15 @@ const nameOf = (address) => { const [kind, one] = address.split('/').filter(Bool
 const asked = process.argv.slice(2), wanted = asked.length && asked[0] !== 'all' ? asked : pages.filter((page) => asked[0] === 'all' || !existsSync(`${OUT}${nameOf(page)}.jpg`));
 
 const LOOK = `
-  #head nav, #head .button, #head .menu, .opening .lead, .opening .acts, .under, .contents, #find, #told, #tag, #note, .small, #head::before { display: none !important; }
-  html { overflow: hidden; } ::-webkit-scrollbar { display: none; }
-  #head { padding: 34px 48px !important; background: none !important; -webkit-mask-image: none !important; mask-image: none !important; } #head .logo, #head a { font-size: 34px !important; } #head img, #head svg { width: 50px !important; height: 50px !important; }
-  .opening { height: 630px !important; min-height: 0 !important; padding: 0 48px !important; display: flex !important; flex-direction: column; justify-content: center; }
-  h1 { margin: 34px 0 0 !important; max-width: var(--room, 560px) !important; width: auto !important; font-size: var(--big, 88px) !important; line-height: .93 !important; }
-  .opening::after, #top::after { content: "dekko.aroice.in"; position: absolute; left: 48px; bottom: 34px; font-size: 25px; }
-  #top { min-height: 100svh !important; padding: 0 48px !important; } #top .words { position: static !important; padding: 118px 0 0 !important; } #top h1 { --room: 700px; --big: 122px !important; margin: 0 !important; } #top ~ section { visibility: hidden; }
-  .scene canvas { -webkit-mask-image: none !important; mask-image: none !important; } .opening:has([data-shape="chain"]) h1 { --room: 480px; }
-  .opening.photo { justify-content: flex-start; } .opening.photo h1 { --room: none; margin-top: 128px !important; white-space: nowrap; } .opening.photo::after { bottom: auto; top: 46px; left: auto; right: 48px; z-index: 30; }
-  .write form { display: none !important; } .write #paper { top: 315px !important; height: 490px !important; }
-  .tour :is(p, h2, dl, ul, a) { visibility: hidden; } .tour h1 { margin-top: 150px !important; }`;
+  #head nav, #head::before, .opening :is(.lead, .acts, .aside, form), .copy, #note, .tour section, .tour .lead, .opening::after { display: none !important; }
+  html { overflow: hidden; } ::-webkit-scrollbar { display: none; } * { transition: none !important; }
+  #head { padding: 34px 48px !important; } .name { font-size: 34px !important; } .name img { width: 50px; height: 50px; }
+  .opening { height: 630px !important; min-height: 0 !important; padding: 44px 48px 0 !important; } .stand { top: calc(53% - var(--wide) * .25) !important; }
+  .opening h1, .tour h1 { width: auto !important; max-width: 555px !important; font-size: var(--big, 88px) !important; line-height: .92 !important; }
+  h1.sign { top: 106px !important; font-size: 102px !important; }
+  .tour header { margin-left: 48px !important; padding: 0 !important; height: 630px; display: flex; align-items: center; }
+  body::after { content: "dekko.aroice.in"; position: fixed; z-index: 9; left: 48px; bottom: 32px; font-size: 25px; }
+  .write .opening { display: flex !important; } .write #paper { top: 315px !important; height: 530px !important; } .held { background: radial-gradient(circle at 75% 46%, #4a4a45, #2b2b28 24%, #0b0b0b 56%) !important; }`;
 
 async function take(browser, address, file = '') {
   const context = await browser.newContext({ viewport: { width: 1200, height: 630 }, reducedMotion: 'no-preference' }), tab = await context.newPage(), name = nameOf(address), kept = Boolean(file);
@@ -36,23 +34,24 @@ async function take(browser, address, file = '') {
   await tab.addStyleTag({ content: LOOK });
   await tab.evaluate(async () => {
     const title = document.querySelector('h1');
-    let big = 104;
-    do { title.style.setProperty('--big', `${big}px`); big -= 4; } while (big > 48 && title.offsetHeight > 400);
+    let big = 108;
+    do { title.style.setProperty('--big', `${big}px`); big -= 3; } while (big > 46 && (title.offsetHeight > 330 || title.scrollWidth > 556));
     await document.fonts.ready;
     window.dispatchEvent(new Event('resize'));
   });
-  await tab.waitForTimeout(Number(process.env.SETTLE) || 3600);
+  if (await tab.locator('iframe').count()) await tab.locator('body.ready').waitFor();
+  await tab.waitForTimeout(Number(process.env.SETTLE) || 900);
   await tab.screenshot({ path: file });
   await context.close();
   if (kept) return;
-  execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-i', file, '-pix_fmt', 'yuvj420p', '-huffman', 'optimal', '-q:v', '7', '-map_metadata', '-1', '-bitexact', `${OUT}${name}.jpg`], { stdio: 'inherit' });
+  execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-i', file, '-pix_fmt', 'yuvj420p', '-huffman', 'optimal', '-q:v', '5', '-map_metadata', '-1', '-bitexact', `${OUT}${name}.jpg`], { stdio: 'inherit' });
   rmSync(file);
 }
 const queue = wanted.map((address) => [address]);
 if (wanted.includes('/')) queue.push(['/', ROOT + 'docs/media/social-preview.png']);
-await Promise.all(Array.from({ length: 4 }, async () => {
+await Promise.all(Array.from({ length: 6 }, async () => {
   while (queue.length) {      // a new browser now and then: with a hundred pages one gives up
-    const browser = await openBrowser({ flat: true, gpu: true });
+    const browser = await openBrowser({ flat: true });
     for (let i = 0; i < 10 && queue.length; i++) await take(browser, ...queue.shift());
     await browser.close();
   }
