@@ -21,9 +21,9 @@ from dekko_helper.windows import api, apps, events, jobs, keeper, system, theme 
 
 NAME = "PC"
 FOLDER = SHARE.parent
-WINDOWLESS = str(Path(sys.executable).with_name("pythonw.exe"))      # Python without a black window
-START = SHARE / "lib" / "dekko.pyw"
-HELPER = [WINDOWLESS, "-IS", str(START)]
+WINDOWLESS = Path(sys.executable).with_name("pythonw.exe")      # Python without a black window
+PROGRAM = SHARE / "lib" / "dekko_helper" / "__main__.py"
+HELPER = [str(WINDOWLESS), "-m", "dekko_helper"]      # settle() has told this Python where to look
 CACHE = FOLDER / "cache"
 AT_LOGIN = r"Software\Microsoft\Windows\CurrentVersion\Run"
 INSTALLED = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\Dekko"
@@ -43,6 +43,8 @@ THEMES = ("desktop",)
 def check(chosen):
     if sys.getwindowsversion().build < OLDEST:
         raise InstallError("Dekko needs Windows 11, or Windows 10 from version 1809 on.")
+    if not came_with_installer():
+        raise InstallError("On Windows Dekko brings a Python of its own. In PowerShell, from this folder: $env:DEKKO_FROM = $pwd; .\\install.ps1")
     if chosen["recorder"]["enabled"]:
         raise InstallError("Dekko cannot record the screen on Windows yet. Set recorder.enabled to false in config.json.")
     return []
@@ -96,35 +98,24 @@ def installed_apps():
 
 # ---- the tools
 
-def tap(words):
-    """What PhoneBox starts for a tap: (program, words). `tasks` is the first of them for the Tasks page."""
-    return WINDOWLESS, f'-IS "{START}" {words}'
+def tap(words, part="dekko_helper"):
+    """PhoneBox itself turns ~ into the home folder. So its settings hold no name of yours, and no space has to be quoted."""
+    home = Path.home()
+    return ("~/" + WINDOWLESS.relative_to(home).as_posix() if home in WINDOWLESS.parents else str(WINDOWLESS)), f"-m {part} {words}"
 
 
 def task(words):
-    return tap("tasks " + words)
+    return tap(words, "dekko_tasks")
 
 
 def build_tools(chosen, dry_run):
-    """Nothing to build: the helper is Python. It is started by a file of a few lines, so that Python keeps it compiled."""
+    """Nothing to build: the helper is Python."""
     target = CACHE if dry_run else SHARE
     copy_helper(target / "lib", "windows")
     (target / "state").mkdir(parents=True, exist_ok=True)
     (target / "state" / apps.KNOWN.name).unlink(missing_ok=True)      # apps may have come and gone
-    begin = target / START.relative_to(SHARE)
-    begin.write_text(f"""import os
-import sys
-
-os.environ["DEKKO_HOME"] = {str(target)!r}
-sys.path.insert(0, {str(target / 'lib')!r})
-if sys.argv[1:2] == ["tasks"]:
-    from dekko_tasks import main
-    main(sys.argv[2:])
-else:
-    from dekko_helper.main import main
-    main(sys.argv[1:])
-""", encoding="utf-8")
-    return [*HELPER[:-1], str(begin)]
+    begin = f"import os, sys; os.environ['DEKKO_HOME'] = {str(target)!r}; sys.path.insert(0, {str(target / 'lib')!r}); from dekko_helper.main import main; main(sys.argv[1:])"
+    return [str(WINDOWLESS), "-c", begin] if dry_run else HELPER
 
 
 # ---- what runs from sign-in on
@@ -134,7 +125,7 @@ def start_agents(chosen):
     (SHARE / "state").mkdir(parents=True, exist_ok=True)
     agents = {"watcher": [*HELPER, "watch"]}
     if chosen["tasks"]["enabled"]:
-        agents["tasks"] = [*HELPER, "tasks", "watch"]
+        agents["tasks"] = [str(WINDOWLESS), "-m", "dekko_tasks", "watch"]
     for name in agents:
         (SHARE / "state" / f"{name}.log").write_text("", encoding="utf-8")      # one install, one log: it never grows old
     keeper.AGENTS.write_text(json.dumps(agents), encoding="utf-8")
@@ -201,9 +192,13 @@ def settle(version):
     command, icon = FOLDER / "bin" / "dekko.cmd", FOLDER / "app/dashboard/dekko.ico"
     command.parent.mkdir(parents=True, exist_ok=True)
     # one line: it may be replaced while it runs, by `dekko update`
-    command.write_text(f'@"{sys.executable}" -IS "{ROOT / "dekko"}" %* & exit /b\n', encoding="utf-8")
+    command.write_text('@"%~dp0..\\' + f'{WINDOWLESS.parent.name}\\python.exe" "%~dp0..\\app\\dekko" %* & exit /b\n', encoding="ascii")
+    paths = next(WINDOWLESS.parent.glob("python*._pth"))      # where this Python looks for modules, and nowhere else
+    known, ours = paths.read_text(encoding="utf-8").splitlines(), os.path.relpath(SHARE / "lib", paths.parent)
+    if ours not in known:
+        paths.write_text("\n".join([*known, ours]) + "\n", encoding="utf-8")
     _path(lambda folders: folders if str(command.parent).lower() in map(str.lower, folders) else [*folders, str(command.parent)])
-    _link(IN_START_MENU, WINDOWLESS, f'-IS "{ROOT / "dekko"}" settings', icon, "Your old phone has a new job")
+    _link(IN_START_MENU, str(WINDOWLESS), f'"{ROOT / "dekko"}" settings', icon, "Your old phone has a new job")
     with winreg.CreateKey(winreg.HKEY_CURRENT_USER, INSTALLED) as key:
         for name, value in {"DisplayName": "Dekko", "DisplayVersion": version, "DisplayIcon": str(icon), "Publisher": "Aryan Techie", "URLInfoAbout": "https://dekko.aroice.in",
                             "InstallLocation": str(FOLDER), "UninstallString": f'cmd.exe /c ""{command}" uninstall & pause"', "QuietUninstallString": f'"{command}" uninstall'}.items():
@@ -252,11 +247,13 @@ def _link(place, program, words, icon, about):
 
 
 def update(say):
-    """The same as installing it once more: install.ps1 gets the newest version, and Python if that changed."""
+    """The same as installing it once more: the newest install.ps1 gets the newest version, and Python if that changed."""
     if not came_with_installer():
         return None
-    script = "https://raw.githubusercontent.com/Aryan-Techie/phonebox-dekko/main/install.ps1"
-    done = subprocess.run(["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", f"$ErrorActionPreference='Stop'; irm {script} | iex"], env={**os.environ, "DEKKO_UPDATE": "1"}, check=False)
+    script = "irm https://raw.githubusercontent.com/Aryan-Techie/phonebox-dekko/main/install.ps1 | iex"
+    if os.environ.get("DEKKO_FROM"):      # not from the internet: a test, or somebody working on Dekko
+        script = "Get-Content -Raw $env:LOCALAPPDATA\\Dekko\\app\\install.ps1 | iex"
+    done = subprocess.run(["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", "$ErrorActionPreference = 'Stop'; " + script], env={**os.environ, "DEKKO_UPDATE": "1"}, check=False)
     if done.returncode:
         raise InstallError("There was no update. What went wrong is above.")
     return ROOT

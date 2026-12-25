@@ -44,9 +44,15 @@
 
         Write-Host $(if (Test-Path $app) { "Updating Dekko in $place" } else { "Getting Dekko into $place" })
         New-Item -ItemType Directory -Force $work | Out-Null
-        Get-File $from "$work\dekko.zip"
-        Expand-File "$work\dekko.zip" "$work\dekko"
-        $new = (Get-ChildItem "$work\dekko" -Directory | Select-Object -First 1).FullName
+        if (Test-Path -LiteralPath $from -PathType Container) {      # a folder of somebody who works on Dekko
+            $new = "$work\dekko"
+            New-Item -ItemType Directory $new | Out-Null
+            foreach ($one in 'CHANGELOG.md', 'config.example.json', 'dekko', 'install.ps1', 'LICENSE', 'README.md', 'dashboard', 'demo', 'helper', 'pages', 'src') { Copy-Item -Recurse "$from\$one" $new }
+        } else {
+            Get-File $from "$work\dekko.zip"
+            Expand-File "$work\dekko.zip" "$work\dekko"
+            $new = (Get-ChildItem "$work\dekko" -Directory | Select-Object -First 1).FullName
+        }
         if (-not (Test-Path "$new\src\dekko\windows.py")) { throw 'What was downloaded is not Dekko.' }
 
         if (-not (Test-Path "$python\python.exe")) {
@@ -61,7 +67,7 @@
         if (Test-Path $app) { Move-Folder $app "$work\old" }
         try { Move-Folder $new $app } catch { if (Test-Path "$work\old") { Move-Folder "$work\old" $app }; throw }
 
-        & "$python\python.exe" -IS "$app\dekko" settle
+        & "$python\python.exe" "$app\dekko" settle
         if ($LASTEXITCODE) { throw 'Dekko does not start on this computer. Please report it: https://github.com/Aryan-Techie/phonebox-dekko/issues' }
     } catch {
         Write-Host $_.Exception.Message -ForegroundColor Red
@@ -76,7 +82,7 @@
     try { Invoke-WebRequest -UseBasicParsing -TimeoutSec 3 http://127.0.0.1:8765/api/state | Out-Null; $phonebox = $true } catch { $phonebox = $false }
     if ($phonebox) {
         Write-Host 'Opening Dekko''s settings. Later: Dekko in the Start menu, or dekko settings, dekko update, dekko uninstall'
-        if (-not $env:DEKKO_NO_OPEN) { Start-Process "$python\pythonw.exe" "-IS `"$app\dekko`" settings" }
+        if (-not $env:DEKKO_NO_OPEN) { Start-Process "$python\pythonw.exe" "`"$app\dekko`" settings" }
     } else {
         Write-Host ''
         Write-Host 'Dekko is here. It needs PhoneBox, which does not answer on this computer yet:'

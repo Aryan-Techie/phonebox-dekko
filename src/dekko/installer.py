@@ -196,7 +196,7 @@ def end_commands():
     except (OSError, ValueError, KeyError):
         return
     for item in chosen["grid"] + chosen["dock"]:
-        if item.get("run") and Path(computer.HELPER[-1]).exists():
+        if item.get("run") and computer.PROGRAM.exists():
             subprocess.run([*computer.HELPER, "close", item["id"]], capture_output=True, check=False, timeout=30)
 
 

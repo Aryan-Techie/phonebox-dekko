@@ -27,7 +27,7 @@ def is_running(id):
 
 def start(id):
     if not is_running(id):
-        subprocess.Popen([*sys.orig_argv[:sys.orig_argv.index(sys.argv[0]) + 1], "run", id], cwd=os.path.expanduser("~"), creationflags=NO_WINDOW, close_fds=True)
+        subprocess.Popen([*sys.orig_argv[:1 - len(sys.argv)], "run", id], cwd=os.path.expanduser("~"), creationflags=NO_WINDOW, close_fds=True)
 
 
 def stop(id):
