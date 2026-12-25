@@ -8,6 +8,9 @@ PhoneBox is not running, or uses another port. Set `phonebox` in the config to t
 **The settings page "has lost its program"**
 It ends when you press Ctrl-C, and about three minutes after the page was closed. Run `./dekko settings` again. What you had not applied is gone.
 
+**"The PhoneBox that answers here belongs to somebody else"**
+Two people are signed in on this computer, and PhoneBox can run for only one of them at a time. Quit it there, then start yours. Until then Dekko sends nothing: the phone on the desk may be the other's.
+
 **"PhoneBox's settings changed while Dekko was reading them"**
 Another window or tool saved in the same second. Nothing was changed. Run the command again.
 

@@ -37,7 +37,7 @@ func show(_ found: [EKReminder], always: Bool) {
 func send(_ value: [String: Any], always: Bool) {
     let data = json(value)
     if !always && data == lastSent && Date().timeIntervalSince(lastSentAt) < 300 { return }      // again every 5 min, in case one got lost
-    if agent.push("tasks", value) {
+    if agent.isOurs, agent.push("tasks", value) {
         lastSent = data
         lastSentAt = Date()
     }

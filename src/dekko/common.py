@@ -19,9 +19,17 @@ class InstallError(Exception):
     """Something the user has to do first. The text says what."""
 
 
+def same(one, other):
+    """Two names of one place: a home folder may have been moved to another drive and be only a link."""
+    try:
+        return os.path.samefile(one, other)
+    except OSError:
+        return False
+
+
 # how the user calls this: `dekko` when an installer or Homebrew has put it on the path, ./dekko in the folder it was cloned to
 if sys.platform == "win32":
-    ME = "dekko" if ROOT == SHARE.parent / "app" else "py dekko"
+    ME = "dekko" if same(ROOT, SHARE.parent / "app") else "py dekko"
 else:
     ME = "dekko" if Path(sys.argv[0]).is_symlink() or Path(shutil.which("dekko") or ".").resolve() == ROOT / "dekko" else "./dekko"
 

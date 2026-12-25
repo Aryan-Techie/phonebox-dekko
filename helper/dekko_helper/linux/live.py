@@ -65,8 +65,11 @@ def microphone(ignored):
 # ---- mute: for every app at once
 
 def _mute(names, on):
-    for name in names:
+    """Returns those that are there to be told."""
+    told = {source["name"] for source in _list("sources")} & set(names) if names else set()
+    for name in sorted(told):
         output(["pactl", "set-source-mute", name, "1" if on else "0"])
+    return told
 
 
 def muted():
@@ -89,5 +92,7 @@ def toggle_mute(ignored):
 
 
 def unmute(more=()):
-    _mute({*muted(), *more}, False)
-    MUTED.unlink(missing_ok=True)
+    """One that was unplugged in the meantime stays on the list: it is still muted when it comes back."""
+    ours = set(muted())
+    left = ours - _mute(ours | set(more), False)
+    MUTED.write_text(json.dumps(sorted(left))) if left else MUTED.unlink(missing_ok=True)

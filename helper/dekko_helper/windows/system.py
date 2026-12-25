@@ -51,10 +51,11 @@ def screen_saver():
 
 
 def sleep():
-    """A computer that sleeps like a phone has no other sleep than switching its screens off."""
+    """A computer that sleeps like a phone (AoAc, byte 20) goes to sleep when its screens go off. One that cannot sleep at all
+    (S1 to S3, bytes 3 to 5, and S4) at least does that."""
     able = ctypes.create_string_buffer(76)
     function("powrprof", "GetPwrCapabilities", w.BOOLEAN, ctypes.c_void_p)(able)
-    if able.raw[18]:
+    if able.raw[20] or not any(able.raw[3:7]):
         _tell_windows(0xF170, 2)
     else:
         function("powrprof", "SetSuspendState", w.BOOLEAN, w.BOOLEAN, w.BOOLEAN, w.BOOLEAN)(False, False, False)

@@ -114,9 +114,16 @@ def camera_runs():
 # ---- mute: for every app at once
 
 def _mute(ids, on):
+    """Returns those that are there to be told."""
+    told = set()
     for device in devices(IN) if ids else []:
         if device.id in ids:
-            device.volume().do(14, w.BOOL(on), None)
+            try:
+                device.volume().do(14, w.BOOL(on), None)
+                told.add(device.id)
+            except OSError:      # it was just unplugged
+                continue
+    return told
 
 
 def muted():
@@ -139,5 +146,7 @@ def toggle_mute(ignored):
 
 
 def unmute(more=()):
-    _mute({*muted(), *more}, False)
-    MUTED.unlink(missing_ok=True)
+    """One that was unplugged in the meantime stays on the list: it is still muted when it comes back."""
+    ours = set(muted())
+    left = ours - _mute(ours | set(more), False)
+    MUTED.write_text(json.dumps(sorted(left)), encoding="utf-8") if left else MUTED.unlink(missing_ok=True)

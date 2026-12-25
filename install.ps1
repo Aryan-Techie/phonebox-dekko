@@ -37,6 +37,16 @@
             try { [IO.Directory]::Move($old, $new); return } catch { if ($try -ge 40) { throw }; Start-Sleep -Milliseconds 100 }
         }
     }
+    # there may be half of one: Windows keeps a program that still ran when its folder was deleted
+    function Test-Python {
+        if (-not (Test-Path "$python\python.exe")) { return $false }
+        $try = New-Object Diagnostics.ProcessStartInfo "$python\python.exe", '-c "import ctypes, ssl"'
+        $try.UseShellExecute = $false; $try.CreateNoWindow = $true; $try.RedirectStandardError = $true
+        $run = [Diagnostics.Process]::Start($try)
+        $run.StandardError.ReadToEnd() | Out-Null
+        $run.WaitForExit()
+        $run.ExitCode -eq 0
+    }
 
     try {
         if ([Environment]::OSVersion.Version.Build -lt 17763) { throw 'Dekko needs Windows 11, or Windows 10 from version 1809 on.' }
@@ -57,11 +67,13 @@
         }
         if (-not (Test-Path "$new\src\dekko\windows.py")) { throw 'What was downloaded is not Dekko.' }
 
-        if (-not (Test-Path "$python\python.exe")) {
+        if (-not (Test-Python)) {
             Get-File "https://www.python.org/ftp/python/$version/python-$version-embed-$($kind.ToLower()).zip" "$work\python.zip"
             if ((Get-FileHash "$work\python.zip" -Algorithm SHA256).Hash -ne $sums[$kind]) { throw 'Python did not arrive as python.org published it. Run this again.' }
             Expand-File "$work\python.zip" "$work\python"
-            if (Test-Path $python) { Remove-Item -Recurse -Force $python }
+            if (Test-Path $python) {
+                try { Remove-Item -Recurse -Force $python } catch { throw 'Dekko still runs in another window. Close that, and run this again.' }
+            }
             Move-Folder "$work\python" $python
         }
 

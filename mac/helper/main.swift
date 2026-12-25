@@ -9,7 +9,7 @@ usage: dekko-mac <command>
   run <id>                      its command, and wait for it
   volume <0-100>                output <n>          refresh
   media prev|playpause|next     seek <ms>           lyrics 0|1
-  dnd   microphone   screenshot   screenshots-folder   record   lock   screen-saver   sleep
+  dnd   microphone   unmute   screenshot   screenshots-folder   record   lock   screen-saver   sleep
   join <n>                      open a meeting's link
   page <name>                   tasks, shortcuts, music, controls, standby, next or previous
   icon <app or picture> <file.png> <size>
@@ -116,6 +116,8 @@ case "dnd":
     if let name = config.controls.focusShortcut { toggleFocus(name) }
 case "microphone":
     Live.toggleMute()
+case "unmute":
+    Live.unmute()
 case "screenshot":
     start("/usr/bin/open", config.controls.screenshot.contains("://") ? [config.controls.screenshot] : ["-b", "com.apple.screenshot.launcher"])
 case "screenshots-folder":

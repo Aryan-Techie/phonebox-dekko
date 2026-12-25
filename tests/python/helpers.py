@@ -9,6 +9,8 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+if os.name != "nt" and not all(os.access(fake, os.X_OK) for fake in (ROOT / "tests/fakes/bin").iterdir()):
+    sys.exit("The stand-ins in tests/fakes/bin are not executable, so the tests would start the real launchctl. Copy the folder with its permissions.")
 sys.path[:0] = [str(ROOT / "src"), str(ROOT / "tests" / "fakes")]
 
 THEIRS = {      # PhoneBox settings of someone who has pages, shortcuts and rules of their own

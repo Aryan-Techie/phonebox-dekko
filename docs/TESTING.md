@@ -35,6 +35,9 @@ Version 1.8.0, on Windows 11 (24H2) in a virtual machine, with the official Phon
 | Tasks from notes | Done with its next line, moved to tomorrow, opened in Notepad |
 | Colours | Light and dark, within a few seconds |
 | The watcher | Ended by force, it was back after 30 seconds |
+| Leaving | Standby came after the set minute without a touch, the dark screen when it was set to come, and both went 1.7 seconds after the mouse moved |
+| Meetings | A public calendar, read through PhoneBox |
+| Taking it away | Nothing but the config is left. Installing again at once works, and so does it after a program of Dekko's was still open |
 | Adding a device | PhoneBox answered in the network as soon as Windows' firewall was told to allow it |
 
 Version 1.7.0, on a Mac with macOS 27 and a list of reminders made for it:
@@ -100,7 +103,7 @@ Sway 1.12, on a screen that exists only in memory: hearing of windows, to the fr
 
 ## Not tested yet
 
-- **On Windows:** a real phone, a real microphone or camera, more than one monitor, sleep, screens off, meetings, Windows 10, and a computer with an ARM processor.
+- **On Windows:** a real phone, a real microphone or camera, more than one monitor, joining a meeting, sleep, screens off, Windows 10, and a computer with an ARM processor.
 - **On Linux:** a phone on the cable, locking, sleep, screens off, joining a meeting, i3, niri, and desktops such as GNOME and KDE. The Tasks page runs the same program as on a Mac.
 - **On a real phone:** the Tasks page, meetings, screen recording, lock, screens off and sleep, and Standby while the Mac is locked.
 - **Reading calendars**, which needs a person to give permission.

@@ -62,7 +62,7 @@ func announce(_ event: EKEvent, number: Int, group: String, call: (name: String,
         note["join"] = number
         note["joinLabel"] = "Join " + call.name
     }
-    agent.push("notify", note)
+    if agent.isOurs { agent.push("notify", note) }
 }
 
 func update() {
@@ -99,7 +99,7 @@ func update() {
     let value: [String: Any] = ["calendars": names, "events": rows]
     guard let data = try? JSONSerialization.data(withJSONObject: value, options: .sortedKeys) else { return }
     if data == lastSent && now.timeIntervalSince(lastSentAt) < 300 { return }   // again every 5 min, in case one got lost
-    if agent.push("meetings", value) {
+    if agent.isOurs, agent.push("meetings", value) {
         lastSent = data
         lastSentAt = now
     }

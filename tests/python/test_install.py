@@ -176,6 +176,15 @@ class Install(unittest.TestCase):
         self.assertEqual(home.dekko("install"), 0, home.said)
         self.assertFalse((home.share / "Dekko Reminders.app").exists())
 
+    def test_the_phonebox_of_somebody_else_is_left_alone(self):
+        home = self.home(CONFIG)
+        self.box.config_path = "/etc/hosts"      # not a file of the one who runs this
+        self.assertEqual(home.dekko("install"), 1)
+        self.assertIn("belongs to somebody else who is signed in", home.said)
+        self.assertEqual((self.box.settings, self.box.saves), (THEIRS, 0))
+        self.box.config_path = str(home.config)
+        self.assertEqual(home.dekko("install"), 0, home.said)
+
     def test_conflict_saves_nothing(self):
         home = self.home(CONFIG)
 

@@ -11,7 +11,7 @@ import time
 import unittest
 from pathlib import Path
 
-from helpers import COMMANDS, ROOT, RunsCommands
+from helpers import COMMANDS, ROOT, RunsCommands, until
 from phonebox import FakePhoneBox
 
 from dekko import config
@@ -107,6 +107,27 @@ class MacTools(unittest.TestCase, RunsCommands):
     def test_refuses_what_it_does_not_know(self):
         for words in (["open", "nothing"], ["volume", "loud"], ["page", "../x"], ["media", "stop"], ["join", "1"], ["rm"], []):
             self.assertEqual(self.run_helper(*words).returncode, 1, words)
+
+    def test_tells_the_phone_of_somebody_else_nothing(self):
+        self.box.phones = [{"id": "p", "lastSeen": time.time() * 1000 + 60000}]
+        self.box.config_path = "/etc/hosts"      # not a file of the one who runs this
+        watcher = subprocess.Popen([str(self.helper), "watch"], env=self.env, stderr=subprocess.PIPE, text=True)
+        try:
+            self.assertTrue(until(lambda: ("GET", "/api/info") in self.box.asked), self.box.asked)
+            time.sleep(1)
+            self.assertEqual(self.box.pushed, {})
+        finally:
+            watcher.terminate()
+            watcher.communicate()
+
+    def test_a_muted_microphone_that_is_not_there_is_remembered(self):
+        kept = self.state / "muted-microphones.json"
+        kept.write_text('{"a headset that was unplugged": 0.5}')
+        self.assertEqual(self.run_helper("unmute").returncode, 0)
+        self.assertEqual(json.loads(kept.read_text()), {"a headset that was unplugged": .5})
+        kept.write_text("{}")
+        self.run_helper("unmute")
+        self.assertFalse(kept.exists())
 
     def test_watcher(self):
         self.box.phones = [{"id": "p", "lastSeen": time.time() * 1000 - 60000}]      # that one is gone

@@ -277,11 +277,24 @@ def change(task, what):
         raise RuntimeError(f"Todoist refused the change: {status}")
 
 
+def wait_for_turn():
+    turn = open(HOME / "state" / "notes.lock", "w")
+    if not WINDOWS:
+        fcntl.flock(turn, fcntl.LOCK_EX)
+        return turn
+    for _ in range(300):      # Windows' own way to wait looks once a second and soon gives up. PhoneBox gives a tap 20 s
+        try:
+            msvcrt.locking(turn.fileno(), msvcrt.LK_NBLCK, 1)
+            break
+        except OSError:
+            time.sleep(.05)
+    return turn
+
+
 def act(what, n):
     place = place_of_notes()
     if place and what != "open":      # PhoneBox runs several ticks at the same time, and they may be about the same note: one after the other
-        turn = open(HOME / "state" / "notes.lock", "w")
-        msvcrt.locking(turn.fileno(), msvcrt.LK_LOCK, 1) if WINDOWS else fcntl.flock(turn, fcntl.LOCK_EX)      # until this program ends
+        turn = wait_for_turn()      # noqa: F841: held until this program ends
     task = known_ids().get(str(n))
     if not task or bool(place) != ("\n" in task):      # or it is from before, when the tasks came from elsewhere
         return log(f"{what}: no task {n}")
@@ -312,8 +325,24 @@ def act(what, n):
 
 # ---- the phone
 
+def is_ours(info):
+    """Whether PhoneBox runs for the user this runs for. There is one port for the whole computer: with two people signed in,
+    the PhoneBox that answers may be the other's, and so may the phone. (The helper has the same function.)"""
+    for place in (Path(info["configPath"]), Path(info["configPath"]).parent) if info and info.get("configPath") else ():
+        try:
+            return place.stat().st_uid == os.getuid() if sys.platform != "win32" else bool(place.stat())
+        except FileNotFoundError:
+            continue
+        except OSError:      # in a home folder that is closed to us
+            return False
+    return True
+
+
 def push(value):
     address = json.loads((HOME / "config.json").read_text(encoding="utf-8"))["phonebox"]
+    with DIRECT.open(address + "/api/info", timeout=5) as answer:
+        if not is_ours(json.load(answer)):
+            raise RuntimeError("the PhoneBox that answers belongs to somebody else who is signed in")
     request = urllib.request.Request(address + "/api/push/dekko-tasks", data=packed(value), headers={"Content-Type": "application/json"})
     DIRECT.open(request, timeout=5).close()
 

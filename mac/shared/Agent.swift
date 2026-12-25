@@ -72,6 +72,18 @@ struct Agent {
         return answer
     }
 
+    /// Whether PhoneBox runs for the user this runs for. There is one port for the whole Mac: with two people signed in, the
+    /// PhoneBox that answers may be the other's, and so may the phone.
+    var isOurs: Bool {
+        guard let place = (json("info") as? [String: Any])?["configPath"] as? String else { return true }
+        var about = stat()
+        for path in [place, (place as NSString).deletingLastPathComponent] {
+            if stat(path, &about) == 0 { return about.st_uid == getuid() }
+            if errno != ENOENT { return false }   // in a home folder that is closed to us
+        }
+        return true
+    }
+
     func json(_ path: String) -> Any? {
         request(path).flatMap { try? JSONSerialization.jsonObject(with: $0) }
     }

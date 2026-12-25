@@ -8,6 +8,7 @@ Nothing here touches the network. A tap changes the one line it was about, and o
 The installer copies this file into place beside tasks.py, so it uses nothing but Python itself.
 """
 import calendar
+import codecs
 import json
 import os
 import re
@@ -61,6 +62,14 @@ def day(text):
         return date.fromisoformat(text) if text else None
     except ValueError:
         return None
+
+
+def spelling(data):
+    """How a file is written, and the mark it starts with. Windows PowerShell's >> makes UTF-16."""
+    for mark, name in ((codecs.BOM_UTF8, "utf-8"), (codecs.BOM_UTF16_LE, "utf-16-le"), (codecs.BOM_UTF16_BE, "utf-16-be")):
+        if data.startswith(mark):
+            return name, mark
+    return "utf-8", b""
 
 
 def value(found):
@@ -273,9 +282,10 @@ class Notes:
     def parse(self, path, vault):
         data = path.read_bytes()
         is_text = path.suffix == ".txt"
-        if not is_text and b"[ ]" not in data and b"[/]" not in data:
+        name, mark = spelling(data)
+        if name == "utf-8" and not is_text and b"[ ]" not in data and b"[/]" not in data:
             return []
-        lines = [line.rstrip("\r") for line in data.decode("utf-8", "replace").split("\n")]
+        lines = [line.rstrip("\r") for line in data[len(mark):].decode(name, "replace").split("\n")]
         found, times, heading, fence, depths, quoted = [], {}, "", None, [], 0
         for i, line in enumerate(lines):
             if is_text:
@@ -303,7 +313,7 @@ class Notes:
                                 labels=[label for label in task["labels"] if "#" + label != vault["filter"]])
                     task["text"] = " ".join(task["text"].replace(vault["filter"], "").split()) if vault["filter"] else task["text"]
                     depths.append(depth)
-            if task and task["text"] and "\ufffd" not in line:
+            if task and task["text"] and "\ufffd" not in line and "\0" not in line:      # not what is written in another way than the rest
                 times[line] = times.get(line, -1) + 1
                 found.append({"note": "", "child": False, **task, "id": f"{path}\n{times[line]}\n{line}"})
         return found
@@ -340,7 +350,9 @@ def change(task, what, target=None, today=None):
     name, times, line = task.split("\n", 2)
     path = Path(name)
     data = path.read_bytes()
-    lines = data.decode("utf-8", "surrogateescape").split("\n")      # bytes that are no UTF-8 come through as they are
+    spelled, mark = spelling(data)
+    kept = "surrogateescape" if spelled == "utf-8" else "surrogatepass"      # what is no text comes through as it is
+    lines = data[len(mark):].decode(spelled, kept).split("\n")
     same = [i for i, one in enumerate(lines) if one.rstrip("\r") == line]
     if not same:
         raise Changed("the note was changed in the meantime")
@@ -353,7 +365,7 @@ def change(task, what, target=None, today=None):
         if file.read() != data:
             raise Changed("the note was saved in this very moment")
         file.seek(0)
-        file.write("\n".join(lines).encode("utf-8", "surrogateescape"))
+        file.write(mark + "\n".join(lines).encode(spelled, kept))
         file.truncate()
     return f"{name}\n{sum(one.rstrip(chr(13)) == new[0] for one in lines[:i])}\n{new[0]}"
 

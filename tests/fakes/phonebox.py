@@ -60,12 +60,13 @@ class FakePhoneBox(FakeServer):
         self.port_problem = None
         self.codes, self.claims, self.code_lasts = 0, 0, 300      # codes made, codes used, and s one works
         self.calendar = {"events": []}
+        self.config_path = None      # where this PhoneBox says it keeps its settings
         self.on_read = None      # called after the settings were read: lets a test change them in between
 
     def answer(self, method, path, query, body, headers):
         ok = (200, b"", {})
         if (method, path) == ("GET", "/api/info"):
-            return 200, {"version": self.version}, {}
+            return 200, {"version": self.version, **({"configPath": self.config_path} if self.config_path else {})}, {}
         if (method, path) == ("GET", "/api/settings"):
             answer = 200, json.loads(json.dumps(self.settings)), {"X-Config-Version": str(self.revision)}
             if self.on_read:

@@ -164,6 +164,8 @@ def uninstall(purge=False, dry_run=False, without_phonebox=False, say=print):
         say("This was a dry run. Nothing was changed.")
         return
     end_commands()
+    if (SHARE / "state/muted-microphones.json").exists() and computer.PROGRAM.exists():
+        subprocess.run([*computer.HELPER, "unmute"], capture_output=True, check=False, timeout=30)
     computer.stop_agents()
     if not without_phonebox:
         if changes:

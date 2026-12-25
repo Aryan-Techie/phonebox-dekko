@@ -25,6 +25,7 @@ if WINDOWS:
 
     sys.path.insert(0, str(ROOT / "helper"))
     from dekko import windows
+    from dekko_helper.common import is_ours
     from dekko_helper.windows import apps, desktop, live, pictures, programs, sound, system, theme, trust
 
 TODAY = time.strftime("%Y-%m-%d")
@@ -80,7 +81,7 @@ class Windows(unittest.TestCase):
         (self.roaming / "Dekko/config.json").write_text(json.dumps({"phonebox": self.box.address, **value}), encoding="utf-8")
 
     def tap(self, id, value=None):
-        """Starts what PhoneBox would start, as it would."""
+        """Starts what PhoneBox would start. (Without a number PhoneBox has Windows' shell start it, which gives no answer.)"""
         item = next(item for item in self.box.settings["shortcuts"] if item["id"] == "dekko-" + id)
         self.assertEqual("value" in item, value is not None, item)
         program = re.sub("^~/", lambda _: str(self.home) + "/", item["cmd"])
@@ -145,8 +146,8 @@ class Windows(unittest.TestCase):
         self.assertEqual(pings(), [])
         self.assertTrue(until(lambda: "long" not in self.pushed("running")))
         self.assertEqual(self.pushed("ran"), {"id": "bad", "ok": False}, "a stopped command neither worked nor failed")
-        for words in (["volume", 30], ["output", 1], ["refresh"]):      # a computer without loudspeakers has nothing to say about them
-            self.assertIn(self.tap(*words), (0, 1), words)
+        for words in (["volume", 30], ["output", 1], ["refresh"]):      # also on a computer without loudspeakers
+            self.assertEqual(self.tap(*words), 0, words)
 
     def test_6_tasks(self):
         rent = self.pushed("tasks")["today"][0]["n"]
@@ -243,6 +244,7 @@ class Parts(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             for source in ("File Explorer", str(ROOT), str(ROOT / "demo/logo.webp"), str(ROOT / "docs/media/logo.png"), str(ROOT / "dashboard/dekko.ico")):
                 out = Path(folder, "icon.png")
+                out.unlink(missing_ok=True)
                 if not pictures.icon(source, out, 168) and source.endswith(".webp"):
                     continue      # a Windows Server has nothing that reads WebP
                 self.assertEqual(out.read_bytes()[16:24], bytes((0, 0, 0, 168)) * 2)
@@ -256,6 +258,21 @@ class Parts(unittest.TestCase):
         self.assertIn(system.quiet(), (True, False, None))
         self.assertIn("background", theme.read())
         self.assertTrue(system.screenshots().is_dir())
+
+    def test_a_microphone_that_is_not_there_is_remembered(self):
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(live, "MUTED", Path(folder, "muted.json")):
+            live.MUTED.write_text('["a headset that was unplugged"]')
+            live.unmute()
+            self.assertEqual(live.muted(), ["a headset that was unplugged"])
+            live.MUTED.write_text("[]")
+            live.unmute()
+            self.assertFalse(live.MUTED.exists())
+
+    def test_whose_phonebox_it_is(self):
+        self.assertTrue(is_ours({}))
+        self.assertTrue(is_ours({"configPath": __file__}))
+        with mock.patch.object(Path, "stat", side_effect=PermissionError):
+            self.assertFalse(is_ours({"configPath": r"C:\Users\other\AppData\Roaming\PhoneBox\config.json"}))
 
     def test_what_opens_a_note(self):
         self.assertTrue(programs.has_app("https"))

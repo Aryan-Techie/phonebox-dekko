@@ -12,7 +12,7 @@ USAGE = """these are the words it knows:
   run <id>                      its command, and wait for it
   volume <0-100>                output <n>          refresh
   media prev|playpause|next     seek <ms>           lyrics 0|1
-  dnd   microphone   screenshot   screenshots-folder   record   lock   screen-saver   sleep
+  dnd   microphone   unmute   screenshot   screenshots-folder   record   lock   screen-saver   sleep
   join <n>                      open a meeting's link
   task <address or file>        show a task in Todoist or in your notes
   page <name>                   tasks, shortcuts, music, controls, standby, next or previous
@@ -73,6 +73,8 @@ def main(words):
         agent.request("media/" + word, "POST")
     elif command == "microphone":
         part("live").toggle_mute(config["live"]["ignore"])
+    elif command == "unmute":
+        part("live").unmute()
     elif command == "seek":
         agent.request(f"media/seek?ms={value()}", "POST")
     elif command == "lyrics":

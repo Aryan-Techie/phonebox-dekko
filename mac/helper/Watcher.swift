@@ -191,8 +191,8 @@ final class Watcher {
             return (devices as? [[String: Any]] ?? []).contains { now - (($0["lastSeen"] as? Double) ?? 0) < 20_000 }
         }
         let online = anyIsHere(agent.json("phones")) || anyIsHere((agent.json("browsers") as? [String: Any])?["browsers"])
-        let isBack = online && !phoneOnline
-        phoneOnline = online
+        let isBack = online && !phoneOnline && agent.isOurs
+        phoneOnline = online && (phoneOnline || isBack)
         if isBack { sendAll() }
     }
 
@@ -276,7 +276,9 @@ final class Watcher {
             if ticks % 2 == 0 { lookAtBrowser() }
         }
         every(10) { [self] in lookForPhone() }
-        every(60) { [self] in if phoneOnline && !idle { sendAll() } }
+        every(60) { [self] in
+            if phoneOnline && !idle { sendAll() } else if !Live.muted().isEmpty { checkLive() }   // the phone went away during a call
+        }
         lookForPhone()
         log("watching \(config.items.count) shortcuts")
         RunLoop.main.run()

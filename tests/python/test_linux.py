@@ -232,6 +232,21 @@ class Taps(OnLinux):
         self.assertEqual(muted(), ["usb"])      # not the one nobody uses
         self.computer.helper("microphone")
         self.assertEqual(muted(), [])
+        kept = self.computer.share / "state/muted-microphones.json"
+        self.assertFalse(kept.exists())
+        self.computer.helper("microphone")
+        self.computer.write_state(sources=[source for source in SOURCES if source["name"] != "usb"], recorders=[])      # pulled out while it was muted
+        self.computer.helper("unmute")
+        self.assertEqual(json.loads(kept.read_text()), ["usb"])
+        self.computer.write_state(sources=[{**source, "mute": source["name"] == "usb"} for source in SOURCES])
+        self.computer.helper("unmute")
+        self.assertEqual((muted(), kept.exists()), ([], False), "it gets its sound back when it returns")
+
+    def test_uninstall_gives_the_sound_back(self):
+        self.computer.write_state(sources=SOURCES, recorders=RECORDERS)
+        self.computer.helper("microphone")
+        self.computer.dekko("uninstall")
+        self.assertIn("pactl set-source-mute usb 0", self.computer.called())
 
     def test_buttons(self):
         self.computer.helper("dnd")
@@ -280,6 +295,7 @@ class Taps(OnLinux):
             self.computer.helper("dnd")      # any tap makes the watcher look
             self.assertTrue(until(lambda: self.pushed("live")["microphone"] == []))
             self.assertTrue(until(lambda: "pactl set-source-mute usb 0" in self.computer.log.read_text()), "it stayed muted")
+            self.assertTrue(until(lambda: not (self.computer.share / "state/muted-microphones.json").exists()))
             self.screen.windows.pop()
             self.screen.tell("closewindow>>2")
             self.assertTrue(until(lambda: self.pushed("running") == []), "it did not hear of a closed window")
@@ -449,7 +465,7 @@ class Parts(unittest.TestCase):
             return mock.Mock(returncode=0)
         item = {"id": "big", "name": "Big", "app": "Big", "icon": None, "glyph": None, "colours": None}
         with mock.patch.object(icons.subprocess, "run", side_effect=helper):
-            self.assertEqual(icons.picture(item, "helper")["letter"], "B")
+            self.assertEqual(icons.picture(item, ["helper"])["letter"], "B")
 
     def test_who_listens(self):
         answers = {"sources": SOURCES, "source-outputs": RECORDERS}

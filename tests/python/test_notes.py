@@ -143,6 +143,24 @@ class Changing(Folder):
         notes.change(self.lists("a.md")[1][0]["id"], "done", None, TODAY)
         self.assertEqual(path.read_bytes(), b"caf\xe9\n- [x] One\n- [ ] Two \xff\n")
 
+    def test_what_windows_powershell_writes(self):
+        text = "Buy eggs due:2026-12-25\r\nCall Zoë 🌱\r\n"
+        for name, mark in (("utf-16-le", b"\xff\xfe"), ("utf-16-be", b"\xfe\xff"), ("utf-8", b"\xef\xbb\xbf")):      # `echo "Buy eggs" > todo.txt` makes the first
+            path = self.home / "todo.txt"
+            path.write_bytes(mark + text.encode(name))
+            self.assertEqual(self.texts("todo.txt"), [["Buy eggs"], ["Call Zoë 🌱"]], name)
+            notes.change(self.lists("todo.txt")[1][0]["id"], "done", None, TODAY)
+            self.assertEqual(path.read_bytes(), mark + text.replace("Call", "x 2026-12-25 Call").encode(name), name)
+        path.write_bytes(b"\xef\xbb\xbfx 2026-12-02 Done\nOpen\n")
+        self.assertEqual(self.texts("todo.txt"), [[], ["Open"]], "the mark hides that the first is done")
+
+    def test_a_file_written_in_two_ways(self):
+        path, added = self.home / "todo.txt", "Buy eggs\r\nMilk\r\n".encode("utf-16-le")      # `echo "Buy eggs" >> todo.txt`, to a file from another program
+        path.write_bytes(b"Pay rent\nCall\n" + added)
+        self.assertEqual(self.texts("todo.txt"), [[], ["Pay rent", "Call"]], "only what can be read is shown")
+        notes.change(self.lists("todo.txt")[1][0]["id"], "done", None, TODAY)
+        self.assertEqual(path.read_bytes(), b"x 2026-12-25 Pay rent\nCall\n" + added)
+
     def test_dates(self):
         day = date(2027, 1, 2)
         self.assertEqual(self.change("- [ ] Old 📅 2026-12-24 ⏫\n", "weekend", day), "- [ ] Old 📅 2027-01-02 ⏫\n")

@@ -8,6 +8,9 @@
 - Apps with their own icons and dots, websites in windows of their own, folders, commands, tasks, music, volume and sound outputs, Do Not Disturb, screenshot, lock, the light for microphone and camera, Standby when you lock or leave. The phone follows Windows' light or dark mode and your accent colour. Not there yet: recording the screen
 - [What is different on Windows](docs/SETUP.md#3-on-windows), and [what was tried](docs/TESTING.md)
 - `dekko pair` and the settings page say what the system may ask when a device is added
+- A microphone you muted from the phone gets its sound back also when the phone went away during the call, when the headset was unplugged in between, and when you uninstall Dekko
+- With two people signed in on one computer, Dekko talks only to the PhoneBox of the one it runs for
+- A `todo.txt` made by Windows PowerShell can be read and ticked
 
 ## 1.7.0 (2026-12-25)
 

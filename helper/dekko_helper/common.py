@@ -30,6 +30,19 @@ def number(text):
     return value % 900000 + 1
 
 
+def is_ours(info):
+    """Whether PhoneBox runs for the user this runs for. There is one port for the whole computer: with two people signed in,
+    the PhoneBox that answers may be the other's, and so may the phone. (dekko_tasks.py has the same function.)"""
+    for place in (Path(info["configPath"]), Path(info["configPath"]).parent) if info and info.get("configPath") else ():
+        try:
+            return place.stat().st_uid == os.getuid() if sys.platform != "win32" else bool(place.stat())
+        except FileNotFoundError:
+            continue
+        except OSError:      # in a home folder that is closed to us
+            return False
+    return True
+
+
 def private(path, flags):
     """For open(): a file only the user can read."""
     return os.open(path, flags, 0o600)

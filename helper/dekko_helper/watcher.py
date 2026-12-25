@@ -9,7 +9,7 @@ import threading
 import time
 
 from . import covers, meetings, part
-from .common import Agent, Config, log
+from .common import Agent, Config, is_ours, log
 
 apps, commands, ears, live, pictures, sound, system, theme = map(part, ("apps", "commands", "ears", "live", "pictures", "sound", "system", "theme"))
 
@@ -62,7 +62,10 @@ class Watcher:
         self.send_meetings()
 
     def send_outputs(self):
-        self.send("outputs", sound.outputs(self.config["controls"]["hideOutputs"]))
+        try:
+            self.send("outputs", sound.outputs(self.config["controls"]["hideOutputs"]))
+        except OSError:      # one went away in this very moment, which is about to be news of its own
+            self.soon("outputs", 1)
 
     def send_windows(self):
         try:
@@ -117,11 +120,18 @@ class Watcher:
         if not self.config["live"]["show"]:
             return
         if listeners or not self.live:
-            self.live = live.microphone(self.config["live"]["ignore"])
-            if not self.live["microphone"] and live.muted():
-                live.unmute()
+            try:
+                self.live = live.microphone(self.config["live"]["ignore"])
+            except OSError:      # a microphone went away in this very moment
+                return self.soon("live", 1)
+            self.give_sound_back()
         self.live = {**self.live, "camera": live.camera_runs()}
         self.send("live", self.live)
+
+    def give_sound_back(self):
+        """The next call never starts muted."""
+        if live.muted() and not self.live.get("microphone"):
+            live.unmute()
 
     def send_away(self):
         """First Standby, then a dark screen. Never while something plays or in a call: then somebody sits there and only
@@ -189,7 +199,8 @@ class Watcher:
         def any_is_here(devices):
             return any(time.time() * 1000 - (device.get("lastSeen") or 0) < 20_000 for device in devices or [])
         online = any_is_here(self.agent.json("phones")) or any_is_here((self.agent.json("browsers") or {}).get("browsers"))
-        is_back, self.phone_online = online and not self.phone_online, online
+        is_back = online and not self.phone_online and is_ours(self.agent.json("info"))
+        self.phone_online = online and (self.phone_online or is_back)
         if is_back:
             self.send_all()
 
@@ -224,6 +235,9 @@ class Watcher:
             self.ears.listen_to_sound()
             if self.phone_online and not self.is_idle():
                 self.send_all()
+            elif live.muted():      # the phone went away during the call
+                self.live = {}
+                self.send_live()
         elif name == "round":
             self.soon(name, 2)
             self.ticks += 1

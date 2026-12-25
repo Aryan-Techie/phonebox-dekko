@@ -5,6 +5,8 @@ import time
 import urllib.error
 import urllib.request
 
+from .tasks import is_ours
+
 TESTED = ("0.13",)     # PhoneBox versions this release was tried with
 DIRECT = urllib.request.build_opener(urllib.request.ProxyHandler({}))      # a proxy for the internet must never see this
 
@@ -72,6 +74,8 @@ class PhoneBox:
 
     def settings(self):
         """(the settings, their version). The version goes back with `save`, so a change by someone else is noticed."""
+        if not is_ours(self._json("info")):
+            raise PhoneBoxError("The PhoneBox that answers here belongs to somebody else who is signed in on this computer. Nothing was changed. Quit it there, then start yours.")
         with self._ask("settings") as answer:
             version = answer.headers.get("X-Config-Version")
             if not version:

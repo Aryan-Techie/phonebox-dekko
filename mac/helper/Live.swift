@@ -82,20 +82,22 @@ enum Live {
     /// that the watcher can give it back when the last app stops listening: the next call never starts muted.
     static func toggleMute() {
         let inputs = Sound.inputsInUse().filter(Sound.canMute)
-        if inputs.isEmpty || inputs.allSatisfy(Sound.isMuted) { return unmute() }
+        if inputs.isEmpty || inputs.allSatisfy(Sound.isMuted) { return unmute(also: inputs) }
         let before = muted()
         let levels = inputs.map { (Sound.uid($0), Sound.mute($0)) }
         let all = before.merging(levels) { first, _ in first }   // muted twice: the level from before the first time counts
         try? JSONEncoder().encode(all).write(to: Files.mutedMicrophones)
     }
 
-    static func unmute() {
-        let levels = muted()
+    /// One that was unplugged in the meantime stays on the list: it is still muted when it comes back.
+    static func unmute(also others: [AudioObjectID] = []) {
+        var left = muted()
         for input in Sound.inputs() {
-            if let level = levels[Sound.uid(input)] { Sound.unmute(input, level: level) }
-            else if Sound.inputsInUse().contains(input), Sound.isMuted(input) { Sound.unmute(input, level: 1) }   // muted by something else, but the tap says on
+            if let level = left.removeValue(forKey: Sound.uid(input)) { Sound.unmute(input, level: level) }
+            else if others.contains(input), Sound.isMuted(input) { Sound.unmute(input, level: 1) }   // muted by something else, but the tap says on
         }
-        try? FileManager.default.removeItem(at: Files.mutedMicrophones)
+        if left.isEmpty { try? FileManager.default.removeItem(at: Files.mutedMicrophones) }
+        else { try? JSONEncoder().encode(left).write(to: Files.mutedMicrophones) }
     }
 
     /// The microphones Dekko muted, with their level from before.

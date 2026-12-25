@@ -15,7 +15,7 @@ import time
 import winreg
 from pathlib import Path
 
-from .common import ROOT, SHARE, InstallError, copy_helper
+from .common import ROOT, SHARE, InstallError, copy_helper, same
 
 sys.path.insert(0, str(ROOT / "helper"))
 from dekko_helper.windows import api, apps, events, jobs, keeper, system, theme  # noqa: E402
@@ -153,9 +153,10 @@ def start_agents(chosen):
 
 def _forget_old_pythons():
     """An update may bring a newer Python. By now nothing on the phone starts the one before, but it may still run this very
-    update: a folder in use cannot be renamed, and waits for the next time."""
+    update: a folder in use cannot be renamed, and waits for the next time. A settings page from before the update is the older
+    one itself, so the one that `dekko` names stays as well."""
     for folder in FOLDER.glob("python-*"):
-        if folder != WINDOWLESS.parent:
+        if folder.name not in (WINDOWLESS.parent.name, Path(new_command()[0]).parent.name):
             gone = folder.with_name(f"python-gone-{os.getpid()}")
             try:
                 folder.rename(gone)
@@ -201,7 +202,7 @@ def _delete(root, place, name):
 # ---- the command, the Start menu, and Windows' list of installed apps. install.ps1 asks for these with `dekko settle`
 
 def came_with_installer():
-    return ROOT == FOLDER / "app"
+    return same(ROOT, FOLDER / "app")
 
 
 def settle(version):
@@ -232,9 +233,11 @@ def leave():
         winreg.DeleteKey(winreg.HKEY_CURRENT_USER, INSTALLED)
     except OSError:
         pass
-    # only what is Dekko's by name, in a folder nobody else has. `ping` is how a batch file waits
-    parts = " ".join(f'"{FOLDER / name}"' for name in ("app", "bin", "cache", "data", *(path.name for kind in ("python-*", "new-*") for path in FOLDER.glob(kind))))
-    subprocess.Popen(f'"{os.environ["COMSPEC"]}" /d /s /c "ping -n 4 127.0.0.1 > nul & rmdir /s /q {parts} & rmdir "{FOLDER}""', cwd=os.environ["SystemRoot"], creationflags=0x08000000, close_fds=True)
+    for half in FOLDER.glob("new-*"):      # of an installer that was stopped
+        shutil.rmtree(half, ignore_errors=True)
+    # only what is Dekko's by name, in a folder nobody else has, and not if somebody has installed it again by then. `ping` is how a batch file waits
+    parts = " ".join(f'"{FOLDER / name}"' for name in ("app", "bin", "cache", "data", *(path.name for path in FOLDER.glob("python-*"))))
+    subprocess.Popen(f'"{os.environ["COMSPEC"]}" /d /s /c "ping -n 4 127.0.0.1 > nul & if not exist "{FOLDER}\\new-*" (reg query "HKCU\\{INSTALLED}" > nul 2> nul || (rmdir /s /q {parts} & rmdir "{FOLDER}"))"', cwd=os.environ["SystemRoot"], creationflags=0x08000000, close_fds=True)
 
 
 def _with(folders, ours):
@@ -276,7 +279,7 @@ def update(say):
     script = "irm https://raw.githubusercontent.com/Aryan-Techie/phonebox-dekko/main/install.ps1 | iex"
     if os.environ.get("DEKKO_FROM"):      # not from the internet: a test, or somebody working on Dekko
         script = "iex (Get-Content -Raw $env:LOCALAPPDATA\\Dekko\\app\\install.ps1)"
-    done = subprocess.run(["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", "$ErrorActionPreference = 'Stop'; " + script],
+    done = subprocess.run([str(Path(os.environ["SystemRoot"], r"System32\WindowsPowerShell\v1.0\powershell.exe")), "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", "$ErrorActionPreference = 'Stop'; " + script],
                           env={**{name: value for name, value in os.environ.items() if name.upper() != "PSMODULEPATH"}, "DEKKO_UPDATE": "1"}, check=False)      # PowerShell 7's modules are not for this one
     if done.returncode:
         raise InstallError("There was no update. What went wrong is above.")
