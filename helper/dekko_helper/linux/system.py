@@ -4,11 +4,12 @@ import signal
 import time
 from pathlib import Path
 
-from .common import HOME, first, launch, output
+from ..common import STATE
+from .programs import first, launch, output
 
 DESKTOPS_WITH_A_LOCK = {"GNOME", "KDE", "XFCE", "X-Cinnamon", "Cinnamon", "MATE", "Budgie", "COSMIC", "Pantheon", "Unity", "LXQt"}
 LOCKERS = ("hyprlock", "swaylock", "gtklock", "waylock", "i3lock")
-RECORDING = HOME / "state" / "recording"      # the recorder's process id and the file it writes
+RECORDING = STATE / "recording"      # the recorder's process id and the file it writes
 
 
 def _is(*names):
@@ -76,7 +77,7 @@ def has_quiet():
     return bool(_quiet_ways())
 
 
-def quiet():
+def _quiet():
     """(whether notifications are silent, the command that changes it), or None when nothing answers."""
     for ask, is_on, switch in _quiet_ways():
         text = output(ask, 2)
@@ -86,12 +87,16 @@ def quiet():
     return None
 
 
+def quiet():
+    now = _quiet()
+    return now[0] if now else None
+
+
 def toggle_quiet():
-    now = quiet()
+    now = _quiet()
     if now:
         output(now[1])
-    after = quiet()
-    return after[0] if after else None
+    return quiet()
 
 
 # ---- pictures and videos of the screen

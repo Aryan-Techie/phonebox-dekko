@@ -5,7 +5,7 @@ import os
 import socket
 import struct
 
-from .common import RUNTIME
+from .programs import RUNTIME
 
 DISPLAY, REGISTRY, SEAT, NOTIFIER, FIRST = 1, 2, 3, 4, 5      # the numbers this connection gives its objects
 

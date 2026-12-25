@@ -5,16 +5,16 @@ in an event's notes, which PhoneBox leaves out; those are looked up in the calen
 computer: the phone gets a number and asks for the meeting by it.
 """
 import json
-import os
 import re
 import threading
 import time
 import urllib.request
 from datetime import datetime
 
-from .common import HOME, launch, number
+from . import part
+from .common import STATE, number, private
 
-LINKS = HOME / "state" / "meeting-links.json"
+LINKS = STATE / "meeting-links.json"
 SERVICES = (("Meet", "meet.google.com"), ("Zoom", "zoom.us"), ("Teams", "teams.microsoft.com"), ("Teams", "teams.live.com"), ("Webex", "webex.com"), ("FaceTime", "facetime.apple.com"),
             ("Whereby", "whereby.com"), ("Jitsi", "meet.jit.si"))
 READ_FEEDS_EVERY = 15 * 60      # s
@@ -119,10 +119,10 @@ class Meetings:
     @staticmethod
     def _keep(links):
         LINKS.parent.mkdir(parents=True, exist_ok=True)
-        part = LINKS.with_suffix(".new")
-        with open(os.open(part, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w", encoding="utf-8") as file:
+        new = LINKS.with_suffix(".new")
+        with open(new, "w", encoding="utf-8", opener=private) as file:
             json.dump(links, file)
-        part.replace(LINKS)
+        new.replace(LINKS)
 
 
 def join(n):
@@ -132,5 +132,5 @@ def join(n):
         return False
     if not link.startswith("https://"):
         return False
-    launch(["xdg-open", link], "meeting")
+    part("programs").show(link, "meeting")
     return True

@@ -1,7 +1,8 @@
 """Sound outputs and the volume, through PipeWire's or PulseAudio's pactl."""
 import json
 
-from .common import log, number, output
+from ..common import log, number
+from .programs import output
 
 
 def _sinks():

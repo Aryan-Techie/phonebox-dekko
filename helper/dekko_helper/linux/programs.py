@@ -1,37 +1,15 @@
-"""PhoneBox, the checked config, and starting programs."""
-import json
+"""Starting programs, and asking them."""
 import os
 import re
 import shlex
 import shutil
 import subprocess
-import sys
-import time
-import urllib.request
 from pathlib import Path
 
-HOME = Path(os.environ.get("DEKKO_HOME") or "~/.local/share/dekko").expanduser()
 RUNTIME = Path(os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}")
-DIRECT = urllib.request.build_opener(urllib.request.ProxyHandler({}))      # PhoneBox is on this computer: never through a proxy
 
 
-def log(text):
-    print(time.strftime("%Y-%m-%dT%H:%M:%S"), text, file=sys.stderr, flush=True)
-
-
-def fail(text):
-    sys.exit(f"dekko-linux: {text}")
-
-
-def number(text):
-    """A small number that always stands for the same text (dekko_tasks.py and the Mac helper have the same function)."""
-    value = 5381
-    for byte in text.encode():
-        value = (value * 33 & 0xFFFFFFFF) ^ byte
-    return value % 900000 + 1
-
-
-def join_session():
+def get_ready():
     """Whoever starts this may know little about the desktop: PhoneBox and the watcher can run before it does. What is
     missing in the environment is asked from systemd, where desktops leave it."""
     os.environ["XDG_RUNTIME_DIR"] = str(RUNTIME)
@@ -68,47 +46,13 @@ def launch(words, name="app", folder=None):
     return subprocess.Popen(words, cwd=folder, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
 
 
+def show(what, name):
+    """An address, a file or a folder, in whatever usually opens it."""
+    launch(["xdg-open", str(what)], name)
+
+
 def split(command):
     try:
         return shlex.split(command)
     except ValueError:
         return command.split()
-
-
-class Config:
-    """The copy the installer checked and filled in."""
-
-    def __init__(self):
-        try:
-            self.all = json.loads((HOME / "config.json").read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            fail("there is no config yet. Run ./dekko install")
-        self.items = self.all["shortcuts"]["grid"] + self.all["shortcuts"]["dock"]
-
-    def __getitem__(self, part):
-        return self.all[part]
-
-
-class Agent:
-    """PhoneBox's local API."""
-
-    def __init__(self, address):
-        self.address = address.rstrip("/")
-
-    def request(self, path, method="GET", body=None):
-        data = None if body is None else json.dumps(body, ensure_ascii=False).encode()
-        request = urllib.request.Request(f"{self.address}/api/{path}", data=data, method=method, headers={"Content-Type": "application/json"} if data else {})
-        try:
-            with DIRECT.open(request, timeout=5) as answer:
-                return answer.read()
-        except OSError:      # also what urllib raises for an error status
-            return None
-
-    def json(self, path):
-        try:
-            return json.loads(self.request(path) or b"null")
-        except ValueError:
-            return None
-
-    def push(self, key, value):
-        return self.request("push/dekko-" + key, "POST", value) is not None

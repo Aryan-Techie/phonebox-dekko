@@ -3,7 +3,7 @@ import os
 import re
 from pathlib import Path
 
-from .common import first, launch, output, split
+from .programs import first, launch, output, split
 
 CHROMIUM = ("chromium", "chrome", "brave", "msedge", "microsoft-edge", "vivaldi", "opera", "helium", "thorium")
 STARTERS = ("env", "sh", "bash", "flatpak", "snap", "gtk-launch", "uwsm-app", "uwsm", "xdg-terminal-exec", "python3", "python", "java", "electron", "gapplication")

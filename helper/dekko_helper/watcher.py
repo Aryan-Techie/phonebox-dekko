@@ -1,36 +1,23 @@
 """The part that keeps running. It tells the phone what changed: open apps and sites, sound outputs, the lock, music and
 its cover, a microphone or camera in use, whether anybody is there, the desktop's colours.
 
-It costs little because it mostly waits: the window manager and the sound server say when something changes. The song is
-asked from PhoneBox every 2 s, the lock and the theme are looked at along with it. With no phone connected, or with the
-screens off, it asks for next to nothing.
+It costs little because it mostly waits, with the ears of the system it runs on. The song is asked from PhoneBox every
+2 s, the lock and the theme are looked at along with it. With no phone connected, or with the screens off, it asks for next
+to nothing.
 """
-import os
-import selectors
-import socket
-import subprocess
 import threading
 import time
 
-from . import apps, commands, desktop, live, meetings, pictures, sound, system, theme
-from .common import RUNTIME, Agent, Config, join_session, log
-from .idle import Idle
+from . import covers, meetings, part
+from .common import Agent, Config, log
 
-TAPS = RUNTIME / "dekko-taps.sock"      # every `dekko-linux` a tap on the phone starts says so here, and the dots follow at once
+apps, commands, ears, live, pictures, sound, system, theme = map(part, ("apps", "commands", "ears", "live", "pictures", "sound", "system", "theme"))
+
 MUSIC_SITES = ("music.youtube.com", "open.spotify.com", "soundcloud.com", "music.apple.com", "music.amazon.", "jiosaavn.com", "gaana.com", "deezer.com",
                "tidal.com", "bandcamp.com")
 MUSIC_TITLES = ("youtube music", "spotify", "soundcloud", "apple music", "amazon music", "jiosaavn", "gaana", "deezer", "tidal", "bandcamp")
-VIDEO_PLAYERS = ("vlc", "mpv", "celluloid", "totem", "haruna", "smplayer", "kodi", "plex", "jellyfin", "stremio", "freetube", "clapper", "showtime")
-BROWSERS = (*apps.CHROMIUM, "firefox", "zen", "librewolf", "epiphany", "falkon", "plasma-browser-integration", "waterfox", "floorp")
-
-
-def tell_watcher(what=b"tap"):
-    """Called by a command that may have changed something the watcher shows."""
-    with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as link:
-        try:
-            link.sendto(what, str(TAPS))
-        except OSError:
-            pass      # nobody is watching
+VIDEO_PLAYERS = ("vlc", "mpv", "celluloid", "totem", "haruna", "smplayer", "kodi", "plex", "jellyfin", "stremio", "freetube", "clapper", "showtime", "mpc-hc", "mpc-be", "potplayer")
+BROWSERS = (*apps.CHROMIUM, "edge", "firefox", "zen", "librewolf", "epiphany", "falkon", "plasma-browser-integration", "waterfox", "floorp")
 
 
 class Watcher:
@@ -40,14 +27,17 @@ class Watcher:
         self.app_of = {}
         self.meetings = meetings.Meetings(self.config, self.agent) if self.config["meetings"]["enabled"] else None
         self.sent, self.jobs = {}, {}      # push key -> the value the phone has; name of a job -> when it is due
-        self.phone_online, self.sound = False, None
-        self.desktop, self.windows, self.last_tap, self.ticks = None, [], time.monotonic(), 0
+        self.phone_online = False
+        self.windows, self.last_tap, self.ticks = [], time.monotonic(), 0
         self.song, self.song_is_music, self.cover_for, self.cover = "", False, "", None
         self.theme_stamp, self.recording = "", None
-        self.live, self.playing, self.idle = {}, False, None
+        self.live, self.playing = {}, False
         standby = self.config["standby"]
         self.waits = {key: minutes * 60 for key, minutes in (("away", standby["whenAway"]), ("dark", standby["darkAfter"])) if minutes}
-        self.selector = selectors.DefaultSelector()
+        self.ears = ears.Ears(self)
+
+    def find_apps(self):
+        self.app_of = {item["id"]: apps.find(item["app"]) for item in self.config.items if item.get("app")}
 
     # ---- sending
 
@@ -62,7 +52,7 @@ class Watcher:
         """Now and then everything goes out again, in case PhoneBox lost something."""
         self.sent, self.theme_stamp = {}, ""
         self.send_lock()
-        self.send("outputs", sound.outputs(self.config["controls"]["hideOutputs"]))
+        self.send_outputs()
         self.send_windows()
         self.send_theme()
         self.check_song()
@@ -71,11 +61,15 @@ class Watcher:
         self.send_quiet()
         self.send_meetings()
 
+    def send_outputs(self):
+        self.send("outputs", sound.outputs(self.config["controls"]["hideOutputs"]))
+
     def send_windows(self):
         try:
-            self.windows = self.desktop.windows() if self.desktop else []
+            self.windows = self.ears.desktop.windows() if self.ears.desktop else []
         except (OSError, ValueError):
-            return self.lose_desktop()
+            self.windows = []
+            return self.ears.lose_desktop()
         kinds = {window.kind for window in self.windows}
         self.send("running", [item["id"] for item in self.config.items
                               if (commands.is_running(item["id"]) if item.get("run") else any(self.owns(item, kind) for kind in kinds))])
@@ -89,9 +83,9 @@ class Watcher:
     def send_lock(self):
         if self.config["standby"]["onLock"]:
             try:
-                self.send("locked", system.is_locked(self.desktop))
+                self.send("locked", system.is_locked(self.ears.desktop))
             except OSError:
-                self.lose_desktop()
+                self.ears.lose_desktop()
 
     def send_theme(self):
         if self.config["theme"] != "desktop":
@@ -108,8 +102,8 @@ class Watcher:
     def send_quiet(self):
         if self.config["controls"]["focusShortcut"]:
             now = system.quiet()
-            if now:
-                self.send("dnd", {"on": now[0]})
+            if now is not None:
+                self.send("dnd", {"on": now})
 
     def send_meetings(self):
         found = self.meetings and self.meetings.read()
@@ -119,7 +113,7 @@ class Watcher:
                 self.agent.push("notify", found[1])
 
     def send_live(self, listeners=True):
-        """The sound server says when an app starts to record, so in between only the camera is looked at."""
+        """Where the sound server says when an app starts to record, only the camera is looked at in between."""
         if not self.config["live"]["show"]:
             return
         if listeners or not self.live:
@@ -133,9 +127,8 @@ class Watcher:
         """First Standby, then a dark screen. Never while something plays or in a call: then somebody sits there and only
         listens."""
         there = self.playing or self.live.get("microphone") or self.live.get("camera") or time.monotonic() - self.last_tap < 60
-        if self.idle:
-            for key, quiet in self.idle.now.items():
-                self.send(key, quiet and not there)
+        for key, quiet in self.ears.quiet().items():
+            self.send(key, quiet and not there)
 
     def send_recording(self):
         """Notices a recorder that was ended by something other than a tap."""
@@ -181,12 +174,12 @@ class Watcher:
         country = self.config["music"]["coverSearch"] if self.song_is_music else None
 
         def load():      # may take seconds, so everything else goes on
-            found = pictures.search_cover(title, artist, length, country) if country else None
+            found = covers.search(title, artist, length, country) if country else None
             data = self.agent.request(f"art?id={art}") if not found and art else None
             found = found or (pictures.cover(data) if data else None) or "none"
             if wanted == self.cover_for:
                 self.cover = found
-                tell_watcher(b"cover")
+                ears.tell_watcher(b"cover")
         threading.Thread(target=load, daemon=True).start()
 
     # ---- the phone, and whether anybody is there
@@ -202,93 +195,21 @@ class Watcher:
 
     def is_idle(self):
         try:
-            return time.monotonic() - self.last_tap > 120 and bool(self.desktop and self.desktop.is_dark())
+            return time.monotonic() - self.last_tap > 120 and self.ears.is_dark()
         except (OSError, ValueError):
             return False
 
     # ---- waiting
 
-    def find_desktop(self):
-        """At login this may run before the desktop does, and a desktop can end and start again."""
-        if self.desktop:
-            return
-        join_session()      # it also says where apps are
-        self.app_of = {item["id"]: apps.find(item["app"]) for item in self.config.items if item.get("app")}
-        self.desktop = desktop.find()
-        if self.desktop:
-            try:
-                link = self.desktop.listen()
-            except OSError:
-                self.desktop = None
-                return
-            self.selector.register(link, selectors.EVENT_READ, self.on_windows)
-            log(f"connected to {type(self.desktop).__name__}")
-            if self.phone_online:
-                self.send_windows()
-
-    def find_idle(self):
-        if self.idle or not self.waits or not self.desktop:
-            return
-        try:
-            self.idle = Idle(self.waits)
-        except OSError:
-            return      # not Wayland
-        self.selector.register(self.idle, selectors.EVENT_READ, self.on_idle)
-
-    def on_idle(self, idle):
-        try:
-            if idle.read():
-                self.soon("away", 0)
-        except OSError:
-            self.selector.unregister(idle)
-            idle.close()
-            self.idle = None
-
-    def lose_desktop(self):
-        for key in list(self.selector.get_map().values()):
-            if key.data == self.on_windows:
-                self.selector.unregister(key.fileobj)
-                key.fileobj.close()
-        self.desktop, self.windows = None, []
-
-    def on_windows(self, link):
-        try:
-            data = link.recv(65536)
-        except OSError:
-            data = b""
-        if not data:
-            self.lose_desktop()
-        elif self.desktop.is_change(data):
-            self.soon("windows", .15)
-
-    def on_sound(self, pipe):
-        data = os.read(pipe.fileno(), 65536)
-        if not data:      # the sound server went away; the round every minute looks again
-            self.selector.unregister(pipe)
-            self.sound = None
-            return
-        if b"on sink #" in data or b"on server" in data:
-            self.soon("outputs", .4)      # one change is announced several times
-        if b"on source" in data:      # a microphone, or an app that records with one
-            self.soon("live", .2)
-
-    def on_tap(self, link):
-        if link.recv(64) == b"cover":      # from the thread that loads them
+    def hear(self, what):
+        """A tap, or b"cover" from the thread that loads them."""
+        if what == b"cover":
             return self.soon("cover", 0)
         self.last_tap = time.monotonic()
         self.soon("windows", .3)
         self.soon("windows again", 1.5)      # an app takes a moment to open or close
         self.soon("quiet", .3)
         self.soon("live", 0)
-
-    def listen_to_sound(self):
-        if self.sound and self.sound.poll() is None:
-            return
-        try:
-            self.sound = subprocess.Popen(["pactl", "subscribe"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, env={**os.environ, "LC_ALL": "C.UTF-8"})
-            self.selector.register(self.sound.stdout, selectors.EVENT_READ, self.on_sound)
-        except OSError:
-            self.sound = None
 
     def soon(self, name, seconds):
         self.jobs[name] = min(self.jobs.get(name, 1e12), time.monotonic() + seconds)
@@ -297,11 +218,10 @@ class Watcher:
         if name == "phone":
             self.soon(name, 10)
             self.look_for_phone()
-            self.find_desktop()
-            self.find_idle()
+            self.ears.look()
         elif name == "everything":
             self.soon(name, 60)
-            self.listen_to_sound()
+            self.ears.listen_to_sound()
             if self.phone_online and not self.is_idle():
                 self.send_all()
         elif name == "round":
@@ -310,6 +230,7 @@ class Watcher:
             if self.phone_online and (self.ticks % 5 == 0 or not self.is_idle()):
                 self.send_lock()
                 self.send_theme()
+                self.ears.look_closely()
                 self.check_song()
                 self.send_live(listeners=False)
                 self.send_away()
@@ -321,7 +242,7 @@ class Watcher:
         elif name in ("windows", "windows again"):
             self.send_windows()
         elif name == "outputs":
-            self.send("outputs", sound.outputs(self.config["controls"]["hideOutputs"]))
+            self.send_outputs()
         elif name == "cover":
             self.send("cover", self.cover)
         elif name == "live":
@@ -333,21 +254,13 @@ class Watcher:
             self.send_quiet()
 
     def run(self):
-        TAPS.unlink(missing_ok=True)
-        taps = socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM)
-        taps.bind(str(TAPS))
-        self.selector.register(taps, selectors.EVENT_READ, self.on_tap)
-        self.find_desktop()
-        self.find_idle()
-        self.listen_to_sound()
-        log(f"watching {len(self.config.items)} shortcuts" + ("" if self.desktop else ". No window manager Dekko can talk to yet: Hyprland, Sway, i3 or niri"))
+        missing = self.ears.open()
+        log(f"watching {len(self.config.items)} shortcuts" + (f". {missing}" if missing else ""))
         self.soon("phone", 0)
         self.soon("round", 2)
         self.soon("everything", 60)
         while True:
-            wait = max(0, min(self.jobs.values()) - time.monotonic())
-            for key, _ in self.selector.select(wait):
-                key.data(key.fileobj)
+            self.ears.wait(max(0, min(self.jobs.values()) - time.monotonic()))
             for name in [name for name, due in self.jobs.items() if due <= time.monotonic()]:
                 del self.jobs[name]
                 self.do(name)

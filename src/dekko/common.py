@@ -32,6 +32,16 @@ def copy_file(source, target):
     shutil.copyfile(source, target)
 
 
+def copy_helper(lib, system):
+    """The helper in Python, without the half that is for the other system."""
+    folder = lib / "dekko_helper"
+    if folder.exists():
+        shutil.rmtree(folder)
+    for part in (".", system):
+        for source in sorted((ROOT / "helper/dekko_helper" / part).glob("*.py")):
+            copy_file(source, folder / part / source.name)
+
+
 def tilde(path):
     home = str(Path.home())
     return "~" + str(path)[len(home):] if str(path).startswith(home + "/") else str(path)

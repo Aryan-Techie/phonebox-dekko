@@ -20,8 +20,9 @@ from wayland import FakeWayland
 
 from dekko import icons, linux
 
-sys.path.insert(0, str(ROOT / "linux"))
-from dekko_linux import apps, idle, live, meetings, pictures, sound, system, theme  # noqa: E402
+sys.path.insert(0, str(ROOT / "helper"))
+from dekko_helper import covers, meetings  # noqa: E402
+from dekko_helper.linux import apps, idle, live, sound, system, theme  # noqa: E402
 
 TOOLS = ("pactl", "makoctl", "loginctl", "systemd-run", "xdg-open", "editor", "chromium", "xdg-settings", "gsettings", "xdg-terminal-exec", "foot", "hyprlock", "playerctl")
 SINKS = [
@@ -409,7 +410,7 @@ class Parts(unittest.TestCase):
         now = time.time() * 1000
         event = lambda title, start, **more: {"title": title, "start": now + start * 60000, "end": now + (start + 30) * 60000, "allDay": False, "calendar": "Work", "location": "", **more}      # noqa: E731
         with FakePhoneBox() as box, mock.patch.object(meetings, "LINKS", self.path / "links.json"):
-            from dekko_linux.common import Agent
+            from dekko_helper.common import Agent
             box.calendar = {"events": [event("Over", -90), event("Soon", 1, location="https://zoom.us/j/7"), event("Later", 300), event("Private", 20, calendar="Home")]}
             config = {"clock": "24h", "meetings": {"calendars": [{"name": "Studio", "include": ["work"]}], "minutesBefore": 2, "links": []}}
             reader = meetings.Meetings(config, Agent(box.address))
@@ -468,14 +469,14 @@ class Parts(unittest.TestCase):
         self.assertEqual([sound._kind(sink) for sink in SINKS], ["laptop", "headphones", "monitor", "speaker"])
 
     def test_covers_of_covers_are_left_alone(self):
-        self.assertEqual(pictures._plain("Paper Planets (Official Video) [HD]"), "paperplanets")
+        self.assertEqual(covers._plain("Paper Planets (Official Video) [HD]"), "paperplanets")
         songs = [{"trackName": "Slow Tide", "artistName": "Someone Else", "artworkUrl100": "https://x/other/100x100bb.jpg", "trackTimeMillis": 999000},
                  {"trackName": "Slow Tide", "artistName": "The Quiet Meridian", "artworkUrl100": "https://x/right/100x100bb.jpg", "trackTimeMillis": 214000}]
         answer = mock.MagicMock()
         answer.__enter__.return_value.read.return_value = json.dumps({"results": songs})
         with mock.patch("urllib.request.urlopen", return_value=answer):
-            self.assertEqual(pictures.search_cover("Slow Tide", "The Quiet Meridian", 214000, "US"), "https://x/right/600x600bb.jpg")
-            self.assertIsNone(pictures.search_cover("Slow Tide", "Nobody", 1000, "US"))
+            self.assertEqual(covers.search("Slow Tide", "The Quiet Meridian", 214000, "US"), "https://x/right/600x600bb.jpg")
+            self.assertIsNone(covers.search("Slow Tide", "Nobody", 1000, "US"))
 
 
 if __name__ == "__main__":

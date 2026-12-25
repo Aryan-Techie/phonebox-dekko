@@ -5,10 +5,10 @@ import subprocess
 import sys
 from pathlib import Path
 
-from .common import ROOT, SHARE, InstallError, copy_file
+from .common import ROOT, SHARE, InstallError, copy_helper
 
-sys.path.insert(0, str(ROOT / "linux"))
-from dekko_linux import apps, pictures, system, theme  # noqa: E402
+sys.path.insert(0, str(ROOT / "helper"))
+from dekko_helper.linux import apps, pictures, system, theme  # noqa: E402
 
 NAME = "computer"
 PYTHON = "/usr/bin/python3" if Path("/usr/bin/python3").exists() else shutil.which("python3") or sys.executable
@@ -97,14 +97,11 @@ def installed_apps():
 def build_tools(chosen, dry_run):
     """Nothing to build: the helper is Python. It is started by a file of two lines, so that Python keeps it compiled."""
     target = CACHE if dry_run else SHARE
-    folder = target / "lib" / "dekko_linux"
-    if folder.exists():
-        shutil.rmtree(folder)
-    for source in sorted((ROOT / "linux/dekko_linux").glob("*.py")):
-        copy_file(source, folder / source.name)
+    shutil.rmtree(target / "lib" / "dekko_linux", ignore_errors=True)      # what 1.7 and before called it
+    copy_helper(target / "lib", "linux")
     helper = target / HELPER.relative_to(SHARE)
     helper.parent.mkdir(parents=True, exist_ok=True)
-    helper.write_text(f"#!{PYTHON} -IS\nimport sys\nsys.path.insert(0, {str(folder.parent)!r})\nfrom dekko_linux.main import main\nmain(sys.argv[1:])\n")
+    helper.write_text(f"#!{PYTHON} -IS\nimport sys\nsys.path.insert(0, {str(target / 'lib')!r})\nfrom dekko_helper.main import main\nmain(sys.argv[1:])\n")
     helper.chmod(0o755)
     return helper
 

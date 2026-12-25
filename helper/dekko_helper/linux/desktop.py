@@ -9,7 +9,7 @@ import socket
 import struct
 from collections import namedtuple
 
-from .common import RUNTIME
+from .programs import RUNTIME
 
 # `order` counts from the window used last (0) back to the one not used for longest. `front`: it has the keyboard now
 Window = namedtuple("Window", "id kind title order front")

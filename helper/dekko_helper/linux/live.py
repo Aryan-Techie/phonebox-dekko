@@ -4,9 +4,10 @@ import json
 import os
 from pathlib import Path
 
-from .common import HOME, output
+from ..common import STATE
+from .programs import output
 
-MUTED = HOME / "state" / "muted-microphones.json"      # the microphones Dekko muted
+MUTED = STATE / "muted-microphones.json"      # the microphones Dekko muted
 METERS = ("pavucontrol", "pwvucontrol", "cava", "easyeffects")      # they measure, nobody listens
 CAMERAS = Path("/sys/module/uvcvideo/refcnt")      # how often a USB camera is open; most built-in ones count as USB
 
