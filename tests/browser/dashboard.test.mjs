@@ -90,6 +90,29 @@ test('tasks can come from notes, and the vault Obsidian knows is offered', async
   await apply();
 });
 
+test('makes a picture of the panel, without names and with what may be on it', async () => {
+  const about = () => tab.locator('#panel').getAttribute('aria-label');
+  const said = async (words) => { for (let i = 0; i < 100 && !(await about()).includes(words); i++) await tab.waitForTimeout(30); assert.ok((await about()).includes(words), `“${words}” in “${await about()}” ${await tab.locator('#made').innerText()}`); };
+  const seen = () => tab.evaluate(() => { const { data } = document.getElementById('panel').getContext('2d').getImageData(0, 0, 1080, 1350); let sum = 0; for (let i = 0; i < data.length; i += 401) sum = (sum * 31 + data[i]) % 1e9; return sum; });
+  await tab.click('#picture');
+  const many = await tab.locator('#leave-out button').count();
+  await said(`with ${many} icons`);
+  const first = await seen();
+  await tab.locator('#leave-out button').first().click();
+  await said(`with ${many - 1} icons`);
+  const second = await seen();
+  assert.notEqual(second, first, 'what was left out is gone');
+  await tab.fill('#words', 'It runs my desk');
+  await said('It runs my desk');
+  await tab.getByLabel('Names under the icons').check();
+  await tab.waitForFunction((old) => { const { data } = document.getElementById('panel').getContext('2d').getImageData(0, 0, 1080, 1350); let sum = 0; for (let i = 0; i < data.length; i += 401) sum = (sum * 31 + data[i]) % 1e9; return sum !== old; }, second);
+  const [picture] = await Promise.all([tab.waitForEvent('download'), tab.click('#save')]), png = readFileSync(await picture.path());
+  assert.equal(picture.suggestedFilename(), 'my-old-phone.png');
+  assert.deepEqual([png.toString('latin1', 1, 4), png.readUInt32BE(16), png.readUInt32BE(20)], ['PNG', 1080, 1350]);
+  await tab.click('#done');
+  assert.ok(await tab.locator('#show').isHidden());
+});
+
 test('a mistake is named and does not reach the file', async () => {
   const before = readFileSync(file, 'utf8');
   await tab.click('#add button:has-text("Website")');

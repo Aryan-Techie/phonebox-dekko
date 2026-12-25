@@ -42,6 +42,11 @@
       <button id="pair">Add an iPhone or iPad</button>
       <p class="hint">Or anything else with a browser. An Android phone connects through PhoneBox’s own app.</p>
     </section>
+    <section id="show-it">
+      <h2>Show it</h2>
+      <p>A picture of your panel to post or to send, with your icons and without their names.</p>
+      <button id="picture">Make a picture</button>
+    </section>
   </aside>
 </main>
 <dialog id="apps">
@@ -54,7 +59,22 @@
   <p id="waiting" role="status"></p>
   <button id="leave">Close</button>
 </dialog>
+<dialog id="show" aria-labelledby="show-name">
+  <canvas id="panel" width="1080" height="1350" role="img" aria-label="Your panel"></canvas>
+  <div>
+    <h2 id="show-name">A picture of your panel</h2>
+    <label class="words">Words <input id="words" maxlength="90" value="My old phone has a new job."></label>
+    <label class="switch"><span><b>Names under the icons</b></span><input id="names" type="checkbox" role="switch"></label>
+    <label class="switch"><span><b>Dark</b></span><input id="night" type="checkbox" role="switch"></label>
+    <h3 id="leave-name">Click what should not be on it</h3>
+    <div id="leave-out" role="group" aria-labelledby="leave-name"></div>
+    <p class="hint">Look at it before you post it: an icon can say where you work. It is drawn on this computer and sent nowhere.</p>
+    <div class="row"><button id="save" class="main">Save the picture</button><button id="copy">Copy it</button><button id="done">Close</button></div>
+    <p id="made" role="status"></p>
+  </div>
+</dialog>
 <script src="glyphs.js"></script>
 <script src="dashboard.js"></script>
+<script src="picture.js"></script>
 </body>
 </html>

@@ -86,6 +86,7 @@ async function preview() {
     const answer = await ask('preview', { config });
     if (turn !== asked) return;
     pictures = answer.pictures;
+    if ($('show').open) { drawLeftOut(); redrawPicture(); }
     if (view === 'tasks' && !answer.tasks) view = 'shortcuts';
     $('preview').src = `/preview/${answer.page}?bare&page=${view}`;
     say(JSON.stringify(config) !== saved ? 'Changed. Nothing is on the phone until you apply.' : state.installed ? 'Everything is applied.' : 'Dekko is not installed yet. Apply installs it.');

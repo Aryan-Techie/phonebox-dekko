@@ -1,6 +1,6 @@
 # What was tested
 
-Dekko says only what was tried. This is the state of version 1.5.0.
+Dekko says only what was tried. This is the state of version 1.6.0.
 
 ## Tested by the test suite
 
@@ -9,7 +9,7 @@ Dekko says only what was tried. This is the state of version 1.5.0.
 | Every page and gesture | In a real Chromium browser with an invented computer: taps, holds, swipes, the layers, themes, lyrics, seeking, tasks, popups, how commands end, and that hidden pages rest |
 | Screens of every shape | Eight sizes from 320×568 to 1024×1366, each lying and standing, and four iPhones with their notch, status bar and home bar: that nothing sticks out of the screen or its card. These run in Chromium and in Safari's engine (WebKit) |
 | Installing, installing again, changing, uninstalling | Against a stand-in for PhoneBox, with settings of someone else in it that must stay as they are |
-| The settings page | In the browser: adding, renaming, moving, switching, undoing, mistakes, applying, and pairing an iPhone from the first question to "is paired". Against its program: other websites, wrong keys and wrong files are refused |
+| The settings page | In the browser: adding, renaming, moving, switching, undoing, mistakes, applying, the picture of the panel, and pairing an iPhone from the first question to "is paired". Against its program: other websites, wrong keys and wrong files are refused |
 | `dekko pair` | Against a stand-in for PhoneBox: the question, turning on, the QR code, a device that comes, one that does not, a port that is taken, and that uninstalling closes what was opened |
 | Version conflicts and untested PhoneBox versions | The same way. Nothing is saved |
 | Todoist | Against a stand-in for its API |
