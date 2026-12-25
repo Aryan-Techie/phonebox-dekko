@@ -1,6 +1,6 @@
 # Dekko
 
-> Dekko turns an old phone or tablet (Android, iPhone, iPad) into a touch panel for a Mac or a Linux computer. It stands beside the keyboard and shows app shortcuts, music with lyrics, tasks from Todoist, meetings, volume and other controls, a light that says which app uses the microphone or camera, and a clock while the computer is locked. It is free, open source (MIT), has no account and no server.
+> Dekko turns an old phone or tablet (Android, iPhone, iPad) into a touch panel for a Mac or a Linux computer. It stands beside the keyboard and shows app shortcuts, music with lyrics, tasks from Todoist or from Obsidian, Markdown and todo.txt files, meetings, volume and other controls, a light that says which app uses the microphone or camera, and a clock while the computer is locked. It is free, open source (MIT), has no account and no server.
 
 Dekko is an add-on for PhoneBox (https://github.com/ersinkoc/phonebox), the open source program that connects the phone to the computer over USB or Wi-Fi. An Android phone needs Android 5 or later and PhoneBox's app. An iPhone or iPad needs iOS or iPadOS 15.4 or later (iPhone 6s, iPad Air 2 and newer) and no app: it shows Dekko in Safari after a code is typed once. The computer needs macOS 14 or later or a Linux desktop with systemd. Windows is not supported yet.
 

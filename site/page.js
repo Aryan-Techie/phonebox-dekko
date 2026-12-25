@@ -42,6 +42,7 @@ const SCENES = {
   stairs: hanging(shapes.stairs, -420, { shade: .4 }, () => ({ lit: 1 })),
   letter: hanging(shapes.letter, -120),
   turns: hanging(shapes.turns, -120),
+  tick: hanging(shapes.ticked, -110),
   iphone: hanging(shapes.device, -110, {}, () => ({ device: { wide: .5, notch: true, across: 3, down: 4 } })),
   ipad: hanging(shapes.device, -110, {}, () => ({ device: { wide: .76, notch: false, across: 4, down: 4 } })),
   family: { shape: shapes.family, with: photo, view: (c) => ({ ...DAY, lens: 28, soft: .2, ...onFloor(photo(c).floor) }) },

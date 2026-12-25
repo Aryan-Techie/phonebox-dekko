@@ -309,6 +309,27 @@ export function device(o, i, c) {
   return o;
 }
 
+/** A box to tick. Every third phone waits behind the frame, comes out to make the tick, and goes home again. */
+const TICK = [[-.4, .02], [-.1, -.3], [.5, .42]];
+export function ticked(o, i, c) {
+  const side = Math.min(c.area.h, c.area.w) * .8, { h } = sizeOf(i), r = side * .2, all = border(0, side, side, r).all, many = Math.round(c.count * 2 / 3), step = all / many;
+  const frame = { turn: turned(-7 + (c.tip?.[1] || 0), -16 + (c.tip?.[0] || 0), 0), x: c.area.x, y: c.area.y, z: 0 }, cycle = c.time % 7.5, green = [.05, .6, .2];
+  if (i % 3 !== 2) {
+    const home = border((i - Math.floor(i / 3) + .5) * step, side, side, r), done = smooth((cycle - 2.1) / .5) * (1 - smooth((cycle - 5.6) / .5));
+    stand(o, frame, [home.x, home.y, 0], about(0, 0, 1, 90 + home.turn), step * .97 / h);
+    o.plain = [...green.map((part) => mix(.8, part, done)), 1];
+    o.light = .75 + .25 * done; o.glow = .3 * done;
+    return o;
+  }
+  const j = Math.floor(i / 3), lots = Math.floor(c.count / 3), out = smooth((cycle - .7 - j * .06) / .7) * (1 - smooth((cycle - 5.4 - j * .04) / .7)), home = border((j * 2 + 1) * step, side, side, r);
+  const [a, b, d] = TICK, short = Math.hypot(b[0] - a[0], b[1] - a[1]), long = Math.hypot(d[0] - b[0], d[1] - b[1]), s = (j + .5) / lots * (short + long), first = s < short, [p, q, t] = first ? [a, b, s / short] : [b, d, (s - short) / long];
+  const angle = Math.atan2(q[1] - p[1], q[0] - p[0]) * 180 / Math.PI;
+  stand(o, frame, [mix(home.x, mix(p[0], q[0], t) * side, out), mix(home.y, mix(p[1], q[1], t) * side, out), mix(-12, 26 + j * .4, out) + 90 * Math.sin(Math.PI * out)],
+    between(about(0, 0, 1, 90 + home.turn), after(about(0, 0, 1, angle), about(0, 1, 0, 0)), out), mix(step * .8, side * .185, out) / h);
+  o.plain = [...green, 1]; o.light = out; o.glow = .5 * out;
+  return o;
+}
+
 /** The same phone in all the colours it was sold in, one behind the other, seen from the back. */
 export function colours(o, i, c) {
   if (i >= c.many) return stand(o, { turn: turned(0, 0, 0), x: 0, y: 0, z: 0 }, [c.area.x + c.area.w * 2, 0, -600], turned(0, 0, 0), 0);
