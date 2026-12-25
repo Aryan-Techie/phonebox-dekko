@@ -152,10 +152,10 @@ const SEGMENTS = [0x77, 0x24, 0x5d, 0x6d, 0x2e, 0x6b, 0x7b, 0x25, 0x7f, 0x6f];  
 const PLACES = [[0, 1, 1], [-.5, .5, 0], [.5, .5, 0], [0, 0, 1], [-.5, -.5, 0], [.5, -.5, 0], [0, -1, 1]];
 /** The time, in figures of seven phones each, two phones for the colon, and a row for how much of the day has gone. */
 export function clock(o, i, c) {
-  const long = Math.min(c.area.w / 7.5, c.area.h / 3.1), { h } = sizeOf(i), frame = { turn: turned(-3, 8, 0), x: c.area.x, y: c.area.y + long * .25, z: 0 }, warm = c.warm || [1, .62, .22];
+  const long = Math.min(c.area.w / (c.area.tight ? 7.8 : 7.5), c.area.h / 3.1), { h } = sizeOf(i), frame = { turn: turned(-3, 8, 0), x: c.area.x, y: c.area.y + long * .25, z: 0 }, warm = c.warm || [1, .62, .22];
   if (i < 28) {
     const figure = Math.floor(i / 7), [x, y, flat] = PLACES[i % 7], on = SEGMENTS[c.figures[figure]] >> [0, 1, 2, 3, 4, 5, 6][i % 7] & 1, cx = [-2.72, -1.12, 1.12, 2.72][figure];
-    stand(o, frame, [(cx + x * 1.08) * long, y * 1.08 * long, 0], about(0, 0, 1, flat ? 90 : 0), long * .93 / h);
+    stand(o, frame, [(cx + x * 1.08) * long, y * 1.08 * long, on ? 0 : -long * .3], after(turned(on ? 0 : 16, on ? 0 : -20, 0), about(0, 0, 1, flat ? 90 : 0)), long * (on ? .93 : .84) / h);      // a dark one steps back and turns away, so that it does not shine
     o.plain = [...warm, 1]; o.light = on ? 1 : .012; o.glow = on ? .9 : 0;
   } else if (i < 30) {
     stand(o, frame, [0, (i - 28.5) * long * .8, 0], about(0, 0, 1, 90), long * .3 / h);
@@ -171,7 +171,8 @@ export function clock(o, i, c) {
 /** Face down on the table, in rows: nobody looks, nobody listens. Who is meant turns over and lights up. */
 export function facedown(o, i, c) {
   const meant = c.meant?.[i] || 0;
-  const columns = c.area.w > c.area.h ? 12 : 10, rows = Math.ceil(c.count / columns), column = i % columns, row = Math.floor(i / columns), cell = Math.max(c.area.w * 1.2 / columns, c.area.h * 1.16 / rows / 2.05), { h } = sizeOf(i), y = ((rows - 1) / 2 - row) * cell * 2.05;
+  const columns = c.area.w > c.area.h ? 12 : 10, rows = Math.ceil(c.count / columns), column = i % columns, row = Math.floor(i / columns), across = c.area.w * 1.2 / columns, { h } = sizeOf(i);
+  const cell = c.area.tight && rows === 4 ? Math.min(across, c.area.h / 3.06) : Math.max(across, c.area.h * 1.16 / rows / 2.05), y = ((rows - 1) / 2 - row) * cell * 2.05;      // two rows always have room
   const fits = !c.area.tight || Math.abs(y) < c.area.h / 2 - cell * .5;      // where there is little room, only the rows that have some
   stand(o, { turn: turned(-24, 10, -7), x: c.area.x, y: c.area.y, z: 0 }, [(column - (columns - 1) / 2) * cell, y, 0], after(about(0, 0, 1, (chance(i, 3) - .5) * 5), about(0, 1, 0, 180 * (1 - meant))), fits ? cell * 1.86 / h * (1 + .16 * Math.sin(meant * Math.PI / 2)) : 0);
   o.at[2] += 26 * Math.sin(meant * Math.PI) + 34 * meant;

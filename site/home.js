@@ -74,9 +74,12 @@ function queue(c) {
 }
 
 const wall = (deep) => ({ ground: [0, 0, 1, deep] });
+const reached = {};
+/** How far a chapter has come. Once left, it stays where it was: the phones that still wait for their flight must not stand up again. */
+const far = (scene, value) => (now === scene ? reached[scene] = value : reached[scene] ?? value);
 const SCENES = {
   top: { shape: shapes.chain, live: front, page: 'shortcuts', near: .5, delay: (i, n) => .25 * i / n, still: (c) => c.t > .6 || c.t < .24,
-    with: (c) => ({ ...queue(c), step: 82, front: clamp((c.t - .4) / .34) * (c.count + 1) }),
+    with: (c) => ({ ...queue(c), step: 82, front: far('top', clamp((c.t - .4) / .34)) * (c.count + 1) }),
     view: () => ({ ...DAY, lens: 38, soft: .16, near: 3, ...onFloor(queue().floor) }) },
   shortcuts: { shape: shapes.keys, live: desk, page: 'shortcuts', shy: 130, view: { ...DAY, ...wall(-90) } },
   music: { shape: shapes.screen, live: desk, page: 'music', shy: 120, with: () => (shape.kind === 'wide' ? { area: { ...area('music'), x: shape.w * .3 } } : {}), view: { ...DAY, background: '#ecdcd2', ...wall(-150) } },
@@ -86,7 +89,7 @@ const SCENES = {
   standby: { shape: shapes.clock, live: desk, page: 'shortcuts', dark: true, view: NIGHT, with: () => ({ area: shape.kind === 'wide' ? { ...area('standby'), x: shape.w * .24, w: shape.w * .485 } : area('standby') }) },
   phones: { shape: shapes.facedown, live: desk, page: 'shortcuts', shy: 150, with: () => ({ area: upright() ? area('phones') : { ...area('phones'), x: shape.w * (shape.kind === 'wide' ? .29 : .35), w: shape.w * .48 } }), view: { ...DAY, ...wall(-8) } },
   privacy: { shape: shapes.circle, live: desk, page: 'shortcuts', near: .4, with: () => ({ floor: circleFloor() }), view: () => ({ ...DAY, lens: 34, soft: .2, ...onFloor(circleFloor()) }) },
-  install: { shape: shapes.stairs, live: aside, page: 'shortcuts', near: .4, with: (c) => ({ lit: calm ? 1 : c.t * 1.3, area: shape.kind === 'wide' ? { ...area('install'), x: shape.w * .285 } : area('install') }), view: { ...DAY, background: '#e6e7e9', shade: .4, ...wall(-420) } },
+  install: { shape: shapes.stairs, live: aside, page: 'shortcuts', near: .4, with: (c) => ({ lit: calm ? 1 : far('install', c.t * 1.3), area: shape.kind === 'wide' ? { ...area('install'), x: shape.w * .285 } : area('install') }), view: { ...DAY, background: '#e6e7e9', shade: .4, ...wall(-420) } },
   read: { shape: shapes.stacks, live: desk, page: 'shortcuts', near: .4, with: () => ({ floor: pileFloor() }), view: () => ({ ...DAY, lens: 30, soft: .22, ...onFloor(pileFloor()) }) },
   end: { shape: shapes.letter, live: desk, page: 'standby', dark: true, view: NIGHT },
 };
