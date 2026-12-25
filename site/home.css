@@ -29,6 +29,7 @@ html:has(.front) { background: #0b0b0b; }
 .sign { font-family: Wide, Wide Stand-in, sans-serif; font-weight: 780; font-stretch: 100%; letter-spacing: -.035em; color: var(--bone); }
 h1.sign { position: absolute; left: var(--side); top: max(82px, 10.5svh); margin: 0; font-size: min(12.4vw, 21.6svh); line-height: .84; white-space: nowrap; font-stretch: 104%; }
 h1.sign span { display: block; }
+h1.sign.gone { opacity: 0; transition: none; }      /* it is dark then: a slow one would shine through the next sign */
 #words .sign { position: absolute; left: 0; top: 0; line-height: 1; white-space: nowrap; font-size: 100px; visibility: hidden; }
 #words .sign[lang] { font-family: Dekho, sans-serif; letter-spacing: 0; }
 #wall { will-change: transform; }

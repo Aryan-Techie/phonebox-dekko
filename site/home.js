@@ -138,7 +138,7 @@ function draw(time) {
   $('shine').style.cssText = `opacity:${(glow.strength * .5).toFixed(3)};background:radial-gradient(circle at ${cx | 0}px ${cy - a.wide * .1 | 0}px,rgb(${colour}) ${a.wide * .2 | 0}px,rgba(${colour},0) ${a.wide * .95 | 0}px)`;
 
   // the sign: it changes while it is dark
-  title.style.opacity = now.id === 'top' ? '' : 0;      // not hidden: it stays the page's heading for a screen reader
+  title.classList.toggle('gone', now.id !== 'top');      // not hidden: it stays the page's heading for a screen reader
   for (const [id, sign] of signs) sign.style.visibility = id === now.id ? 'visible' : 'hidden';
   told.style.visibility = told.dataset.label ? 'visible' : 'hidden';
   lean.x = mix(lean.x, lean.toX, slow); lean.y = mix(lean.y, lean.toY, slow);
