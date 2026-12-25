@@ -11,6 +11,7 @@ Dekko has no server, no account and no statistics. It runs on your computer and 
 | Computer | `itunes.apple.com` | Artist, title and your country code | Once per song | `music.coverSearch: null` (default) |
 | Computer, on Windows and Linux | The calendars you added in PhoneBox | What PhoneBox sends as well: their address | Every 15 min, to find the links to video calls | `meetings.enabled: false` (default) |
 | Computer | `github.com` | That it is Dekko who asks. Nothing about you, and not which version you have | When you run `dekko update` or press *Look for a newer one*. With `updates.check` on, also when the settings page opens, once a day at most. If Dekko came with Homebrew, `brew` asks there as well when you update | `updates.check: false` (default) |
+| Computer | `raw.githubusercontent.com` | Nothing about you | When you install Dekko with the one line for a terminal or PowerShell: the script comes from there, and it then loads Dekko from `github.com` | Installing with Homebrew or git |
 | Computer, on Windows | `python.org` | Nothing about you | When you install Dekko, and at an update that brings a newer Python | |
 | Phone | `*.mzstatic.com` (Apple) | Loads the cover found there | Once per song | the same setting |
 | Phone | `fonts.googleapis.com`, `fonts.gstatic.com` | Loads the font you named | When a page loads | `font: null` (default) |
@@ -55,7 +56,7 @@ Whoever can see the phone can read what is on it. Standby stays readable while t
 
 Only what its buttons do, and that includes the commands you gave it: someone who can touch the phone can start them, as they can start your apps. The phone cannot change them. Any program that runs as you could already do the same.
 
-Dekko opens no port for others unless you ask it to. An iPhone or iPad can only come in over your network, so `./dekko pair` and *Add an iPhone or iPad* ask first, and then let PhoneBox answer there on port 8766. It is encrypted with a certificate PhoneBox made itself, and lets in only browsers you paired with a code that works once, for five minutes. Such a browser sees and can do what the phone can. PhoneBox lists them under *Settings > General > Wi-Fi & Tailscale*, where you can end each of them. Uninstalling Dekko closes the port again, unless it was open before.
+Dekko opens no port for others unless you ask it to. An iPhone or iPad can only come in over your network, so `./dekko pair` and *Add an iPhone or iPad* ask first, and then let PhoneBox answer there on port 8766. That turns on PhoneBox's Wi-Fi access together with its panel for browsers, also if your phone hangs on a cable. It is encrypted with a certificate PhoneBox made itself, and lets in only browsers you paired with a code that works once, for five minutes. Such a browser sees and can do what the phone can. PhoneBox lists them under *Settings > General > Wi-Fi & Tailscale*, where you can end each of them. Uninstalling Dekko closes the port again, unless it was open before.
 
 `./dekko settings` serves its page to this computer only, on `127.0.0.1`, and ends about three minutes after you close it. Requests need a key that is made at each start and is part of the page's address, so other websites cannot use it. The page loads nothing from the internet. If you ask it to look for a newer version, the program behind it does that.
 
