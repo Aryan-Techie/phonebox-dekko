@@ -26,7 +26,7 @@ import zipfile
 from pathlib import Path
 
 from . import __version__, config, installer, phonebox, signature
-from .common import ME, ROOT, SHARE, InstallError, patiently, remove_folder, tilde, write_private
+from .common import ME, ROOT, SHARE, InstallError, forget_compiled, patiently, remove_folder, tilde, write_private
 from .computer import computer
 
 RELEASES = os.environ.get("DEKKO_RELEASES", "https://github.com/Aryan-Techie/phonebox-dekko/releases")      # another place still needs the signature
@@ -219,6 +219,8 @@ def switch(there, back, installed, version, say, *more):
 def run_install(command, *more):
     """With the code that is there now, not with what this process has loaded. It writes nothing compiled: Python takes such a file
     for good if the source has its size and its second, and if this version goes again, the one from before can have both."""
+    for file in (ROOT / "src/dekko").glob("*.py"):
+        forget_compiled(file)
     sys.stdout and sys.stdout.flush()
     return subprocess.run([*command, "install", *more], env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}, check=False).returncode == 0
 

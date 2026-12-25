@@ -61,14 +61,19 @@ def remove_folder(path):
         patiently(lambda: shutil.rmtree(path))
 
 
+def forget_compiled(source):
+    """What Python compiled from the file that was here before. If that one had the same size and second, it would take it for this one."""
+    try:
+        os.unlink(cache_from_source(source))
+    except OSError:
+        pass      # there is none, or Windows has it in use
+
+
 def copy_file(source, target):
     target.parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(source, target)
-    if target.suffix == ".py":      # what Python compiled from the one before: of the same size and second, it would take it for this one
-        try:
-            os.unlink(cache_from_source(target))
-        except OSError:
-            pass      # there is none, or Windows has it in use
+    if target.suffix == ".py":
+        forget_compiled(target)
 
 
 def copy_helper(lib, system):

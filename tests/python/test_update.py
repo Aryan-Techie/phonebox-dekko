@@ -213,6 +213,21 @@ class Update(unittest.TestCase):
             self.assertIn(NOW, self.said)
             self.assertEqual(self.installed(), NOW)
 
+    def test_back_and_forth_within_a_second(self):
+        """The same trap when somebody goes back at once, or a script does."""
+        self.write_new()
+        there, same = self.origin / "src/dekko/__init__.py", NOW[:-1] + "9"
+        there.write_text(f'__version__ = "{NOW}"\n')
+        self.release(NOW)
+        self.get()
+        there.write_text(f'__version__ = "{same}"\n')
+        self.release(same)
+        for _ in range(3):
+            for word, version in (("update", same), ("rollback", NOW)):
+                self.assertEqual(self.run_it(self.link, word, "--yes", compiled=True), 0, self.said)
+                self.run_it(self.link, "--version", compiled=True)
+                self.assertIn(version, self.said)
+
     def test_a_failed_update_leaves_the_way_back_of_the_one_before(self):
         self.get()
         self.write_new()
