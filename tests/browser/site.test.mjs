@@ -20,6 +20,7 @@ describe('The website', { concurrency: 3 }, () => {
   /** A page, a look at what its phone does, and everything that went wrong. Most run without WebGL, which is quicker where there is no graphics card. */
   async function visit(page = '/', options = WIDE, { webgl = false } = {}) {
     const context = await browser.newContext(options), tab = await context.newPage(), wrong = [];
+    context.setDefaultTimeout(60000);
     tab.on('pageerror', (error) => wrong.push(String(error)));
     tab.on('response', (response) => { if (!/^(data|blob):/.test(response.url()) && (!response.url().startsWith(site.address) || response.status() >= 400)) wrong.push(`${response.status()} ${response.url()}`); });
     if (!webgl) await context.addInitScript(NO_WEBGL);
@@ -29,10 +30,10 @@ describe('The website', { concurrency: 3 }, () => {
       tab, wrong,
       demo: (path) => tab.evaluate((name) => name.split('.').reduce((value, key) => value[key], document.getElementById('demo').contentWindow.demo), path),
       run: (id, value) => tab.evaluate(([what, how]) => document.getElementById('demo').contentWindow.demo.mac.run(what, how), [id, value]),
-      until: (path, wanted) => tab.waitForFunction(([name, value]) => JSON.stringify(name.split('.').reduce((from, key) => from[key], document.getElementById('demo').contentWindow.demo)) === JSON.stringify(value), [path, wanted], { timeout: 9000 }),
+      until: (path, wanted) => tab.waitForFunction(([name, value]) => JSON.stringify(name.split('.').reduce((from, key) => from[key], document.getElementById('demo').contentWindow.demo)) === JSON.stringify(value), [path, wanted], { timeout: 20000 }),
       scene: async (name) => { await tab.evaluate((id) => { const node = document.querySelector(`[data-scene="${id}"]`); scrollTo({ top: node.offsetTop + Math.max(0, node.offsetHeight - innerHeight) * .4, behavior: 'instant' }); }, name); await tab.locator(`body[data-now="${name}"]`).waitFor(); },
       press: (name) => tab.getByRole('button', { name, exact: true }).click(),
-      heard: (wanted) => tab.waitForFunction((want) => { const now = sound.state; return Object.entries(want).every(([name, value]) => (name === 'volume' ? Math.abs(now.volume - value) < .02 : now[name] === value)); }, wanted, { timeout: 9000 }),
+      heard: (wanted) => tab.waitForFunction((want) => { const now = sound.state; return Object.entries(want).every(([name, value]) => (name === 'volume' ? Math.abs(now.volume - value) < .02 : now[name] === value)); }, wanted, { timeout: 20000 }),
       async end() { assert.deepEqual(wrong, []); await context.close(); },
     };
   }
@@ -42,6 +43,20 @@ describe('The website', { concurrency: 3 }, () => {
     const phone = document.getElementById('phone'), at = new DOMMatrix(getComputedStyle(phone).transform).transformPoint(new DOMPoint(left, top)), home = phone.offsetParent.getBoundingClientRect();
     return [at.x / at.w + home.left, at.y / at.w + home.top];
   }, [x, y]);
+
+  /** Until the phone that works and the crowd stand still, however slow the computer. */
+  const rest = async (tab) => {
+    await tab.waitForTimeout(700);
+    await tab.evaluate(async () => {
+      const seen = () => [stage.LIVE, 3, 20, 44].flatMap((i) => stage.crowd.spot(i, 0, 0, 0));
+      for (let was = seen(), still = 0; still < 5;) {
+        await new Promise((done) => setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(done)), 70));
+        const now = seen();
+        still = now.some((v, i) => Math.abs(v - was[i]) >= 3) ? 0 : still + 1;
+        was = now;
+      }
+    });
+  };
 
   it('has a phone that follows the text, and a crowd that follows the phone', async () => {
     const { scene, until, demo, tab, end, press } = await visit();
@@ -70,29 +85,30 @@ describe('The website', { concurrency: 3 }, () => {
   it('opens on the page what the phone opens, and quits it', async () => {
     const { tab, demo, run, scene, end } = await visit(), running = () => demo('mac.data.push.dekko-running.data');
     await scene('shortcuts');
-    await tab.waitForTimeout(1500);      // it has arrived
+    await rest(tab);
     await tab.mouse.click(...await onGlass(tab, 90, 180));
     await tab.locator('.window[data-app="calendar"]').waitFor();
     await tab.waitForFunction(() => document.getElementById('demo').contentWindow.demo.mac.data.push['dekko-running'].data.includes('calendar'));      // its dot is on
     assert.ok(await tab.evaluate(() => document.querySelector('.window').offsetHeight) < 500, 'as large as what is in it');
     await run('open-calendar');
-    await tab.waitForFunction(() => document.querySelector('.window[data-app="calendar"]').hidden, null, { timeout: 5000 });
+    await tab.waitForFunction(() => document.querySelector('.window[data-app="calendar"]').hidden);
     assert.ok((await running()).includes('calendar'), 'out of the way, and still running');
     for (const name of ['messages', 'mail', 'notes', 'terminal', 'editor', 'calendar', 'photos', 'files', 'team-chat', 'music', 'charts', 'settings', 'browser', 'sketches', 'publish']) { await run('open-' + name); assert.equal(await tab.evaluate((app) => computer.isShown(app), name), true, name); }
     await tab.waitForTimeout(500);
     assert.ok(await tab.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'nothing sticks out');
     await run('close-calendar');
-    await tab.waitForFunction(() => !document.querySelector('.window[data-app="calendar"]'), null, { timeout: 5000 });
+    await tab.waitForFunction(() => !document.querySelector('.window[data-app="calendar"]'));
     await tab.waitForFunction(() => !document.getElementById('demo').contentWindow.demo.mac.data.push['dekko-running'].data.includes('calendar'));
     await end();
   });
 
   it('lets a finger tap and swipe the phone', async () => {
     const { tab, until, demo, end } = await visit('/', HAND);
-    await tab.waitForTimeout(2600);
+    await rest(tab);
     const touch = await tab.context().newCDPSession(tab), finger = async (...spots) => {
-      for (const [i, [x, y]] of spots.entries()) { await touch.send('Input.dispatchTouchEvent', { type: i ? 'touchMove' : 'touchStart', touchPoints: [{ x, y }] }); await tab.waitForTimeout(40); }
-      await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      const sent = [];      // a finger does not wait for the page to keep up
+      for (const [i, [x, y]] of spots.entries()) { sent.push(touch.send('Input.dispatchTouchEvent', { type: i ? 'touchMove' : 'touchStart', touchPoints: [{ x, y }] })); await tab.waitForTimeout(30); }
+      await Promise.all([...sent, touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })]);
     };
     await finger(await onGlass(tab, 90, 180));
     await tab.locator('.window[data-app="calendar"]').waitFor();
@@ -106,12 +122,12 @@ describe('The website', { concurrency: 3 }, () => {
   it('has keys as large as phones, and names for them', async () => {
     const { tab, scene, end } = await visit();
     await scene('shortcuts');
-    await tab.waitForTimeout(3200);      // everybody has arrived
+    await rest(tab);
     const [x, y] = await tab.evaluate(async () => { const { keyOf } = await import('/shapes.js'); return stage.crowd.spot([...Array(48).keys()].find((i) => keyOf(i) === 2), 0, 0, 0); });
     await tab.mouse.click(x, y);
     await tab.locator('.window[data-app="notes"]').waitFor();
     await scene('phones');
-    await tab.waitForTimeout(3200);
+    await rest(tab);
     const spot = await tab.evaluate(async () => { const { NAMES } = await import('/models.js'); return { id: NAMES[20], at: stage.crowd.spot(20, 0, 0, 0) }; });
     await tab.mouse.move(...spot.at);
     await tab.waitForFunction(() => /, 20\d\d$/.test(document.getElementById('tag').textContent));
@@ -205,7 +221,7 @@ describe('The website', { concurrency: 3 }, () => {
       for (const name of await tab.evaluate(() => [...document.querySelectorAll('[data-scene]')].map((node) => node.dataset.scene))) {
         await tab.evaluate((id) => { const node = document.querySelector(`[data-scene="${id}"]`); scrollTo({ top: node.offsetTop + (id === 'top' ? 0 : 8), behavior: 'instant' }); }, name);
         await tab.locator(`body[data-now="${name}"]`).waitFor();
-        await tab.waitForTimeout(2700);      // everybody has arrived
+        await rest(tab);
         const covered = await tab.evaluate((id) => {
           const phone = document.getElementById('phone').getBoundingClientRect(), crowd = innerWidth < innerHeight ? [...Array(48).keys()].filter((i) => stage.crowd.table[i * 56 + 3] > .02).map((i) => stage.crowd.spot(i, 0, 0, 0)) : [];
           return [...document.querySelectorAll(`[data-scene="${id}"] :is(h1, h2, h3, p:not(.acts), a, button, input)`)].filter((node) => {

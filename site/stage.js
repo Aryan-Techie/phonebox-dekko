@@ -117,7 +117,7 @@ export function makeStage(canvas, { count = 48, layers = 44, calm = false }) {
   function frame(stamp) {
     if (!running) return;
     requestAnimationFrame(frame);
-    const time = stamp / 1000, gone = time - last || .016, step = Math.min(.05, gone);
+    const time = stamp / 1000, gone = time - last || .016, step = Math.min(.2, gone);
     born ||= time;
     if (last && gone < 1 && time - born > 1) watch(gone * 1000);      // longer than a second: it was away
     last = time;
