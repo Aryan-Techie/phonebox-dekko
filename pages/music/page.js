@@ -12,7 +12,7 @@ const isPlaying = () => (Date.now() < flipUntil ? !media.playing : media.playing
 function songPosition() {
   if (!media) return 0;
   if (scrub != null) return scrub;
-  const passed = media.playing ? (Date.now() - readAt) * (media.playbackRate || 1) : 0;
+  const passed = media.playing ? Math.max(0, Date.now() - readAt) * (media.playbackRate || 1) : 0;      // never less than nothing: the phone's clock may be set back
   return Math.min((media.posMs || 0) + passed, media.durMs || Infinity);
 }
 

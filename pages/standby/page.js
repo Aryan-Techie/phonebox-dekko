@@ -170,7 +170,7 @@ function paintMusic() {
   }
   if (!music) return;
   const length = media.durMs || 0;
-  const at = Math.min((media.posMs || 0) + (media.playing ? (now - readAt) * (media.playbackRate || 1) : 0), length || Infinity);
+  const at = Math.min((media.posMs || 0) + (media.playing ? Math.max(0, now - readAt) * (media.playbackRate || 1) : 0), length || Infinity);
   setText($('song-title'), media.title);
   setText($('song-artist'), media.artist || '');
   setText($('song-now'), media.playing ? minSec(at) : 'Paused');

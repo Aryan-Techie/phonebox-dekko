@@ -21,6 +21,21 @@ describe('Music and popups', { concurrency: 3 }, () => {
     assert.deepEqual(await deck.state('runs'), ['dekko-next', 'dekko-play']);
   }));
 
+  // an old phone often starts with a wrong time, and is put right while the page is already open
+  it('a clock that is set back does not turn the song around', at('music', async (deck, page) => {
+    const seen = await page.evaluate(async () => {
+      const Now = Date, bar = document.getElementById('bar'), played = document.getElementById('played'), seen = [];
+      Date = class extends Now { constructor(...args) { super(...(args.length ? args : [Now.now() - 3600e3])); } static now() { return Now.now() - 3600e3; } };
+      for (let i = 0; i < 30; i++) {
+        await new Promise((done) => setTimeout(done, 50));
+        const around = bar.getBoundingClientRect(), box = played.getBoundingClientRect();
+        seen.push([box.left >= around.left - 1 && box.right <= around.right + 1, document.getElementById('elapsed').textContent]);
+      }
+      return seen;
+    });
+    assert.deepEqual(seen.filter(([inside, text]) => !inside || !/^\d+:\d\d$/.test(text)), []);
+  }));
+
   it('lyrics follow the song, a tap on a line plays from there', at('music', async (deck, page) => {
     await deck.press(page, '#toggle');
     await until(() => page.locator('.line.near-0').count(), 'the sung line');
