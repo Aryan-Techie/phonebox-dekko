@@ -5,6 +5,7 @@ description: Dekko 1.3 paints the edge of your old phone red while an app uses t
 short: A light for the microphone and the camera, a screen that rests when you do, and a website made of phones.
 answer: The phone beside your keyboard now lights up red when an app listens or watches, and says which. When you leave, it rests. Both came from people who tried it.
 date: 2026-12-25
+order: 3
 desk: live
 next: made-of-phones ninety-one-phones
 ---

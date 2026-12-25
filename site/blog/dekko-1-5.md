@@ -5,6 +5,7 @@ description: The Tasks page of Dekko no longer needs an account. It reads the op
 short: Obsidian, any Markdown file or a todo.txt, with no account and no network.
 answer: Until now the Tasks page wanted a Todoist account. From today it also reads the boxes in your own notes: an Obsidian vault, a Markdown file or a todo.txt. Tick one on the phone, and it is ticked in the file.
 date: 2026-12-25
+order: 5
 desk: tasks
 next: dekko-1-4 made-of-phones ninety-one-phones
 ---

@@ -307,6 +307,8 @@ describe('The website', { concurrency: 3 }, () => {
     assert.equal(pages.filter((page) => /^\/phones\/./.test(page)).length, count('phones'));
     const feed = readFileSync(site.folder + 'feed.xml', 'utf8');
     assert.equal(feed.match(/<entry>/g).length, count('guides') + count('blog'));
+    const newestFirst = [...feed.matchAll(/<link href="[^"]*\/blog\/dekko-1-(\d+)\/"\/>/g)].map(([, version]) => Number(version));
+    assert.ok(newestFirst.length > 4 && newestFirst.every((version, i) => !i || version <= newestFirst[i - 1]), `newest first: ${newestFirst}`);
   });
 
   it('fits a phone on every page, and asks nobody else for anything', async () => {

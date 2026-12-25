@@ -5,6 +5,7 @@ description: Dekko 1.9 shows two pages side by side on an iPad or Android tablet
 short: Your shortcuts on one half, and music, tasks or the clock on the other.
 answer: Until now a tablet showed the same single page as a phone, only larger. From version 1.9 on it shows two: your shortcuts, and beside them your music, your tasks or the clock. Phones stay as they are.
 date: 2026-12-25
+order: 8
 desk: tasks
 next: one-real-phone dekko-1-8
 ---

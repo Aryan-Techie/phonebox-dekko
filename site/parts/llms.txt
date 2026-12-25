@@ -16,6 +16,9 @@ Install on Windows, in PowerShell: irm https://raw.githubusercontent.com/Aryan-T
 - [Questions](https://dekko.aroice.in/questions/)
 - [Privacy](https://dekko.aroice.in/privacy/): every request that leaves the home
 - [Source code](https://github.com/Aryan-Techie/phonebox-dekko)
+- [For coding agents](https://github.com/Aryan-Techie/phonebox-dekko/blob/main/AGENTS.md): where things are, how to try a deck without changing the user's, what to ask first
+- [Changing a deck, or Dekko itself](https://github.com/Aryan-Techie/phonebox-dekko/blob/main/docs/EXTENDING.md), with a [schema of the settings](https://raw.githubusercontent.com/Aryan-Techie/phonebox-dekko/main/docs/schemas/config.schema.json)
+- [How updates work](https://github.com/Aryan-Techie/phonebox-dekko/blob/main/docs/UPDATING.md): they never happen by themselves. `dekko update` asks first, `dekko rollback` goes back
 
 ## Guides and posts
 

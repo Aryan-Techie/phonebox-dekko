@@ -3,6 +3,7 @@ description: The website of Dekko drew 48 old phones, and said the opposite of w
 short: The last website drew 48 phones for something that needs one. This one is a photo, and the phone in it works.
 answer: The last version of this website drew 48 old phones. They stood in line, fell like dominoes and made a clock. It was fun, and it was wrong: it looked as if you needed a crowd. You need one phone. So now there is one, and it is real.
 date: 2026-12-25
+order: 7
 desk: keys
 next: made-of-phones dekko-1-8
 ---

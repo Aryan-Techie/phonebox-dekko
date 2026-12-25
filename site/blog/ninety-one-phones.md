@@ -3,6 +3,7 @@ description: Phones grew longer and never wider, 81 of 85 get no more security f
 short: They grew longer and never wider, and every one of them has larger keys than a keyboard.
 answer: For this website we wrote down the size, screen, system and battery of 91 old Android devices, 88 of them phones. Put side by side, they say a few things about ten years of phones, and one about your drawer.
 date: 2026-12-25
+order: 1
 desk: keys
 next: made-of-phones dekko-1-3
 ---

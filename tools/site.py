@@ -205,7 +205,7 @@ def texts(kind):
     for path in (SITE / kind).glob("*.md"):
         top, body = read(path)
         found.append({**top, "id": path.stem, "where": f"/{kind}/{path.stem}/", "kind": kind, "body": body})
-    return sorted(found, key=lambda one: (int(one.get("order", 99)), one["title"])) if kind == "guides" else sorted(found, key=lambda one: one["date"], reverse=True)
+    return sorted(found, key=lambda one: (int(one.get("order", 99)), one["title"])) if kind == "guides" else sorted(found, key=lambda one: (one["date"], int(one.get("order", 0))), reverse=True)      # `order` is for two of the same day
 
 
 def article(out, one, others):
@@ -229,7 +229,7 @@ def listed(kind, all_):
 
 
 def feed(all_):
-    entries = "".join(f'<entry><title>{html.escape(one["title"])}</title><link href="{HOME}{one["where"]}"/><id>{HOME}{one["where"]}</id><updated>{one.get("updated", one["date"])}T00:00:00Z</updated><summary>{html.escape(one["description"])}</summary></entry>' for one in sorted(all_, key=lambda one: one.get("updated", one["date"]), reverse=True))
+    entries = "".join(f'<entry><title>{html.escape(one["title"])}</title><link href="{HOME}{one["where"]}"/><id>{HOME}{one["where"]}</id><updated>{one.get("updated", one["date"])}T00:00:00Z</updated><summary>{html.escape(one["description"])}</summary></entry>' for one in sorted(all_, key=lambda one: (one.get("updated", one["date"]), one["kind"] == "blog" and int(one.get("order", 0))), reverse=True))
     newest = max((one.get("updated", one["date"]) for one in all_), default="2026-12-25")
     return f'<?xml version="1.0" encoding="utf-8"?>\n<feed xmlns="http://www.w3.org/2005/Atom"><title>Dekko</title><subtitle>New jobs for old phones</subtitle><link href="{HOME}/feed.xml" rel="self"/><link href="{HOME}/"/><id>{HOME}/</id><updated>{newest}T00:00:00Z</updated><author><name>Aryan</name></author>{entries}</feed>\n'
 
