@@ -1,9 +1,10 @@
 title: An old phone instead of a Stream Deck
 tab: Stream Deck alternative: use the old phone in your drawer
-description: Stream Deck, its phone app, Touch Portal, Macro Deck, Deckboard, Companion and Dekko side by side: prices, keys, systems and what each is best at. Checked in December 2026.
-short: Seven ways to get keys that do things, with prices, and an honest word on when to buy the real one.
+description: Stream Deck, its phone app, Touch Portal, Macro Deck, Deckboard, Companion, Nookdeck and Dekko side by side: prices, keys, systems and what each is best at. Checked in December 2026.
+short: Eight ways to get keys that do things, with prices, and an honest word on when to buy the real one.
 answer: If you want keys that click, buy a Stream Deck. If you want keys that open things, and a phone lies in your drawer, you need not buy anything. Here is what the phone can do, with which app, and what it costs.
 date: 2026-12-25
+updated: 2026-12-26
 order: 4
 desk: keys
 next: now-playing plugged-in second-monitor
@@ -23,16 +24,17 @@ A phone from the last ten years has a screen of about 13 by 6 centimetres. Divid
 | [Macro Deck](https://macro-deck.app/) | Everything in the browser | 8.99 dollars once for its app | Windows, Mac, Linux | Any browser |
 | [Deckboard](https://github.com/rivafarabi/deckboard) | 12 keys, with ads | 4.99 dollars once | Windows, Mac, Linux | Android 5 |
 | [Bitfocus Companion](https://companion.free/) | Everything | | Windows, Mac, Linux | Any browser |
+| [Nookdeck](https://github.com/howznguyen/nookdeck) | Everything | | Mac, Windows and Linux as an experiment | Any browser, back to iOS 12 |
 | [PhoneBox](https://github.com/ersinkoc/phonebox) | Everything | | Windows, Mac, Linux | Android 5, others in the browser |
 | [Dekko](/), on top of PhoneBox | Everything | | Mac, Windows, Linux | Android 5, iOS 15.4 in the browser |
 
-Open source are Macro Deck’s desktop part, Companion, PhoneBox and Dekko.
+Open source are Macro Deck’s desktop part, Companion, Nookdeck, PhoneBox and Dekko.
 
 ## Which one for whom
 
 - **You stream or run a show.** Buy the real thing, or take Companion, which is made for studios and stages.
-- **You are on Windows.** Macro Deck and PhoneBox are free and have the longest lists of things they can do. [Dekko runs there too](/guides/windows/), but is new on it.
-- **You want to build your own buttons.** Touch Portal and Macro Deck are workshops. You start with an empty grid and make every key yourself.
+- **You are on Windows.** Macro Deck and [PhoneBox](/guides/phonebox/) are free and have the longest lists of things they can do. [Dekko runs there too](/guides/windows/), but is new on it.
+- **You want to build your own buttons.** Touch Portal and Macro Deck are workshops. You start with an empty grid and make every key yourself. Nookdeck is a young one, best on a Mac. All three can press key combinations for you, which Dekko cannot.
 - **You want it done.** That is what Dekko is for. It reads your apps and their icons when you install it, so the first page is there after a minute. A dot shows what is running, a second tap puts it away, and the same phone shows [the song with its lyrics](/features/#music), your tasks and a clock.
 
 ## What a phone cannot do
