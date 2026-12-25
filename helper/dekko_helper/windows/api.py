@@ -69,8 +69,8 @@ class Com:
             pass      # Python is ending, and Windows takes back everything
 
     def do(self, place, *values):
-        values = [value.address if isinstance(value, Com) else value for value in values]
-        ctypes.WINFUNCTYPE(ctypes.HRESULT, c_void_p, *map(_type, values))(self.table[place])(self.address, *values)
+        plain = [value.address if isinstance(value, Com) else value for value in values]      # `values` keeps the objects alive until the call is over
+        ctypes.WINFUNCTYPE(ctypes.HRESULT, c_void_p, *map(_type, plain))(self.table[place])(self.address, *plain)
 
     def get(self, place, kind, *values):
         """What the method puts into its last parameter, which is of this kind."""
