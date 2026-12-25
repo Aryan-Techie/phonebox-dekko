@@ -34,6 +34,7 @@ Version 1.11.0, on Windows 11 (24H2) in a virtual machine without a graphics car
 | | |
 |---|---|
 | Recording | From the tap to the first picture it took about a second, and 0.4 seconds to save. Its colours were right to within 4 of 255 |
+| A normal half minute | A song playing in Edge, the next one, Notepad opened, typed in and moved, in Full HD: no gap in the music, and small text stays sharp. A heavy page moves only as fast as that computer draws it, there about 5 pictures a second |
 | Sound and picture | A window that turns white when Windows hears a beep, filmed for 45 seconds: the two were 0.04 to 0.11 seconds apart in the film, the window's own delay included, and no further apart at the end |
 | Sizes | All had 30 pictures a second. 1280×800 and 1920×1080 took about one of six processor cores while little moved, 1920×1080 with everything moving two and a half, 3840×2160 four. A graphics card should take over much of that |
 | Memory | About 195 MB in Full HD, the same after 24 seconds of movement as at the start |
