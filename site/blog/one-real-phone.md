@@ -8,7 +8,7 @@ next: made-of-phones dekko-1-8
 ---
 ## A photo that you can tap
 
-The phone on these pages is the old Oppo that Dekko was made on, on its stand, with its cable, in front of its keyboard. We tidied the desk up in the pictures, and let the wall and the table go on past the edge of the photo. The phone is as it was photographed.
+The phone on these pages is the old Oppo that Dekko was made on, on its stand, with its cable, in front of its keyboard. The desk was tidied up in the pictures afterwards, its screen was left empty, and the wall and the table go on past the edge of the photo.
 
 Its screen is not a picture. It is the same panel that runs on a real phone, in a frame that is laid on the four corners of the glass. Four corners are enough: they say how far the phone is turned, and from them follows one matrix of nine numbers that moves every point of a flat page to its place in the photo. The browser does the rest with a line of CSS.
 
