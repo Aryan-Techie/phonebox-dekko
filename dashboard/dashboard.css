@@ -21,7 +21,7 @@ aside { position: sticky; top: 92px; }
 
 button { padding: 8px 15px; border: 0; border-radius: 10px; background: var(--field); color: inherit; font: 500 14px "Dekko", sans-serif; cursor: pointer; }
 button:hover { background: #3a3a3d; }
-button.main { background: var(--blue); color: #fff; }
+button.main { background: #0071e3; color: #fff; }      /* darker than --blue, so that white can be read on it */
 button.main:hover { background: #2b94ff; }
 button:disabled { opacity: .4; cursor: default; }
 button.danger { color: var(--red); }
@@ -52,7 +52,7 @@ svg { display: block; fill: none; stroke: currentColor; stroke-width: 1.7; strok
 .field:has(.glyphs, textarea) { align-items: start; }
 .glyphs { display: flex; flex-wrap: wrap; gap: 5px; }
 .glyphs button { width: 36px; height: 36px; padding: 8px; }
-.glyphs button[aria-pressed="true"] { background: var(--blue); }
+.glyphs button[aria-pressed="true"] { background: #0071e3; }
 
 .themes { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; margin-top: 12px; }
 .theme { display: grid; gap: 7px; padding: 8px 8px 10px; background: none; font-size: 13px; color: var(--soft); }

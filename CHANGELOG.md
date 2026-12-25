@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.8.1 (2026-12-25)
+
+- The picture of your panel: a key with a letter on it glows in its own colour, not in a paler one
+- "Copy it" says that the browser may ask first, instead of saying nothing
+- The words on the blue buttons of the settings page are easier to read
+- The website is new, with one real phone whose screen works: [dekko.aroice.in](https://dekko.aroice.in), and [how it is made](https://dekko.aroice.in/blog/one-real-phone/)
+
 ## 1.8.0 (2026-12-25)
 
 **Dekko runs on Windows.** It is new there, and looking for people who try it.

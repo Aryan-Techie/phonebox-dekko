@@ -123,6 +123,15 @@ test('makes a picture of the panel, without names and with what may be on it', a
   assert.ok(await tab.locator('#show').isHidden());
 });
 
+test('the words on the filled buttons can be read', async () => {
+  const contrast = await tab.locator('#apply').evaluate((node) => {
+    const light = (colour) => colour.match(/[\d.]+/g).slice(0, 3).map((v) => v / 255).map((v) => (v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4)).reduce((sum, v, i) => sum + v * [.2126, .7152, .0722][i], 0);
+    const { color, backgroundColor } = getComputedStyle(node);
+    return (light(color) + .05) / (light(backgroundColor) + .05);
+  });
+  assert.ok(contrast >= 4.5, `only ${contrast.toFixed(2)} to 1`);
+});
+
 test('a mistake is named and does not reach the file', async () => {
   const before = readFileSync(file, 'utf8');
   await tab.click('#add button:has-text("Website")');
