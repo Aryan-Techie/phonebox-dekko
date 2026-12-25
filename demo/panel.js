@@ -97,7 +97,10 @@ for (const [id, theme] of [['dekko', { name: 'Dekko', background: '#000000', acc
 let sizes = [0, 0, 0, 0];
 function edges(of) { sizes = of; frames.forEach((frame) => frame.contentWindow?.postMessage({ demo: 'edges', sizes }, '*')); }
 
-window.demo = { mac, themes: THEMES, show, runs, problems, frames, edges, get page() { return names[current]; } };
+/** A finger told of by the page around the demo: 'pointerdown', 'pointermove', 'pointerup' or 'pointercancel' at x and y, in pixels of the screen. */
+const point = (type, x, y) => frames[current].contentWindow.postMessage({ demo: 'point', type, x, y }, '*');
+
+window.demo = { mac, themes: THEMES, show, runs, problems, frames, edges, point, get page() { return names[current]; } };
 mac.start();
 if (['controls', 'standby'].includes(query.get('page'))) {      // the settings page shows them this way; a page that is not there yet would not hear it
   const waiting = setInterval(() => {

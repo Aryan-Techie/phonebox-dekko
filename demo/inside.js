@@ -31,6 +31,23 @@
   addEventListener('pointerdown', (event) => { if (event.pointerType === 'mouse' && event.button === 0) { target = event.target; send('touchstart', event); } }, true);
   addEventListener('pointermove', (event) => { if (target && event.pointerType === 'mouse') send('touchmove', event); }, true);
   addEventListener('pointerup', (event) => { if (target && event.pointerType === 'mouse') { send('touchend', event); target = null; } }, true);
+  addEventListener('pointercancel', (event) => { if (target && event.pointerType === 'mouse') { send('touchcancel', event); target = null; } }, true);
+
+  // 4. A page around the demo may lay its own glass over the phone and pass the finger on (point() in panel.js): then that page still scrolls
+  // under a finger and a wheel, and it can press a key by itself.
+  const { setPointerCapture } = Element.prototype, { vibrate } = navigator;      // a finger that is only told of: nothing holds it, and it may not shake the phone
+  Element.prototype.setPointerCapture = function (id) { try { setPointerCapture.call(this, id); } catch { /* as said */ } };
+  if (vibrate) navigator.vibrate = (ms) => navigator.userActivation?.hasBeenActive === true && vibrate.call(navigator, ms);
+  let pressed = null;
+  addEventListener('message', ({ data, source }) => {
+    if (data?.demo !== 'point' || source !== parent) return;
+    const { type, x, y } = data;
+    if (type === 'pointerdown') pressed = document.elementFromPoint(x, y);
+    if (!pressed) return;
+    if (pressed.tagName === 'IFRAME') pressed.contentWindow.postMessage(data, '*');      // Controls or Standby, in this page
+    else pressed.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, isPrimary: true, pointerId: 1, pointerType: 'mouse', buttons: type === 'pointerup' ? 0 : 1, clientX: x, clientY: y, screenX: x, screenY: y }));
+    if (type === 'pointerup' || type === 'pointercancel') pressed = null;
+  });
   addEventListener('dragstart', (event) => event.preventDefault());
 
   let edges = [0, 0, 0, 0];

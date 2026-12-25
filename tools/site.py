@@ -21,7 +21,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from dekko import __version__ as VERSION, demo  # noqa: E402
+from dekko import __version__ as VERSION, config, demo, icons  # noqa: E402
 from indexnow import KEY  # noqa: E402
 
 SITE, MEDIA = ROOT / "site", ROOT / "docs/media"
@@ -177,10 +177,11 @@ def modules(page):
     return "".join(f'<link rel="modulepreload" href="/{name}">\n' for name in found)
 
 
-def write(out, where, body, title, description, share="media/social-preview.png", kind="website", data=(), look="", scripts=""):
-    """`where` is the address, such as /guides/standby/."""
+def write(out, where, body, title, description, share="media/social-preview.png", kind="website", data=(), look="", scripts="", extra=()):
+    """`where` is the address, such as /guides/standby/. `extra`: styles, fonts and pictures that only this page has, loaded before its first picture."""
+    first = "".join(f'<link rel="preload" href="/{name}" as="font" type="font/woff2" crossorigin>\n' if name.endswith(".woff2") else f'<link rel="preload" href="/{name}" as="image">\n' if name.endswith(".webp") else f'<link rel="stylesheet" href="/{name}">\n' for name in extra)
     active = {key: ' aria-current="page"' if where.startswith(f"/{key}/") else "" for key in ("features", "phones", "guides", "blog", "questions", "about")}
-    parts = {"title": html.escape(title), "description": html.escape(description), "address": HOME + where, "share": f"{HOME}/{share}", "share_wide": "1200" if "/share/" in share else "1280", "share_high": "630" if "/share/" in share else "640", "kind": kind, "class": look, "modules": modules(body + scripts), "data": facts(*data), "body": body, "foot": fill("foot", {}), "scripts": scripts, **{"on_" + key: value for key, value in active.items()}}
+    parts = {"title": html.escape(title), "description": html.escape(description), "address": HOME + where, "share": f"{HOME}/{share}", "share_wide": "1200" if "/share/" in share else "1280", "share_high": "630" if "/share/" in share else "640", "kind": kind, "class": look, "modules": first + modules(body + scripts), "data": facts(*data), "body": body, "foot": fill("foot", {}), "scripts": scripts, **{"on_" + key: value for key, value in active.items()}}
     path = out / where.strip("/") / "index.html" if not where.endswith(".html") else out / where.strip("/")
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(fill("frame", parts), encoding="utf-8")
@@ -236,11 +237,18 @@ def feed(all_):
 APP = {"@type": "SoftwareApplication", "name": "Dekko", "applicationCategory": "UtilitiesApplication", "operatingSystem": "macOS 14 or later, Windows 10 or later, Linux, with a phone or tablet that has Android 5, iOS 15.4 or later", "softwareVersion": VERSION, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "license": "https://opensource.org/license/mit", "url": HOME + "/", "downloadUrl": HOME + "/#install", "codeRepository": REPOSITORY, "releaseNotes": HOME + "/news/", "image": HOME + "/media/social-preview.png", "description": "Turns an old iPhone, iPad or Android phone into a touch panel for a Mac, a Windows PC or a Linux computer: apps, music, tasks, meetings and a clock, beside the keyboard.", "author": MAKER}
 
 
+def working_phone(out):
+    """The demo with the apps of the pictures in the README. Their icons are in site/tiles, for this website only: Dekko itself ships none."""
+    own = json.loads((ROOT / "tools/pictures.json").read_text(encoding="utf-8"))
+    chosen = config.check({**json.loads(demo.source("config.json")), "browsers": own["browsers"], "shortcuts": own["shortcuts"]})
+    out.write_text(demo.render(chosen, icons.pictures(chosen, folder=SITE / "tiles")), encoding="utf-8")
+
+
 def build(out):
     from phones import index, phone_pages      # beside this file
 
     shutil.rmtree(out, ignore_errors=True)
-    shutil.copytree(SITE, out, ignore=shutil.ignore_patterns("pages", "parts", "guides", "blog", "phones.json", ".DS_Store"))
+    shutil.copytree(SITE, out, ignore=shutil.ignore_patterns("pages", "parts", "guides", "blog", "phones.json", "tiles", ".DS_Store"))
     all_ = texts("guides") + texts("blog")
     phones = json.loads((SITE / "phones.json").read_text(encoding="utf-8"))
     for path in sorted((SITE / "pages").glob("*.html")):
@@ -255,12 +263,12 @@ def build(out):
         data = [APP] if name in ("index", "features") else [questions(body)] if name == "questions" else []
         if name not in ("index", "404"):
             data.append(crumbs((top.get("name", top["title"]), where)))
-        write(out, where, body, top["title"], top["description"], share_picture(name), "website", data, top.get("class", "inner"), "" if name == "index" else top.get("scripts", '<script type="module" src="/page.js"></script>'))
+        write(out, where, body, top["title"], top["description"], share_picture(name), "website", data, top.get("class", "inner"), "" if name == "index" else top.get("scripts", '<script type="module" src="/page.js"></script>'), top.get("extra", "").split())
     for one in all_:
         article(out, one, all_)
     (out / "phones.js").write_text("export default " + json.dumps(phones, ensure_ascii=False, separators=(",", ":")) + ";\n", encoding="utf-8")
     phone_pages(out, phones, write, fill, crumbs, share_picture)
-    demo.build(out / "demo.html")
+    working_phone(out / "demo.html")
 
     pages = sorted("/" + str(path.parent.relative_to(out)).strip(".") for path in out.rglob("index.html"))
     pages = ["/" if name == "/" else name + "/" for name in pages]
