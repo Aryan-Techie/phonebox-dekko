@@ -3,7 +3,7 @@ heading: An old iPad beside your Mac
 tab: Old iPad with a Mac: second screen, touch panel, or neither
 description: Which old iPads still work as a second display with Apple’s Sidecar, what to use when Apple says no, and how an iPad Air 2 from 2014 becomes a touch panel with nothing to install on it.
 short: A second screen if it is from 2018 or a Pro. A touch panel back to the iPad Air 2.
-answer: From 2018 on, and every iPad Pro, it can be a second display with Apple’s own Sidecar. Older ones, back to the iPad Air 2, make a fine touch panel: large keys for your apps, music, tasks and a clock, in Safari.
+answer: From 2018 on, and every iPad Pro, it can be a second display with Apple’s own Sidecar. Older ones, back to the iPad Air 2, make a fine touch panel in Safari: large keys for your apps on one half, and music, tasks or a clock on the other.
 date: 2026-12-25
 order: 3
 desk: music
@@ -33,7 +33,22 @@ If Apple says no, [OpenDisplay](https://opendisplay.app/) and [Duet](https://app
 
 A second display shows windows. A panel shows answers: what is playing, what is next, which app is open. The iPad draws the pages itself, and the computer sends only words and covers. That is why one from 2014 still keeps up.
 
-An iPad has a lot of room for this. On an [iPad Air 2](/phones/ipad-air-2/) each of the fifteen keys can be touched on 39 by 49 millimetres. A key on a keyboard has 19 by 19. Lying or standing, the pages fill the screen, with larger icons and words than on a phone.
+An iPad has a lot of room for this. On an [iPad Air 2](/phones/ipad-air-2/) each of the fifteen keys can be touched on 39 by 49 millimetres. A key on a keyboard has 19 by 19.
+
+### Two pages at once
+
+![The screen of an iPad on its side. Left are app icons and a dock, right today’s tasks and the inbox](tablet-shortcuts.webp "What is on the screen of an iPad on its side")
+
+An iPad on its side is as wide as two phones that stand. So your shortcuts are on one half, and on the other is your music while it plays, or your tasks, or the clock with your next meetings. Swipe on that half for the next one. If the iPad stands, the halves are above and below.
+
+The Music page has your tasks beside it:
+
+![The song that plays on the left half of the screen, tasks on the right](tablet-music.webp)
+
+What comes first is your choice, in Dekko’s settings under *On a tablet*. There you can also switch it off, and have one page at a time.
+
+### Getting it there
+
 
 1. [Install PhoneBox and Dekko](/#install) on the computer
 2. On Dekko’s settings page, press *Add an iPhone or iPad*
