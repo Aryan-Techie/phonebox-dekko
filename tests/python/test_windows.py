@@ -230,7 +230,7 @@ class Windows(unittest.TestCase):
         pages = (self.source / "src/dekko/pages.py").read_text(encoding="utf-8")
         self.publish("97.0.0", **{"src/dekko/pages.py": "raise SystemExit('this one does not start')\n"})
         self.assertEqual(self.dekko("update", "--check"), 0, self.said)
-        self.assertIn("97.0.0 is out", self.said)
+        self.assertIn("Dekko 97.0.0 came out on", self.said)
         self.assertEqual(self.dekko("update", "<", "nul"), 1, self.said)
         self.assertIn("needs your yes", self.said)
         self.assertRuns(NOW)

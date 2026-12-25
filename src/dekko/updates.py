@@ -149,7 +149,7 @@ def update(yes=False, check=False, only=None, say=print):
             if agreed(f"Install {__version__}?", yes, say) and not run_install([sys.executable, str(ROOT / "dekko")]):
                 raise InstallError(f"It is not installed; why is above. {installed} still runs. When that is solved: {ME} install")
         return
-    say(f"Dekko {release['version']} is out since {release['date']}. You have {__version__}.\n\n{news(release)}\n")
+    say(f"Dekko {release['version']} came out on {release['date']}. You have {__version__}.\n\n{news(release)}\n")
     if check:
         return say(f"Nothing was changed. To get it: {ME} update")
     if installed:      # better now than half way

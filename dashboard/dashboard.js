@@ -474,7 +474,7 @@ $('leave').addEventListener('click', () => $('pairing').close());
 const plain = (news) => news.replace(/^## (\S+) \((.*)\)$/gm, '$1, $2').replace(/\*\*(.+?)\*\*/g, '$1').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/^- /gm, '• ');
 
 function drawVersion({ newer, problem }, looked = false) {
-  $('now').textContent = newer ? `Dekko ${newer.version} is out since ${newer.date}. You have ${state.version}.` : problem || `Dekko ${state.version}${looked ? ' is the newest version.' : ''}`;
+  $('now').textContent = newer ? `Dekko ${newer.version} came out on ${newer.date}. You have ${state.version}.` : problem || `Dekko ${state.version}${looked ? ' is the newest version.' : ''}`;
   $('newer').hidden = $('update').hidden = $('news').hidden = !newer;
   $('look').hidden = Boolean(newer);
   if (!newer) return;

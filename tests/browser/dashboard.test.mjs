@@ -221,6 +221,51 @@ test('an iPhone gets an address and a code, and the page says when it was used',
   await page.close();
 });
 
+test('says quietly that there is a newer version, and brings it only after a click', async () => {
+  const page = await browser.newPage({ viewport: { width: 1300, height: 1000 } }), asked = [];
+  page.on('pageerror', (error) => problems.push(String(error)));
+  let newer = null, works = false;
+  const answers = {
+    state: async (route) => ({ ...await (await route.fetch()).json(), version: '1.10.0', installed: true }),
+    look: () => ({ newer, problem: null }),
+    update: () => (works ? { done: true, said: 'Dekko 1.11.0 is here.' } : { done: false, said: 'PhoneBox does not answer.' }),
+    here: () => ({ connected: null }),
+  };
+  for (const [name, answer] of Object.entries(answers)) await page.route('**/api/' + name, async (route) => { asked.push([name, route.request().postDataJSON()]); await route.fulfill({ json: await answer(route) }); });
+  const looks = () => asked.filter(([name]) => name === 'look').map(([, body]) => body);
+  await page.goto(link);
+  await page.locator('#now', { hasText: 'Dekko 1.10.0' }).waitFor();
+  assert.deepEqual(looks(), [{}], 'the page itself does not ask for a look');
+  assert.ok(await page.locator('#newer').isHidden());
+  assert.equal(await page.getByLabel('Look for new versions').isChecked(), false, 'off until somebody switches it on');
+  await page.click('#look');
+  await page.getByText('Dekko 1.10.0 is the newest version.').waitFor();
+  assert.deepEqual(looks(), [{}, { now: true }]);
+
+  newer = { version: '1.11.0', date: '2027-01-02', news: '## 1.11.0 (2027-01-02)\n\n- **Something new**, [explained](docs/x.md) <b>here</b>' };
+  await page.reload();
+  await page.click('#newer:has-text("1.11.0 is out")');
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'version');
+  assert.equal(await page.locator('#news').innerText(), '1.11.0, 2027-01-02\n\n• Something new, explained <b>here</b>');
+  await page.getByLabel('Look for new versions').check();
+  await page.click('#update');
+  await page.getByText('Apply or undo your changes first.').waitFor();
+  assert.ok(!asked.some(([name]) => name === 'update'));
+  await page.click('#undo');
+  await page.getByText('Everything is applied.').waitFor();
+  if (process.env.DEKKO_SHOT) await page.screenshot({ path: process.env.DEKKO_SHOT });
+  await page.click('#update');
+  await page.locator('#news.wrong', { hasText: 'PhoneBox does not answer.' }).waitFor();
+  await page.getByText('You still have 1.10.0.').waitFor();
+  works = true;
+  await page.click('#update');
+  await page.getByText('Dekko 1.11.0 is here').waitFor();
+  assert.deepEqual(asked.filter(([name]) => name === 'update').map(([, body]) => body), [{ version: '1.11.0' }, { version: '1.11.0' }], 'the version that was shown');
+  assert.ok(await page.locator('#apply').isHidden(), 'the older page installs nothing any more');
+  if (process.env.DEKKO_SHOT) await page.screenshot({ path: process.env.DEKKO_SHOT.replace('.png', '-after.png') });
+  await page.close();
+});
+
 test('asks nobody but its own program, and says so when that has ended', async () => {
   assert.deepEqual(requests, []);
   assert.deepEqual(problems.filter((text) => !text.includes('400')), []);      // the mistake above

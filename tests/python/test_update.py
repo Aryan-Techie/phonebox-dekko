@@ -101,7 +101,7 @@ class Update(unittest.TestCase):
         self.release(NEW)
         self.git("commit", "--quiet", "--allow-empty", "-m", "main goes on, and that is no release")
         self.assertEqual(self.run_it(self.link, "update", "--check"), 0, self.said)
-        self.assertIn(f"Dekko {NEW} is out since 2099-01-01. You have {NOW}.", self.said)
+        self.assertIn(f"Dekko {NEW} came out on 2099-01-01. You have {NOW}.", self.said)
         self.assertIn("- Something new", self.said)
         self.assertUntouched(head)
         for answer, code, words in ((None, 1, "needs your yes"), ("\n", 0, "Nothing was changed."), ("n\n", 0, "Nothing was changed.")):
@@ -191,6 +191,23 @@ class Update(unittest.TestCase):
         self.assertIn("this one is broken", self.said)
         self.assertIn(f"Nothing is different from before: Dekko {NOW} runs.", self.said)
         self.assertUntouched(head)
+
+    def test_going_back_to_a_version_that_does_not_know_a_setting(self):
+        self.get()
+        self.write_new()
+        config = self.origin / "src/dekko/config.py"
+        config.write_text(config.read_text().replace('    "updates": {', '    "later": True,\n    "updates": {'))
+        self.release(NEW)
+        self.assertEqual(self.run_it(self.link, "update", "--yes"), 0, self.said)
+        chosen = json.loads(self.home.config.read_text())
+        self.home.write_config({**chosen, "later": False})
+        self.assertEqual(self.run_it(self.link, "rollback", "--yes"), 1)
+        self.assertIn("later: no such setting", self.said)
+        self.assertIn(f"Nothing is different from before: Dekko {NEW} runs.", self.said)
+        self.assertEqual(self.installed(), NEW)
+        self.home.write_config(chosen)
+        self.assertEqual(self.run_it(self.link, "rollback", "--yes"), 0, self.said)
+        self.assertEqual(self.installed(), NOW)
 
     def test_asks_phonebox_before_it_begins(self):
         head = self.get()
