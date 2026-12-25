@@ -1,0 +1,19 @@
+# Looks at a release after it was published, the way every Dekko does. It changes nothing.
+name: Release
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: The signature and the archive fit
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 tools/release.py verify --published

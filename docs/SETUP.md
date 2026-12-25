@@ -221,7 +221,10 @@ On Windows 11 there is nothing to set up. On Linux neither, except with mako: it
 ## Updating
 
 ```sh
-./dekko update
+./dekko update       # says what is new, asks, and brings it
+./dekko rollback     # goes back to the version before
 ```
 
-It gets the newest version, says what is new, and installs it. On Windows that includes its Python. With Homebrew it asks `brew` for the newest one; after a `brew upgrade` of your own, `dekko update` brings it to the phone. Running `install` or `update` again is always safe: they change only what is different.
+Dekko never changes itself, and takes only releases that are signed with its key. If a new one does not install, the one from before comes back. [How that works, how to be told about new versions, and how not to be](UPDATING.md)
+
+After a `brew upgrade` of your own, `dekko update` brings the new version to the phone. Running `install` again is always safe: it changes only what is different.

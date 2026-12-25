@@ -29,6 +29,7 @@ The phone sends the id of a shortcut and at most one number. Never a command, a 
 | `src/dekko/config.py` | Reads and checks `config.json` |
 | `src/dekko/settings.py` | What Dekko adds to PhoneBox's settings. Plain functions from old settings to new ones |
 | `src/dekko/installer.py` | Install, status, uninstall |
+| `src/dekko/updates.py`, `signature.py` | New versions, and the way back. The proof that a release is Dekko's |
 | `src/dekko/pair.py` | `./dekko pair`: turns on PhoneBox's panel for browsers, after asking, and shows the address, the QR code and the code |
 | `src/dekko/dashboard.py`, `dashboard/` | `./dekko settings`: a small server for this computer only, and its page. The preview is the demo with your settings |
 | `src/dekko/computer.py`, `mac.py`, `linux.py`, `windows.py` | What is different between them: which tools, how they are built and started. All have the same functions |
@@ -38,6 +39,7 @@ The phone sends the id of a shortcut and at most one number. Never a command, a 
 | `install.sh`, `install.ps1` | Get Dekko, on Windows with a Python of its own |
 | `mac/meetings/`, `mac/reminders/`, `mac/recorder/` | Three small apps, because macOS gives access to calendars, reminders and the screen to apps by name |
 | `demo/` | The pages with an invented computer |
+| `docs/schemas/`, `examples/` | For editors, scripts and agents. `test_agents.py` holds them to what `config.py` says |
 
 ## Pages
 
@@ -95,3 +97,7 @@ On Windows it is told when another window comes to the front, when the screens g
 7. Start the LaunchAgents, the systemd user services, or on Windows the keeper.
 
 A second run finds nothing to change and saves nothing. A page you switched off in PhoneBox stays off.
+
+## Updating
+
+Git, Homebrew and the Windows installer each keep and replace a folder in their own way. `updates.py` does what is the same for all: it reads the signed `release.json`, shows what is new, asks, lets the way in question bring exactly that version, and runs the new version's `install`. If that fails, it brings the old one back the same way. It starts nothing in the background, and the phone takes no part in it: its pages come from the computer with step 6 above. [UPDATING.md](UPDATING.md) is what users read, [RELEASING.md](RELEASING.md) how a release is made.

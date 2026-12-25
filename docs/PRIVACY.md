@@ -10,7 +10,7 @@ Dekko has no server, no account and no statistics. It runs on your computer and 
 | Computer | `api.todoist.com` | Your token, and the changes you make on the phone | Every 30 s, every 2 min while nobody is at the computer | `tasks.enabled: false` (default), or `tasks.from: "notes"` or `"reminders"`, which ask nobody |
 | Computer | `itunes.apple.com` | Artist, title and your country code | Once per song | `music.coverSearch: null` (default) |
 | Computer, on Windows and Linux | The calendars you added in PhoneBox | What PhoneBox sends as well: their address | Every 15 min, to find the links to video calls | `meetings.enabled: false` (default) |
-| Computer | `github.com` | Nothing about you | Only when you run `dekko update`. If Dekko came with Homebrew, `brew` asks there instead | |
+| Computer | `github.com` | Nothing about you, and not which version you have | When you run `dekko update` or press *Look for a newer one*. With `updates.check` on, also when the settings page opens, once a day at most. If Dekko came with Homebrew, `brew` asks there as well when you update | `updates.check: false` (default) |
 | Computer, on Windows | `python.org` | Nothing about you | When you install Dekko, and at an update that brings a newer Python | |
 | Phone | `*.mzstatic.com` (Apple) | Loads the cover found there | Once per song | the same setting |
 | Phone | `fonts.googleapis.com`, `fonts.gstatic.com` | Loads the font you named | When a page loads | `font: null` (default) |
@@ -32,7 +32,7 @@ On Windows `~/.config/dekko` is `%APPDATA%\Dekko`, and `~/.local/share/dekko` is
 | `~/.config/dekko/icons/` | Icons you put there, and in `chosen/` those you picked on the settings page |
 | `~/.config/dekko/todoist-token` | Your token. Readable only by you |
 | `~/.config/dekko/backups/` | PhoneBox's settings before each change, the last ten. PhoneBox leaves its keys and tokens out of what it hands over. Addresses of your calendars and feeds and the commands of your shortcuts are in there, so do not share these files. Readable only by you |
-| `~/.local/share/dekko/` | The programs, a checked copy of your settings, which number stands for which task and meeting link, what each of your commands printed the last time, and logs of what went wrong |
+| `~/.local/share/dekko/` | The programs, what the last look for a new version found, on Windows and with Homebrew the version before the last update, a checked copy of your settings, which number stands for which task and meeting link, what each of your commands printed the last time, and logs of what went wrong |
 | `~/Library/Caches/dekko/`, on Linux `~/.cache/dekko/`, on Windows `%LOCALAPPDATA%\Dekko\cache` | The programs again, built for a dry run or for the icons on the settings page |
 
 PhoneBox itself keeps the last values it was given, in `data.json` beside its own config: titles of tasks and meetings, names of open apps, the cover. Switching a part off and installing again deletes its values; uninstalling deletes all of Dekko's.
@@ -57,6 +57,6 @@ Only what its buttons do, and that includes the commands you gave it: someone wh
 
 Dekko opens no port for others unless you ask it to. An iPhone or iPad can only come in over your network, so `./dekko pair` and *Add an iPhone or iPad* ask first, and then let PhoneBox answer there on port 8766. It is encrypted with a certificate PhoneBox made itself, and lets in only browsers you paired with a code that works once, for five minutes. Such a browser sees and can do what the phone can. PhoneBox lists them under *Settings > General > Wi-Fi & Tailscale*, where you can end each of them. Uninstalling Dekko closes the port again, unless it was open before.
 
-`./dekko settings` serves its page to this computer only, on `127.0.0.1`, and ends about three minutes after you close it. Requests need a key that is made at each start and is part of the page's address, so other websites cannot use it. The page loads nothing from the internet.
+`./dekko settings` serves its page to this computer only, on `127.0.0.1`, and ends about three minutes after you close it. Requests need a key that is made at each start and is part of the page's address, so other websites cannot use it. The page loads nothing from the internet. If you ask it to look for a newer version, the program behind it does that.
 
 The permissions it asks for are in [SETUP.md](SETUP.md#3-permissions-on-a-mac).

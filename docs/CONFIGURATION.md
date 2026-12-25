@@ -2,7 +2,7 @@
 
 The easy way is `./dekko settings`, a page in your browser with a preview of the phone. It runs only while it is open and only on your computer. It writes the file below, keeps what you wrote there by hand, and saves the version before as `config.before.json`.
 
-Everything is in `~/.config/dekko/config.json`, on Windows in `%APPDATA%\Dekko\config.json`. Leave out what you do not need: the value in the table is used instead. Run `./dekko install` after a change. A mistake is named with its place, and nothing is installed.
+Everything is in `~/.config/dekko/config.json`, on Windows in `%APPDATA%\Dekko\config.json`. Leave out what you do not need: the value in the table is used instead. Run `./dekko install` after a change. A mistake is named with its place, and nothing is installed. `./dekko check` only looks for mistakes, also in a copy: `./dekko check copy.json`. [A schema](schemas/config.schema.json) helps editors, and [these examples](../examples) work as they are.
 
 ## General
 
@@ -142,6 +142,12 @@ A phone that is on all day wears: an OLED screen keeps a shadow of what never mo
 | `live.ignore` | `[]` | Apps that may listen without a light, by a part of their name: `["dictation"]` |
 
 A tap mutes every microphone in use, for all apps at once, whatever the app itself shows. When the last app stops listening Dekko takes the mute back, so the next call never starts muted. Nothing is recorded for this: Dekko asks the computer the same question as the dots in the menu bar. To name the app that listens, a Mac needs macOS 14.2.
+
+## New versions
+
+| Setting | Default | |
+|---|---|---|
+| `updates.check` | `false` | Look for a new version when the settings page opens, once a day at most, and show a small button there if there is one. It asks `github.com` and says nothing about you. Nothing is fetched or changed by it. [How updates work](UPDATING.md) |
 
 ## Your own popups
 
