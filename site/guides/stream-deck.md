@@ -24,14 +24,14 @@ A phone from the last ten years has a screen of about 13 by 6 centimetres. Divid
 | [Deckboard](https://github.com/rivafarabi/deckboard) | 12 keys, with ads | 4.99 dollars once | Windows, Mac, Linux | Android 5 |
 | [Bitfocus Companion](https://companion.free/) | Everything | | Windows, Mac, Linux | Any browser |
 | [PhoneBox](https://github.com/ersinkoc/phonebox) | Everything | | Windows, Mac, Linux | Android 5, others in the browser |
-| [Dekko](/), on top of PhoneBox | Everything | | Mac, Linux | Android 5 |
+| [Dekko](/), on top of PhoneBox | Everything | | Mac, Windows, Linux | Android 5, iOS 15.4 in the browser |
 
 Open source are Macro Deck’s desktop part, Companion, PhoneBox and Dekko.
 
 ## Which one for whom
 
 - **You stream or run a show.** Buy the real thing, or take Companion, which is made for studios and stages.
-- **You are on Windows.** Macro Deck and PhoneBox are free and have the longest lists of things they can do. Dekko does not run there yet.
+- **You are on Windows.** Macro Deck and PhoneBox are free and have the longest lists of things they can do. [Dekko runs there too](/guides/windows/), but is new on it.
 - **You want to build your own buttons.** Touch Portal and Macro Deck are workshops. You start with an empty grid and make every key yourself.
 - **You want it done.** That is what Dekko is for. It reads your apps and their icons when you install it, so the first page is there after a minute. A dot shows what is running, a second tap puts it away, and the same phone shows [the song with its lyrics](/features/#music), your tasks and a clock.
 

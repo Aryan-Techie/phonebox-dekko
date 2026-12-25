@@ -1,5 +1,5 @@
 title: Dekko: turn an old phone into a touch panel for your computer
-description: Dekko puts the iPhone, iPad or Android phone from your drawer beside your keyboard: apps, music, tasks, a clock and a light for the microphone. Free, open source, for Mac and Linux. Try it on this page.
+description: Dekko puts the iPhone, iPad or Android phone from your drawer beside your keyboard: apps, music, tasks, a clock and a light for the microphone. Free, open source, for Mac, Windows and Linux. Try it on this page.
 class: home
 ---
 <script>((low) => { for (const kind of [innerWidth < low * .95 ? 'upright' : low < 520 && 'short']) if (kind) document.body.classList.add(kind); })(innerHeight);      // the layout before the first picture; home.js measures again</script>
@@ -16,7 +16,7 @@ class: home
     <div class="words">
       <h1>Your old phone has a new job.</h1>
       <div class="under">
-        <p>Dekko turns the phone in your drawer, iPhone or Android, into a touch panel for your Mac or Linux computer. Apps, music, tasks, meetings and a clock, beside your keyboard.</p>
+        <p>Dekko turns the phone in your drawer, iPhone or Android, into a touch panel for your Mac, Windows or Linux computer. Apps, music, tasks, meetings and a clock, beside your keyboard.</p>
         <p class="acts"><a class="button" href="#install">Install Dekko</a> <a href="#phones">Will my phone work?</a> <button type="button" id="fill">Fill this phone with it</button></p>
         <p class="small">Free and open source. No account. The phone on this page is the real thing: tap it.</p>
       </div>
@@ -83,8 +83,10 @@ class: home
       <li><h3>Get PhoneBox</h3><p>Install <a href="https://github.com/ersinkoc/phonebox/releases">PhoneBox</a> on your computer, and its app on an Android phone. It is the open source desk panel that Dekko runs on. Take it from GitHub only: its makers warn of a website that uses the name.</p></li>
       <li><h3>Paste one line into a terminal</h3>
         <div class="command"><code id="line" tabindex="0">curl -fsSL https://raw.githubusercontent.com/Aryan-Techie/phonebox-dekko/main/install.sh | bash</code><button id="copy" type="button">Copy</button></div>
+        <p class="or">On Windows, into PowerShell:</p>
+        <div class="command"><code tabindex="0">irm https://raw.githubusercontent.com/Aryan-Techie/phonebox-dekko/main/install.ps1 | iex</code><button type="button">Copy</button></div>
         <button id="carry" type="button">Send it to my computer</button>
-        <p><a href="https://github.com/Aryan-Techie/phonebox-dekko/blob/main/install.sh">Read the script first</a>, if you like to know what you run. Or use Homebrew: <code>brew install aryan-techie/tap/dekko</code>, then <code>dekko settings</code>.</p></li>
+        <p>Read the script first, if you like to know what you run: <a href="https://github.com/Aryan-Techie/phonebox-dekko/blob/main/install.sh">for Mac and Linux</a>, <a href="https://github.com/Aryan-Techie/phonebox-dekko/blob/main/install.ps1">for Windows</a>. Or use Homebrew: <code>brew install aryan-techie/tap/dekko</code>, then <code>dekko settings</code>.</p></li>
       <li><h3>Pick your apps</h3><p>A page opens in your browser. Choose apps and websites, drag them into order and press Apply. An iPhone or iPad joins there with a code.</p></li>
     </ol>
   </div></section>

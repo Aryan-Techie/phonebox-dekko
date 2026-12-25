@@ -357,10 +357,10 @@ addEventListener('click', (event) => {
   if (key >= 0) mac.run('open-' + ICONS[key]);
 });
 
-$('copy').addEventListener('click', async () => {
-  await navigator.clipboard.writeText($('line').textContent);
-  $('copy').textContent = 'Copied';
-  setTimeout(() => { $('copy').textContent = 'Copy'; }, 1600);
+for (const button of document.querySelectorAll('.command button')) button.addEventListener('click', async () => {
+  await navigator.clipboard.writeText(button.previousElementSibling.textContent);
+  button.textContent = 'Copied';
+  setTimeout(() => { button.textContent = 'Copy'; }, 1600);
 });
 
 // on a phone: take the page along to the computer that will run it

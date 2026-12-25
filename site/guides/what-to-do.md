@@ -14,7 +14,7 @@ The GSMA, the association of mobile networks, estimates that [ten billion phones
 
 ## Jobs on a desk
 
-**A panel for your computer.** Apps, music, tasks, meetings and a clock beside the keyboard. That is what [Dekko](/) does, for Mac and Linux, free. [PhoneBox](https://github.com/ersinkoc/phonebox), which it runs on, also works with Windows.
+**A panel for your computer.** Apps, music, tasks, meetings and a clock beside the keyboard. That is what [Dekko](/) does, for Mac, Windows and Linux, free. It runs on [PhoneBox](https://github.com/ersinkoc/phonebox), which is free as well.
 
 **A webcam.** The camera of a five year old phone is better than the one in most laptops. Some newer phones do it over USB without an app, [Pixels among them](https://support.google.com/pixelcamera/answer/14274129?hl=en). For the others there is [DroidCam](https://play.google.com/store/apps/details?id=com.dev47apps.obsdroidcam), free in a small size.
 
