@@ -13,6 +13,7 @@
   <img src="logo.webp" alt="" width="32" height="32">
   <h1>Dekko <span>settings</span></h1>
   <p id="status" role="status">Reading your settings…</p>
+  <button id="newer" hidden></button>
   <button id="undo" hidden>Undo changes</button>
   <button id="apply" class="main" disabled>Apply</button>
 </header>
@@ -46,6 +47,13 @@
       <h2>Show it</h2>
       <p>A picture of your panel to post or to send, with your icons and without their names.</p>
       <button id="picture">Make a picture</button>
+    </section>
+    <section id="version" aria-labelledby="version-name" tabindex="-1">
+      <h2 id="version-name">Version</h2>
+      <p id="now" role="status"></p>
+      <div id="news" hidden></div>
+      <div class="row"><button id="update" class="main" hidden></button><button id="look">Look for a newer one</button></div>
+      <p class="hint">Looking asks github.com and says nothing about you. Dekko never changes itself: you see what is new, and then it is up to you.</p>
     </section>
   </aside>
 </main>

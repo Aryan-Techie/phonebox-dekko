@@ -394,7 +394,8 @@ function drawParts() {
       choice('clock', 'Clock', [['12h', '12 hours'], ['24h', '24 hours']]),
       text('locale', 'Dates', 'A language tag, such as en-GB or de-DE', { empty: 'en-GB' }),
       list('browsers', 'Browsers', (state.linux ? '“default”, or browsers by name. A Chromium one shows each website in a window of its own.' : 'Safari and Chromium browsers, by the name of the app.') + ' The first opens your websites.'),
-      text('font', 'Font', 'The name of a Google font. The phone then loads it from Google. Empty uses its own.', { placeholder: 'The phone’s own' })),
+      text('font', 'Font', 'The name of a Google font. The phone then loads it from Google. Empty uses its own.', { placeholder: 'The phone’s own' }),
+      flick('updates.check', 'Look for new versions', 'When this page opens, once a day at most. Asks github.com, and says nothing about you. Nothing is fetched or changed by it.')),
     el('p', { class: 'hint' }, `All of this is in ${state.file}, which you can edit by hand as well.`)));
 }
 
@@ -468,6 +469,60 @@ function drawPaired(name) {
 $('pair').addEventListener('click', () => pairDevice());
 $('leave').addEventListener('click', () => $('pairing').close());
 
+// ---- a newer version. Shown here and nowhere else; it is fetched only after a click on its button
+
+const plain = (news) => news.replace(/^## (\S+) \((.*)\)$/gm, '$1, $2').replace(/\*\*(.+?)\*\*/g, '$1').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/^- /gm, '• ');
+
+function drawVersion({ newer, problem }, looked = false) {
+  $('now').textContent = newer ? `Dekko ${newer.version} is out since ${newer.date}. You have ${state.version}.` : problem || `Dekko ${state.version}${looked ? ' is the newest version.' : ''}`;
+  $('newer').hidden = $('update').hidden = $('news').hidden = !newer;
+  $('look').hidden = Boolean(newer);
+  if (!newer) return;
+  $('newer').textContent = `${newer.version} is out`;
+  $('update').textContent = `Update to ${newer.version}`;
+  $('update').onclick = () => update(newer.version);
+  $('news').textContent = plain(newer.news);
+}
+
+async function update(version) {
+  if (JSON.stringify(config) !== saved && state.installed) return say('Apply or undo your changes first.', true);
+  $('update').disabled = $('apply').disabled = true;
+  $('now').textContent = `Getting Dekko ${version}. That can take a minute…`;
+  try {
+    const answer = await ask('update', { version });
+    if (answer.done) return drawUpdated(version);
+    $('news').textContent = answer.said;
+    $('now').textContent = `You still have ${state.version}.`;
+  } catch (error) {
+    $('news').textContent = error.message;
+    $('now').textContent = '';
+  }
+  $('news').classList.add('wrong');
+  $('update').disabled = false;
+}
+
+/** This page and its program are the older version: they have nothing more to do. */
+function drawUpdated(version) {
+  saved = JSON.stringify(config);
+  clearTimeout(waiting);
+  clearInterval(looking);
+  for (const id of ['apply', 'undo', 'newer']) $(id).hidden = true;
+  say('');
+  const main = document.querySelector('main');
+  main.className = 'over';
+  fill(main, el('section', {}, el('h2', {}, `Dekko ${version} is here`),
+    el('p', {}, state.installed ? 'It is on your phone, and your settings are as they were.' : 'Open the settings again to go on.'),
+    el('p', { class: 'hint' }, `You can close this page: it is still ${state.version}. If you do not like the new one, type dekko rollback in a terminal, and ${state.version} is back.`)));
+}
+
+$('newer').addEventListener('click', () => { $('version').scrollIntoView({ block: 'nearest' }); $('version').focus({ preventScroll: true }); });
+$('look').addEventListener('click', async () => {
+  $('look').disabled = true;
+  $('now').textContent = 'Asking GitHub…';
+  try { drawVersion(await ask('look', { now: true }), true); } catch (error) { $('now').textContent = error.message; }
+  $('look').disabled = false;
+});
+
 // ---- apply, undo and the start
 
 $('apply').addEventListener('click', async () => {
@@ -498,7 +553,7 @@ $('search').addEventListener('input', listApps);
 addEventListener('resize', fitPhone);
 for (const name of ['dragover', 'drop']) addEventListener(name, (event) => event.preventDefault());      // a picture beside a tile must not replace the page
 addEventListener('beforeunload', (event) => { if (config && JSON.stringify(config) !== saved && state.installed) event.preventDefault(); });
-setInterval(() => ask('here').then((answer) => drawConnected(answer.connected), (error) => say(error.message, true)), 30e3);
+const looking = setInterval(() => ask('here').then((answer) => drawConnected(answer.connected), (error) => say(error.message, true)), 30e3);
 
 (async () => {
   try {
@@ -513,5 +568,7 @@ setInterval(() => ask('here').then((answer) => drawConnected(answer.connected), 
     drawDeck();
     drawConnected(state.connected);
     changed();
+    drawVersion({});
+    ask('look').then(drawVersion, () => {});
   } catch (error) { say(error.message, true); }
 })();

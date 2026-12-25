@@ -13,10 +13,14 @@ DEMO_DIR = ROOT / "demo"
 LOGO = DEMO_DIR / "logo.webp"
 
 
-def build(out=None):
+def build(out=None, file=None):
     out = Path(out or (ROOT / "build" if (ROOT / ".git").exists() else computer.CACHE) / "demo.html")
-    chosen = config.check(json.loads(source("config.json")))
-    html = render(chosen, icons.pictures(chosen, folder=DEMO_DIR / "icons"))
+    if file:      # somebody's own settings, still on an invented computer
+        chosen = config.load(file)
+        html = render({**chosen, "theme": computer.colours() or "dekko"} if chosen["theme"] == "desktop" else chosen, icons.pictures(chosen, folder=config.ICONS_DIR))
+    else:
+        chosen = config.check(json.loads(source("config.json")))
+        html = render(chosen, icons.pictures(chosen, folder=DEMO_DIR / "icons"))
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(html, encoding="utf-8")
     return out

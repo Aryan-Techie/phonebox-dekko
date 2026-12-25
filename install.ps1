@@ -2,9 +2,10 @@
 #
 #   irm https://raw.githubusercontent.com/Aryan-Techie/phonebox-dekko/main/install.ps1 | iex
 #
-# It puts Dekko and a Python of its own in %LOCALAPPDATA%\Dekko, a command `dekko` on your PATH and Dekko in your Start menu.
+# It puts Dekko's newest release and a Python of its own in %LOCALAPPDATA%\Dekko, a command `dekko` on your PATH and Dekko in your Start menu.
 # Nothing goes on the phone and nothing is started before you press Apply on the settings page. It never asks for an
-# administrator. Settings > Apps > Installed apps takes it away again.
+# administrator. Later `dekko update` says what is new, and gets it after your yes. Settings > Apps > Installed apps takes Dekko
+# away again.
 
 # all of it is one block, so that half a download does nothing
 & {
@@ -18,14 +19,15 @@
     $version = '3.14.11'
     $sums = @{ amd64 = '52b9775fe08eb7344068fb2ea161482cd78fdccbbe921603271cd60aaaec5964'; arm64 = 'e3468b4af2bec7dd6390a271f347213b1a18658b0bf33a9d2b73554a2fba536e' }
 
-    $from = if ($env:DEKKO_FROM) { $env:DEKKO_FROM } else { 'https://github.com/Aryan-Techie/phonebox-dekko/archive/refs/heads/main.zip' }
+    $from = $env:DEKKO_FROM      # a folder: of `dekko update`, which has proven it, or of somebody who works on Dekko
+    $releases = if ($env:DEKKO_RELEASES) { $env:DEKKO_RELEASES } else { 'https://github.com/Aryan-Techie/phonebox-dekko/releases' }
     $place = Join-Path $env:LOCALAPPDATA 'Dekko'
     $app = Join-Path $place 'app'
     $python = Join-Path $place "python-$version"
     $work = Join-Path $place "new-$PID"
 
     function Get-File($address, $file) {
-        if (Test-Path -LiteralPath $address) { Copy-Item -LiteralPath $address $file } else { Invoke-WebRequest -UseBasicParsing -Uri $address -OutFile $file }
+        Invoke-WebRequest -UseBasicParsing -Uri $address -OutFile $file
     }
     function Expand-File($zip, $folder) {
         Add-Type -AssemblyName System.IO.Compression.FileSystem
@@ -56,12 +58,16 @@
 
         Write-Host $(if (Test-Path $app) { "Updating Dekko in $place" } else { "Getting Dekko into $place" })
         New-Item -ItemType Directory -Force $work | Out-Null
-        if (Test-Path -LiteralPath $from -PathType Container) {      # a folder of somebody who works on Dekko
+        if ($from) {
             $new = "$work\dekko"
             New-Item -ItemType Directory $new | Out-Null
             foreach ($one in 'CHANGELOG.md', 'config.example.json', 'dekko', 'install.ps1', 'LICENSE', 'README.md', 'dashboard', 'demo', 'helper', 'pages', 'src') { Copy-Item -Recurse "$from\$one" $new }
         } else {
-            Get-File $from "$work\dekko.zip"
+            Get-File "$releases/latest/download/release.json" "$work\release.json"
+            $release = Get-Content -Raw -Encoding UTF8 "$work\release.json" | ConvertFrom-Json
+            if ($release.version -notmatch '^\d+\.\d+\.\d+$') { throw 'GitHub does not say which release is the newest. Try again in a while.' }
+            Get-File "$releases/download/v$($release.version)/dekko-$($release.version).zip" "$work\dekko.zip"
+            if ((Get-FileHash "$work\dekko.zip" -Algorithm SHA256).Hash -ne $release.archive.sha256) { throw 'Dekko did not arrive as it was published. Run this again.' }
             Expand-File "$work\dekko.zip" "$work\dekko"
             $new = (Get-ChildItem "$work\dekko" -Directory | Select-Object -First 1).FullName
         }
@@ -77,12 +83,22 @@
             Move-Folder "$work\python" $python
         }
 
-        # the old one goes only when the new one is whole, and comes back if it cannot take its place
+        # the old one goes only when the new one is whole, and comes back if it cannot take its place or does not start
+        $before = if (Test-Path "$place\bin\dekko.cmd") { [regex]::Match((Get-Content -Raw "$place\bin\dekko.cmd"), 'python-[\d.]+').Value }
         if (Test-Path $app) { Move-Folder $app "$work\old" }
         try { Move-Folder $new $app } catch { if (Test-Path "$work\old") { Move-Folder "$work\old" $app }; throw }
 
         & "$python\python.exe" "$app\dekko" settle
-        if ($LASTEXITCODE) { throw 'Dekko does not start on this computer. Please report it: https://github.com/Aryan-Techie/phonebox-dekko/issues' }
+        if ($LASTEXITCODE) {
+            $back = ''
+            if (Test-Path "$work\old") {
+                Move-Folder $app "$work\broken"
+                Move-Folder "$work\old" $app
+                if ($before) { & "$place\$before\python.exe" "$app\dekko" settle }
+                $back = 'The version from before is back. '
+            }
+            throw "This version of Dekko does not start on this computer. $($back)Please report it: https://github.com/Aryan-Techie/phonebox-dekko/issues"
+        }
     } catch {
         $why = $_.Exception
         while ($why.InnerException) { $why = $why.InnerException }
@@ -97,7 +113,7 @@
     $env:Path = "$env:Path;$place\bin"      # for this terminal: only new ones read it from Windows
     try { Invoke-WebRequest -UseBasicParsing -TimeoutSec 3 http://127.0.0.1:8765/api/state | Out-Null; $phonebox = $true } catch { $phonebox = $false }
     if ($phonebox) {
-        Write-Host 'Opening Dekko''s settings. Later: Dekko in the Start menu, or dekko settings, dekko update, dekko uninstall'
+        Write-Host 'Opening Dekko''s settings. Later: Dekko in the Start menu, or dekko settings, dekko update, dekko rollback, dekko uninstall'
         if (-not $env:DEKKO_NO_OPEN) { Start-Process "$python\pythonw.exe" "`"$app\dekko`" settings" }
     } else {
         Write-Host ''

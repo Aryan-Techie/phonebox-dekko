@@ -8,9 +8,7 @@ On Windows the folders are %APPDATA%\\Dekko and %LOCALAPPDATA%\\Dekko, and one p
 In PhoneBox it touches only items whose id starts with "dekko-" (settings.py).
 """
 import json
-import re
 import subprocess
-import sys
 import time
 from pathlib import Path
 
@@ -87,57 +85,6 @@ def unused_values(chosen):
     return tuple(settings.PREFIX + key for key, on in parts.items() if not on)
 
 
-# ---- update
-
-def update(say=print):
-    """Brings Dekko up to date, and what is installed with it."""
-    root = update_with_homebrew(say) if homebrew() else computer.NAME == "PC" and computer.update(say) or update_with_git()
-    changelog = next(folder / "CHANGELOG.md" for folder in (root, root.parent) if (folder / "CHANGELOG.md").exists())      # Homebrew moves it up
-    news = news_since(changelog.read_text(encoding="utf-8"), __version__)
-    say(news or "This is the newest version.")
-    if read_state().get("version"):      # with the new code, not with what this process has loaded
-        command = computer.new_command() if computer.NAME == "PC" and computer.came_with_installer() else [sys.executable, str(root / "dekko")]
-        done = subprocess.run([*command, "install"], check=False)
-        if done.returncode:
-            raise InstallError(f"The new version is here but not installed. When the above is solved: {ME} install")
-
-
-def homebrew():
-    """Homebrew's folder, such as /opt/homebrew, if this Dekko came with it."""
-    return Path(*ROOT.parts[:ROOT.parts.index("Cellar")]) if "Cellar" in ROOT.parts else None
-
-
-def update_with_homebrew(say):
-    """Every version has a folder of its own there. Returns that of the newest."""
-    say("Homebrew looks for a newer version. That can take a minute.")
-    for words in (["update", "--quiet"], ["upgrade", "--quiet", "dekko"]):
-        done = subprocess.run([str(homebrew() / "bin/brew"), *words], capture_output=True, text=True, check=False)
-        if done.returncode:
-            raise InstallError(f"There was no update:\n{done.stderr.strip()}")
-    return homebrew() / "opt/dekko/libexec"
-
-
-def update_with_git():
-    if not (ROOT / ".git").exists():
-        raise InstallError(f"{tilde(ROOT)} did not come from git, so it cannot update itself. The newest version is at https://github.com/Aryan-Techie/phonebox-dekko")
-
-    def git(*words):
-        return subprocess.run(["git", "-C", str(ROOT), *words], capture_output=True, text=True, check=False)
-    if git("status", "--porcelain", "--untracked-files=no").stdout.strip():
-        raise InstallError(f"You changed Dekko's own files in {tilde(ROOT)}. Commit them, or put them aside with `git stash`, and try again.")
-    pulled = git("pull", "--ff-only")
-    if pulled.returncode:
-        raise InstallError(f"There was no update:\n{pulled.stderr.strip()}")
-    return ROOT
-
-
-def news_since(changelog, version):
-    """The parts of the changelog above the one for this version."""
-    parts = re.split(r"^(?=## )", changelog, flags=re.M)[1:]
-    newer = [part.strip() for part in parts[:next((i for i, part in enumerate(parts) if part.startswith(f"## {version} ")), 0)]]
-    return "\n\n".join(newer)
-
-
 # ---- uninstall
 
 def uninstall(purge=False, dry_run=False, without_phonebox=False, say=print):
@@ -191,6 +138,11 @@ def uninstall(purge=False, dry_run=False, without_phonebox=False, say=print):
     say(f"What is left is what you got it with: {tilde(ROOT)}" + (f" and {tilde(link)}" if linked else "") + ". Delete that too if you don't want it back.")
 
 
+def homebrew():
+    """Homebrew's folder, such as /opt/homebrew, if this Dekko came with it."""
+    return Path(*ROOT.parts[:ROOT.parts.index("Cellar")]) if "Cellar" in ROOT.parts else None
+
+
 def end_commands():
     """Ends the commands of tiles that still run: nothing on the phone could do that any more."""
     try:
@@ -204,36 +156,55 @@ def end_commands():
 
 # ---- status
 
-def status(say=print):
-    """Says what is there. Changes nothing."""
-    installed = read_state().get("version")
-    say(f"Dekko {__version__}" + (f", installed: {installed}" if installed else ", not installed"))
+def facts():
+    """What is there. Asks only PhoneBox, and changes nothing."""
+    found = {"version": __version__, "installed": read_state().get("version"), "config": {"file": tilde(config.CONFIG_FILE), "problem": None, "changed": False},
+             "phonebox": {"version": None, "tested": False, "problem": None}, "programs": {}}
+    chosen = None
     try:
         chosen = config.load()
-        say(f"Config: {tilde(config.CONFIG_FILE)} is fine")
     except config.ConfigError as error:
-        say(f"Config: {error}")
-        chosen = None
-    if chosen and installed:
+        found["config"]["problem"] = str(error)
+    if chosen and found["installed"]:
         try:
-            if json.loads((SHARE / "config.json").read_text(encoding="utf-8")) != chosen:
-                say(f"        It changed since the last install. Run {ME} install to use it.")
+            found["config"]["changed"] = json.loads((SHARE / "config.json").read_text(encoding="utf-8")) != chosen
         except (OSError, ValueError):
             pass
     box = phonebox.PhoneBox((chosen or config.DEFAULTS)["phonebox"])
     try:
         version = box.version()
-        say(f"PhoneBox: {version}" + ("" if phonebox.is_tested(version) else ", not tested with this Dekko"))
+        found["phonebox"].update(version=version, tested=phonebox.is_tested(version))
         current, _ = box.settings()
-        counts = [f"{sum(map(settings.is_ours, current.get(part) or []))} {part}" for part in ("pages", "shortcuts", "rules")]
-        say("        " + ", ".join(counts) + " of Dekko's")
-        here = [f"{count} {kind}{'s' if count > 1 else ''}" for kind, count in box.connected().items() if count]
-        say(f"Connected: {' and '.join(here) or 'no phone, and no browser'}")
+        found["phonebox"]["ours"] = {part: sum(map(settings.is_ours, current.get(part) or [])) for part in ("pages", "shortcuts", "rules")}
+        found["phonebox"]["connected"] = box.connected()
     except phonebox.PhoneBoxError as error:
-        say(f"PhoneBox: {error}")
+        found["phonebox"]["problem"] = str(error)
     for name in computer.our_agents():
         lines = (SHARE / "state" / f"{name}.log").read_text(encoding="utf-8", errors="replace").strip().splitlines() if SHARE.exists() else []
-        say(f"{name.capitalize()}: {'running' if computer.is_running(name) else 'not running'}" + (f" ({lines[-1]})" if lines else ""))
+        found["programs"][name] = {"running": computer.is_running(name), "last": lines[-1] if lines else None}
+    return found
+
+
+def status(found, say=print):
+    """The same in words."""
+    say(f"Dekko {found['version']}" + (f", installed: {found['installed']}" if found["installed"] else ", not installed"))
+    if found["newer"]:
+        say(f"        {found['newer']['version']} is out. To see what is new: {ME} update")
+    say(f"Config: {found['config']['problem'] or found['config']['file'] + ' is fine'}")
+    if found["config"]["changed"]:
+        say(f"        It changed since the last install. Run {ME} install to use it.")
+    box = found["phonebox"]
+    if box["version"]:
+        say(f"PhoneBox: {box['version']}" + ("" if box["tested"] else ", not tested with this Dekko"))
+    if "ours" in box:
+        say("        " + ", ".join(f"{count} {part}" for part, count in box["ours"].items()) + " of Dekko's")
+    if "connected" in box:
+        here = [f"{count} {kind}{'s' if count > 1 else ''}" for kind, count in box["connected"].items() if count]
+        say(f"Connected: {' and '.join(here) or 'no phone, and no browser'}")
+    if box["problem"]:
+        say(f"PhoneBox: {box['problem']}")
+    for name, program in found["programs"].items():
+        say(f"{name.capitalize()}: {'running' if program['running'] else 'not running'}" + (f" ({program['last']})" if program["last"] else ""))
 
 
 # ---- files

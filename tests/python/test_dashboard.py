@@ -6,13 +6,19 @@ import json
 import platform
 import re
 import stat
+import shutil
 import subprocess
 import sys
+import tempfile
+import threading
 import time
 import unittest
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 
 from helpers import CONFIG, ROOT, THEIRS, Home
 from phonebox import FakePhoneBox
+from releases import Maker
 
 PIXEL = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==")
 
@@ -22,10 +28,11 @@ class Dashboard(unittest.TestCase):
         self.box = FakePhoneBox(copy.deepcopy(THEIRS)).__enter__()
         self.addCleanup(self.box.__exit__)
 
-    def start(self, chosen=None):
-        home = Home(self.box, chosen, computer=platform.system())
-        self.addCleanup(home.close)
-        program = subprocess.Popen([sys.executable, "-u", str(ROOT / "dekko"), "settings", "--no-open"], env=home.env(), stdout=subprocess.PIPE, text=True)
+    def start(self, chosen=None, home=None, root=ROOT, **more):
+        if not home:
+            home = Home(self.box, chosen, computer=platform.system())
+            self.addCleanup(home.close)
+        program = subprocess.Popen([sys.executable, "-u", str(root / "dekko"), "settings", "--no-open"], env=home.env(**more), stdout=subprocess.PIPE, text=True)
         self.addCleanup(program.stdout.close)
         self.addCleanup(program.wait)
         self.addCleanup(program.terminate)
@@ -148,6 +155,63 @@ class Dashboard(unittest.TestCase):
         for data in (base64.b64encode(b"<svg onload=x>").decode(), "not base64!", None):
             self.assertEqual(self.ask("icon", {"data": data})[0], 400)
         self.assertEqual(len(list((home.config.parent / "icons/chosen").iterdir())), 1)
+
+    def test_looks_for_a_new_version_only_when_it_may(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        folder, asked, maker = Path(folder.name), [], Maker()
+
+        class GitHub(SimpleHTTPRequestHandler):
+            def __init__(self, *words):
+                super().__init__(*words, directory=str(folder / "releases"))
+
+            def do_GET(self):
+                asked.append((self.path, dict(self.headers)))
+                super().do_GET()
+
+            def log_message(self, *_):
+                pass
+        github = ThreadingHTTPServer(("127.0.0.1", 0), GitHub)
+        threading.Thread(target=github.serve_forever, daemon=True).start()
+        self.addCleanup(github.server_close)
+        self.addCleanup(github.shutdown)
+        maker.publish(folder / "releases", "99.0.0")
+        ours = folder / "dekko"
+        shutil.copytree(ROOT, ours, ignore=shutil.ignore_patterns(".git", "node_modules", "build", "media", "site", "tests", "__pycache__"))
+        (ours / "src/dekko/release.pub").write_text(maker.line)
+        where = {"root": ours, "DEKKO_RELEASES": f"http://127.0.0.1:{github.server_port}"}
+
+        home = self.start(CONFIG, **where)
+        self.assertEqual(self.ask("look"), (200, {"newer": None, "problem": None}))
+        self.assertEqual(asked, [], "it is off, so nobody is asked")
+        found = {"version": "99.0.0", "date": "2099-01-01", "news": "## 99.0.0 (2099-01-01)\n\n- Something new"}
+        self.assertEqual(self.ask("look", {"now": True}), (200, {"newer": found, "problem": None}))
+        self.assertEqual([path for path, _ in asked], ["/latest/download/release.json", "/latest/download/release.json.sig"])
+        self.assertLessEqual({name.lower() for _, headers in asked for name in headers}, {"accept-encoding", "host", "user-agent", "connection"})
+        self.assertRegex(asked[0][1]["User-Agent"], r"^Python-urllib/[\d.]+$")
+        self.assertEqual(self.ask("look")[1]["newer"], found, "what it knows it says again, without asking")
+        self.assertEqual(len(asked), 2)
+
+        home.write_config({"phonebox": self.box.address, **CONFIG, "updates": {"check": True}})
+        self.start(home=home, **where)
+        self.ask("look")
+        self.assertEqual(len(asked), 2, "not twice a day")
+        state = home.share / "state/updates.json"
+        state.write_text(json.dumps({**json.loads(state.read_text()), "checked": time.time() - 90000}))
+        self.ask("look")
+        self.ask("look")
+        self.assertEqual(len(asked), 4)
+        (folder / "releases/latest/download/release.json").write_text('{"news": "bad"}')
+        self.assertIn("not signed with Dekko's key", self.ask("look", {"now": True})[1]["problem"])
+
+        status, answer = self.ask("update", {"version": "99.0.0"})      # this folder is no installation: it says so and changes nothing
+        self.assertEqual((status, answer["done"]), (200, False))
+        self.assertIn("Nothing was changed", answer["said"])
+        (ours / "src/dekko/__init__.py").write_text('__version__ = "99.0.0"\n')
+        for what, body in (("apply", {"config": {"phonebox": self.box.address, **CONFIG}, "stamp": self.ask("state")[1]["stamp"]}), ("update", {"version": "99.0.0"})):
+            status, answer = self.ask(what, body)
+            self.assertEqual(status, 400)
+            self.assertIn("Dekko was updated while this page was open", answer["error"])
 
     def test_the_token_goes_to_its_file_only(self):
         home = self.start(CONFIG)

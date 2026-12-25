@@ -3,8 +3,9 @@
 #
 #   curl -fsSL https://raw.githubusercontent.com/Aryan-Techie/phonebox-dekko/main/install.sh | bash
 #
-# It puts Dekko in ~/.dekko and a command `dekko` in ~/.local/bin. Nothing goes on the phone and nothing is started before
-# you press Apply on the settings page. It never asks for a password.
+# It puts Dekko's newest release in ~/.dekko and a command `dekko` in ~/.local/bin. Nothing goes on the phone and nothing is
+# started before you press Apply on the settings page. It never asks for a password. Later `dekko update` says what is new, and
+# gets it after your yes.
 set -eu
 
 say() { printf '%s\n' "$@"; }
@@ -12,7 +13,7 @@ stop() { printf '%s\n' "$*" >&2; exit 1; }
 
 # all of it is one function, so that half a download does nothing
 main() {
-  local from=${DEKKO_FROM:-https://github.com/Aryan-Techie/phonebox-dekko} place=${DEKKO_DIR:-$HOME/.dekko} link=$HOME/.local/bin/dekko missing="" run
+  local from=${DEKKO_FROM:-https://github.com/Aryan-Techie/phonebox-dekko} releases=${DEKKO_RELEASES:-https://github.com/Aryan-Techie/phonebox-dekko/releases} tag="" commit="" place=${DEKKO_DIR:-$HOME/.dekko} link=$HOME/.local/bin/dekko missing="" run
   [ "$(id -u)" != 0 ] || stop "Run this as yourself, not as root."
 
   case $(uname -s) in
@@ -29,19 +30,37 @@ main() {
   esac
   python3 -c 'import sys; sys.exit(sys.version_info < (3, 9))' || stop "Dekko needs Python 3.9 or later."
 
+  # which one is the newest, and which commit it is
+  read -r tag commit <<EOF
+$(curl -fsSL "$releases/latest/download/release.json" | python3 -c 'import json, re, sys
+r = json.load(sys.stdin)
+if re.fullmatch(r"\d+\.\d+\.\d+", r["version"]) and re.fullmatch("[0-9a-f]{40}", r["commit"]): print("v" + r["version"], r["commit"])' 2> /dev/null)
+EOF
+  [ -n "$commit" ] || stop "GitHub does not say which release is the newest. Nothing was changed. Try again in a while."
+
   if [ -d "$place/.git" ]; then
-    say "Updating $place"
-    git -C "$place" pull --quiet --ff-only || stop "$place could not be updated. If you changed files in it, move it away and run this again."
+    say "Updating $place to $tag"
+    git -C "$place" fetch --quiet --no-tags origin "refs/tags/$tag" && [ "$(git -C "$place" rev-parse 'FETCH_HEAD^{commit}')" = "$commit" ] && git -C "$place" merge --quiet --ff-only "$commit" ||
+      stop "$place could not be updated. If you changed files in it, move it away and run this again."
   elif [ -e "$place" ]; then
     stop "$place is there already and is not Dekko. Set DEKKO_DIR to another folder."
   else
-    say "Getting Dekko into $place"
+    say "Getting Dekko ${tag#v} into $place"
     # without the website, its pictures and the tests: they are nearly all of it, and nothing here needs them
-    git clone --quiet --depth 1 --no-checkout --filter=blob:none "$from" "$place" 2> /dev/null || git clone --quiet --depth 1 --no-checkout "$from" "$place"
+    git -c advice.detachedHead=false clone --quiet --depth 1 --branch "$tag" --no-checkout --filter=blob:none "$from" "$place" 2> /dev/null ||
+      git -c advice.detachedHead=false clone --quiet --depth 1 --branch "$tag" --no-checkout "$from" "$place"
+    if [ "$(git -C "$place" rev-parse HEAD)" != "$commit" ]; then
+      rm -rf "$place"
+      stop "What came as $tag is not what the release says. Nothing was changed."
+    fi
     git -C "$place" config core.sparseCheckout true
     mkdir -p "$place/.git/info"
     printf '%s\n' '/*' '!/docs/media/' '!/site/' '!/tests/' > "$place/.git/info/sparse-checkout"
-    git -C "$place" checkout --quiet
+    git -C "$place" checkout --quiet -B main
+    # so that git knows where main comes from, for whoever wants to pull by hand
+    git -C "$place" config remote.origin.fetch '+refs/heads/main:refs/remotes/origin/main'
+    git -C "$place" config branch.main.remote origin
+    git -C "$place" config branch.main.merge refs/heads/main
   fi
 
   place=$(CDPATH='' cd "$place" && pwd)
@@ -58,7 +77,7 @@ main() {
       "  2. $run settings" "" "To look around first, without a phone: $run demo"
     return
   fi
-  say "Opening Dekko's settings. Later: $run settings, $run update, $run uninstall"
+  say "Opening Dekko's settings. Later: $run settings, $run update, $run rollback, $run uninstall"
   [ -n "${DEKKO_NO_OPEN:-}" ] || "$place/dekko" settings < /dev/null
 }
 

@@ -87,8 +87,16 @@ dialog form { position: sticky; top: 0; display: flex; gap: 8px; padding: 16px; 
 #found { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 6px; padding: 0 16px 16px; }
 #found .tile { cursor: pointer; }
 
-#device, #show-it { margin-top: 18px; }
+#device, #show-it, #version { margin-top: 18px; }
 #device p, #show-it p { margin: 6px 0 14px; }
+#newer { padding: 6px 12px; background: none; box-shadow: inset 0 0 0 1px var(--line); font-size: 13px; color: var(--soft); }
+#version p { margin: 6px 0 0; }
+#version .hint { margin-top: 12px; }
+#version:focus { outline: none; }
+#news { max-height: 300px; margin-top: 12px; padding: 12px 14px; overflow: auto; border-radius: 10px; background: var(--field); font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; }
+#news.wrong { color: var(--red); }
+.over { display: block; max-width: 560px; margin: 12vh auto; }
+.over p { margin-top: 10px; }
 #device p:last-child { margin: 12px 0 0; }
 #pairing { width: min(720px, 92vw); height: fit-content; max-height: 92vh; padding: 28px; }
 #pairing[open] { display: flex; flex-direction: column; }

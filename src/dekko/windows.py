@@ -154,9 +154,11 @@ def start_agents(chosen):
 def _forget_old_pythons():
     """An update may bring a newer Python. By now nothing on the phone starts the one before, but it may still run this very
     update: a folder in use cannot be renamed, and waits for the next time. A settings page from before the update is the older
-    one itself, so the one that `dekko` names stays as well."""
+    one itself, so the one that `dekko` names stays as well, and so does the one that the version kept for `dekko rollback` needs."""
+    kept = SHARE / "previous/install.ps1"
+    needed = re.findall(r"^ *\$version = '([\d.]+)'", kept.read_text(encoding="utf-8"), re.M) if kept.exists() else []
     for folder in FOLDER.glob("python-*"):
-        if folder.name not in (WINDOWLESS.parent.name, Path(new_command()[0]).parent.name):
+        if folder.name not in (WINDOWLESS.parent.name, Path(new_command()[0]).parent.name, *(f"python-{version}" for version in needed)):
             gone = folder.with_name(f"python-gone-{os.getpid()}")
             try:
                 folder.rename(gone)
@@ -272,18 +274,18 @@ def _link(place, program, words, icon, about):
     link.other("0000010b-0000-0000-c000-000000000046").do(6, str(place), api.w.BOOL(True))
 
 
-def update(say):
-    """The same as installing it once more: the newest install.ps1 gets the newest version, and Python if that changed."""
-    if not came_with_installer():
-        return None
-    script = "irm https://raw.githubusercontent.com/Aryan-Techie/phonebox-dekko/main/install.ps1 | iex"
-    if os.environ.get("DEKKO_FROM"):      # not from the internet: a test, or somebody working on Dekko
-        script = "iex (Get-Content -Raw $env:LOCALAPPDATA\\Dekko\\app\\install.ps1)"
-    done = subprocess.run([str(Path(os.environ["SystemRoot"], r"System32\WindowsPowerShell\v1.0\powershell.exe")), "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", "$ErrorActionPreference = 'Stop'; " + script],
-                          env={**{name: value for name, value in os.environ.items() if name.upper() != "PSMODULEPATH"}, "DEKKO_UPDATE": "1"}, check=False)      # PowerShell 7's modules are not for this one
-    if done.returncode:
-        raise InstallError("There was no update. What went wrong is above.")
-    return ROOT
+def put_in_place(folder):
+    """Makes the Dekko in this folder the one of this computer, with its own install.ps1, which brings another Python if it needs
+    one. updates.py has proven the folder, or kept it. Returns what went wrong."""
+    shell = Path(os.environ["SystemRoot"], r"System32\WindowsPowerShell\v1.0\powershell.exe")
+    done = subprocess.run([str(shell), "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(folder / "install.ps1")], capture_output=True, creationflags=0x08000000, check=False,
+                          env={**{name: value for name, value in os.environ.items() if name.upper() != "PSMODULEPATH"}, "DEKKO_FROM": str(folder), "DEKKO_UPDATE": "1"})      # PowerShell 7's modules are not for this one
+    said = done.stdout + done.stderr
+    try:
+        said = said.decode("utf-8").strip()
+    except UnicodeDecodeError:      # a terminal of its own, with the letters of old
+        said = said.decode("oem", "replace").strip()
+    return (said or f"install.ps1 ended with {done.returncode}") if done.returncode else None
 
 
 def new_command():

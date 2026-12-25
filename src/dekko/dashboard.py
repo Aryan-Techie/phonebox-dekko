@@ -8,12 +8,14 @@ import binascii
 import hashlib
 import json
 import secrets
+import subprocess
+import sys
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from . import config, demo, icons, installer, notes, pages, pair, phonebox
+from . import __version__, config, demo, icons, installer, notes, pages, pair, phonebox, updates
 from .computer import computer
 
 FOLDER = installer.ROOT / "dashboard"
@@ -46,7 +48,7 @@ class Dashboard:
         except ValueError as error:
             raise config.ConfigError(f"{installer.tilde(config.CONFIG_FILE)} is not valid JSON ({error}). Correct it in a text editor, then load this page again.") from None
         apps = computer.installed_apps()
-        return {"config": raw, "defaults": config.DEFAULTS, "stamp": stamp(), "file": installer.tilde(config.CONFIG_FILE), "apps": apps,
+        return {"version": __version__, "config": raw, "defaults": config.DEFAULTS, "stamp": stamp(), "file": installer.tilde(config.CONFIG_FILE), "apps": apps,
                 "glyphs": icons.TILE_GLYPHS, "most": {"grid": config.GRID_MAX, "dock": config.DOCK_MAX},
                 "computer": computer.NAME, "linux": computer.NAME != "Mac", "mayAsk": computer.MAY_ASK, "iconFiles": sorted(icons.FILE_TYPES), "themes": looks(),
                 "installed": installer.STATE_FILE.exists(), "token": installer.TOKEN_FILE.exists(), "connected": self._connected(),
@@ -96,6 +98,7 @@ class Dashboard:
         config.check(asked["config"])
         lines = []
         with self.busy:
+            still_this()
             if asked["stamp"] != stamp():
                 raise config.ConfigError("config.json was changed by something else in the meantime. Load this page again, so that nothing gets lost.")
             text = json.dumps(asked["config"], indent=2, ensure_ascii=False) + "\n"
@@ -129,6 +132,29 @@ class Dashboard:
         self._box().cancel_code(asked["attempt"])
         return {}
 
+    def look(self, asked):
+        """Whether there is a newer version. Only the button asks GitHub, or once a day the page when it opens, if you switched that on."""
+        problem = None
+        try:
+            if asked.get("now") is True:
+                updates.newest()
+            else:
+                updates.look_if_wanted(config.load())
+        except config.ConfigError:
+            pass      # there is no config yet, or a mistake in it, which the page says elsewhere
+        except installer.InstallError as error:
+            problem = str(error)
+        return {"newer": updates.notice(), "problem": problem}
+
+    def update(self, asked):
+        """What `dekko update` does, for the version the page has shown. The click was the yes."""
+        with self.busy:
+            still_this()
+            flags = {"creationflags": 0x08000000} if computer.NAME == "PC" else {}      # no black window
+            done = subprocess.run([sys.executable, str(installer.ROOT / "dekko"), "update", str(asked["version"]), "--yes"], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                  stderr=subprocess.STDOUT, encoding="utf-8", errors="replace", check=False, **flags)
+        return {"done": done.returncode == 0, "said": done.stdout.strip()}
+
     def here(self, _):
         return {"connected": self._connected()}
 
@@ -145,7 +171,7 @@ class Dashboard:
         except phonebox.PhoneBoxError:
             return None
 
-    ASKS = {"pair": pair, "paired": paired, "cancel": cancel, "state": state, "preview": preview, "picture": picture, "icon": save_icon, "token": save_token, "apply": apply, "shortcuts": shortcuts, "here": here}
+    ASKS = {"pair": pair, "paired": paired, "cancel": cancel, "state": state, "preview": preview, "picture": picture, "icon": save_icon, "token": save_token, "apply": apply, "shortcuts": shortcuts, "here": here, "look": look, "update": update}
 
     # ---- pictures
 
@@ -186,6 +212,16 @@ class Dashboard:
 def stamp():
     """Tells whether config.json is still the one the page has read."""
     return hashlib.sha256(config.CONFIG_FILE.read_bytes()).hexdigest() if config.CONFIG_FILE.exists() else ""
+
+
+def still_this():
+    """After an update this program is the older one, and would install a mixture."""
+    try:
+        there = updates.version_in((installer.ROOT / "src/dekko/__init__.py").read_text(encoding="utf-8"))
+    except OSError:
+        there = None
+    if there != __version__:
+        raise config.ConfigError(f"Dekko was updated while this page was open. Close it and open the settings again: {installer.ME} settings")
 
 
 def looks():

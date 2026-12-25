@@ -3,8 +3,9 @@ import argparse
 import getpass
 import json
 import sys
+from pathlib import Path
 
-from . import __version__, config, dashboard, demo, icons, installer, pair, phonebox
+from . import __version__, config, dashboard, demo, icons, installer, pair, phonebox, updates
 from .computer import computer
 
 
@@ -16,6 +17,10 @@ def main(words=None):
     command = commands.add_parser("demo", help="see every page in your browser; needs no phone and no PhoneBox")
     command.add_argument("--build-only", action="store_true", help="write the page and do not open it")
     command.add_argument("--out", metavar="FILE", help="where to write it")
+    command.add_argument("--config", metavar="FILE", help="with your settings, or a copy you try something in; apps get a drawn tile")
+
+    command = commands.add_parser("check", help="say whether config.json, or a copy of it, is right; needs no PhoneBox and changes nothing")
+    command.add_argument("file", nargs="?", metavar="FILE", help="another file than your config.json")
 
     command = commands.add_parser("install", help="install, or bring everything up to date after a change")
     command.add_argument("--recommended", action="store_true", help="also set the PhoneBox display settings Dekko looks best with")
@@ -31,8 +36,17 @@ def main(words=None):
     command = commands.add_parser("icons", help="say where each icon comes from, and how to use your own")
     command.add_argument("--open", action="store_true", help="also open the icons folder and macosicons.com")
 
-    commands.add_parser("status", help="say what is installed and running")
-    commands.add_parser("update", help="get the newest version, and install it if Dekko is installed")
+    command = commands.add_parser("status", help="say what is installed and running")
+    command.add_argument("--json", action="store_true", help="for a script: the same as JSON")
+
+    command = commands.add_parser("update", help="say what is new, and get it after your yes")
+    command.add_argument("version", nargs="?", help="only this one, or nothing")
+    command.add_argument("--check", action="store_true", help="only say whether there is something new")
+    command.add_argument("--yes", action="store_true", help="do not ask; for a script")
+
+    command = commands.add_parser("rollback", help="go back to the version before the last update")
+    command.add_argument("--yes", action="store_true", help="do not ask; for a script")
+
     commands.add_parser("token", help="save your Todoist token for the Tasks page")
 
     command = commands.add_parser("uninstall", help="take Dekko out of PhoneBox and off this computer")
@@ -58,10 +72,15 @@ def main(words=None):
 
 def run(options):
     if options.command == "demo":
-        page = demo.build(options.out)
+        page = demo.build(options.out, options.config)
         print(page)
         if not options.build_only:
             computer.open(page)
+    elif options.command == "check":
+        chosen = config.load(options.file or config.CONFIG_FILE)
+        icons.check_glyphs(chosen)
+        print(f"{installer.tilde(Path(options.file).resolve() if options.file else config.CONFIG_FILE)} is fine: "
+              f"{len(chosen['shortcuts']['grid'])} in the grid, {len(chosen['shortcuts']['dock'])} in the dock.")
     elif options.command == "install":
         if not config.CONFIG_FILE.exists():
             installer.write_private(config.CONFIG_FILE, json.dumps(computer.first_config(), indent=2, ensure_ascii=False) + "\n")
@@ -84,9 +103,12 @@ def run(options):
             computer.open(config.ICONS_DIR)
             computer.open("https://macosicons.com")
     elif options.command == "status":
-        installer.status()
+        facts = {**installer.facts(), "newer": updates.notice()}
+        print(json.dumps(facts, ensure_ascii=False, indent=2)) if options.json else installer.status(facts)
     elif options.command == "update":
-        installer.update()
+        updates.update(options.yes, options.check, options.version)
+    elif options.command == "rollback":
+        updates.rollback(options.yes)
     elif options.command == "token":
         print("Todoist > Settings > Integrations > Developer > API token. What you paste here is not shown.")
         token = getpass.getpass("Token: ").strip()

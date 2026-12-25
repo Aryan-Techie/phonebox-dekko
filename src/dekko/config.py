@@ -48,6 +48,7 @@ DEFAULTS = {
     "tablet": {"beside": "auto"},
     "live": {"show": True, "ignore": []},
     "popups": {"sessions": True},
+    "updates": {"check": False},      # CONTRIBUTING.md: what asks somebody outside is off until the user turns it on
 }
 for key, value in computer.DEFAULTS.items():      # a few differ on Linux and Windows
     DEFAULTS[key] = {**DEFAULTS[key], **value} if isinstance(value, dict) else value
@@ -113,7 +114,7 @@ def check(raw):
 
 def _merge(defaults, raw, where):
     _need(isinstance(raw, dict), where or "config.json", "must be an object { }")
-    unknown = [key for key in raw if key not in defaults and key != "$comment"]
+    unknown = [key for key in raw if key not in defaults and key not in ("$comment", "$schema")]
     if unknown:
         raise ConfigError(f"{_path(where, unknown[0])}: no such setting. Known here: {', '.join(defaults)}.")
     merged = {}

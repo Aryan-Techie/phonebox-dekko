@@ -2,22 +2,31 @@
 stand-in for PhoneBox. It also writes what an app writes when it is installed, such as an entry in the Start menu's list and on the
 PATH, and takes that away again. So it runs only where nobody minds: on GitHub, or with CI=1 set."""
 import copy
+import io
 import json
 import os
 import re
+import shutil
 import ssl
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import unittest
 import urllib.error
 import urllib.request
+import zipfile
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from unittest import mock
 
 from helpers import ROOT, THEIRS, until
 from phonebox import FakePhoneBox
+from releases import Maker
+
+from dekko import __version__ as NOW
 
 WINDOWS = sys.platform == "win32"
 if WINDOWS:
@@ -52,10 +61,31 @@ class Windows(unittest.TestCase):
             place.mkdir(parents=True)
         (cls.home / "My notes/Home.md").write_bytes(NOTE.encode())
         cls.env = {**os.environ, "USERPROFILE": str(cls.home), "LOCALAPPDATA": str(cls.local), "APPDATA": str(cls.roaming), "TEMP": str(cls.temp), "TMP": str(cls.temp),
-                   "DEKKO_FROM": str(ROOT), "DEKKO_NO_OPEN": "1", "PSModulePath": f"{cls.powershell_7(folder.name)};{os.environ.get('PSModulePath', '')}"}
+                   "DEKKO_NO_OPEN": "1", "PSModulePath": f"{cls.powershell_7(folder.name)};{os.environ.get('PSModulePath', '')}"}
         cls.path_before = registry("Environment", "Path")
+        cls.maker, cls.releases, cls.source = Maker(), Path(folder.name) / "releases", Path(folder.name) / "source"
+        cls.releases.mkdir()
+        github = ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=str(cls.releases)))
+        threading.Thread(target=github.serve_forever, daemon=True).start()
+        cls.addClassCleanup(github.server_close)
+        cls.addClassCleanup(github.shutdown)
+        cls.env["DEKKO_RELEASES"] = f"http://127.0.0.1:{github.server_port}"
+        shutil.copytree(ROOT, cls.source, ignore=shutil.ignore_patterns(".git", "node_modules", "build", "media", "site", "tests", "__pycache__"))
+        (cls.source / "src/dekko/release.pub").write_text(cls.maker.line)
+        cls.publish(NOW)
         cls.first = cls.powershell(ROOT / "install.ps1")
         cls.addClassCleanup(cls.dekko, "uninstall", "--without-phonebox")
+
+    @classmethod
+    def publish(cls, version, **changes):
+        """A release of what is in `source`, with these files changed."""
+        for name, text in {"src/dekko/__init__.py": f'__version__ = "{version}"\n', **changes}.items():
+            (cls.source / name).write_text(text, encoding="utf-8")
+        pack = io.BytesIO()
+        with zipfile.ZipFile(pack, "w", zipfile.ZIP_DEFLATED) as archive:
+            for file in cls.source.rglob("*"):
+                archive.write(file, Path(f"dekko-{version}", file.relative_to(cls.source)))
+        return cls.maker.publish(cls.releases, version, archive=pack.getvalue())
 
     @classmethod
     def powershell(cls, script, **more):
@@ -195,12 +225,46 @@ class Windows(unittest.TestCase):
             self.assertEqual(self.dekko("install"), 0, self.said)
         self.assertEqual((older.exists(), used.exists()), (False, True), "one that still runs stays")
         self.assertEqual(self.dekko("update"), 0, self.said)
-        self.assertIn("This is the newest version.", self.said)
-        self.assertIn("Dekko is installed.", self.said)
+        self.assertIn(f"Dekko {NOW} is the newest version.", self.said)
+
+        pages = (self.source / "src/dekko/pages.py").read_text(encoding="utf-8")
+        self.publish("97.0.0", **{"src/dekko/pages.py": "raise SystemExit('this one does not start')\n"})
+        self.assertEqual(self.dekko("update", "--check"), 0, self.said)
+        self.assertIn("97.0.0 is out", self.said)
+        self.assertEqual(self.dekko("update", "<", "nul"), 1, self.said)
+        self.assertIn("needs your yes", self.said)
+        self.assertRuns(NOW)
         with open(self.local / "Dekko/app/README.md", "rb"):      # somebody has the folder in use: what is there stays whole
-            self.assertEqual(self.dekko("update"), 1, self.said)
+            self.assertEqual(self.dekko("update", "--yes"), 1, self.said)
+        self.assertRuns(NOW)
+        self.assertEqual(self.dekko("update", "--yes"), 1, self.said)
+        self.assertIn("The version from before is back.", self.said)
+        self.assertRuns(NOW)
+        self.publish("98.0.0", **{"src/dekko/pages.py": pages + "\n\ndef build_pages(*_):\n    raise SystemExit('this one does not install')\n"})
+        self.assertEqual(self.dekko("update", "--yes"), 1, self.said)
+        self.assertIn(f"Nothing is different from before: Dekko {NOW} runs.", self.said)
+        self.assertRuns(NOW)
+
+        file = self.releases / "download/v98.0.0/dekko-98.0.0.zip"
+        file.write_bytes(file.read_bytes()[:-1] + b"x")
+        self.assertEqual(self.dekko("update", "--yes"), 1, self.said)
+        self.assertIn("is not the one that was signed", self.said)
+        self.assertRuns(NOW)
+
+        self.publish("99.0.0", **{"src/dekko/pages.py": pages})
+        self.assertEqual(self.dekko("update", "--yes"), 0, self.said)
+        self.assertRuns("99.0.0")
+        self.assertEqual(self.dekko("rollback", "--yes"), 0, self.said)
+        self.assertIn(f"Dekko {NOW} is back.", self.said)
+        self.assertRuns(NOW)
+        self.assertEqual(sorted(path.name for path in (self.local / "Dekko/data").iterdir() if path.name.startswith(("previous", "this"))), [])
+        self.assertEqual(self.dekko("rollback", "--yes"), 1, self.said)
+
+    def assertRuns(self, version):
         self.assertEqual(self.dekko("status"), 0, self.said)
+        self.assertIn(f"Dekko {version}, installed: {version}", self.said)
         self.assertIn("Watcher: running", self.said)
+        self.assertEqual(registry(r"Software\Microsoft\Windows\CurrentVersion\Uninstall\Dekko", "DisplayVersion"), version)
 
     def test_9_leaves_nothing(self):
         self.tap("open-long")
@@ -294,6 +358,11 @@ class Parts(unittest.TestCase):
         self.assertNotIn("secret", str(went.call_args))
         with mock.patch.object(trust.urllib.request, "urlopen", side_effect=[unknown, unknown]), mock.patch.object(trust.subprocess, "run"), self.assertRaises(trust.urllib.error.URLError):
             trust.fetch("https://bad.example.com/", 5)
+
+
+class Quiet(SimpleHTTPRequestHandler):
+    def log_message(self, *_):
+        pass
 
 
 def registry(place, name):
