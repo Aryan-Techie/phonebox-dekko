@@ -80,7 +80,8 @@ def build():
         proof.unlink()
     proof.write_bytes(b"".join(signatures))
     verify(lambda path: (OUT / path.rpartition("/")[2]).read_bytes())
-    (OUT / "notes.md").write_text(re.sub(r"\A## .*\n+", "", parts[0]).strip() + "\n", encoding="utf-8")
+    notes = re.sub(r"\]\((?!https?:|#)", f"](https://github.com/Aryan-Techie/phonebox-dekko/blob/v{__version__}/", re.sub(r"\A## .*\n+", "", parts[0]).strip())
+    (OUT / "notes.md").write_text(notes + "\n", encoding="utf-8")      # on a release's page a link to a file of the repository leads nowhere
     print(f"\nNothing is published. When it should be, in this order (docs/RELEASING.md says why):\n"
           f"  git tag v{__version__} {release['commit']} && git push origin v{__version__}\n"
           f"  gh release create v{__version__} --verify-tag --title 'Dekko {__version__}' --notes-file build/release/notes.md {' '.join(f'build/release/{name}' for name in FILES)}\n"

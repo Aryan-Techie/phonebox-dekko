@@ -1,6 +1,7 @@
 """The proof that a release is Dekko's."""
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -158,6 +159,7 @@ class Making(unittest.TestCase):
         self.assertIn(f"git tag v{__version__} {head} ", self.said, "whatever is committed until then")
         self.assertEqual(json.loads((made / "release.json").read_text())["commit"], head)
         self.assertEqual(self.tool("verify"), 0, self.said)
+        self.assertEqual([link for link in re.findall(r"\]\(([^)]+)\)", (made / "notes.md").read_text()) if not link.startswith("https://")], [])
 
         for where in ("latest/download", f"download/v{__version__}"):
             shutil.copytree(made, self.folder / "releases" / where)
