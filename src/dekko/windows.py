@@ -212,7 +212,7 @@ def settle(version):
     known, ours = paths.read_text(encoding="utf-8").splitlines(), os.path.relpath(SHARE / "lib", paths.parent)
     if ours not in known:
         paths.write_text("\n".join([*known, ours]) + "\n", encoding="utf-8")
-    _path(lambda folders: folders if str(command.parent).lower() in map(str.lower, folders) else [*folders, str(command.parent)])
+    _path(lambda folders: _with(folders, str(command.parent)))
     _link(IN_START_MENU, str(WINDOWLESS), f'"{ROOT / "dekko"}" settings', icon, "Your old phone has a new job")
     with winreg.CreateKey(winreg.HKEY_CURRENT_USER, INSTALLED) as key:
         for name, value in {"DisplayName": "Dekko", "DisplayVersion": version, "DisplayIcon": str(icon), "Publisher": "Aryan Techie", "URLInfoAbout": "https://dekko.aroice.in",
@@ -235,14 +235,20 @@ def leave():
     subprocess.Popen(f'"{os.environ["COMSPEC"]}" /d /s /c "ping -n 4 127.0.0.1 > nul & rmdir /s /q {parts} & rmdir "{FOLDER}""', cwd=os.environ["SystemRoot"], creationflags=0x08000000, close_fds=True)
 
 
+def _with(folders, ours):
+    """Ours at the end, but before a last ;, so that taking it away again leaves what was there."""
+    end = len(folders) - (folders[-1] == "")
+    return folders if ours.lower() in map(str.lower, folders) else [*folders[:end], ours, *folders[end:]]
+
+
 def _path(change):
-    """The user's PATH. It may hold %NAMES%, which have to stay as they are."""
+    """The user's PATH. It may hold %NAMES% and end with a ;, which have to stay as they are."""
     with winreg.CreateKeyEx(winreg.HKEY_CURRENT_USER, "Environment", 0, winreg.KEY_READ | winreg.KEY_WRITE) as key:
         try:
             before, kind = winreg.QueryValueEx(key, "Path")
         except OSError:
             before, kind = "", winreg.REG_EXPAND_SZ
-        folders = [folder for folder in before.split(";") if folder]
+        folders = before.split(";")
         after = change(folders)
         if after != folders:
             winreg.SetValueEx(key, "Path", 0, kind, ";".join(after))

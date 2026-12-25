@@ -178,8 +178,8 @@ class Windows(unittest.TestCase):
             return [window for window in desktop.find().windows() if window.kind.lower().startswith("microsoft.windowsnotepad") or window.kind.lower().endswith("notepad.exe")]
         if note():
             self.skipTest("somebody has Notepad open")
-        self.tap("open-notepad")
-        self.assertTrue(until(note, 20), "no window came")
+        code = self.tap("open-notepad")
+        self.assertTrue(until(note, 20), f"no window came: {code}, {vars(apps.find('Notepad'))}, {[tuple(window) for window in desktop.find().windows()]}")
         self.assertTrue(until(lambda: "notepad" in self.pushed("running")), self.pushed("running"))
         self.tap("close-notepad")
         self.assertTrue(until(lambda: not note(), 10), "it is still open")
@@ -227,6 +227,12 @@ class Parts(unittest.TestCase):
         self.assertEqual(apps.find(named.removesuffix(".exe").upper()).key, named)
         self.assertTrue(apps.find(r"%SystemRoot%\System32\notepad.exe").target.lower().endswith(r"\system32\notepad.exe"))
         self.assertIsNone(apps.find("No Such App"))
+
+    def test_the_path_is_the_same_again(self):
+        for before in ("", "a", "a;", "a;b", "a;b;", "a;;b", r"%X%\c;b;"):
+            there = windows._with(before.split(";"), r"C:\D")
+            self.assertEqual(there, windows._with(there, r"c:\d"), "never twice")
+            self.assertEqual(";".join(folder for folder in there if folder != r"C:\D"), before)
 
     def test_first_config_suits_the_computer(self):
         dock = windows.first_config()["shortcuts"]["dock"]
