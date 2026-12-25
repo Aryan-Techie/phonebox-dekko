@@ -14,6 +14,7 @@ import json
 import re
 import shutil
 import struct
+import subprocess
 import sys
 from datetime import date
 from pathlib import Path
@@ -28,7 +29,9 @@ SITE, MEDIA = ROOT / "site", ROOT / "docs/media"
 HOME = "https://dekko.aroice.in"
 REPOSITORY = "https://github.com/Aryan-Techie/phonebox-dekko"
 CODE = REPOSITORY + "/blob/main/"
-MAKER = {"@type": "Person", "name": "Aryan", "url": "https://aryantechie.com"}
+# the ids that aryantechie.com and aroice.in give themselves, so that search engines see one person and one maker on all of the sites
+MAKER = {"@type": "Person", "@id": "https://aryantechie.com/#person", "name": "Aryan Techie", "url": "https://aryantechie.com"}
+STUDIO = {"@type": "Organization", "@id": "https://aroice.in/#organization", "name": "AROICE", "url": "https://aroice.in"}
 KINDS = {"guides": "Guides", "blog": "Blog"}
 
 
@@ -187,6 +190,12 @@ def write(out, where, body, title, description, share="media/social-preview.png"
     path.write_text(fill("frame", parts), encoding="utf-8")
 
 
+def changed(*names):
+    """The day of the last commit that touched one of these files. Nothing without git or its history: a wrong day is worse than none."""
+    told = subprocess.run(["git", "log", "-1", "--format=%cs", "--", *names], cwd=ROOT, capture_output=True, text=True, check=False)
+    return told.stdout.strip()
+
+
 def share_picture(name):
     """The picture that goes with a link to a page, if one was made for it (tools/share.mjs)."""
     return f"media/share/{name}.jpg" if (MEDIA / "share" / (name + ".jpg")).exists() else "media/social-preview.png"
@@ -217,7 +226,7 @@ def article(out, one, others):
     after = "".join(f'<li><a href="{two["where"]}">{html.escape(two["title"])}</a></li>' for two in near)
     changed = one.get("updated", one["date"])
     line = f'<time datetime="{one["date"]}">{when(one["date"])}</time>, {minutes} minute{"s" if minutes > 1 else ""} to read' if one["kind"] == "blog" else f'Checked on <time datetime="{changed}">{when(changed)}</time>'
-    data = [{"@type": "BlogPosting" if one["kind"] == "blog" else "Article", "headline": one["title"], "description": one["description"], "datePublished": one["date"], "dateModified": changed, "author": MAKER, "publisher": MAKER, "mainEntityOfPage": HOME + one["where"], "image": f'{HOME}/{share_picture(one["id"])}'}, crumbs((KINDS[one["kind"]], f'/{one["kind"]}/'), (one["title"], one["where"]))]
+    data = [{"@type": "BlogPosting" if one["kind"] == "blog" else "Article", "headline": one["title"], "description": one["description"], "datePublished": one["date"], "dateModified": changed, "author": MAKER, "publisher": STUDIO, "mainEntityOfPage": HOME + one["where"], "image": f'{HOME}/{share_picture(one["id"])}'}, crumbs((KINDS[one["kind"]], f'/{one["kind"]}/'), (one["title"], one["where"]))]
     if "<dt>" in body:
         data.append(questions(body))
     text = fill("article", {"heading": html.escape(one.get("heading", one["title"])), "answer": words(one["answer"], base="/guides/"), "body": body, "contents": contents, "after": after, "line": line, "desk": desk(one.get("desk", "keys")), "long": ' class="long"' if len(one.get("heading", one["title"])) > 30 else "", "more": f'/{one["kind"]}/', "more_name": f'All {"posts" if one["kind"] == "blog" else "guides"}'})
@@ -231,10 +240,11 @@ def listed(kind, all_):
 def feed(all_):
     entries = "".join(f'<entry><title>{html.escape(one["title"])}</title><link href="{HOME}{one["where"]}"/><id>{HOME}{one["where"]}</id><updated>{one.get("updated", one["date"])}T00:00:00Z</updated><summary>{html.escape(one["description"])}</summary></entry>' for one in sorted(all_, key=lambda one: (one.get("updated", one["date"]), one["kind"] == "blog" and int(one.get("order", 0))), reverse=True))
     newest = max((one.get("updated", one["date"]) for one in all_), default="2026-12-25")
-    return f'<?xml version="1.0" encoding="utf-8"?>\n<feed xmlns="http://www.w3.org/2005/Atom"><title>Dekko</title><subtitle>New jobs for old phones</subtitle><link href="{HOME}/feed.xml" rel="self"/><link href="{HOME}/"/><id>{HOME}/</id><updated>{newest}T00:00:00Z</updated><author><name>Aryan</name></author>{entries}</feed>\n'
+    return f'<?xml version="1.0" encoding="utf-8"?>\n<feed xmlns="http://www.w3.org/2005/Atom"><title>Dekko</title><subtitle>New jobs for old phones</subtitle><link href="{HOME}/feed.xml" rel="self"/><link href="{HOME}/"/><id>{HOME}/</id><updated>{newest}T00:00:00Z</updated><author><name>Aryan Techie</name></author>{entries}</feed>\n'
 
 
-APP = {"@type": "SoftwareApplication", "name": "Dekko", "applicationCategory": "UtilitiesApplication", "operatingSystem": "macOS 14 or later, Windows 10 or later, Linux, with a phone or tablet that has Android 5, iOS 15.4 or later", "softwareVersion": VERSION, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "license": "https://opensource.org/license/mit", "url": HOME + "/", "downloadUrl": HOME + "/#install", "codeRepository": REPOSITORY, "releaseNotes": HOME + "/news/", "image": HOME + "/media/social-preview.png", "description": "Turns an old iPhone, iPad or Android phone into a touch panel for a Mac, a Windows PC or a Linux computer: apps, music, tasks, meetings and a clock, beside the keyboard.", "author": MAKER}
+WEBSITE = {"@type": "WebSite", "@id": HOME + "/#website", "name": "Dekko", "url": HOME + "/", "inLanguage": "en", "publisher": STUDIO}
+APP = {"@type": "SoftwareApplication", "@id": HOME + "/#app", "name": "Dekko", "applicationCategory": "UtilitiesApplication", "operatingSystem": "macOS 14 or later, Windows 10 or later, Linux, with a phone or tablet that has Android 5, iOS 15.4 or later", "softwareVersion": VERSION, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "license": "https://opensource.org/license/mit", "url": HOME + "/", "downloadUrl": HOME + "/#install", "codeRepository": REPOSITORY, "releaseNotes": HOME + "/news/", "image": HOME + "/media/social-preview.png", "description": "Turns an old iPhone, iPad or Android phone into a touch panel for a Mac, a Windows PC or a Linux computer: apps, music, tasks, meetings and a clock, beside the keyboard.", "author": MAKER, "publisher": STUDIO}
 
 
 def working_phone(out):
@@ -274,7 +284,7 @@ def build(out):
         for kind in KINDS:
             body = body.replace(f"<!-- {kind} -->", listed(kind, all_))
         where = {"index": "/", "404": "/404.html"}.get(name, f"/{name}/")
-        data = [APP] if name in ("index", "features") else [questions(body)] if name == "questions" else []
+        data = [WEBSITE, APP] if name == "index" else [APP] if name == "features" else [questions(body)] if name == "questions" else []
         if name not in ("index", "404"):
             data.append(crumbs((top.get("name", top["title"]), where)))
         write(out, where, body, top["title"], top["description"], share_picture(name), "website", data, top.get("class", "inner"), top.get("scripts", ""), top.get("extra", "").split())
@@ -287,7 +297,13 @@ def build(out):
     pages = sorted("/" + str(path.parent.relative_to(out)).strip(".") for path in out.rglob("index.html"))
     pages = ["/" if name == "/" else name + "/" for name in pages]
     dated = {one["where"]: one.get("updated", one["date"]) for one in all_}
-    (out / "sitemap.xml").write_text('<?xml version="1.0" encoding="utf-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + "".join(f"<url><loc>{HOME}{name}</loc>" + (f"<lastmod>{dated[name]}</lastmod>" if name in dated else "") + "</url>" for name in pages) + "</urlset>\n", encoding="utf-8")
+    phones_changed = changed("site/phones.json")
+    also = {"news": ["CHANGELOG.md"], "privacy": ["docs/PRIVACY.md"], "phones": ["site/phones.json"], "guides": ["site/guides"], "blog": ["site/blog"]}      # what else a page is made of
+    for name in pages:
+        if name not in dated:
+            page = name.strip("/") or "index"
+            dated[name] = phones_changed if page.startswith("phones/") else changed(f"site/pages/{page}.html", *also.get(page, []))
+    (out / "sitemap.xml").write_text('<?xml version="1.0" encoding="utf-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + "".join(f"<url><loc>{HOME}{name}</loc>" + (f"<lastmod>{dated[name]}</lastmod>" if dated[name] else "") + "</url>" for name in pages) + "</urlset>\n", encoding="utf-8")
     (out / "robots.txt").write_text(f"User-agent: *\nAllow: /\n\nSitemap: {HOME}/sitemap.xml\n", encoding="utf-8")
     (out / "feed.xml").write_text(feed(all_), encoding="utf-8")
     (out / f"{KEY}.txt").write_text(KEY, encoding="utf-8")

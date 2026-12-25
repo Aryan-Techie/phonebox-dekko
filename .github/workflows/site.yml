@@ -26,7 +26,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          fetch-depth: 2
+          fetch-depth: 0      # the sitemap takes the day of each page from the history
       - run: python3 tools/site.py build/site
       - uses: actions/upload-pages-artifact@v5
         with:
