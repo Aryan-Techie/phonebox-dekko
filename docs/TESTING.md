@@ -1,13 +1,13 @@
 # What was tested
 
-Dekko says only what was tried. This is the state of version 1.8.1.
+Dekko says only what was tried. This is the state of version 1.9.0.
 
 ## Tested by the test suite
 
 | | How |
 |---|---|
 | Every page and gesture | In a real Chromium browser with an invented computer: taps, holds, swipes, the layers, themes, lyrics, seeking, tasks, popups, how commands end, and that hidden pages rest |
-| Screens of every shape | Eight sizes from 320×568 to 1024×1366, each lying and standing, and four iPhones with their notch, status bar and home bar: that nothing sticks out of the screen or its card. These run in Chromium and in Safari's engine (WebKit) |
+| Screens of every shape | Eight sizes from 320×568 to 1024×1366, each lying and standing, and four iPhones and an iPad with their notch, status bar and home bar: that nothing sticks out of the screen or its card. On tablets also the two halves: each page in them, swiping there, that music comes and goes, and that a list keeps the finger that pulls it. These run in Chromium and in Safari's engine (WebKit) |
 | Installing, installing again, changing, uninstalling | Against a stand-in for PhoneBox, with settings of someone else in it that must stay as they are |
 | The settings page | In the browser: adding, renaming, moving, switching, undoing, mistakes, applying, the picture of the panel, and pairing an iPhone from the first question to "is paired". Against its program: other websites, wrong keys and wrong files are refused |
 | `dekko pair` | Against a stand-in for PhoneBox: the question, turning on, the QR code, a device that comes, one that does not, a port that is taken, and that uninstalling closes what was opened |
@@ -108,7 +108,7 @@ Sway 1.12, on a screen that exists only in memory: hearing of windows, to the fr
 - **On a real phone:** the Tasks page, meetings, screen recording, lock, screens off and sleep, and Standby while the Mac is locked.
 - **Reading calendars**, which needs a person to give permission.
 - **A WebView as old as Chromium 80.** A test looks for features it lacks, but no such phone was used.
-- **A real iPhone or iPad.** What only those have was built from Apple's documents and WebKit's source: the notch, the page on the Home Screen, the certificate that is not kept there.
+- **A real iPhone, iPad or Android tablet.** The two halves were tried on a computer in the sizes of tablets, also in PhoneBox's own panel. What only Apple's devices have was built from Apple's documents and WebKit's source: the notch, the page on the Home Screen, the certificate that is not kept there.
 - Pairing from a Mac's own PhoneBox, where macOS may ask whether it may accept connections.
 - Firefox as a panel, Intel Macs, and macOS versions other than 27.
 

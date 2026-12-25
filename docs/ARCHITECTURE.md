@@ -48,7 +48,8 @@ PhoneBox keeps the page on screen and its neighbours alive. So:
 - **A page that cannot be seen stops its timers.** `whileVisible()` in `base.js` is the only way to start a repeating one.
 - **A page can start without a size.** Its frame may get one only later, and without a `resize` event. Sizes belong in CSS; a script measures when something is shown or touched, not when it starts.
 - **Old news is not news.** A page that comes back gets all values again. `onPush(key, fn)` tells `fn` whether a value is *fresh*, under ten seconds old. Popups and hotkeys act on fresh ones only.
-- **Controls and Standby** are frames inside Shortcuts, since PhoneBox only knows left and right. `layers.js` hands them the same bridge, moves them with the finger, and tells each one with a real `true` or `false` whether it is on screen.
+- **Controls and Standby** are frames inside Shortcuts, since PhoneBox only knows left and right. `shared/inside.js` hands them the same bridge and tells each one with a real `true` or `false` whether it is on screen, and `layers.js` moves them with the finger.
+- **The other half of a tablet** is made the same way: `shared/beside.js` puts Tasks, Music or Standby in a frame beside Shortcuts, and Tasks beside Music. A phone builds none of these frames.
 - **Colours** are CSS variables. `theme.js` sets them from a theme's background, foreground and accents and mixes the shades between, so a page names a role (`--card`, `--text-2`) and never a colour.
 
 ## Values

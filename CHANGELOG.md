@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.9.0 (2026-12-25)
+
+**A tablet shows two pages at once.** Phones stay exactly as they are.
+
+- **Your shortcuts on one half,** and on the other your music while it plays, your tasks, or the clock. A sideways swipe on that half goes on to the next. A minute after the music has stopped, your tasks are back, and what you swiped to yourself stays
+- **Music has your tasks beside it,** with the lyrics as well
+- Lying, the halves are left and right. Standing, they are above and below
+- A list you pull or scroll there moves by itself. Controls and Standby still come over the whole screen, from a swipe on the icons
+- `tablet.beside` in the settings chooses what comes first, or switches it off. The settings page shows your panel on a tablet: press *On a tablet* under the preview
+
 ## 1.8.1 (2026-12-25)
 
 - The picture of your panel: a key with a letter on it glows in its own colour, not in a paler one

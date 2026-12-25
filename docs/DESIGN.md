@@ -24,6 +24,8 @@ Dekko sits at the edge of your view while you work on something else. That decid
 
 **Three shapes.** The first layout is for a phone on its side. Tablets are squarer and get larger icons and words, so that no third of the screen stays empty (`max-aspect-ratio: 8/5`). A screen that stands has a layout of its own (`orientation: portrait`), and there 1rem is a tenth of the width. It is not the first one squeezed: Shortcuts becomes a home screen with three columns, Tasks puts Today above Inbox, Music lays the volume under the song, because a thumb is there.
 
+**Two halves.** A tablet lying down is as wide as two phones that stand, and standing up as high as two that lie. So it shows two pages, each in the layout it has on such a phone, and nothing new had to be drawn. It begins at 900 by 620 pixels, either way up, which an iPad mini has in Safari even with its bars; a smaller tablet keeps one page with larger icons. The second page has round corners on the side of the first, and no line between them.
+
 **Edges.** On Android the pages go beside the camera, because black hides it. An iPhone or iPad tells how much its notch, its status bar and the line at the bottom need; everything but the backdrop of Music keeps out of that, and the red light grows by it, so that it hangs from the notch.
 
 ## Type

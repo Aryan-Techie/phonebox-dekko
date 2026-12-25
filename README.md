@@ -66,7 +66,11 @@ An Android phone from 2014 on, an iPhone 6s, an iPad Air 2, or anything newer. A
 
 <img src="docs/media/loop-turn.webp" width="620" alt="A phone turns from its side to upright. The icons line up in three columns with a dock, and the song moves under its cover">
 
-Lying down or standing up: every page has a layout for both, and one for tablets.
+Lying down or standing up: every page has a layout for both.
+
+<img src="docs/media/tablet-music.webp" width="620" alt="The screen of a tablet: the song that plays on the left half, today's tasks and the inbox on the right">
+
+A tablet has room for two pages. Your shortcuts are on one half, and on the other your music, your tasks or the clock. Music has your tasks beside it.
 
 ## What is on it
 
