@@ -286,7 +286,7 @@ const phone = (name, style) => `<div style="position:absolute;padding:12px;borde
 const logo = (size, style) => `<img style="display:block;width:${size}px;${style}" src="${uri(ROOT + 'docs/media/logo.png', 'image/png')}">`;
 
 const CARDS = {
-  title: [960, 540, 2, () => `<div style="position:absolute;inset:0;display:grid;place-content:center;text-align:center">${logo(120, 'margin:0 auto 10px')}<b style="font-size:92px;letter-spacing:-.035em">Dekko</b><span style="font-size:30px;color:#a1a1aa">Your computer at a glance</span></div>`],
+  title: [960, 540, 2, () => `<div style="position:absolute;inset:0;display:grid;place-content:center;text-align:center">${logo(120, 'margin:0 auto 10px')}<b style="font-size:92px;letter-spacing:-.035em">Dekko</b><span style="font-size:30px;color:#a1a1aa">Your old phone has a new job</span></div>`],
   end: [960, 540, 2, () => `<div style="position:absolute;inset:0;display:grid;place-content:center;text-align:center;row-gap:14px"><b style="font-size:58px;letter-spacing:-.03em">A spare phone is enough</b><span style="font-size:26px;color:#a1a1aa">Dekko is an open source add-on for PhoneBox</span></div>`],
 };
 
@@ -430,8 +430,6 @@ const MIXES = {   // picture: [scene, width, height, the photo's width and place
   hero: ['side', 1920, 1080, [1920, 0, 0], 'shortcuts', ''],
   'desk-standby': ['clock', 2000, 1200, [2000, 0, -120], 'standby', ''],
   'desk-music': ['desk', 2000, 1200, [2000, 0, -120], 'music', ''],
-  'social-preview': ['side', 2560, 1280, [2290, 450, -6], 'shortcuts',
-    `<div style="position:absolute;inset:0;background:linear-gradient(90deg,#0c0c0e 700px,transparent 1040px)"></div><div style="position:absolute;left:56px;top:178px;zoom:2">${logo(104, 'margin-bottom:18px')}<b style="font-size:92px;line-height:1;letter-spacing:-.035em">Dekko</b><div style="margin-top:14px;font-size:27px;color:#b9b9c0">Your computer at a glance</div></div>`],
 };
 
 /** Runs in the browser. Finds the green screen, lays the still under it, and makes the green see-through above it. */

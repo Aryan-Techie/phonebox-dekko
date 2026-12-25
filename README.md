@@ -2,9 +2,9 @@
 
 <h1 align="center">Dekko</h1>
 
-<p align="center"><b>Your computer at a glance.</b><br>
-The old phone in your drawer, iPhone or Android, becomes a calm touch panel for your Mac or Linux PC:<br>
-your apps, tasks, music and controls, always one look away.</p>
+<p align="center"><b>Your old phone has a new job.</b><br>
+The iPhone, iPad or Android phone in your drawer becomes a touch panel for your Mac or Linux PC:<br>
+your apps, tasks, music and controls, beside your keyboard.</p>
 
 <p align="center"><picture>
 <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/hero.webp">
