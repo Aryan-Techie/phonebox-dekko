@@ -170,6 +170,18 @@ describe('The website', { concurrency: 3 }, () => {
     await context.close();
   });
 
+  it('gives a phone no command to copy, but a way to take the page to the computer', async () => {
+    const { tab, scene, end } = await visit('/', HAND);
+    await tab.evaluate(() => { navigator.share = async (what) => { window.shared = what; }; });
+    await scene('install');
+    assert.equal(await tab.locator('#line').isVisible(), false);
+    await tab.getByRole('button', { name: 'Send it to my computer' }).tap();
+    assert.equal(await tab.evaluate(() => window.shared.url), 'https://dekko.aroice.in/#install');
+    await tab.setViewportSize({ width: 1200, height: 800 });      // a tablet wide enough to be read beside the computer keeps the command
+    assert.deepEqual([await tab.locator('#line').isVisible(), await tab.locator('#carry').isVisible()], [true, false]);
+    await end();
+  });
+
   it('knows which phone you have', async () => {
     const { tab, scene, end } = await visit();
     await scene('phones');
@@ -228,6 +240,33 @@ describe('The website', { concurrency: 3 }, () => {
     await own.press('Lay it down');
     await own.tab.waitForFunction(() => !document.getElementById('phone').classList.contains('stands'));
     await own.end();
+  });
+
+  it('writes a CV for an old phone, as a picture to keep', async () => {
+    const { tab, press, end } = await visit('/cv/?phone=galaxy-s8', { ...WIDE, acceptDownloads: true }), says = (text) => tab.waitForFunction((part) => cv.said.includes(part), text);
+    await says('The CV of my Galaxy S8. Born 2017.');
+    await says('Open to work. Looking for a desk job. Can start today. Since 2020: drawer.');
+    await press('Touch panel on my desk');
+    await says(`Since ${new Date().getFullYear()}: touch panel.`);
+    await tab.locator('input[name="q"]').fill('pixel 4a');
+    await press('Pixel 4a');
+    await tab.locator('input[name="called"]').fill('Ginger');
+    await says('The CV of Ginger, my Pixel 4a. Born 2020.');
+    await tab.locator('select[name="to"]').selectOption(String(new Date().getFullYear()));      // still in use: it never saw the drawer
+    await tab.waitForFunction(() => !cv.said.includes('drawer'));
+    await tab.locator('select[name="to"]').selectOption('2021');
+    await says('2020 to 2021: my phone. A year without a day off.');
+    for (const one of ['Cracked, still works', 'Never wore a case']) await press(one);
+    await tab.locator('input[name="own"]').fill('Saw the sea');
+    await says('Been through: Cracked, still works; Never wore a case; Saw the sea.');      // three, and the first one made room
+    assert.equal(await tab.locator('#marks [aria-pressed="true"]').count(), 2);
+    await tab.waitForFunction(() => document.getElementById('paper').alt === cv.said);
+    const [file] = await Promise.all([tab.waitForEvent('download'), press('Save the picture')]), picture = readFileSync(await file.path());
+    assert.equal(file.suggestedFilename(), 'cv-pixel-4a.png');
+    assert.deepEqual([picture.readUInt32BE(16), picture.readUInt32BE(20)], [1080, 1350]);
+    await tab.locator('input[name="q"]').fill('nokia 3310');
+    await tab.getByText('Take one that looks like yours').waitFor();
+    await end();
   });
 
   it('has a phone beside the list of features that shows what one reads', async () => {

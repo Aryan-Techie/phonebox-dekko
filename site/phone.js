@@ -40,14 +40,6 @@ phone.colours.forEach(([known, colour], i) => {
 });
 paint(0);
 
-$('share').addEventListener('click', async () => {
-  const what = { title: document.title, text: `My old ${phone.name} has a new job.`, url: document.querySelector('link[rel="canonical"]').href };
-  if (navigator.share && matchMedia('(pointer: coarse)').matches) { try { await navigator.share(what); } catch { /* they changed their mind */ } return; }
-  await navigator.clipboard.writeText(what.url);
-  $('share').textContent = 'Link copied';
-  setTimeout(() => { $('share').textContent = 'Share this phone'; }, 1800);
-});
-
 frame.addEventListener('load', () => {
   const demo = frame.contentWindow.demo;
   if (!demo) return;

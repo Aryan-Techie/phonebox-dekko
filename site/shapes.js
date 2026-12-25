@@ -276,17 +276,28 @@ export function turns(o, i, c) {
 }
 
 const ICONS = [[.03, .38, 1], [.1, .72, .25], [1, .5, .05], [.95, .16, .22], [.42, .2, .9], [0, .62, .68], [1, .72, .06], [.93, .2, .55]];
+/** The way once around a box with round corners, from the upper left: the place after `s`, how it is turned there, and how long the way is. */
+function border(s, w, h, r) {
+  const flat = w - 2 * r, high = h - 2 * r, arc = Math.PI * r / 2;
+  let side = 0;
+  while (side < 3 && s > (side % 2 ? high : flat) + arc) { s -= (side % 2 ? high : flat) + arc; side++; }
+  const run = side % 2 ? high : flat, bend = Math.max(0, s - run) / r, along = Math.min(s, run) - run / 2 + r * Math.sin(bend), out = (side % 2 ? w : h) / 2 - r + r * Math.cos(bend);
+  const [x, y] = [[along, out], [out, -along], [-along, -out], [-out, along]][side];
+  return { x, y, turn: -side * 90 - bend * 180 / Math.PI, all: 2 * flat + 2 * high + 4 * arc };
+}
+/** Around a sheet of paper, heads out and half under it. The queue moves on, and now and then one turns round. */
+export function around(o, i, c) {
+  const { x, y, w, h } = c.paper, { w: wide, h: tall } = sizeOf(i), r = Math.min(w, h) * .07, all = border(0, w, h, r).all, long = all / c.count, size = long * .9 / wide;
+  const at = border((i + .5 + c.time * .14) % c.count * long, w, h, r), out = tall * size * .17, a = at.turn * Math.PI / 180, round = smooth(clamp(((c.time / 7 + i * .381) % 1) * 7)) * 360;
+  return put(o, x + at.x - Math.sin(a) * out, y + at.y + Math.cos(a) * out, -8, size, after(about(0, 0, 1, at.turn), about(0, 1, 0, 180 + 12 * Math.sin(c.time * .7 + i * .8) + round)));
+}
 /** One as tall as the room, made of phones: its edge, its notch and the icons on it. `c.device` says how wide it is and how many icons stand side by side. */
 export function device(o, i, c) {
   const { wide, notch, across, down } = c.device, dock = across, icons = across * down + dock, edge = c.count - icons - (notch ? 1 : 0), tall = Math.min(c.area.h, c.area.w * .94 / wide), w = tall * wide, r = Math.min(w, tall) * .2, { h } = sizeOf(i);
-  const frame = { turn: turned(-7 + (c.tip?.[1] || 0), -17 + (c.tip?.[0] || 0), 0), x: c.area.x, y: c.area.y, z: 0 }, flat = w - 2 * r, high = tall - 2 * r, arc = Math.PI * r / 2, all = 2 * flat + 2 * high + 4 * arc, long = all / edge;
-  if (i < edge) {      // once around, from the upper left corner
-    let s = (i + .5) * long, side = 0;
-    while (s > (side % 2 ? high : flat) + arc) { s -= (side % 2 ? high : flat) + arc; side++; }
-    const run = side % 2 ? high : flat, bend = Math.max(0, s - run) / r, along = Math.min(s, run) - run / 2 + r * Math.sin(bend), out = (side % 2 ? w : tall) / 2 - r + r * Math.cos(bend), a = side * 90;
-    const [x, y] = [[along, out], [out, -along], [-along, -out], [-out, along]][side];
-    stand(o, frame, [x, y, 0], about(0, 0, 1, 90 - a - bend * 180 / Math.PI), long * .97 / h);
-    return o;
+  const frame = { turn: turned(-7 + (c.tip?.[1] || 0), -17 + (c.tip?.[0] || 0), 0), x: c.area.x, y: c.area.y, z: 0 }, long = border(0, w, tall, r).all / edge;
+  if (i < edge) {
+    const { x, y, turn } = border((i + .5) * long, w, tall, r);
+    return stand(o, frame, [x, y, 0], about(0, 0, 1, 90 + turn), long * .97 / h);
   }
   const k = i - edge;
   if (notch && k === icons) return stand(o, frame, [0, tall / 2 - long * .62, 4], about(0, 0, 1, 90), w * .4 / h);

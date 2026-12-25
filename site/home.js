@@ -316,7 +316,7 @@ function become(id) {
   dressAs(one);
   fits.clear(); fits.add(id);
   finder.value = one.name;
-  found.replaceChildren(`Yours has keys of ${across} by ${down} mm and an ${one.panel === 'LCD' ? 'LCD' : 'OLED'} screen. `, el('a', { href: `/phones/${id}/`, textContent: `More about the ${one.name}` }));
+  found.replaceChildren(`Yours has keys of ${across} by ${down} mm and an ${one.panel === 'LCD' ? 'LCD' : 'OLED'} screen. `, el('a', { href: `/phones/${id}/`, textContent: `More about the ${one.name}` }), ', or ', el('a', { href: `/cv/?phone=${id}`, textContent: 'write its CV' }), '.');
   measure();
   stage.touch();
 }
@@ -361,6 +361,16 @@ $('copy').addEventListener('click', async () => {
   await navigator.clipboard.writeText($('line').textContent);
   $('copy').textContent = 'Copied';
   setTimeout(() => { $('copy').textContent = 'Copy'; }, 1600);
+});
+
+// on a phone: take the page along to the computer that will run it
+$('carry').addEventListener('click', async () => {
+  const url = 'https://dekko.aroice.in/#install';
+  try {
+    if (navigator.share) { await navigator.share({ title: 'Dekko', text: 'Your old phone as a touch panel. Install it on your computer:', url }); return; }
+    await navigator.clipboard.writeText(url);
+    $('carry').textContent = 'Link copied';
+  } catch { /* they changed their mind */ }
 });
 
 // on a phone one can see it as large as it will be

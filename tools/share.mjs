@@ -23,6 +23,7 @@ const LOOK = `
   #top { min-height: 100svh !important; padding: 0 48px !important; } #top .words { position: static !important; padding: 118px 0 0 !important; } #top h1 { --room: 700px; --big: 122px !important; margin: 0 !important; } #top ~ section { visibility: hidden; }
   .scene canvas { -webkit-mask-image: none !important; mask-image: none !important; } .opening:has([data-shape="chain"]) h1 { --room: 480px; }
   .opening.photo { justify-content: flex-start; } .opening.photo h1 { --room: none; margin-top: 128px !important; white-space: nowrap; } .opening.photo::after { bottom: auto; top: 46px; left: auto; right: 48px; z-index: 30; }
+  .write form { display: none !important; } .write #paper { top: 315px !important; height: 490px !important; }
   .tour :is(p, h2, dl, ul, a) { visibility: hidden; } .tour h1 { margin-top: 150px !important; }`;
 
 async function take(browser, address, file = '') {

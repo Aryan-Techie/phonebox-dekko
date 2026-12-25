@@ -11,6 +11,7 @@ Install: curl -fsSL https://raw.githubusercontent.com/Aryan-Techie/phonebox-dekk
 - [Front page with a working demo](https://dekko.aroice.in/): the phone on it is the real interface with an invented computer
 - [Features](https://dekko.aroice.in/features/): everything it does, and what works on which desktop
 - [Phones](https://dekko.aroice.in/phones/): sizes, screens and last Android or iOS versions of 122 old phones and tablets, and how well each fits
+- [A CV for your old phone](https://dekko.aroice.in/cv/): makes a picture to share, in the browser
 - [Questions](https://dekko.aroice.in/questions/)
 - [Privacy](https://dekko.aroice.in/privacy/): every request that leaves the home
 - [Source code](https://github.com/Aryan-Techie/phonebox-dekko)
