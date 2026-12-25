@@ -83,3 +83,12 @@
 #actions .glyph { margin-right: .1rem; font-size: .46rem; }
 #actions .priority { color: var(--tint); }
 #actions .priority.current { background: var(--tint); color: #fff; }
+
+/* a screen that stands: Today above Inbox */
+@media (orientation: portrait) {
+  #tasks { grid-template-columns: 1fr; grid-template-rows: 1.3fr 1fr; }
+  #sheet { width: 92vw; }
+  #days { grid-auto-flow: row; grid-template-columns: repeat(3, 1fr); }
+  #actions { grid-auto-flow: row; grid-template-columns: repeat(4, 1fr); }
+  #actions .choice:not(.priority) { grid-column: span 2; }
+}

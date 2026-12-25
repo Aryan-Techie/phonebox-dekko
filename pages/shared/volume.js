@@ -4,33 +4,35 @@
 /**
  *   node       the slider
  *   travel()   how many px of movement make 0 to 100
+ *   sideways() whether it lies: then right is louder, not up
  *   paint(v)   draws a level
  * Returns { set, busy }: set(v) takes the Mac's own level unless a finger is on the slider or just left it.
  */
-function volumeSlider(node, { travel, paint, tap }) {
-  let level = null, from = 0, startY = null, moved = false, quietUntil = 0;
+function volumeSlider(node, { travel, paint, tap, sideways }) {
+  let level = null, from = 0, start = null, moved = false, quietUntil = 0;
+  const place = (event) => (sideways && sideways() ? event.clientX : -event.clientY);
 
   const send = () => { quietUntil = Date.now() + 2500; run('volume', level); };
 
   node.addEventListener('pointerdown', (event) => {
     if (level == null) return;
-    startY = event.clientY;
+    start = place(event);
     from = level;
     moved = false;
     node.setPointerCapture(event.pointerId);
   });
 
   node.addEventListener('pointermove', (event) => {
-    if (startY == null) return;
-    const up = startY - event.clientY;
+    if (start == null) return;
+    const more = place(event) - start;
     if (!moved) {
-      if (Math.abs(up) < 6) return;
+      if (Math.abs(more) < 6) return;
       moved = true;
-      startY = event.clientY;
+      start = place(event);
       node.classList.add('drag');
       return;
     }
-    const next = Math.round(clamp(from + up / travel() * 100, 0, 100));
+    const next = Math.round(clamp(from + more / travel() * 100, 0, 100));
     if (next === level) return;
     level = next;
     paint(level);
@@ -38,8 +40,8 @@ function volumeSlider(node, { travel, paint, tap }) {
   });
 
   const end = (event) => {
-    if (startY == null) return;
-    startY = null;
+    if (start == null) return;
+    start = null;
     node.classList.remove('drag');
     if (moved) send();
     else if (tap && event.type === 'pointerup') tap();
@@ -49,7 +51,7 @@ function volumeSlider(node, { travel, paint, tap }) {
 
   return {
     set(value) {
-      if (value == null || startY != null || Date.now() < quietUntil) return;
+      if (value == null || start != null || Date.now() < quietUntil) return;
       level = value;
       paint(level);
     },

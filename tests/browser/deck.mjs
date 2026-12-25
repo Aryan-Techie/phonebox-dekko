@@ -1,7 +1,7 @@
 // Opens the demo in an installed Chromium browser with a throwaway profile, and drives it with real touch events.
 import { existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
-import { chromium } from 'playwright-core';
+import { chromium, webkit } from 'playwright-core';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 export const ROOT = fileURLToPath(new URL('../../', import.meta.url));
@@ -30,6 +30,7 @@ export function buildPictures() {
 /** `flat`: for pictures. With sandboxed frames in a process of their own, as browsers have them, Chromium's emulated
  *  pixel density is applied to them twice. Tests keep the browser as it is: such frames start without a size. */
 export async function openBrowser({ flat = false, gpu = false } = {}) {
+  if (process.env.DEKKO_ENGINE === 'webkit') return webkit.launch({ executablePath: process.env.DEKKO_WEBKIT });      // Safari's engine, for shapes.test.mjs
   const executablePath = BROWSERS.find(existsSync);
   if (!executablePath) throw new Error('No Chromium browser found. Set DEKKO_BROWSER to the path of one.');
   return chromium.launch({ executablePath, args: [...(flat ? ['--disable-features=IsolateSandboxedIframes'] : []), ...(gpu ? ['--enable-gpu', process.platform === 'darwin' ? '--use-angle=metal' : '--ignore-gpu-blocklist'] : [])] });
@@ -40,6 +41,19 @@ export const moveClock = (context, time) => context.addInitScript((offset) => {
   const Real = Date;
   Date = class extends Real { constructor(...args) { super(...(args.length ? args : [Real.now() + offset])); } static now() { return Real.now() + offset; } };
 }, new Date(time) - Date.now());
+
+/** A page's or a layer's own document. */
+export async function frameOf(tab, name) {
+  for (let i = 0; i < 100; i++) {
+    for (const item of tab.frames()) {
+      if (item === tab.mainFrame()) continue;
+      const element = await item.frameElement().catch(() => null);
+      if (element && await element.getAttribute('title') === name) return item;
+    }
+    await tab.waitForTimeout(50);
+  }
+  throw new Error('No frame ' + name);
+}
 
 /** One phone, at another `time` if asked. */
 export async function openDeck(browser, { page = 'shortcuts', width = 780, height = 360, scale = 1, time, zone, look = 'bare', init } = {}) {
@@ -58,18 +72,7 @@ export async function openDeck(browser, { page = 'shortcuts', width = 780, heigh
   const touch = await context.newCDPSession(tab);
   const deck = {
     tab, context, errors, requests,
-    /** A page's or a layer's own document. */
-    async frame(name) {
-      for (let i = 0; i < 100; i++) {
-        for (const item of tab.frames()) {
-          if (item === tab.mainFrame()) continue;
-          const element = await item.frameElement().catch(() => null);
-          if (element && await element.getAttribute('title') === name) return item;
-        }
-        await tab.waitForTimeout(50);
-      }
-      throw new Error('No frame ' + name);
-    },
+    frame: (name) => frameOf(tab, name),
     state: (path) => tab.evaluate((p) => p.split('.').reduce((value, key) => value[key], window.demo), path),
     shown: () => tab.evaluate(() => window.demo.page),
     mac: (method, ...args) => tab.evaluate(([name, rest]) => window.demo.mac[name](...rest), [method, args]),

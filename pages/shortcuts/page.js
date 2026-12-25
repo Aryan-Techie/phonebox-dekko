@@ -45,7 +45,8 @@ onPush('ran', ({ id, ok }, fresh) => {
 });
 
 // Only counts, no sizes: a frame can start without a size, so anything measured here could be 0. page.css does the rest.
-const columns = Math.max(4, Math.ceil(grid.length / 2));
-document.documentElement.style.setProperty('--columns', columns);
-document.documentElement.style.setProperty('--widest', Math.max(columns, dock.length));
+const columns = Math.max(4, Math.ceil(grid.length / 2)), upright = grid.length > 4 ? 3 : 2;
+for (const [name, value] of Object.entries({ columns, widest: Math.max(columns, dock.length), upright, rows: Math.ceil(grid.length / upright), docked: dock.length })) {
+  document.documentElement.style.setProperty('--' + name, value);
+}
 document.documentElement.classList.toggle('no-dock', !dock.length);

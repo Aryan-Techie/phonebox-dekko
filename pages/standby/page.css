@@ -107,3 +107,25 @@
 .month b { font-size: .24rem; font-weight: 700; color: var(--text-3); }
 .month .rest { color: var(--text-3); }
 .month .now { display: grid; place-items: center; width: .74rem; height: .74rem; border-radius: 50%; background: var(--red); color: #fff; font-weight: 700; }
+
+/* tablets, which are squarer: there is room for a larger clock and calmer lines */
+@media (max-aspect-ratio: 8/5) {
+  #date { font-size: .46rem; }
+  #time { font-size: 3.1rem; }
+  #chips { margin-top: .2rem; }
+  .chip { height: .66rem; border-radius: .33rem; font-size: .31rem; }
+  .event { padding: .2rem .16rem; }
+  .event h3 { font-size: .44rem; }
+  .event p { margin-top: .07rem; font-size: .33rem; }
+  .events h2 { padding-top: .34rem; }
+  #cover { width: 3.4rem; height: 3.4rem; }
+  .part svg { width: 1.8rem; height: 1.8rem; }
+  .part b { line-height: 1.8rem; }
+}
+
+/* a screen that stands: the clock on top, what comes next at the bottom */
+@media (orientation: portrait) {
+  #standby { grid-template-columns: 1fr; grid-template-rows: 1.35fr 1fr; }
+  #left { grid-template-rows: 1.5fr 1fr; }
+  #time { margin-top: .1rem; font-size: min(33vw, 3.4rem); }
+}

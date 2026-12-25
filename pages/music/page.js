@@ -5,6 +5,7 @@ let readAt = 0;          // when that position was true
 let scrub = null;        // where the finger is on the progress bar, in ms
 let flipUntil = 0;       // after a tap on play, show the new state until the Mac confirms it
 let seekUntil = 0;       // after a jump, believe it and not a reading from before the player moved
+const upright = matchMedia('(orientation: portrait)');      // the screen stands: volume and backdrop follow
 
 const isPlaying = () => (Date.now() < flipUntil ? !media.playing : media.playing);
 
@@ -107,24 +108,33 @@ function seekTo(at) {
 
 // ---- cover: the Mac sends it as a picture, square and small enough for a push
 
-let coverAddress = '';
+let coverAddress = '', cover = null;
+
+/** The picture drawn at one size after the other. */
+function resized(image, ...sizes) {
+  return sizes.reduce((from, size) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = size;
+    canvas.getContext('2d').drawImage(from, 0, 0, size, size);
+    return canvas;
+  }, image);
+}
 
 function paintBackdrop(image) {
   const canvas = $('backdrop'), context = canvas.getContext('2d');
-  context.clearRect(0, 0, canvas.width, canvas.height);
+  [canvas.width, canvas.height] = upright.matches ? [54, 96] : [96, 54];      // this also empties it
   if (!image) return;
   const scale = Math.max(canvas.width / image.naturalWidth, canvas.height / image.naturalHeight) * 1.25;
   const width = image.naturalWidth * scale, height = image.naturalHeight * scale;
-  context.filter = 'blur(5px) saturate(150%) brightness(52%)';
-  context.drawImage(image, (canvas.width - width) / 2, (canvas.height - height) / 2, width, height);
+  // Not with a canvas filter, which Safari does not have: tiny and then large again is as soft.
+  context.drawImage(resized(image, 96, 48, 24, 12, 24, 48), (canvas.width - width) / 2, (canvas.height - height) / 2, width, height);
+  for (const [globalCompositeOperation, globalAlpha, fillStyle] of [['saturation', .45, '#f00'], ['source-over', .48, '#000']]) {      // stronger colours, half the light
+    Object.assign(context, { globalCompositeOperation, globalAlpha, fillStyle }).fillRect(0, 0, canvas.width, canvas.height);
+  }
   // Darkened yellow turns olive. Half of the cover's average colour over everything keeps the hues together.
-  const average = document.createElement('canvas');
-  average.width = average.height = 1;
-  average.getContext('2d').drawImage(image, 0, 0, 1, 1);
-  context.filter = 'none';
   context.globalCompositeOperation = 'color';
   context.globalAlpha = .6;
-  context.drawImage(average, 0, 0, canvas.width, canvas.height);
+  context.drawImage(resized(image, 96, 48, 24, 12, 6, 3, 1), 0, 0, canvas.width, canvas.height);
   context.globalCompositeOperation = 'source-over';
   context.globalAlpha = 1;
 }
@@ -133,24 +143,26 @@ onPush('cover', (address) => {
   coverAddress = /^(data:image\/|https:)/.test(address) ? address : '';
   if (!coverAddress) {
     $('cover').style.backgroundImage = '';
-    paintBackdrop(null);
+    paintBackdrop(cover = null);
     return;
   }
   const image = new Image(), wanted = coverAddress;
   image.onload = () => {
     if (wanted !== coverAddress) return;   // the song changed while this one loaded
     $('cover').style.backgroundImage = 'url("' + wanted + '")';
-    paintBackdrop(image);
+    paintBackdrop(cover = image);
   };
   image.src = wanted;
 });
+upright.addEventListener('change', () => paintBackdrop(cover));
 
 // ---- volume
 
 const volume = volumeSlider($('volume'), {
-  travel: () => innerHeight * .6,
+  travel: () => (upright.matches ? $('track').clientWidth : innerHeight * .6),
+  sideways: () => upright.matches,
   paint(level) {
-    $('level').style.transform = 'scaleY(' + level / 100 + ')';
+    $('level').style.setProperty('--level', level / 100);
     setText($('percent'), level + '%');
   },
 });

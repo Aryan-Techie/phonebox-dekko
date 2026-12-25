@@ -6,9 +6,9 @@
   z-index: 80;
   display: flex;
   align-items: center;
-  height: .5rem;
+  height: calc(.5rem + var(--top));
   max-width: 80vw;
-  padding: 0 .24rem;
+  padding: var(--top) .24rem 0;   /* under a notch it hangs from the notch */
   border-radius: 0 0 .25rem .25rem;
   background: #d70015;
   color: #fff;
@@ -25,7 +25,7 @@
 #live.muted i { color: var(--red); }   /* the camera still runs */
 #live b { font-size: .28rem; font-weight: 700; }
 #live .long { display: none; min-width: 0; }
-#live.open { height: .98rem; padding: 0 .4rem; border-radius: 0 0 .46rem .46rem; }
+#live.open { height: calc(.98rem + var(--top)); padding: var(--top) .4rem 0; border-radius: 0 0 .46rem .46rem; }
 #live.open .glyph { margin-right: .18rem; font-size: .5rem; }
 #live.open .short { display: none; }
 #live.open .long { display: block; }

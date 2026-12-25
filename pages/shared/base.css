@@ -1,7 +1,15 @@
 /* Values every page shares. docs/DESIGN.md explains them.
-   1rem is a tenth of the screen height (on squarer screens a twentieth of the width), so one layout fits every phone. */
+   1rem is a tenth of the screen's short side (on squarer screens a twentieth of the long one), so one layout fits every
+   phone. Each page has a second one, at the end of its page.css, for a phone or tablet that stands upright. */
 :root {
-  font-size: min(10vh, 5vw);
+  /* what an iPhone or iPad needs for its notch, its status bar and the line at the bottom; on Android the pages go beside the camera */
+  --top: 0px;
+  --right: 0px;
+  --bottom: 0px;
+  --left: 0px;
+  --high: calc(100vh - var(--top) - var(--bottom));
+  --wide: calc(100vw - var(--left) - var(--right));
+  font-size: min(calc(var(--high) / 10), calc(var(--wide) / 20));
 
   /* a theme changes these (theme.js); as they stand here they are Dekko's own */
   --ink: 255, 255, 255;                /* what is drawn on the background, for use in rgba() */
@@ -35,6 +43,11 @@
   --spring: cubic-bezier(.2, .9, .25, 1.2);  /* small things that may overshoot */
 }
 
+@media (orientation: portrait) { :root { font-size: min(calc(var(--wide) / 10), calc(var(--high) / 20)); } }
+@supports (-webkit-touch-callout: none) {      /* only an iPhone or iPad says yes. It tells every frame, also one inside PhoneBox's page */
+  :root { --top: env(safe-area-inset-top, 0px); --right: env(safe-area-inset-right, 0px); --bottom: env(safe-area-inset-bottom, 0px); --left: env(safe-area-inset-left, 0px); }
+}
+
 * { box-sizing: border-box; }
 
 html, body {
@@ -43,10 +56,12 @@ html, body {
   overflow: hidden;
   -webkit-user-select: none;
   user-select: none;
+  -webkit-touch-callout: none;   /* on an iPhone a hold would show a menu */
   -webkit-tap-highlight-color: transparent;
 }
 
 body {
+  padding: var(--top) var(--right) var(--bottom) var(--left);
   background: var(--bg);
   color: var(--text);
   font-family: __FONT__;

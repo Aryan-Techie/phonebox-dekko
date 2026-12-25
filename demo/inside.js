@@ -1,7 +1,7 @@
 // Runs in every demo page before the page's own script. It never exists on a real phone.
 // 1. No request leaves the demo: lyrics come from here, anything else fails.
-// 2. Safari cannot blur inside a canvas, which the Music page does. No phone has Safari, but visitors of the demo do.
-// 3. A mouse counts as a finger, so the swipes work on a computer too.
+// 2. A mouse counts as a finger, so the swipes work on a computer too.
+// 3. The phone it shows has no notch, whatever the visitor's own has: Safari tells every frame.
 (() => {
   const known = __LINES__;      // by title, for songs tools/pictures.py adds
   const own = [
@@ -21,12 +21,6 @@
     return { ok: true, json: async () => ({ syncedLyrics: synced, plainLyrics: lines.join('\n') }) };
   };
 
-  if (!('filter' in CanvasRenderingContext2D.prototype)) addEventListener('DOMContentLoaded', () => {
-    const style = document.createElement('style');
-    style.textContent = '#backdrop { filter: blur(24px) saturate(150%) brightness(52%); }';
-    document.head.append(style);
-  });
-
   // a plain event with the same parts: Safari and Firefox on a computer let nobody make a TouchEvent
   let target = null;
   const send = (type, event) => {
@@ -38,4 +32,6 @@
   addEventListener('pointermove', (event) => { if (target && event.pointerType === 'mouse') send('touchmove', event); }, true);
   addEventListener('pointerup', (event) => { if (target && event.pointerType === 'mouse') { send('touchend', event); target = null; } }, true);
   addEventListener('dragstart', (event) => event.preventDefault());
+
+  for (const side of ['top', 'right', 'bottom', 'left']) document.documentElement.style.setProperty('--' + side, '0px');
 })();

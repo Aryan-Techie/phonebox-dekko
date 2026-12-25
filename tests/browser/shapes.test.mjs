@@ -1,0 +1,141 @@
+// The pages on screens of every shape, lying and standing: phones, tablets, and Safari with its bars. With
+// DEKKO_ENGINE=webkit all of this runs in Safari's engine, which is how an iPhone or iPad shows Dekko.
+import assert from 'node:assert/strict';
+import { after, before, test } from 'node:test';
+import { pathToFileURL } from 'node:url';
+import { buildDemo, frameOf, moveClock, openBrowser, ROOT, until } from './deck.mjs';
+
+const PAGES = ['shortcuts', 'tasks', 'music', 'controls', 'standby'];
+const SCREENS = {
+  'iPhone SE, first': [320, 568], 'iPhone SE': [375, 667], 'iPhone in Safari': [390, 664], 'iPhone from the Home Screen': [390, 844], 'narrow Android': [360, 800],
+  'iPad': [820, 1180], 'large iPad': [1024, 1366], 'small tablet': [600, 960],
+};
+
+let browser;
+before(async () => { buildDemo('shapes'); browser = await openBrowser(); });
+after(() => browser.close());
+
+/** Waits until nothing moves that comes to an end. */
+const still = (frame) => frame.evaluate(() => Promise.allSettled(document.getAnimations().filter((motion) => motion.effect.getComputedTiming().endTime < 5000).map((motion) => motion.finished)));
+
+/** `edges`: what a notch, a status bar and a home bar take, top, right, bottom and left. */
+async function open(page, width, height, edges) {
+  const context = await browser.newContext({ viewport: { width, height }, hasTouch: true, isMobile: true, locale: 'en-GB' });
+  await moveClock(context, '2026-09-15T10:09:00');
+  const tab = await context.newPage(), errors = [];
+  tab.on('pageerror', (error) => errors.push(String(error)));
+  tab.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
+  await tab.goto(pathToFileURL(ROOT + 'build/demo-shapes.html').href + '?bare&page=' + page);
+  const frame = await frameOf(tab, page);
+  await until(() => frame.evaluate(() => innerWidth > 0 && document.readyState === 'complete'), 'its size');
+  if (edges) await frame.evaluate((sizes) => ['top', 'right', 'bottom', 'left'].forEach((side, i) => document.documentElement.style.setProperty('--' + side, sizes[i] + 'px')), edges);
+  await tab.waitForTimeout(300);
+  await still(frame);
+  return { tab, frame, errors, close: () => context.close() };
+}
+
+/** What sticks out of the screen, or is cut off by its card. Lists scroll and may be longer. */
+const misplaced = ([top, right, bottom, left] = [0, 0, 0, 0]) => {
+  const found = [], shown = (node) => node.getClientRects().length && getComputedStyle(node).visibility !== 'hidden' && !node.closest('.scroll, #lyrics, #popup, #live, #menu, .layer, [hidden]');
+  for (const node of document.querySelectorAll('body *')) {
+    if (!shown(node) || node.closest('#backdrop, #shade, svg svg') || node.id === 'standby') continue;      // Standby drifts a little, so that nothing burns in
+    const box = node.getBoundingClientRect(), name = node.tagName.toLowerCase() + (node.id ? '#' + node.id : '.' + (node.getAttribute('class') || '')) + ' ' + node.textContent.trim().slice(0, 20);
+    if (!box.width || !box.height) continue;
+    if (box.left < left - 1 || box.top < top - 1 || box.right > innerWidth - right + 1 || box.bottom > innerHeight - bottom + 1) found.push('off the screen: ' + name);
+    const card = node.closest('.card');
+    if (card && card !== node && !node.closest('.sheet, .pages')) {
+      const around = card.getBoundingClientRect();
+      if (box.bottom > around.bottom + 1 || box.right > around.right + 1) found.push('out of its card: ' + name);
+    }
+  }
+  return found;
+};
+
+for (const [name, [short, long]] of Object.entries(SCREENS)) {
+  for (const [way, width, height] of [['standing', short, long], ['lying', long, short]]) {
+    test(`${name}, ${way}: every page fits`, async () => {
+      for (const page of PAGES) {
+        const deck = await open(page, width, height);
+        assert.deepEqual(await deck.frame.evaluate(misplaced), [], page);
+        assert.deepEqual(deck.errors, [], page);
+        await deck.close();
+      }
+    });
+  }
+}
+
+for (const [name, width, height, edges] of [['standing', 390, 844, [47, 0, 34, 0]], ['with an island, standing', 402, 874, [62, 0, 34, 0]], ['lying', 844, 390, [0, 47, 21, 47]], ['with a home button, standing', 375, 667, [20, 0, 0, 0]]]) {
+  test(`an iPhone ${name}: nothing under its notch and its bars`, async () => {
+    for (const page of PAGES) {
+      const deck = await open(page, width, height, edges);
+      assert.deepEqual(await deck.frame.evaluate(misplaced, edges), [], page);
+      await deck.close();
+    }
+  });
+}
+
+test('a standing phone has its icons in three columns, and none under the dock', async () => {
+  const deck = await open('shortcuts', 390, 844);
+  const [columns, lowest, dock, icon] = await deck.frame.evaluate(() => {
+    const boxes = [...document.querySelectorAll('#grid .app')].map((node) => node.getBoundingClientRect());
+    return [new Set(boxes.map((box) => Math.round(box.left))).size, Math.max(...boxes.map((box) => box.bottom)), document.getElementById('dock').getBoundingClientRect().top, document.querySelector('#grid .icon').offsetWidth];
+  });
+  assert.equal(columns, 3);
+  assert.ok(lowest < dock, `${lowest} is under ${dock}`);
+  assert.ok(icon > 70, `icons of ${icon} px are too small for a thumb`);
+  await deck.close();
+});
+
+test('turning the phone moves the volume and the backdrop with it', async () => {
+  const deck = await open('music', 844, 390), { frame, tab } = deck;
+  const level = () => frame.locator('#percent').textContent();
+  const drag = async (dx, dy) => {
+    const box = await frame.locator('#track').boundingBox(), x = box.x + box.width / 2, y = box.y + box.height / 2;
+    await tab.mouse.move(x, y);
+    await tab.mouse.down();
+    for (let i = 1; i <= 8; i++) await tab.mouse.move(x + dx * i / 8, y + dy * i / 8);
+    await tab.mouse.up();
+  };
+  const canvas = () => frame.evaluate(() => { const node = document.getElementById('backdrop'); return [node.width, node.height, node.getContext('2d').getImageData(node.width / 2, 4, 1, 1).data[3]]; });
+  assert.deepEqual(await canvas(), [96, 54, 255]);
+  const first = parseInt(await level(), 10);
+  await drag(0, -60);
+  const up = parseInt(await level(), 10);
+  assert.ok(up > first, `up made ${first} into ${up}`);
+  await tab.setViewportSize({ width: 390, height: 844 });
+  await until(async () => (await canvas())[0] === 54, 'the standing backdrop');
+  assert.deepEqual(await canvas(), [54, 96, 255]);
+  await drag(-80, 0);
+  const left = parseInt(await level(), 10);
+  assert.ok(left < up, `left made ${up} into ${left}`);
+  assert.deepEqual(deck.errors, []);
+  await deck.close();
+});
+
+/** A finger that moves on a page. It is made in the page, because Safari's engine cannot be told to swipe from outside. */
+const swipe = (frame, from, to) => frame.evaluate(async ([[x, start], [, end]]) => {
+  const target = document.elementFromPoint(x, start);
+  const send = (type, y) => {
+    const touch = { identifier: 1, target, clientX: x, clientY: y, screenX: x, screenY: y }, down = type === 'touchend' ? [] : [touch];
+    const event = new Event(type, { bubbles: true, cancelable: true });
+    for (const [name, value] of Object.entries({ touches: down, targetTouches: down, changedTouches: [touch] })) Object.defineProperty(event, name, { value });
+    target.dispatchEvent(event);
+  };
+  send('touchstart', start);
+  for (let i = 1; i <= 8; i++) { await new Promise((done) => setTimeout(done, 16)); send('touchmove', start + (end - start) * i / 8); }
+  send('touchend', end);
+}, [from, to]);
+
+test('the layers above and below Shortcuts fill a standing phone, and leave again', async () => {
+  const deck = await open('shortcuts', 390, 844), { frame, tab } = deck;
+  const layers = () => frame.evaluate(() => Object.fromEntries([...document.querySelectorAll('iframe')].map((node) => { const box = node.getBoundingClientRect(); return [node.title, [Math.round(box.top) || 0, box.width, box.height]]; })));
+  await swipe(frame, [200, 60], [200, 520]);
+  await until(async () => (await layers()).controls?.[0] === 0, 'Controls comes down');
+  assert.deepEqual((await layers()).controls, [0, 390, 844]);
+  await swipe(await frameOf(tab, 'controls'), [200, 700], [200, 200]);
+  await until(async () => (await layers()).controls?.[0] !== 0, 'and leaves');
+  await swipe(frame, [200, 700], [200, 200]);
+  await until(async () => (await layers()).standby?.[0] === 0, 'Standby comes up');
+  assert.deepEqual(deck.errors, []);
+  await deck.close();
+});

@@ -2,7 +2,7 @@
 #popup {
   position: fixed;
   left: 50%;
-  bottom: .32rem;
+  bottom: calc(.32rem + var(--bottom));
   z-index: 90;
   display: flex;
   align-items: center;

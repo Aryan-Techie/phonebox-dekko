@@ -1,4 +1,5 @@
-/* The icon grid and its dock. page.js sets --columns, and --widest: the most icons in one row. */
+/* The icon grid and its dock. page.js sets --columns, and --widest: the most icons in one row. For an upright screen it sets
+   --upright (columns), --rows and --docked (icons in the dock). */
 :root { --icon: min(20vh, calc(50vw / var(--widest))); }
 :root.no-dock { --icon: min(25vh, calc(50vw / var(--widest))); }
 
@@ -43,3 +44,19 @@
 .dot { width: .1111rem; height: .1111rem; margin-top: .05rem; border-radius: 50%; background: rgb(var(--ink)); opacity: 0; transform: scale(.3); transition: opacity .3s, transform .4s var(--spring); }
 .app.running .dot { opacity: .9; transform: none; }
 #dock .dot { margin: .08rem 0 -.1rem; }
+
+/* tablets, which are squarer: there the width sets the size of everything, and this fills the height */
+@media (max-aspect-ratio: 8/5) {
+  :root, :root.no-dock { --icon: min(20vh, calc(64vw / var(--widest))); }
+  #grid { row-gap: .7rem; }
+  .name { margin-top: .14rem; font-size: .31rem; }
+}
+
+/* a screen that stands: like the home screen of a phone */
+@media (orientation: portrait) {
+  :root, :root.no-dock { --icon: min(21vw, calc(54vh / var(--rows))); }
+  #deck { padding: .9rem .5rem .5rem; }
+  #grid { grid-template-columns: repeat(var(--upright), 1fr); align-content: space-evenly; row-gap: .2rem; }
+  .name { font-size: .34rem; }
+  #dock { --icon: min(15vw, calc(70vw / var(--docked))); padding: .26rem .2rem; }
+}

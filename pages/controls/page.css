@@ -53,3 +53,11 @@
 .button[hidden] { display: none; }
 #record.on .glyph { animation: recording 1.2s ease-in-out infinite alternate; }
 @keyframes recording { to { opacity: .35; } }
+
+/* a screen that stands: volume and sound output, then the rings, then the buttons */
+@media (orientation: portrait) {
+  #controls { grid-template-columns: 2.6rem 1fr; grid-template-rows: 1fr 4rem 1.2fr; }
+  #middle { display: contents; }
+  #status, #buttons { grid-column: 1 / -1; }
+  #rings { justify-content: space-around; }
+}

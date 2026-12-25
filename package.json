@@ -6,6 +6,7 @@
   "type": "module",
   "scripts": {
     "test": "node --test --test-concurrency=2 tests/browser/*.test.mjs",
+    "test:safari": "DEKKO_ENGINE=webkit node --test tests/browser/shapes.test.mjs",
     "media": "node tools/media.mjs"
   },
   "devDependencies": {
