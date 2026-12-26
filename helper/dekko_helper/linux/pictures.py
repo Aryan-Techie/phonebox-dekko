@@ -122,7 +122,10 @@ def _cut(path, out, size):
 # ---- covers
 
 def cover(data):
-    """A cover as a square JPEG in a data address, small enough for a push. Video stills lose their sides."""
+    """A cover as a square JPEG in a data address, small enough for a push. Video stills lose their sides. What is not one of
+    the usual kinds of picture is left alone: ImageMagick would guess, and it also reads kinds that are more like programs."""
+    if not data.startswith((b"\xff\xd8\xff", b"\x89PNG", b"GIF8", b"BM")) and data[8:12] != b"WEBP":
+        return None
     for size, quality in ((600, 80), (520, 75), (440, 70), (360, 65), (240, 60)):
         if magick():
             small = _run([*magick(), "-", "-resize", f"{size}x{size}^>", "-gravity", "center", "-extent", _square(data, size), "-strip", "-quality", str(quality), "jpeg:-"], data)
@@ -130,7 +133,7 @@ def cover(data):
             small = _run(["ffmpeg", "-v", "error", "-i", "pipe:0", "-vf", rf"crop=min(iw\,ih):min(iw\,ih),scale={size}:-1", "-frames:v", "1", "-q:v", str((100 - quality) // 5),
                           "-f", "image2", "-c:v", "mjpeg", "pipe:1"], data)
         else:
-            small = data if data.startswith((b"\xff\xd8\xff", b"\x89PNG")) else None
+            small = data if data.startswith((b"\xff\xd8\xff", b"\x89PNG")) else None      # the only kinds the page is told of
         if not small:
             return None
         if len(small) <= MOST_BYTES:

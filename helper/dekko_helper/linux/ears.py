@@ -4,6 +4,7 @@ import os
 import selectors
 import socket
 import subprocess
+import time
 
 from ..common import log
 from . import desktop
@@ -25,6 +26,7 @@ def tell_watcher(what=b"tap"):
 class Ears:
     def __init__(self, watcher):
         self.watcher, self.desktop, self.idle, self.sound = watcher, None, None, None
+        self.looks, self.look_at = 0, 0      # how often a desktop was looked for, and when to look again
         self.selector = selectors.DefaultSelector()
 
     def open(self):
@@ -49,7 +51,10 @@ class Ears:
 
     def look(self):
         """At login the watcher may run before the desktop does, and a desktop can end and start again."""
-        if not self.desktop:
+        if not self.desktop and time.monotonic() >= self.look_at:
+            # Every ten seconds for the first two minutes. Later it is most likely a desktop Dekko cannot talk to
+            self.looks += 1
+            self.look_at = time.monotonic() + (0 if self.looks < 12 else 60)
             get_ready()      # it also says where apps are
             self.watcher.find_apps()
             self.desktop = desktop.find()
@@ -77,7 +82,7 @@ class Ears:
             if key.data == self.on_windows:
                 self.selector.unregister(key.fileobj)
                 key.fileobj.close()
-        self.desktop = None
+        self.desktop, self.looks, self.look_at = None, 0, 0
 
     def listen_to_sound(self):
         if self.sound and self.sound.poll() is None:

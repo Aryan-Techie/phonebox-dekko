@@ -39,7 +39,7 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.14"
-      - run: python -X utf8 -m unittest -v test_windows test_signature test_agents test_config test_notes test_tasks test_pages
+      - run: python -X utf8 -m unittest -v test_windows test_limits test_signature test_agents test_config test_notes test_tasks test_pages
         working-directory: tests/python
 
   pages:

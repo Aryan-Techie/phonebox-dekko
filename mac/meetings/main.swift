@@ -47,7 +47,7 @@ let clock: DateFormatter = {
     return formatter
 }()
 
-var lastSent = Data(), lastSentAt = Date.distantPast
+var lastSent = Data(), lastSentAt = Date.distantPast, lastLinks: [String: String]?
 var announced = Set<String>()
 
 func announce(_ event: EKEvent, number: Int, group: String, call: (name: String, link: String)?) {
@@ -66,6 +66,7 @@ func announce(_ event: EKEvent, number: Int, group: String, call: (name: String,
 }
 
 func update() {
+    guard agent.hasPhone else { return }   // nobody would see it. When the phone is back, the next round is at most 20 s away
     let now = Date()
     let calendars = store.calendars(for: .event).filter { group(of: $0) != nil }
     var rows: [[String: Any]] = [], found: [String: String] = [:], used = Set<Int>()
@@ -90,7 +91,8 @@ func update() {
             announce(event, number: id, group: group, call: call)
         }
     }
-    if let data = try? JSONEncoder().encode(found) {
+    if found != lastLinks, let data = try? JSONEncoder().encode(found) {
+        lastLinks = found
         try? data.write(to: Files.meetingLinks, options: .atomic)
         try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: Files.meetingLinks.path)
     }

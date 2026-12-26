@@ -5,6 +5,7 @@ let readAt = 0;          // when that position was true
 let scrub = null;        // where the finger is on the progress bar, in ms
 let flipUntil = 0;       // after a tap on play, show the new state until the Mac confirms it
 let seekUntil = 0;       // after a jump, believe it and not a reading from before the player moved
+let goOn = () => {};     // paints the time now, and finds out anew when it has to be painted next
 // Does it stand? Of a tablet the page has only one half when Tasks is in the other, and that stands while the tablet lies.
 const isUpright = () => stands() !== (!layer && !!CONFIG.beside && isTablet());
 
@@ -35,9 +36,10 @@ function paintSong() {
 function paintTime() {
   if (!media || !media.title) return;
   const now = songPosition(), length = media.durMs || 0;
-  $('played').style.transform = 'scaleX(' + (length ? now / length : 0) + ')';
-  setText($('elapsed'), minSec(now));
-  setText($('left'), length ? '-' + minSec(length - now) : '');
+  const shown = scrub == null ? Math.floor(now / 1000) * 1000 : now;      // bar and times move together, once a second: every move makes the phone draw
+  fill($('played'), length ? shown / length : 0);
+  setText($('elapsed'), minSec(shown));
+  setText($('left'), length ? '-' + minSec(length - shown) : '');
   followSong(now);
 }
 
@@ -51,7 +53,10 @@ panel.on('state', (state) => {
       media = Object.assign({}, media, { posMs: at });
       readAt = Date.now();
     }
-    if (!before || before.playing !== media.playing || before.title !== media.title) flipUntil = 0;
+    if (!before || before.playing !== media.playing || before.title !== media.title) {
+      flipUntil = 0;
+      goOn();
+    }
   }
   if (state.audio) {
     $('volume').classList.toggle('muted', !!state.audio.muted);
@@ -75,6 +80,7 @@ function seekTo(at) {
   readAt = Date.now();
   seekUntil = readAt + 2500;
   run('seek', media.posMs);
+  goOn();
 }
 
 // ---- the progress bar: a tap jumps there, a drag moves the song from where it is
@@ -183,6 +189,10 @@ const BACK_TO_SONG = 4000;   // ms after a drag until the lines follow again
 
 let lyricsOpen = false, lyricsFor = '', lines = null, active = -1, freeUntil = 0;
 const lyricsKnown = new Map();
+const LYRICS_WAIT = 10000;   // ms for an answer
+const LYRICS_AGAIN = 30000;  // ms until a song whose lyrics did not come is asked for again
+const MOST_LINES = 1500;
+let stopAsking = () => {};
 
 /** "Song (Official Video)" is "Song". */
 const songName = (text) => String(text || '')
@@ -190,7 +200,10 @@ const songName = (text) => String(text || '')
 
 async function fetchLyrics({ artist, title, durMs }) {
   const query = 'artist_name=' + encodeURIComponent(songName(artist).replace(/ - Topic$/, '')) + '&track_name=' + encodeURIComponent(songName(title));
-  const ask = async (path) => { const answer = await fetch('https://lrclib.net/api/' + path); return answer.ok ? answer.json() : null; };
+  const stop = new AbortController(), late = setTimeout(() => stop.abort(), LYRICS_WAIT);
+  const ask = async (path) => { const answer = await fetch('https://lrclib.net/api/' + path, { signal: stop.signal }); return answer.ok ? answer.json() : null; };
+  stopAsking();      // for the song before
+  stopAsking = () => { clearTimeout(late); stop.abort(); };
   const exact = await ask('get?' + query + (durMs ? '&duration=' + Math.round(durMs / 1000) : ''));
   if (exact) return exact;
   const found = (await ask('search?' + query)) || [];
@@ -201,10 +214,10 @@ function parseLyrics(song, length) {
   if (!song) return { message: 'No lyrics for this song' };
   if (song.syncedLyrics) {
     const timed = song.syncedLyrics.split('\n').map((row) => row.match(/^\[(\d+):(\d+(?:\.\d+)?)\]\s*(.+)$/)).filter(Boolean)
-      .map(([, minutes, seconds, text]) => ({ at: (minutes * 60 + Number(seconds)) * 1000, text }));
+      .map(([, minutes, seconds, text]) => ({ at: (minutes * 60 + Number(seconds)) * 1000, text })).slice(0, MOST_LINES);
     if (timed.length) return { timed: true, lines: timed };
   }
-  const rows = (song.plainLyrics || '').split('\n').map((row) => row.trim()).filter((row) => row && !/^[[(].*[\])]$/.test(row));
+  const rows = (song.plainLyrics || '').split('\n').map((row) => row.trim()).filter((row) => row && !/^[[(].*[\])]$/.test(row)).slice(0, MOST_LINES);
   if (!rows.length) return { message: song.instrumental ? 'Instrumental' : 'No lyrics for this song' };
   return { timed: false, lines: rows.map((text, i) => ({ at: length * (.06 + .88 * i / rows.length), text })) };
 }
@@ -224,6 +237,7 @@ async function loadLyrics() {
       if (lyricsKnown.size > 30) lyricsKnown.delete(lyricsKnown.keys().next().value);
     } catch (_) {
       found = { message: 'Lyrics are not available right now' };
+      setTimeout(() => { if (lyricsFor === song) lyricsFor = ''; }, LYRICS_AGAIN);
     }
   }
   if (song === lyricsFor) showLyrics(found);
@@ -238,6 +252,7 @@ function showLyrics(found) {
   if (!lines) return;
   $('lines').append(...lines.map((line, i) => el('div', { class: 'line', 'data-i': i }, line.text)));
   followSong(songPosition(), true);
+  goOn();
 }
 
 function followSong(position, force) {
@@ -316,7 +331,11 @@ if (CONFIG.lyrics) onPush('lyrics', (open) => { if (!!open !== lyricsOpen) openL
 
 addEventListener('resize', () => followSong(songPosition(), true));
 paintSong();
-whileVisible(250, () => {
+goOn = whileVisible(1000, () => {
   if (freeUntil && Date.now() > freeUntil) { freeUntil = 0; followSong(songPosition(), true); }
   paintTime();
+  if (!media || !media.playing) return 0;
+  // Again when the next second begins, or the next line of the lyrics.
+  const at = songPosition(), line = lyricsOpen && lines && lines[active + 1], toLine = line && line.at - LEAD - at;
+  return Math.max(100, Math.min(1000 - at % 1000, toLine > 0 ? toLine : 1000) / (media.playbackRate || 1) + 5);
 });

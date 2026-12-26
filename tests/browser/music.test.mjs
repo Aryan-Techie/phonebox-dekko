@@ -49,6 +49,39 @@ describe('Music and popups', { concurrency: 3 }, () => {
     assert.match(runs[1], /^dekko-seek \d+$/);
   }));
 
+  it('lyrics that do not come are given up, and asked for again later', at('music', async (deck, page) => {
+    await page.evaluate(() => {
+      const wait = window.setTimeout;
+      window.setTimeout = (fn, ms, ...more) => wait(fn, ms >= 10000 ? ms / 10 : ms, ...more);      // 10 s are 1, and 30 s are 3
+      window.asked = [];
+      window.fetch = (address, { signal }) => new Promise((_, no) => { window.asked.push(signal); signal.addEventListener('abort', () => no(new Error('stopped'))); });
+    });
+    await deck.press(page, '#toggle');
+    await until(async () => (await page.locator('#message').innerText()) === 'Looking for lyrics', 'it asks');
+    await until(async () => (await page.locator('#message').innerText()) === 'Lyrics are not available right now', 'it gives up');
+    await until(() => page.evaluate(() => window.asked.length === 2), 'it asks again');
+    await deck.press(page, '#next');
+    await until(() => page.evaluate(() => window.asked.length === 3 && window.asked[1].aborted), 'the song before is no longer asked for');
+  }));
+
+  it('a song that nobody touches changes the page once a second, and a paused one never', at('music', async (deck, page) => {
+    const changes = () => page.evaluate(async () => {
+      let count = 0;
+      const watch = new MutationObserver((list) => { count += list.length; });
+      watch.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true });
+      await new Promise((done) => setTimeout(done, 3000));
+      watch.disconnect();
+      return count;
+    });
+    await deck.wait(1500);
+    const playing = await changes();
+    assert.ok(playing >= 4 && playing <= 16, 'the bar and two times, 3 or 4 times: ' + playing);
+    await deck.press(page, '#play');
+    await until(() => page.locator('body.paused').count(), 'pause');
+    await deck.wait(600);
+    assert.equal(await changes(), 0);
+  }));
+
   it('the progress bar: a tap jumps, a drag moves the song, and the page stays', at('music', async (deck, page) => {
     const box = await page.locator('#bar').boundingBox(), y = box.y + box.height / 2, last = async () => Number((await deck.state('runs')).at(-1).split(' ')[1]);
     await deck.tap(box.x + box.width / 2, y);

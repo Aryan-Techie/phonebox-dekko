@@ -1,11 +1,12 @@
 """PhoneBox's settings and push API, as far as Dekko needs them. Only this computer is ever asked: config.py refuses any
 other address."""
+import http.client
 import json
 import time
 import urllib.error
 import urllib.request
 
-from .tasks import is_ours
+from .tasks import is_ours, whole
 
 TESTED = ("0.13",)     # PhoneBox versions this release was tried with
 DIRECT = urllib.request.build_opener(urllib.request.ProxyHandler({}))      # a proxy for the internet must never see this
@@ -39,7 +40,13 @@ class PhoneBox:
 
     def _json(self, path):
         with self._ask(path) as answer:
-            return json.load(answer)
+            return json.loads(self._read(answer))
+
+    def _read(self, answer):
+        try:
+            return whole(answer, 20)
+        except (OSError, http.client.HTTPException):
+            raise PhoneBoxError(f"PhoneBox at {self.address} began to answer and did not finish. Start it anew, then try again.") from None
 
     def version(self):
         return str(self._json("info").get("version") or "unknown")
@@ -64,7 +71,7 @@ class PhoneBox:
     def new_code(self):
         """The address, a one-time code and a QR code for a browser, or {"enabled": False} while the browser panel is off."""
         with self._ask("browsers/start", "POST", {}) as answer:
-            return json.load(answer)
+            return json.loads(self._read(answer))
 
     def cancel_code(self, attempt):
         self._ask(f"browsers/cancel?attempt={int(attempt)}", "POST", {}).close()
@@ -80,7 +87,7 @@ class PhoneBox:
             version = answer.headers.get("X-Config-Version")
             if not version:
                 raise PhoneBoxError("PhoneBox sent its settings without a version, so they cannot be changed safely.")
-            return json.load(answer), version
+            return json.loads(self._read(answer)), version
 
     def save(self, settings, version):
         self._ask("settings", "PUT", settings, {"X-Config-Version": version}).close()

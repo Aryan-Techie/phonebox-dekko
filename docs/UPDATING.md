@@ -30,7 +30,7 @@ Looking fetches two small files from `github.com`. The request says that it come
 4. The version you have is kept.
 5. The new one is installed the way `dekko install` does it. Your settings, icons and token are not touched.
 
-If the new version does not install, the one from before comes back by itself, and Dekko says why. If your computer goes off in the middle, `dekko update` finishes it. If `dekko` does not even start any more, run the line you installed it with again: your settings are in another folder. An older version is never offered as a newer one.
+If the new version does not install, the one from before comes back by itself, and Dekko says why. If your computer goes off in the middle, `dekko update` finishes it. If `dekko` does not even start any more, run the line you installed it with again: your settings are in another folder. That line trusts GitHub, as it did the first time. The signature is only checked by a Dekko that is already there. An older version is never offered as a newer one.
 
 | You got Dekko with | What arrives, and what it is compared with | Kept for going back |
 |---|---|---|

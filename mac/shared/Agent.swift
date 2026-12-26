@@ -55,6 +55,32 @@ struct Agent {
         return URLSession(configuration: settings)
     }()
 
+    /// All of an answer, or nil. A request ends after `seconds` whatever comes, and when more comes than anybody would send:
+    /// otherwise answers that drip would pile up, and one without an end would fill the memory.
+    static func load(_ request: URLRequest, _ session: URLSession, seconds: Double, most: Int = 8_000_000) -> Data? {
+        let answer = Answer(most: most), task = session.dataTask(with: request)
+        task.delegate = answer
+        task.resume()
+        guard answer.done.wait(timeout: .now() + seconds) == .success else { task.cancel(); return nil }
+        return answer.isGood ? answer.data : nil
+    }
+
+    private final class Answer: NSObject, URLSessionDataDelegate {
+        let most: Int, done = DispatchSemaphore(value: 0)
+        private(set) var data = Data(), isGood = false
+
+        init(most: Int) { self.most = most }
+
+        func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive part: Data) {
+            if data.count + part.count > most { dataTask.cancel() } else { data.append(part) }
+        }
+
+        func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
+            isGood = error == nil && (task.response as? HTTPURLResponse)?.statusCode == 200
+            done.signal()
+        }
+    }
+
     @discardableResult
     func request(_ path: String, method: String = "GET", body: Data? = nil) -> Data? {
         guard let url = URL(string: address + "/api/" + path) else { return nil }
@@ -62,14 +88,7 @@ struct Agent {
         request.httpMethod = method
         request.httpBody = body
         if body != nil { request.setValue("application/json", forHTTPHeaderField: "Content-Type") }
-        var answer: Data?
-        let done = DispatchSemaphore(value: 0)
-        Agent.session.dataTask(with: request) { data, response, _ in
-            if (response as? HTTPURLResponse)?.statusCode == 200 { answer = data ?? Data() }
-            done.signal()
-        }.resume()
-        _ = done.wait(timeout: .now() + 4)
-        return answer
+        return Agent.load(request, Agent.session, seconds: 4)
     }
 
     /// Whether PhoneBox runs for the user this runs for. There is one port for the whole Mac: with two people signed in, the
@@ -82,6 +101,16 @@ struct Agent {
             if errno != ENOENT { return false }   // in a home folder that is closed to us
         }
         return true
+    }
+
+    /// Whether somebody could see what is sent: a phone with PhoneBox's app, or a browser that was paired with it, such as an
+    /// iPhone's or iPad's. PhoneBox keeps the two apart.
+    var hasPhone: Bool {
+        func anyIsHere(_ devices: Any?) -> Bool {
+            let now = Date().timeIntervalSince1970 * 1000
+            return (devices as? [[String: Any]] ?? []).contains { now - (($0["lastSeen"] as? Double) ?? 0) < 20_000 }
+        }
+        return anyIsHere(json("phones")) || anyIsHere((json("browsers") as? [String: Any])?["browsers"])
     }
 
     func json(_ path: String) -> Any? {

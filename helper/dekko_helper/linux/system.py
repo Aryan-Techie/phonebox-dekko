@@ -22,6 +22,9 @@ def _session():
     return (output(["loginctl", "show-user", str(os.getuid()), "-p", "Display", "--value"]) or "").strip()
 
 
+_known = {"session": ""}      # for is_locked: it stays the same as long as somebody is signed in
+
+
 def lock():
     words = first(["omarchy-system-lock"])
     if not words and not _is(*DESKTOPS_WITH_A_LOCK):
@@ -34,15 +37,17 @@ def is_locked(desktop):
     known = desktop.is_locked() if desktop else None
     if known is not None:
         return known
-    if (output(["loginctl", "show-session", _session() or "self", "-p", "LockedHint", "--value"]) or "").strip() == "yes":
-        return True
-    return any(is_running(name) for name in LOCKERS)
+    _known["session"] = _known["session"] or _session()
+    hint = (output(["loginctl", "show-session", _known["session"] or "self", "-p", "LockedHint", "--value"]) or "").strip()
+    if not hint:
+        _known["session"] = ""      # that one is over
+    return hint == "yes" or is_running(*LOCKERS)
 
 
-def is_running(name):
+def is_running(*names):
     for place in Path("/proc").glob("[0-9]*/comm"):
         try:
-            if place.read_text().strip() == name and place.stat().st_uid == os.getuid():
+            if place.read_text().strip() in names and place.stat().st_uid == os.getuid():
                 return True
         except OSError:
             continue

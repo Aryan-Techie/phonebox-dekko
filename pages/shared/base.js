@@ -44,6 +44,12 @@ function setText(node, text) {
   if (node.textContent !== String(text)) node.textContent = text;
 }
 
+/** Fills a bar up to `part`, from 0 to 1. In steps of a thousandth: a phone draws the screen anew for every move, also for one nobody can see. */
+function fill(node, part) {
+  const scale = 'scaleX(' + Math.round(clamp(part, 0, 1) * 1000) / 1000 + ')';
+  if (node.dekkoScale !== scale) node.style.transform = node.dekkoScale = scale;
+}
+
 // ---- the shape of the screen
 
 const fits = (query) => matchMedia(query).matches;
@@ -98,17 +104,23 @@ function setVisible(now) {
 
 const onVisible = (fn) => { visibleListeners.push(fn); };
 
-/** Runs fn now and every `ms`, only while the page is on screen, and at once when it comes back. */
+/**
+ * Runs fn now and every `ms`, only while the page is on screen, and at once when it comes back. If fn returns a number, the
+ * next time is in so many ms. Returns a function that does not wait for the next time.
+ */
 function whileVisible(ms, fn) {
   let timer = 0;
+  const again = () => {
+    let next = 0;
+    try { next = fn(); } finally { timer = setTimeout(again, next > 0 && next !== true ? next : ms); }      // a mistake in one round does not end the next ones
+  };
   const update = (on) => {
-    clearInterval(timer);
-    if (!on) return;
-    fn();
-    timer = setInterval(fn, ms);
+    clearTimeout(timer);
+    if (on) again();
   };
   onVisible(update);
   if (visible) update(true);
+  return () => update(visible);
 }
 
 if (layer) {

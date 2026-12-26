@@ -72,7 +72,7 @@ enum CoverSearch {
         guard !wanted.isEmpty, !by.isEmpty else { return nil }
         var address = URLComponents(string: "https://itunes.apple.com/search")!
         address.queryItems = [("term", "\(title) \(artist)"), ("entity", "song"), ("limit", "15"), ("country", country)].map { URLQueryItem(name: $0.0, value: $0.1) }
-        guard let url = address.url, let data = try? Data(contentsOf: url),
+        guard let url = address.url, let data = Agent.load(URLRequest(url: url), .shared, seconds: 10),
               let answer = try? JSONSerialization.jsonObject(with: data) as? [String: Any], let songs = answer["results"] as? [[String: Any]] else { return nil }
         // the title has to fit, and then the artist or the length: a title alone finds covers of covers
         let best = songs.compactMap { song -> (points: Int, link: String)? in

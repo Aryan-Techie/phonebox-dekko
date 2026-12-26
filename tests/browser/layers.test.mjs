@@ -31,6 +31,28 @@ describe('Mac controls and Standby', { concurrency: 3 }, () => {
     assert.deepEqual(await deck.state('runs'), []);
   }));
 
+  it('a ring glides after a large change, and stands still after a small one', at({}, async (deck) => {
+    const page = await deck.frame('controls');
+    const moves = (ms) => page.evaluate(async (ms) => {
+      const end = performance.now() + ms, value = () => document.querySelector('#ring-cpu b').textContent, values = new Set();
+      let moving = 0, looks = 0;
+      while (performance.now() < end) {
+        values.add(value());
+        moving += document.getAnimations().length > 0;
+        looks++;
+        await new Promise((done) => setTimeout(done, 40));
+      }
+      return { moving: moving / looks, values: values.size };
+    }, ms);
+    await open(deck, 'controls');
+    await page.evaluate(() => { document.getElementById('ring-cpu').dekkoValue = 99; });      // as if it had been busy
+    await until(() => page.locator('#ring-cpu.glide').count(), 'the ring glides');
+    await deck.wait(1200);
+    const { moving, values } = await moves(3000);
+    assert.ok(values > 1, 'the load changes');
+    assert.ok(moving < .3, 'a ring that always moves keeps the phone drawing: ' + moving);
+  }));
+
   it('swipe up opens Standby, a short slow drag does not', at({}, async (deck) => {
     await deck.drag([390, 200], [390, 150], { ms: 700 });
     await deck.wait(500);

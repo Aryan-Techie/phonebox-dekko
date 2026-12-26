@@ -1,6 +1,7 @@
 """Dekko for Linux against stand-ins for PhoneBox, Hyprland and the desktop's programs, so it runs on any computer. What
 it does on a real one is in docs/TESTING.md."""
 import copy
+import io
 import json
 import os
 import select
@@ -498,9 +499,11 @@ class Parts(unittest.TestCase):
     def test_who_has_the_camera(self):
         (self.path / "proc/42/fd").mkdir(parents=True)
         (self.path / "proc/42/fd/3").symlink_to("/dev/null")
-        self.assertFalse(live.camera_runs(self.path / "proc", self.path / "none"))
+        cameras = self.write("dev/video0", "").parent
+        self.assertFalse(live.camera_runs(self.path / "proc", self.path / "none", cameras))
         (self.path / "proc/42/fd/4").symlink_to("/dev/video0")
-        self.assertTrue(live.camera_runs(self.path / "proc", self.path / "none"))
+        self.assertTrue(live.camera_runs(self.path / "proc", self.path / "none", cameras))
+        self.assertFalse(live.camera_runs(self.path / "proc", self.path / "none", self.path / "bin"))      # without a camera nobody is looked for
         self.assertFalse(live.camera_runs(self.path / "proc", self.write("count", "0\n")))      # the kernel's own count is asked first
 
     def test_sound_kinds(self):
@@ -510,9 +513,7 @@ class Parts(unittest.TestCase):
         self.assertEqual(covers._plain("Paper Planets (Official Video) [HD]"), "paperplanets")
         songs = [{"trackName": "Slow Tide", "artistName": "Someone Else", "artworkUrl100": "https://x/other/100x100bb.jpg", "trackTimeMillis": 999000},
                  {"trackName": "Slow Tide", "artistName": "The Quiet Meridian", "artworkUrl100": "https://x/right/100x100bb.jpg", "trackTimeMillis": 214000}]
-        answer = mock.MagicMock()
-        answer.__enter__.return_value.read.return_value = json.dumps({"results": songs})
-        with mock.patch("urllib.request.urlopen", return_value=answer):
+        with mock.patch("urllib.request.urlopen", lambda *_, **__: io.BytesIO(json.dumps({"results": songs}).encode())):
             self.assertEqual(covers.search("Slow Tide", "The Quiet Meridian", 214000, "US"), "https://x/right/600x600bb.jpg")
             self.assertIsNone(covers.search("Slow Tide", "Nobody", 1000, "US"))
 

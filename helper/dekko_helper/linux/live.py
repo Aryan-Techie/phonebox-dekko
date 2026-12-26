@@ -41,12 +41,13 @@ def _listeners(ignored):
     return sorted(names), list(used.values())
 
 
-def camera_runs(processes=Path("/proc"), count=CAMERAS):
+def camera_runs(processes=Path("/proc"), count=CAMERAS, devices=Path("/dev")):
     try:
         if int(count.read_text()) == 0:
             return False      # the short way: with no camera open there is nobody to look for
     except (OSError, ValueError):
-        pass
+        if not any(devices.glob("video*")):
+            return False      # there is no camera at all
     for process in processes.glob("[0-9]*"):
         try:
             for file in os.scandir(process / "fd"):

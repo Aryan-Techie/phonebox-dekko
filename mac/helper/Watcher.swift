@@ -3,8 +3,8 @@
 //
 // It costs little because it mostly waits: macOS says when apps, sound devices or the lock change. Only a few
 // things have to be asked for: browser tabs (while a browser is in front), the song (from PhoneBox) and the microphone,
-// every 2 s. With no phone
-// connected, or nobody at the Mac or the phone for two minutes, it asks for next to nothing.
+// every 2 s. With nobody at the Mac or the phone for two minutes it asks for next to nothing, and with no phone connected
+// only for the phone, every 10 s.
 import AppKit
 import CoreAudio
 
@@ -145,6 +145,7 @@ final class Watcher {
         sent["cover"] = wanted   // asked for; a song change while it loads asks again
         let country = songIsMusic ? config.music.coverSearch : nil
         network.async { [agent] in
+            guard DispatchQueue.main.sync(execute: { wanted == self.coverFor }) else { return }   // that song is over
             var cover: String?
             if let country { cover = CoverSearch.link(title: title, artist: artist, length: length, country: country) }
             if cover == nil, !art.isEmpty { cover = agent.request("art?id=\(art)").flatMap(Pictures.cover) }
@@ -184,16 +185,25 @@ final class Watcher {
         }
     }
 
-    /// A phone with PhoneBox's app, or a browser that was paired with it: an iPhone, an iPad. PhoneBox keeps the two apart.
     private func lookForPhone() {
-        func anyIsHere(_ devices: Any?) -> Bool {
-            let now = Date().timeIntervalSince1970 * 1000
-            return (devices as? [[String: Any]] ?? []).contains { now - (($0["lastSeen"] as? Double) ?? 0) < 20_000 }
-        }
-        let online = anyIsHere(agent.json("phones")) || anyIsHere((agent.json("browsers") as? [String: Any])?["browsers"])
+        let online = agent.hasPhone
         let isBack = online && !phoneOnline && agent.isOurs
         phoneOnline = online && (phoneOnline || isBack)
-        if isBack { sendAll() }
+        if !phoneOnline { round?.invalidate(); round = nil }   // nobody to tell
+        if isBack {
+            sendAll()
+            round = every(2) { [self] in goRound() }
+        }
+    }
+
+    private var round: Timer?
+    private func goRound() {
+        ticks += 1
+        checkLive()
+        checkAway()
+        guard !idle || ticks % 5 == 0 else { return }
+        checkSong()
+        if ticks % 2 == 0 { lookAtBrowser() }
     }
 
     // MARK: waiting
@@ -256,9 +266,11 @@ final class Watcher {
         }
     }
 
-    private func every(_ seconds: Double, _ action: @escaping () -> Void) {
+    @discardableResult
+    private func every(_ seconds: Double, _ action: @escaping () -> Void) -> Timer {
         let timer = Timer.scheduledTimer(withTimeInterval: seconds, repeats: true) { _ in action() }
         timer.tolerance = seconds / 4   // lets macOS do it together with other work
+        return timer
     }
 
     func run() -> Never {
@@ -266,15 +278,6 @@ final class Watcher {
         watchTaps()
         if config.standby.onLock { watchLock() }
         watchSound()
-        every(2) { [self] in
-            ticks += 1
-            guard phoneOnline else { return }
-            checkLive()
-            checkAway()
-            guard !idle || ticks % 5 == 0 else { return }
-            checkSong()
-            if ticks % 2 == 0 { lookAtBrowser() }
-        }
         every(10) { [self] in lookForPhone() }
         every(60) { [self] in
             if phoneOnline && !idle { sendAll() } else if !Live.muted().isEmpty { checkLive() }   // the phone went away during a call

@@ -34,7 +34,8 @@
 .ring svg { display: block; width: 1.6rem; height: 1.6rem; transform: rotate(-90deg); }
 .ring circle { fill: none; stroke: var(--tint); stroke-width: 4.4; }
 .ring circle:first-child { opacity: .24; }
-.ring circle:last-child { stroke-linecap: round; stroke-dasharray: 100 100; stroke-dashoffset: 100; transition: stroke-dashoffset .8s var(--glide), stroke .3s; }
+.ring circle:last-child { stroke-linecap: round; stroke-dasharray: 100 100; stroke-dashoffset: 100; transition: stroke .3s; }
+.ring.glide circle:last-child { transition: stroke-dashoffset .8s var(--glide), stroke .3s; }
 .ring b { position: absolute; left: 0; right: 0; top: 0; line-height: 1.6rem; font-size: .42rem; font-weight: 700; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
 .ring span { display: block; margin-top: .1rem; font-size: .27rem; font-weight: 500; color: var(--text-2); }
 #network { display: flex; justify-content: space-around; font-size: .31rem; font-variant-numeric: tabular-nums; }

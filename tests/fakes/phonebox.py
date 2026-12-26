@@ -15,6 +15,7 @@ class FakeServer:
 
     def __init__(self):
         self.asked, self.pushed = [], {}
+        self.trouble, self.open = None, 0      # "drip", "flood" or "cut", and how many of those answers are on their way
         outer = self
 
         class Handler(BaseHTTPRequestHandler):
@@ -25,6 +26,8 @@ class FakeServer:
                 length = int(self.headers.get("Content-Length") or 0)
                 body = self.rfile.read(length)
                 outer.asked.append((self.command, self.path))
+                if outer.trouble:
+                    return outer.misbehave(self)
                 parts = urlsplit(self.path)
                 status, answer, headers = outer.answer(self.command, parts.path, parse_qs(parts.query), body, self.headers)
                 data = answer if isinstance(answer, bytes) else json.dumps(answer).encode()
@@ -46,6 +49,18 @@ class FakeServer:
     def __exit__(self, *_):
         self.server.shutdown()
         self.server.server_close()
+
+    def misbehave(self, handler):
+        """An answer that comes byte by byte, one without an end, or one that stops in the middle."""
+        self.open += 1
+        try:
+            handler.wfile.write(b"HTTP/1.0 200 OK\r\n" + (b"Content-Length: 100\r\n\r\n[" if self.trouble == "cut" else b"\r\n"))
+            while self.trouble in ("drip", "flood"):
+                handler.wfile.write(b" " if self.trouble == "drip" else b" " * (1 << 20))
+                time.sleep(.1 if self.trouble == "drip" else 0)
+        except OSError:
+            pass      # the other side had enough
+        self.open -= 1
 
     def answer(self, method, path, query, body, headers):
         raise NotImplementedError

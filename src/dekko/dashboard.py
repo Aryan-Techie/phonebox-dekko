@@ -235,6 +235,8 @@ def looks():
 
 def handler(board, address):
     class Handler(BaseHTTPRequestHandler):
+        timeout = 30      # s without a byte, then the line closes
+
         def log_message(self, *_):
             pass
 
@@ -261,21 +263,22 @@ def handler(board, address):
             page = board.previews.get(path[len("/preview/"):]) if path.startswith("/preview/") else None
             return self.answer(200, page.encode(), "text/html", PREVIEW_POLICY) if page else self.answer(404, {"error": "Not here."})
 
-        def sent(self):
-            """What came with the request, or None if it is too much. Also what is refused is read, up to a point: whoever is still
+        def sent(self, most):
+            """What came with the request, or None if it is too much. Also what is refused is read, up to a point, and not kept: whoever is still
             sending when the line closes never sees the answer that says why."""
             size = max(0, int(self.headers.get("Content-Length") or 0))
-            if size <= MOST_BYTES:
+            if size <= most:
                 return self.rfile.read(size)
             self.close_connection = True
-            for _ in range(min(size, 8 * MOST_BYTES) >> 16):
-                self.rfile.read(1 << 16)
+            left = min(size, 8 * MOST_BYTES)
+            while left > 0 and (part := self.rfile.read(min(left, 1 << 16))):
+                left -= len(part)
             return None
 
         def do_POST(self):
-            data = self.sent()
-            key = (self.headers.get("X-Dekko-Key") or "").encode()
-            if not self.is_ours() or not secrets.compare_digest(key, board.key.encode()):
+            allowed = self.is_ours() and secrets.compare_digest((self.headers.get("X-Dekko-Key") or "").encode(), board.key.encode())
+            data = self.sent(MOST_BYTES if allowed else 0)
+            if not allowed:
                 return self.answer(403, {"error": f"This page is from an earlier start. Run {installer.ME} settings again."})
             ask = board.ASKS.get(self.path[len("/api/"):]) if self.path.startswith("/api/") else None
             if not ask or data is None:

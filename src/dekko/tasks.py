@@ -2,7 +2,8 @@
 """Keeps the Tasks page in step with Todoist or with your own notes, and does what a tap on it asks for. If the tasks are in
 Apple's Reminders, Dekko Reminders (mac/reminders) does both, and this only hands the taps to it.
 
-  watch       Todoist every 30 s, or every 2 min while nobody is at the computer. Notes every 5 s. The phone hears only about changes
+  watch       Todoist every 30 s, or every 2 min while nobody is at the computer. Notes every 5 s. The phone hears only about changes.
+              While no phone is connected nothing is read and Todoist is not asked
   sync        once, now
   done N      open N      complete a task, or show it where it is from
   today N     tomorrow N  weekend N  next-week N  no-date N     move it; its time and repeat rule stay
@@ -11,6 +12,7 @@ Apple's Reminders, Dekko Reminders (mac/reminders) does both, and this only hand
 The phone knows tasks by a number. Which task that is stays in a file on this computer, and so does the token.
 The installer copies this file and notes.py into place, so they use nothing but Python itself.
 """
+import http.client
 import json
 import os
 import re
@@ -57,30 +59,46 @@ def log(text):
     print(time.strftime("%Y-%m-%dT%H:%M:%S"), text, file=sys.stderr, flush=True)
 
 
+def whole(answer, seconds, most=32_000_000):
+    """All of an answer. A timeout alone starts anew with every byte, so one that drips would hold this up for ever, and one
+    without an end would fill the memory. (The helper for Linux and Windows has the same function.)"""
+    parts, size, end = [], 0, time.monotonic() + seconds
+    while part := answer.read1(1 << 16):
+        parts.append(part)
+        size += len(part)
+        if size > most or time.monotonic() > end:
+            raise OSError("this answer has no end")
+    if getattr(answer, "length", None):
+        raise OSError("this answer was cut off")
+    return b"".join(parts)
+
+
 # ---- Todoist
 
 def ask(path, params=None, form=None, method=None):
     address = API + path + ("?" + urllib.parse.urlencode(params) if params else "")
     data = urllib.parse.urlencode(form).encode() if form is not None else None
-    request = urllib.request.Request(address, data=data, method=method, headers={"Authorization": "Bearer " + TOKEN_FILE.read_text().strip()})
+    request = urllib.request.Request(address, data=data, method=method)
+    request.add_unredirected_header("Authorization", "Bearer " + TOKEN_FILE.read_text().strip())      # for Todoist only, never for where it may point to
     if WINDOWS:
         from dekko_helper.windows.trust import fetch
     else:
         fetch = urllib.request.urlopen
     with fetch(request, timeout=15) as answer:
-        body = answer.read()
+        body = whole(answer, 30)
     return json.loads(body) if body else None
 
 
 def ask_all(path, params=None):
     """Every page of a list."""
     found, cursor = [], None
-    while True:
+    for _ in range(50):      # 10,000 tasks
         page = ask(path, {**(params or {}), "limit": 200, **({"cursor": cursor} if cursor else {})})
         found += page.get("results") or []
         cursor = page.get("next_cursor")
         if not cursor:
-            return found
+            break
+    return found
 
 
 def number(text):
@@ -341,10 +359,23 @@ def is_ours(info):
 def push(value):
     address = json.loads((HOME / "config.json").read_text(encoding="utf-8"))["phonebox"]
     with DIRECT.open(address + "/api/info", timeout=5) as answer:
-        if not is_ours(json.load(answer)):
+        if not is_ours(json.loads(whole(answer, 5))):
             raise RuntimeError("the PhoneBox that answers belongs to somebody else who is signed in")
     request = urllib.request.Request(address + "/api/push/dekko-tasks", data=packed(value), headers={"Content-Type": "application/json"})
     DIRECT.open(request, timeout=5).close()
+
+
+def has_phone():
+    """Whether somebody could see the tasks: a phone with PhoneBox's app, or a browser that was paired with it."""
+    def ask_phonebox(path):
+        with DIRECT.open(address + "/api/" + path, timeout=5) as answer:
+            return json.loads(whole(answer, 5))
+    address = json.loads((HOME / "config.json").read_text(encoding="utf-8"))["phonebox"]
+    try:
+        devices = [*ask_phonebox("phones"), *ask_phonebox("browsers")["browsers"]]
+    except (OSError, ValueError, KeyError, http.client.HTTPException):
+        return False
+    return any(time.time() * 1000 - (device.get("lastSeen") or 0) < 20_000 for device in devices)
 
 
 def idle_seconds():
@@ -378,7 +409,9 @@ def watch():
     sent, sent_at, next_at, trouble = None, 0, 0, None
     while True:
         now = time.time()
-        if now >= next_at:      # by the clock, so it runs at once when the computer wakes up
+        if now >= next_at and not has_phone():
+            next_at = now + 10
+        elif now >= next_at:      # by the clock, so it runs at once when the computer wakes up
             try:
                 value = lists()
                 if value != sent or now - sent_at > 300:      # again every 5 min, in case one got lost

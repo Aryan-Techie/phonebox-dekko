@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.11.2 (unreleased)
+
+**Lighter on the phone, and quieter while it is away.** Nothing looks different.
+
+- **The phone draws far less while nobody touches it.** Mac controls: the four rings glided anew with every value, so the page drew without a pause. Now only a large change glides, and that takes a twentieth of the work. Music: the progress bar moves once a second and not four times, which is a third of it. Standby with no song playing: a third as well
+- **No phone, no work.** Your tasks and calendars are not asked for until one is back, and then they are there within a few seconds. Until now Todoist was asked every half a minute, and every two minutes through the night
+- **An answer has to end.** Whatever Dekko asks, PhoneBox, Todoist, a calendar, a cover, the lyrics, now has a deadline and a largest size. One that never ended could hold up the helper on Linux and Windows for good, and on a Mac the requests piled up
+- Lyrics that do not come within ten seconds are given up and asked for again later. Before, the page went on looking until the next song
+- What a command of yours prints is kept up to 5 MB. One that runs for weeks could fill the disk
+- Your Todoist token is sent to Todoist only, also if Todoist should point elsewhere
+- **Linux:** less to do on desktops other than Hyprland, where every two seconds several programs were started to see whether the screen is locked. The helper also rests when nobody is at the computer, on every desktop that says so
+- A broken calendar can no longer stop the helper on Linux and Windows for minutes
+- On a Mac, a browser that Dekko may not ask for its tabs is mentioned in the log once, and not every four seconds
+
 ## 1.11.1 (2026-12-26)
 
 - `dekko rollback` straight after an update really runs the version from before. If both happened within the same second, Python could go on with parts of the newer one

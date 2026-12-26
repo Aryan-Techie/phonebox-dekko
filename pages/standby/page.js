@@ -82,8 +82,6 @@ function pagedCard(card, onTurn) {
 
 // ---- clock
 
-const share = (node, part) => { node.style.transform = 'scaleX(' + clamp(part, 0, 1) + ')'; };
-
 function paintClock() {
   const now = new Date(), start = dayStart(now), part = (now - start) / DAY;
   const hours = CONFIG.clock24 ? pad(now.getHours()) : now.getHours() % 12 || 12;
@@ -92,7 +90,7 @@ function paintClock() {
   setText($('date').lastChild, now.toLocaleDateString(LOCALE, { day: 'numeric', month: 'long' }));
   setText($('day-percent'), Math.round(part * 100) + '%');
   setText($('day-left'), shortTime(DAY - (now - start)) + ' left');
-  share($('day-bar'), part);
+  fill($('day-bar'), part);
   paintNext();
 }
 
@@ -175,7 +173,7 @@ function paintMusic() {
   setText($('song-artist'), media.artist || '');
   setText($('song-now'), media.playing ? minSec(at) : 'Paused');
   setText($('song-left'), length ? '-' + minSec(length - at) : '');
-  share($('song-bar'), length ? at / length : 0);
+  fill($('song-bar'), length ? at / length : 0);
 }
 
 panel.on('state', (state) => {
@@ -326,7 +324,7 @@ function paintMeetings() {
   if (live) {
     setText($('meeting-name'), live.title || 'Busy');
     setText($('meeting-left'), shortTime(live.end - now) + ' left');
-    share($('meeting-bar'), (now - live.start) / (live.end - live.start));
+    fill($('meeting-bar'), (now - live.start) / (live.end - live.start));
   }
 }
 
@@ -346,7 +344,13 @@ nextQuote(true);
 stay(QUOTE);
 onVisible((on) => { if (on) { stay(extras.index); fitQuote(); } });   // before it was seen, it may have had no size to fit
 whileVisible(60000, drift);
-whileVisible(1000, () => { paintClock(); paintMusic(); turnCard(); });
+let minute = 0;
+whileVisible(1000, () => {
+  const now = Math.floor(Date.now() / 60e3);
+  if (now !== minute) { minute = now; paintClock(); }
+  paintMusic();
+  turnCard();
+});
 whileVisible(30000, () => { paintMeetings(); paintProgress(); });
 addEventListener('resize', fitQuote);
 if (document.fonts) document.fonts.ready.then(fitQuote);

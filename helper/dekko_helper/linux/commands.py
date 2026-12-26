@@ -12,7 +12,7 @@ import subprocess
 import sys
 import time
 
-from ..common import STATE, private
+from ..common import STATE, keep_small, private
 from .programs import launch
 
 
@@ -77,6 +77,7 @@ def run(item, agent, changed):
         changed()
         shell = pwd.getpwuid(os.getuid()).pw_shell or "/bin/sh"
         with open(_file(item["id"], "log"), "w", encoding="utf-8", opener=private) as log:
+            keep_small(log)
             try:
                 ok = subprocess.run([shell, "-lc", item["run"]], cwd=os.path.expanduser("~"), stdin=subprocess.DEVNULL, stdout=log, stderr=log, check=False).returncode == 0
             except OSError as error:

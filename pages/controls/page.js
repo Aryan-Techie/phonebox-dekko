@@ -47,6 +47,10 @@ function setRing(name, percent, warn) {
   const value = clamp(Math.round(percent), 0, 100);
   node.style.setProperty('--tint', warn ? 'var(--red)' : RINGS[name][1]);
   setText(node.querySelector('b'), value);
+  if (node.dekkoValue === value) return;
+  // The load changes every second. A ring that glides each time keeps the phone drawing without a pause.
+  node.classList.toggle('glide', Math.abs(value - (node.dekkoValue || 0)) >= 10);
+  node.dekkoValue = value;
   node.querySelector('circle:last-child').style.strokeDashoffset = 100 - value;
 }
 

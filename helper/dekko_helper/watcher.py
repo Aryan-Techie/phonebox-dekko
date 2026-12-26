@@ -203,10 +203,11 @@ class Watcher:
         self.phone_online = online and (self.phone_online or is_back)
         if is_back:
             self.send_all()
+            self.soon("round", 2)
 
     def is_idle(self):
         try:
-            return time.monotonic() - self.last_tap > 120 and self.ears.is_dark()
+            return time.monotonic() - self.last_tap > 120 and bool(self.ears.is_dark() or self.sent.get("away") or self.sent.get("dark"))
         except (OSError, ValueError):
             return False
 
@@ -239,7 +240,7 @@ class Watcher:
                 self.live = {}
                 self.send_live()
         elif name == "round":
-            self.soon(name, 2)
+            self.soon(name, 2 if self.phone_online else 60)      # look_for_phone calls it back
             self.ticks += 1
             if self.phone_online and (self.ticks % 5 == 0 or not self.is_idle()):
                 self.send_lock()

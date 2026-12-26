@@ -4,7 +4,7 @@ import re
 import unicodedata
 import urllib.parse
 
-from .common import fetch
+from .common import fetch, whole
 
 
 def _plain(text):
@@ -20,7 +20,7 @@ def search(title, artist, length, country):
     words = urllib.parse.urlencode({"term": f"{title} {artist}", "entity": "song", "limit": 15, "country": country})
     try:
         with fetch("https://itunes.apple.com/search?" + words, timeout=10) as answer:
-            songs = json.load(answer)["results"]
+            songs = json.loads(whole(answer, 10))["results"]
     except (OSError, ValueError, KeyError):
         return None
     best, points = None, 2      # the title has to fit, and then the artist or the length: a title alone finds covers of covers

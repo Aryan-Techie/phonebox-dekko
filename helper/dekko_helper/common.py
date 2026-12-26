@@ -1,7 +1,9 @@
 """PhoneBox, the checked config, and a few small things every part needs."""
+import http.client
 import json
 import os
 import sys
+import threading
 import time
 import urllib.request
 from pathlib import Path
@@ -56,6 +58,34 @@ def fetch(request, timeout):
     return urllib.request.urlopen(request, timeout=timeout)
 
 
+def whole(answer, seconds, most=32_000_000):
+    """All of an answer. A timeout alone starts anew with every byte, so one that drips would hold this up for ever, and one
+    without an end would fill the memory. (dekko_tasks.py has the same function.)"""
+    parts, size, end = [], 0, time.monotonic() + seconds
+    while part := answer.read1(1 << 16):
+        parts.append(part)
+        size += len(part)
+        if size > most or time.monotonic() > end:
+            raise OSError("this answer has no end")
+    if getattr(answer, "length", None):
+        raise OSError("this answer was cut off")
+    return b"".join(parts)
+
+
+def keep_small(log, most=5_000_000, every=10):
+    """A command that runs for weeks would fill the disk with what it says. Beyond `most` bytes its log begins anew."""
+    def look():
+        while True:
+            time.sleep(every)
+            try:
+                if os.fstat(log.fileno()).st_size > most:
+                    os.truncate(log.fileno(), 0)
+                    os.lseek(log.fileno(), 0, os.SEEK_SET)      # the command shares this place in the file, and goes on writing here
+            except (OSError, ValueError):      # closed: the command has ended
+                return
+    threading.Thread(target=look, daemon=True).start()
+
+
 def swap(new, path):
     """Puts a file in the place of another. Windows refuses while somebody reads that one, which is soon over."""
     for wait in (.01, .02, .05, .1, .2, .5, 0):
@@ -92,8 +122,8 @@ class Agent:
         request = urllib.request.Request(f"{self.address}/api/{path}", data=data, method=method, headers={"Content-Type": "application/json"} if data else {})
         try:
             with DIRECT.open(request, timeout=5) as answer:
-                return answer.read()
-        except OSError:      # also what urllib raises for an error status
+                return whole(answer, 5)
+        except (OSError, http.client.HTTPException):      # also what urllib raises for an error status
             return None
 
     def json(self, path):

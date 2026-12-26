@@ -140,6 +140,37 @@ class MacTools(unittest.TestCase, RunsCommands):
             watcher.terminate()
             watcher.communicate()
 
+    def test_answers_without_an_end_do_not_pile_up(self):
+        self.box.phones = [{"id": "p", "lastSeen": time.time() * 1000 + 60000}]
+        watcher = subprocess.Popen([str(self.helper), "watch"], env=self.env, stderr=subprocess.PIPE, text=True)
+        try:
+            self.assertTrue(until(lambda: self.pushed("music") is not None), self.box.asked)
+            for self.box.trouble in ("drip", "flood"):
+                before = len(self.box.asked)
+                time.sleep(9)
+                self.assertGreater(len(self.box.asked), before + 1)
+                self.assertTrue(until(lambda: self.box.open <= 1, 1), f"{self.box.open} answers at once")
+                memory = int(subprocess.run(["ps", "-o", "rss=", "-p", str(watcher.pid)], capture_output=True, text=True).stdout)
+                self.assertLess(memory, 200_000, "KB of memory")
+            self.assertIsNone(watcher.poll())
+        finally:
+            self.box.trouble = None
+            watcher.terminate()
+            watcher.communicate()
+
+    def test_rests_while_no_phone_is_there(self):
+        watcher = subprocess.Popen([str(self.helper), "watch"], env=self.env, stderr=subprocess.PIPE, text=True)
+        try:
+            self.assertTrue(until(lambda: ("GET", "/api/browsers") in self.box.asked), self.box.asked)
+            time.sleep(5)
+            self.assertEqual({path for _, path in self.box.asked}, {"/api/phones", "/api/browsers"})
+            self.assertEqual(self.box.pushed, {})
+            self.box.phones = [{"id": "p", "lastSeen": time.time() * 1000 + 60000}]
+            self.assertTrue(until(lambda: self.pushed("music") is not None, 14), "the phone came and was told nothing")
+        finally:
+            watcher.terminate()
+            watcher.communicate()
+
     def test_a_muted_microphone_that_is_not_there_is_remembered(self):
         kept = self.state / "muted-microphones.json"
         kept.write_text('{"a headset that was unplugged": 0.5}')
