@@ -1,17 +1,17 @@
 // The front page: the panel works in the screen of the cut-out phone, and the field behind it has the colour of what it shows.
 import { calm } from './calm.js';
-import { PLACES } from './places.js';
 import { boxFor, css, finger, laid } from './screen.js';
 
 const $ = (id) => document.getElementById(id), body = document.body, all = (what) => [...document.querySelectorAll(what)];
 const top = $('top'), set = $('set'), phone = $('phone'), frame = $('demo'), pick = $('pick'), note = $('note'), colour = document.querySelector('meta[name="theme-color"]');
-const PHOTO = 1448, corners = PLACES.desk.screen.map(([x, y]) => [x - 700, y - 780]);      // tools/desk.py puts that much wall around the photo, tools/front.py does not
+const PHOTO = 1536, corners = [[252, 40], [1285, 40], [1285, 502], [252, 502]];      // the screen in the picture that tools/front.py makes
 
-let demo = null, mac = null, matrix = null, box = [780, 360];
+let demo = null, mac = null, matrix = null, box = [805, 360];
 function lay() {
   const k = set.offsetWidth / PHOTO;
   box = boxFor((corners[1][0] - corners[0][0]) * k * 1.1);
-  phone.style.width = box[0] + 'px'; phone.style.height = box[1] + 'px';
+  box[0] = Math.round(box[1] * 805 / 360);
+  phone.style.width = box[0] + 'px'; phone.style.height = box[1] + 'px'; phone.style.borderRadius = box[1] * .052 + 'px';
   matrix = laid(corners.map(([x, y]) => [x * k, y * k]), box);
   phone.style.transform = css(matrix);
 }
@@ -71,12 +71,8 @@ frame.addEventListener('load', async () => {
     if (/^(play|next|previous|seek|song|volume|mute|output)$/.test(id)) window.sound?.follow(mac);
   };
   addEventListener('pointerdown', () => window.sound?.resume());
-  const closed = set.querySelector('img.body'), open = new Image();
-  open.src = closed.currentSrc.includes('-hand') ? '/front/phone-hand.webp' : '/front/phone.webp';
-  open.alt = closed.alt; open.className = 'body';
-  await Promise.all([open.decode().catch(() => {}), new Promise((done) => setTimeout(done, 500))]);      // the pages in the panel want a moment to draw
+  await new Promise((done) => setTimeout(done, 500));      // the pages in the panel want a moment to draw
   body.classList.add('ready');
-  closed.parentNode.replaceWith(open);      // the same phone, with a hole where its screen is
   pick.hidden = false;
   goRound();
 });

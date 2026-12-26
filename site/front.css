@@ -34,21 +34,20 @@ html:has(.land:not(.ready)) { scroll-behavior: auto; }      /* who comes to /#in
 .land #head nav .star { background: #111110; }
 
 /* ---- the first field */
-.land #top { --p: clamp(600px, min(58vw, 89svh), 1240px); padding-top: clamp(96px, 13svh, 150px); overflow: hidden; background: var(--lit); text-align: center; transition: background-color .7s; }
-.land h1 { font-size: min(8.3vw, 13.8svh, 168px); line-height: .88; }
-.land h1 span { display: block; }
-.land #top .lead { margin: min(3.2svh, 28px) auto 0; max-width: 31em; padding: 0 var(--side); font-size: clamp(20px, 1.6vw, 27px); line-height: 1.3; text-wrap: balance !important; }
+.land #top { --p: clamp(640px, min(76vw, 112svh), 1560px); padding: clamp(104px, 14svh, 160px) 0 min(3svh, 30px); overflow: hidden; background: var(--lit); text-align: center; transition: background-color .7s; }
+.land h1 { font-size: min(6.5vw, 12svh, 136px); line-height: .92; }
+.land #top .lead { margin: min(2.8svh, 26px) auto 0; max-width: 46em; padding: 0 var(--side); font-size: clamp(20px, 1.6vw, 27px); line-height: 1.3; text-wrap: balance !important; }
 .land :is(#top, #end) .acts { justify-content: center; gap: 12px; padding: 0 var(--side); }
-/* the photo, 1448 by 1086 of its own pixels. The cable goes on to the left of it. Its pictures are "lazy", because a browser that looks ahead
-   takes the wide ones on a phone, too, before it knows how wide it is */
-:is(#set, .night) { position: relative; z-index: 0; width: var(--p); aspect-ratio: 1448 / 1086; }
-#set { margin: calc(var(--p) * -.095) auto calc(var(--p) * -.01); text-align: left; pointer-events: none; }
-:is(#set, .night) img { position: absolute; top: 0; left: 0; width: 100%; max-width: none !important; }
-.stand-photo { left: calc(var(--p) * -1.03591) !important; width: calc(var(--p) * 2.03591) !important; }
-#set #phone { position: absolute; left: 0; top: 0; width: 780px; height: 360px; transform-origin: 0 0; background: #000; visibility: hidden; }
+/* the photo, 1536 by 700 of its own pixels (tools/front.py), and its cable, which goes on to the left. The pictures are "lazy", because a browser that looks
+   ahead takes the wide ones on a phone, too, before it knows how wide it is */
+:is(#set, .night) { position: relative; z-index: 0; width: var(--p); aspect-ratio: 1536 / 700; }
+#set { margin: min(5.4svh, 56px) auto 0; pointer-events: none; }
+:is(#set, .night) img { position: absolute; inset: 0; width: 100%; max-width: none !important; }
+.wire { position: absolute; right: calc(100% - 1px); top: 37.571%; width: 100vw; height: 6%; background: url(/front/wire.webp) 0 0 / 100% 100%; }
+#set #phone { position: absolute; left: 0; top: 0; width: 805px; height: 360px; transform-origin: 0 0; border-radius: 19px; overflow: hidden; background: #000; visibility: hidden; }
 .ready #set #phone { visibility: visible; pointer-events: auto; }
 #set #phone iframe { display: block; width: 100%; height: 100%; border: 0; background: #000; }
-#pick { position: absolute; right: var(--side); bottom: calc(var(--p) * .2); display: grid; justify-items: end; gap: 2px; }
+#pick { position: absolute; right: var(--side); bottom: calc(var(--p) * .13); display: grid; justify-items: end; gap: 2px; }
 .land #pick button { min-height: 44px; padding: 11px 18px 8px; border-radius: 12px; background: none; font-size: 21px; font-weight: 560; }
 .land #pick button:hover { background: #1111101a; }
 .land #pick button[aria-pressed="true"] { background: #111110; color: #fff; }
@@ -107,13 +106,12 @@ html:has(.land:not(.ready)) { scroll-behavior: auto; }      /* who comes to /#in
 #themes :is(picture, picture img) { width: 100%; }
 
 /* ---- the clock, and the way to the tour */
-#clock { --p: 60vw; display: grid; align-items: center; overflow: hidden; min-height: calc(var(--p) * .8); justify-items: end; padding: 80px var(--side); background: var(--night); color: #fff; }
+#clock { --p: 68vw; display: grid; align-items: center; overflow: hidden; min-height: calc(var(--p) * .66); justify-items: end; padding: 80px var(--side); background: var(--night); color: #fff; }
 #clock .say { position: relative; z-index: 2; width: 32vw; }
 #clock h2 { font-size: clamp(39px, 4.9vw, 84px); }
 #clock .why { max-width: 21em; margin-top: 16px; color: #c3c8ec; }
 #clock .acts { margin-top: 30px !important; }
-#clock .night { position: absolute; left: 2vw; top: 50%; translate: 0 -53%; }
-.night .stand-photo { filter: brightness(.62); }
+#clock .night { position: absolute; left: -5vw; top: 50%; translate: 0 -46%; }
 
 /* ---- which phone */
 #phones { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 50px 5vw; align-items: center; margin-top: var(--gap); padding: 0 var(--side); }
@@ -168,7 +166,7 @@ html:has(.land:not(.ready)) { scroll-behavior: auto; }      /* who comes to /#in
 
 /* ---- not wide enough for the choices beside the phone */
 @media (max-width: 1100px) {
-  #pick { position: relative; right: auto; bottom: auto; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; padding: 0 var(--side) 34px; margin-top: -10px; }
+  #pick { position: relative; right: auto; bottom: auto; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; padding: 0 var(--side) 24px; margin-top: 8px; }
   .land #pick button { font-size: 18px; padding-inline: 15px; }
 }
 
@@ -181,19 +179,17 @@ html:has(.land:not(.ready)) { scroll-behavior: auto; }      /* who comes to /#in
   #tasks .say, #phones .say { order: -1; }
   .lists img:first-child { grid-column: 1 / 12; } .lists img:last-child { grid-column: 1 / 13; margin: 0 0 6% 5%; width: 95%; }
   #clock { --p: min(112vw, 760px); display: block; justify-items: normal; min-height: 0; padding: 90px var(--side) 0; }
-  #clock .say { width: auto; } #clock .night { position: relative; left: auto; top: auto; translate: none; margin: calc(var(--p) * -.05) 0 calc(var(--p) * .02) calc((100vw - var(--p)) / 2 - var(--side)); }
+  #clock .say { width: auto; } #clock .night { position: relative; left: auto; top: auto; translate: none; margin: 44px 0 0 calc((100vw - var(--p)) / 2 - var(--side)); padding-bottom: 40px; }
   #install figure { padding-top: 26px; } #install figure img { aspect-ratio: 1000 / 900; }
 }
 @media (max-width: 700px) {
-  .land #top { --p: 118vw; padding-top: 86px; }
-  .land h1 { font-size: min(12.6vw, 74px); line-height: .9; }
+  .land #top { --p: 124vw; padding-top: 94px; }
+  .land h1 { font-size: min(12.6vw, 74px); line-height: .9; } .land h1 span { display: block; }
   .land #top .lead { margin-top: 16px; font-size: 20px; }
-  #set { margin: -11vw 0 0 -12vw; }
-  /* here the photo ends where the cable does: 40 of its pixels to the left */
-  .stand-photo { left: calc(var(--p) * -.02762) !important; width: calc(var(--p) * 1.02762) !important; }
+  #set { margin: 30px 0 0 -11.8vw; }
   .keys { --k: min(15.4vw, 84px); grid-template-columns: repeat(5, auto); justify-content: space-between; gap: 10px 0; padding: 0 var(--side); }      /* five in a row, as on the phone */
   .keys > div { display: contents; } .keys span { position: absolute; clip-path: inset(50%); }
-  #clock .night { margin-left: calc(-12vw - var(--side)); } #clock { --p: 118vw; }
+  #clock .night { margin-left: calc(-11.8vw - var(--side)); } #clock { --p: 124vw; }
   #live h2 { font-size: 14.6vw; }
   .land .button { padding-inline: 20px; }
 }

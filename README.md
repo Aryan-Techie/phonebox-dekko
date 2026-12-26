@@ -25,8 +25,8 @@
 </p>
 
 <p align="center"><picture>
-<source media="(prefers-reduced-motion: reduce)" srcset="docs/media/hero.webp">
-<img src="docs/media/loop-desk.webp" width="860" alt="An old Android phone on a small desk stand. It shows app icons and a dock, then the song that is playing, then a clock with the next meetings">
+<source media="(prefers-reduced-motion: reduce)" srcset="docs/media/studio.webp">
+<img src="docs/media/loop-studio.webp" width="860" alt="A black Android phone on a small stand, seen straight from the front. Its screen changes from app icons to a song with its words, AI agents, tasks, a red microphone light, and a clock with the next meetings">
 </picture></p>
 
 The old iPhone, iPad or Android phone in your drawer still has a good screen. Dekko puts it to work beside your keyboard. Free and open source, with no account and nothing to buy.

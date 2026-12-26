@@ -96,7 +96,7 @@ describe('The website', { concurrency: 3 }, () => {
           let most = 0;
           for (let y = 0; y < document.documentElement.scrollHeight; y += 200) {
             scrollTo({ top: y, behavior: 'instant' }); await new Promise((done) => setTimeout(done, 40));
-            most = Math.max(most, [...document.querySelectorAll('img.body')].filter((node) => { const box = node.getBoundingClientRect(); return box.bottom > 0 && box.top < innerHeight; }).length);
+            most = Math.max(most, [...document.querySelectorAll('#set, .night')].filter((node) => { const box = node.getBoundingClientRect(); return box.bottom > 0 && box.top < innerHeight; }).length);
           }
           return [most, document.documentElement.scrollWidth - innerWidth];
         });
@@ -160,7 +160,7 @@ describe('The website', { concurrency: 3 }, () => {
       const panel = asked.get('/demo.html') / 1024, weight = [...asked.values()].reduce((sum, size) => sum + size, 0) / 1024 - panel;
       assert.ok(![...asked.keys()].some((name) => name.endsWith('.mp3')));
       assert.ok(weight < 300 && panel < 330, `${Math.round(weight)} KB, and ${Math.round(panel)} KB for the panel, which comes after it`);
-      assert.deepEqual([...asked.keys()].filter((name) => /\/(stand|keys|phone|music)\.webp$/.test(name)), [], 'no picture that is made for a wide screen');
+      assert.deepEqual([...asked.keys()].filter((name) => /\/(apps|clock|music)\.webp$/.test(name)), [], 'no picture that is made for a wide screen');
       assert.ok(await tab.evaluate(() => window.jumped) < .02);
       await context.close();
     });

@@ -7,13 +7,13 @@ import { serveWebsite } from '../tests/browser/website.mjs';
 
 const OUT = ROOT + 'build/front/', site = await serveWebsite('site-front'), browser = await openBrowser({ flat: true });
 mkdirSync(OUT, { recursive: true });
-const LYING = [780, 360], UPRIGHT = [390, 700];
+const LYING = [780, 360], STUDIO = [805, 360], UPRIGHT = [390, 700];
 const go = (page) => `mac.go('${page}'); demo.show('${page}');`, song = 'mac.position = 47000; mac.run("lyrics", 1); mac.run("play");';
 const theme = (name) => `${go('shortcuts')} mac.push('theme', demo.themes['${name}']);`;
 // name: [window, pixels for each of its pixels, what the panel does, page and card that are cut out (nothing: the whole screen), and what is held down before]
 const PIECES = {
-  keys: [LYING, 2, go('shortcuts')],
-  clock: [LYING, 2, 'mac.lock(true);'],
+  apps: [STUDIO, 2.6, go('shortcuts')],      // as wide as the screen in the studio photo
+  clock: [STUDIO, 2.6, 'mac.lock(true);'],
   music: [LYING, 2.9, go('music') + song],
   'music-hand': [[390, 640], 2.4, go('music') + song],
   sessions: [[390, 606], 3.2, go('agents'), 'agents', '#sessions'],

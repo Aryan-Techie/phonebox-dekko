@@ -9,4 +9,4 @@ Dekko is an independent project. It is not affiliated with or endorsed by Apple,
 
 ## The pictures
 
-All pictures in the README and in these pages are made with it, with some well-known apps and a favourite song instead of invented ones. The photos are of a real phone on a real desk. An image generator tidied up the desk, and the demo's screens were put in.
+All pictures in the README and in these pages are made with it, with some well-known apps and a favourite song instead of invented ones. The photos on a desk are of a real phone; an image generator tidied up the desk. The studio pictures, with the phone straight from the front, were made with an image generator. The screens in all of them are Dekko's own, from the demo.
