@@ -7,7 +7,7 @@ answer: Not under that name. Android has had screen savers for charging phones s
 date: 2026-12-25
 order: 8
 desk: standby
-next: burn-in plugged-in what-to-do
+next: next-meeting burn-in plugged-in
 ---
 ## What the iPhone does
 

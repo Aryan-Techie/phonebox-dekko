@@ -7,7 +7,7 @@ answer: Dekko puts what is due today, what is late and what has no date on an ol
 date: 2026-12-25
 order: 8
 desk: tasks
-next: old-iphone obsidian what-to-do
+next: todoist obsidian old-iphone
 ---
 ## Why not open the app?
 
