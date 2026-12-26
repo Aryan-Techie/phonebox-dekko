@@ -10,6 +10,7 @@ Install on Windows, in PowerShell: irm https://raw.githubusercontent.com/Aryan-T
 ## Pages
 
 - [Front page with a working demo](https://dekko.aroice.in/): the phone on it is the real interface with an invented computer
+- [Overview](https://dekko.aroice.in/overview/): the short version, with what it needs, how it is set up, and what has not been tested
 - [Try it on your own phone](https://dekko.aroice.in/try/): the same demo over the whole screen of the phone that opens the page, with nothing to install
 - [Features](https://dekko.aroice.in/features/): everything it does, and what works on which desktop
 - [Phones](https://dekko.aroice.in/phones/): sizes, screens and last Android or iOS versions of 122 old phones and tablets, and how well each fits

@@ -25,6 +25,7 @@ const LOOK = `
   h1.sign { top: 106px !important; font-size: 102px !important; }
   .tour header { margin-left: 48px !important; padding: 0 !important; height: 630px; display: flex; align-items: center; }
   body::after { content: "dekko.aroice.in"; position: fixed; z-index: 9; left: 48px; bottom: 32px; font-size: 25px; }
+  .day .morning { height: 630px !important; } .day .say { padding: 122px 48px 0 !important; } .day :is(.lead, .acts) { display: none !important; } .day h1 { max-width: 800px !important; font-size: 84px !important; } .day .morning img { inset: auto -40px -46px auto !important; width: 1240px !important; } body.day::after { color: #f1eee6; }
   body.try::after { content: "dekko.aroice.in/try"; }
   .write .opening { display: flex !important; } .write #paper { top: 315px !important; height: 530px !important; } .held { background: radial-gradient(circle at 75% 46%, #4a4a45, #2b2b28 24%, #0b0b0b 56%) !important; }`;
 

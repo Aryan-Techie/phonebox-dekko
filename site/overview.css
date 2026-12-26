@@ -1,0 +1,81 @@
+/* The overview: the same desk by day. Its wall is the colour of the page, so the words stand on the wall and the photo has no edge but the table's.
+   Nothing moves here. At the end it is evening. tools/overview.py makes the pictures */
+.day { --ground: #dfdfde; --ink: #121211; --soft: #4b4b48; color-scheme: light; font-size: 20px; line-height: 1.46; }
+html:has(.day) { background: #dfdfde; }
+.day #head { position: absolute; }
+.day #head::before { content: none; }
+.day #head .button { background: var(--ink); color: #f1eee6; }
+.day h1 { font-family: Wide, Wide Stand-in, sans-serif; font-weight: 780; font-stretch: 100%; letter-spacing: -.035em; line-height: .92; }
+.day h2 { font-size: clamp(34px, 4vw, 68px); line-height: .95; }
+.day h3 { font-size: 27px; }
+.day .button.dark, .day button.dark { --cap: #2b2b2a; --foot: #050505; color: #f1eee6; box-shadow: inset 0 1px 0 #ffffff38, 0 4px 0 var(--foot), 0 12px 18px -8px #0006; }
+.day .button.amber { box-shadow: inset 0 1px 0 #ffffffa6, 0 4px 0 var(--foot), 0 12px 18px -8px #0006; }
+.day :is(picture, img) { display: block; }
+.day .for-hand { display: none; }
+.day section { padding: 0 var(--side); }
+.day section + section { margin-top: clamp(90px, 11vw, 170px); }
+
+.day #foot { --ink: #f1eee6; color: var(--ink); }
+
+.morning { position: relative; height: 61vw; overflow: hidden; }
+.say { position: relative; z-index: 1; padding: clamp(96px, 8.6vw, 170px) var(--side) 0; }
+.morning h1 { max-width: 8.6em; font-size: 7.1vw; text-wrap: wrap; }
+.morning .lead { width: 31vw; min-width: 300px; margin-top: 2vw; font-size: clamp(18px, 1.5vw, 27px); line-height: 1.34; text-wrap: pretty; }
+.morning .acts { max-width: 33vw; margin-top: 1.8vw !important; }      /* the phone begins where this ends */
+.morning img { position: absolute; inset: auto 0 0; width: 100%; height: auto; }
+
+.morning + section { margin-top: clamp(80px, 10vw, 160px); }
+.part { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: 28px 5vw; align-items: start; }
+.part p { margin-top: 18px; max-width: 24em; text-wrap: pretty; }
+.part :is(picture, img) { width: 100%; height: auto; }
+.part img { border-radius: 20px; }
+.part.narrow > img { width: 66%; }
+
+.needs { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: 28px 5vw; }
+.needs > div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 4vw; }
+.needs h3 { font-size: clamp(27px, 2.5vw, 42px); }
+.needs p { margin-top: 12px; }
+
+.day #set-up { scroll-margin-top: 0; padding-block: clamp(70px, 8vw, 130px); background: #121211; color: #f1eee6; }
+#set-up ol { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 5fr) minmax(0, 3fr); gap: 44px 5vw; margin: clamp(36px, 5vw, 80px) 0 0; padding: 0; list-style: none; counter-reset: step; }
+#set-up li { counter-increment: step; }
+#set-up h3::before { content: counter(step) "  "; color: var(--amber); white-space: pre; }
+#set-up li p { margin-top: 12px; color: #cfccc4; }
+#set-up .line { display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 18px; border-radius: 14px; background: #000; }
+#set-up .line code { flex: 1; min-width: 0; min-height: 44px; overflow-x: auto; padding: 12px 0; white-space: nowrap; scrollbar-width: none; user-select: all; -webkit-user-select: all; color: #f1eee6; }
+#set-up .line button { flex: none; padding: 13px 16px 9px; font-size: 16px; box-shadow: none; }
+
+.plain { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 60px 7vw; }
+.plain p { margin-top: 18px; max-width: 32em; }
+:is(.untested, .ask) { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: 24px 5vw; }
+.untested > div { max-width: 33em; }
+.untested :is(ul, ul + p) { margin: 12px 0 0; } .untested ul { padding-left: 1.1em; } .untested li + li { margin-top: 6px; } .untested p + p { margin-top: 12px; }
+summary { display: flex; justify-content: space-between; gap: 20px; padding: 17px 0 13px; font-size: 25px; font-weight: 600; font-stretch: 92%; letter-spacing: -.015em; line-height: 1.15; cursor: pointer; list-style: none; }
+summary::-webkit-details-marker { display: none; }
+summary::after { content: ""; flex: none; width: 15px; height: 15px; margin-top: 2px; background: linear-gradient(currentColor, currentColor) center / 100% 2.5px no-repeat, linear-gradient(currentColor, currentColor) center / 2.5px 100% no-repeat; }
+[open] > summary::after { background-size: 100% 2.5px, 0 0; }
+details { border-top: 1.5px solid #12121129; } details:first-child { border-top: 0; } .ask details:first-child summary { padding-top: 6px; }
+details p { max-width: 34em; padding-bottom: 22px; }
+
+.day .evening { position: relative; padding: 0; background: #070707; color: #f1eee6; }
+.evening img { width: 100%; height: auto; }
+.evening > div { position: absolute; left: var(--side); top: clamp(60px, 7vw, 130px); width: 27vw; }
+.evening p { margin-top: 18px; max-width: 24em; color: #cfccc4; }
+.evening .acts a:not(.button) { color: #f1eee6; }
+
+@media (max-width: 899px) {
+  .day { font-size: 19px; }
+  .morning { height: auto; }
+  .say { padding-top: 92px; }
+  .morning h1 { max-width: none; font-size: clamp(38px, 11.4vw, 88px); }
+  .morning .lead { width: auto; max-width: 27em; margin-top: 18px; font-size: 19px; }
+  .morning .acts { max-width: none; margin-top: 20px !important; }
+  .morning img { position: static; margin-top: 6px; }
+  .part, .needs, .needs > div, .plain, .untested, .ask, #set-up ol { grid-template-columns: minmax(0, 1fr); }
+  .part p { margin-top: 12px; }
+  .part img { border-radius: 14px; }
+  .part.narrow > img { width: 100%; max-width: 420px; }
+  .evening > div { position: static; width: auto; padding: 0 var(--side) 64px; margin-top: -8px; }
+}
+@media (pointer: coarse) { .day a.for-desk { display: none; } .day a.for-hand { display: inline-block; } }
+@media (pointer: coarse) and (max-width: 940px) { .day .for-desk { display: none; } .day .for-hand { display: block; } }      /* a line for a terminal is of no use on a phone */

@@ -1,0 +1,87 @@
+title: Dekko overview: a free touch panel for your computer from an old phone
+name: Overview
+description: Dekko at a glance: what an old iPhone, iPad or Android phone can do next to a Mac, Windows or Linux computer, what it needs, how to set it up in three steps, and what is not tested yet.
+class: day
+colour: #dfdfde
+extra: overview.css
+scripts: <script type="module" src="/overview.js"></script>
+---
+<main id="story">
+  <header class="morning">
+    <div class="say">
+      <h1>A touch panel made from an old phone.</h1>
+      <p class="lead">Dekko puts your apps, music, tasks and a mute button next to the keyboard of your Mac, Windows or Linux computer. It is free.</p>
+      <p class="acts"><a class="button amber" href="#set-up">Install Dekko</a> <a class="button dark for-desk" href="/">Try it in the browser</a><a class="button dark for-hand" href="/try/">Try it on this device</a></p>
+    </div>
+    <picture><source media="(max-width: 899px)" srcset="/overview/morning-hand.webp" width="1170" height="711"><img src="/overview/morning.webp" width="2640" height="1060" fetchpriority="high" alt="An old phone on a small metal stand beside a keyboard. Its screen shows app icons in three rows, a cable leads to the computer"></picture>
+  </header>
+
+  <section class="part"><div><h2>Your apps, one tap away</h2>
+      <p>Apps and websites sit on the phone with the icons you know. Tap one to open it, hold it to close it. A key can also run a command you wrote.</p></div>
+    <picture><source media="(max-width: 899px)" srcset="/overview/apps-hand.webp" width="1410" height="771"><img src="/overview/apps.webp" width="1720" height="794" loading="lazy" alt="Two rows of app icons and a dock. Dots mark the apps that are running"></picture></section>
+  <section class="part"><div><h2>Music with the words</h2>
+      <p>The song your computer plays, with its cover and with lyrics that keep time. Tap a line and the song jumps to it.</p></div>
+    <img src="/overview/music.webp" width="1720" height="1032" loading="lazy" alt="The cover of a song with its controls, beside it the lyrics with the line that is sung in white"></section>
+  <section class="part narrow"><div><h2>Today’s tasks in sight</h2>
+      <p>From Todoist, Apple’s Reminders, Obsidian or a plain text file. What you tick off on the phone is done on the computer as well.</p></div>
+    <img src="/overview/tasks.webp" width="1122" height="1014" loading="lazy" alt="A list named Today with six tasks, one of them overdue"></section>
+  <section class="part"><div><h2>See who is listening</h2>
+      <p>When an app uses your microphone or camera, its name lights up red at the edge. Tap there and the microphone is off for every app.</p></div>
+    <img src="/overview/live.webp" width="1200" height="384" loading="lazy" alt="A red light at the upper edge of the screen: Microphone and camera are live. Meet, tap to mute"></section>
+
+  <section class="needs">
+    <h2>What it works with</h2>
+    <div><div><h3>Mac, Windows, Linux</h3><p>macOS 14 or later, Windows 10 and 11, or a Linux desktop.</p></div>
+    <div><h3>Android, iPhone, iPad</h3><p>Android 5 or later, with PhoneBox’s app. An iPhone or iPad needs iOS 15.4 or later and no app, only its browser. <a href="/phones/">Find your phone in the list</a></p></div></div>
+  </section>
+
+  <section id="set-up">
+    <h2>Set up in three steps</h2>
+    <ol>
+      <li><h3>Install PhoneBox</h3><p>It connects the phone to the computer, and Dekko is an add-on for it. An Android phone gets its app, too. Take both <a href="https://github.com/ersinkoc/phonebox/releases">from GitHub</a>, where its makers publish them.</p></li>
+      <li><h3>Run one line</h3>
+        <div class="for-desk"><p>On a Mac or on Linux, in a terminal:</p>
+        <p class="line"><code tabindex="0">curl -fsSL https://raw.githubusercontent.com/Aryan-Techie/phonebox-dekko/main/install.sh | bash</code><button type="button" hidden>Copy</button></p>
+        <p>On Windows, in PowerShell:</p>
+        <p class="line"><code tabindex="0">irm https://raw.githubusercontent.com/Aryan-Techie/phonebox-dekko/main/install.ps1 | iex</code><button type="button" hidden>Copy</button></p></div>
+        <div class="for-hand"><p>This part happens on your computer. Open this page there and copy the line.</p>
+        <p class="acts"><button type="button" class="dark" id="carry" hidden>Send the page to my computer</button></p></div>
+        <p>What your system needs beforehand is in <a href="https://github.com/Aryan-Techie/phonebox-dekko/blob/main/docs/SETUP.md">the setup guide</a>.</p></li>
+      <li><h3>Choose your apps</h3><p>The settings open in your browser. Pick what belongs on the phone and press Apply. An iPhone or iPad joins there, with a code.</p></li>
+    </ol>
+  </section>
+
+  <section class="plain">
+    <div><h2>No account, no server</h2><p>Nothing is counted, either. The phone talks to your computer over a cable or your own Wi-Fi. When you open the lyrics, the artist, title and length of the song go to lrclib.net. Todoist and calendars are off until you turn them on. <a href="/privacy/">All requests in one table</a></p></div>
+    <div><h2>It costs nothing</h2><p>No paid version, no trial. The code is open under the MIT licence: read it, change it, keep it. <a href="https://github.com/Aryan-Techie/phonebox-dekko">The code on GitHub</a></p></div>
+  </section>
+
+  <section class="untested">
+    <h2>What is not tested yet</h2>
+    <div><p>So far Dekko has run on one real phone, an Oppo F9 with Android 10. These have not had their turn:</p>
+    <ul>
+      <li>An iPhone, an iPad or an Android tablet. Their screens were tried in a browser only.</li>
+      <li>A Windows PC on a desk. Windows ran in a virtual machine and on GitHub’s servers.</li>
+      <li>Linux on more than one laptop. That one runs Omarchy.</li>
+    </ul>
+    <p>On GNOME and KDE it opens apps, but cannot show which are running. And it cannot press key combinations.</p>
+    <p>If you try one of these, <a href="https://github.com/Aryan-Techie/phonebox-dekko/issues">say how it went</a>.</p></div>
+  </section>
+
+  <section class="ask">
+    <h2>Before you start</h2>
+    <div>
+      <details><summary>Is an old phone without updates safe?</summary><p>Treat it with care. Sign out of your accounts on it, leave it in your own network and do not browse with it. Dekko needs no account on the phone. <a href="/guides/without-updates/">More about old phones and updates</a></p></details>
+      <details><summary>Can it stay plugged in?</summary><p>It can. The battery lasts longer if it stays between 20 and 80 percent. A phone with a swollen battery belongs neither on a cable nor on a desk. <a href="/guides/plugged-in/">How to look after the battery</a></p></details>
+      <details><summary>Does it replace a Stream Deck?</summary><p>For apps, commands, music and the microphone, it can. For key combinations it cannot, because Dekko does not press keys. <a href="/guides/stream-deck/">Both compared</a></p></details>
+      <details><summary>How do I get rid of it?</summary><p>Type <code>dekko uninstall</code>. PhoneBox is then as it was before. Your settings are kept, in case you want them again.</p></details>
+    </div>
+  </section>
+
+  <section class="evening">
+    <picture><source media="(max-width: 899px)" srcset="/overview/evening-hand.webp" width="1170" height="1023"><img src="/overview/evening.webp" width="2200" height="1181" loading="lazy" alt="The same desk in the evening. The phone shows the time, the weather and the next meetings"></picture>
+    <div><h2>When you leave, it is a clock.</h2>
+      <p>Lock the computer, and the phone shows the time, the weather and your next meetings.</p>
+      <p class="acts"><a class="button amber" href="#set-up">Install Dekko</a> <a href="/features/">Read all it can do</a></p></div>
+  </section>
+</main>

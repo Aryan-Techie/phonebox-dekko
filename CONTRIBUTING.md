@@ -44,6 +44,6 @@ Pages are in `site/pages`, guides and posts are Markdown in `site/guides` and `s
 
 ## Pictures
 
-`node tools/share.mjs` makes the picture that goes with a link to each page of the website. `node tools/screens.mjs` photographs the panel and `uv run --with numpy --with opencv-python-headless python tools/desk.py` puts it into the photos of the desk (on a Mac, because it cuts the phone out with Apple's Vision).
+`node tools/share.mjs` makes the picture that goes with a link to each page of the website. `node tools/screens.mjs` photographs the panel and `uv run --with numpy --with opencv-python-headless python tools/desk.py` puts it into the photos of the desk (on a Mac, because it cuts the phone out with Apple's Vision). `node tools/overview.mjs` and `tools/overview.py`, run the same way, make those of `/overview/`.
 
 `node tools/media.mjs` makes every picture and video in `docs/media` from the demo. It needs `ffmpeg` and `webp` (`brew install ffmpeg webp`). Name some to make only those: `node tools/media.mjs music tasks overview`. `tools/pictures.json` says which apps and song are in them; `tools/pictures.py` where their icons and the cover come from.
