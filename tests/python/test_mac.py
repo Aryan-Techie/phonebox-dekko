@@ -7,6 +7,7 @@ import platform
 import shutil
 import signal
 import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -139,8 +140,34 @@ class MacTools(unittest.TestCase, RunsCommands):
         self.assertIs(self.pushed("lyrics"), True)
 
     def test_refuses_what_it_does_not_know(self):
-        for words in (["open", "nothing"], ["volume", "loud"], ["page", "../x"], ["media", "stop"], ["join", "1"], ["rm"], []):
+        for words in (["open", "nothing"], ["volume", "loud"], ["page", "../x"], ["media", "stop"], ["join", "1"], ["session", "x"], ["session", "1"], ["rm"], []):
             self.assertEqual(self.run_helper(*words).returncode, 1, words)
+
+    def test_a_session_in_tmux_or_herdr(self):
+        """Which window comes to the front is tried by hand (docs/TESTING.md): here nothing may open. The session belongs to no app, and nobody looks at it."""
+        log = self.home / "log"
+        for name in ("tmux", "herdr"):
+            (self.home / name).write_text(f"""#!/bin/sh\necho "{name} $HERDR_SOCKET_PATH $*" >> '{log}'\ncase "$*" in *display-message*) echo '$2';; esac\n""")
+            (self.home / name).chmod(0o755)
+        self.env = {**self.env, "PATH": f"{self.home}:/usr/bin:/bin"}
+        self.env.pop("HERDR_SOCKET_PATH", None)
+        named = f"{self.home}/sessions/dekko-made-up/herdr.sock"
+        for values, asked in (({}, []), ({"TMUX": "/tmp/made-up,7,0", "TMUX_PANE": "%3"}, ["tmux  -S /tmp/made-up display-message -p -t %3 #{session_id}", "tmux  -S /tmp/made-up select-window -t %3 ; select-pane -t %3",
+                                                                                        "tmux  -S /tmp/made-up list-clients -F #{client_activity} #{client_pid} #{session_id} #{client_name}"]),
+                              ({"HERDR_PANE_ID": "w1:p4", "HERDR_SOCKET_PATH": named}, [f"herdr {named} agent focus w1:p4"])):
+            log.write_text("")
+            # its parent ends at once, so that nothing leads to the terminal these tests run in
+            process = int(subprocess.run(["/bin/sh", "-c", f"'{sys.executable}' -c 'import time; time.sleep(20)' >/dev/null 2>&1 & echo $!"], env=values, capture_output=True, text=True).stdout)
+            time.sleep(.3)      # until then it is still the shell, and of macOS's own programs nobody is told the environment
+            try:
+                self.box.sessions = []
+                self.assertIn("There is no AI session", self.run_helper("session", str(process)).stderr)
+                self.box.sessions = [{"id": "without"}, {"id": "a", "pid": process}]
+                done = self.run_helper("session", str(process))
+                self.assertEqual((done.returncode, done.stderr), (1, "No window shows this session.\n"))
+                self.assertEqual(log.read_text().splitlines(), asked)
+            finally:
+                os.kill(process, signal.SIGKILL)
 
     def test_tells_the_phone_of_somebody_else_nothing(self):
         self.box.phones = [{"id": "p", "lastSeen": time.time() * 1000 + 60000}]

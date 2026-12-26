@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.13.0 (2026-12-27)
+
+**A page for your AI agents.** Asked for by hello_humen on Reddit, the first one to run Dekko on an Android tablet.
+
+- **Agents, to the right of Music.** Which session of Claude Code, Codex and others waits for you is on top, with what it waits for and for how long. Then those that work and what they do right now, those that are done, and those that rest. The headline alone says enough from across the desk: *Needs you*, *Working*, *All done*
+- **What is left of your limits,** next to them: a ring for the five hours, one for the week, for each account. The white mark on a ring is the time that has passed. Below it stands when the limit starts again and whether it lasts: *Plenty left*, *On pace*, or *Full in 4d 1h*
+- **Tap a session, and its window comes to the front** on the computer. In Terminal and iTerm also its tab, in tmux and herdr also its pane. Hold it for the model, the last step and how full its context is
+- **The pill says when a session needs you,** on every page, and not only when one has finished
+- Off until you switch it on in `dekko settings`, under *AI agents*: sessions, limits or both, what is used or what is left, and what to leave out. On a tablet the page can lie beside your shortcuts
+- PhoneBox reads all of this on your computer. Dekko asks nobody for it and sends it nowhere but to your phone
+
+Also from that evening with the tablet:
+
+- **Films do not open the Music page.** Players that say they are for videos count as such, Nuvio, Stremio, Plex, Jellyfin, Kodi and mpv by name, and `music.ignore` takes any other
+- The first installation says that PhoneBox brings its own new versions by itself, and where to turn that off
+- The guide says what helps when the phone does not find the computer after a change of network, and how to get to PhoneBox's own menu
+
 ## 1.12.0 (2026-12-26)
 
 - **Tasks: make one list wider.** Between Today and Inbox lies a small bar. Drag it, as between two apps on a phone, and one list grows while the other shrinks. Each keeps at least 28 percent. Near the middle it snaps to halves, and two taps bring the halves back. On a phone that stands, where Today is above Inbox, it moves up and down

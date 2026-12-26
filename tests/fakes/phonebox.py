@@ -75,6 +75,7 @@ class FakePhoneBox(FakeServer):
         self.port_problem = None
         self.codes, self.claims, self.code_lasts = 0, 0, 300      # codes made, codes used, and s one works
         self.calendar = {"events": []}
+        self.sessions = []      # AI sessions
         self.config_path = None      # where this PhoneBox says it keeps its settings
         self.on_read = None      # called after the settings were read: lets a test change them in between
 
@@ -115,6 +116,8 @@ class FakePhoneBox(FakeServer):
             return ok
         if (method, path) == ("GET", "/api/state"):
             return 200, self.state, {}
+        if path == "/api/work":
+            return 200, {"sessions": self.sessions}, {}
         if (method, path) == ("GET", "/api/calendar"):
             return 200, self.calendar, {}
         if (method, path) == ("GET", "/api/art"):

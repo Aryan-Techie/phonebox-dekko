@@ -1,7 +1,7 @@
-// A stand-in for the PhoneBox panel: three pages side by side, each in the same sandboxed frame and with the same
+// A stand-in for the PhoneBox panel: its pages side by side, each in the same sandboxed frame and with the same
 // bridge as on the phone (prelude.html is PhoneBox's own). It answers run, goto and swipe the way the panel does.
 
-const KINDS = ['state', 'push', 'weather', 'work'];
+const KINDS = ['state', 'push', 'weather', 'work', 'quotas'];
 const SLIDE = 'transform 420ms cubic-bezier(.25, .8, .3, 1)';
 const names = Object.keys(PAGES);
 const screen_ = document.getElementById('screen');
@@ -82,6 +82,7 @@ function button(parent, label, action) {
 button('pages', 'Tasks', () => mac.go('tasks'));
 button('pages', 'Shortcuts', () => mac.go('shortcuts'));
 button('pages', 'Music', () => mac.go('music'));
+button('pages', 'Agents', () => mac.go('agents'));
 button('pages', 'Controls', () => mac.go('controls'));
 button('pages', 'Standby', () => mac.go('standby'));
 button('scenes', 'Finish an AI session', () => mac.finishSession());

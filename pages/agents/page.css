@@ -1,0 +1,173 @@
+#agents { height: 100%; display: grid; grid-template-columns: minmax(0, 8.7fr) minmax(0, 10.4fr); grid-gap: var(--gap); padding: var(--gap); }
+#agents.one-side { grid-template-columns: minmax(0, 1fr); }
+#agents.no-sessions #sessions, #agents.no-limits #limits { display: none; }
+
+/* ---- sessions. The headline is the answer: somebody waits, something works, all is done */
+
+#sessions { display: flex; flex-direction: column; }
+#sessions::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: .8rem; background: linear-gradient(var(--card-clear), var(--card) 75%); pointer-events: none; }
+#sessions header { flex: none; display: flex; align-items: center; padding: .38rem .44rem .14rem; color: var(--now, var(--text-3)); }
+#sessions .waits { --now: var(--orange); }
+#sessions .works { --now: var(--blue); }
+#sessions .done { --now: var(--green); }
+#sessions .failed { --now: var(--red); }
+#sessions .lead { flex: none; margin-right: .18rem; font-size: .56rem; }
+#sessions .title { flex: 1; min-width: 0; }
+#sessions .title > * { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#sessions h1 { margin-bottom: -.12rem; padding-bottom: .12rem; font-size: .58rem; font-weight: 800; letter-spacing: -.025em; line-height: 1; color: var(--text); }
+#sessions header p { margin-top: .06rem; font-size: .28rem; font-weight: 500; color: var(--text-3); }
+#sessions .count { margin-left: .14rem; font-size: .58rem; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+
+.list { flex: 1; min-height: 0; padding: .06rem .26rem .6rem; }
+.group { padding: .26rem .18rem .06rem; font-size: .26rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--text-3); }
+
+.agent { position: relative; display: flex; align-items: center; padding: .19rem .18rem; border-radius: .24rem; transition: transform .2s var(--glide), background .3s; }
+.agent::after { content: ""; position: absolute; left: 1.24rem; right: .18rem; bottom: 0; height: 1px; background: var(--line); }
+.agent.last::after { display: none; }
+.agent.down, .agent.shown { background: rgba(var(--ink), .09); }
+.agent.down { transform: scale(.97); }
+
+/* the agent's mark, and around it a ring that says what it does */
+.mark { position: relative; flex: none; display: grid; place-items: center; width: .84rem; height: .84rem; margin-right: .22rem; color: var(--tint); }
+.mark > .glyph { font-size: .44rem; stroke-width: 2.2; }
+.mark svg.turn { position: absolute; left: 0; top: 0; width: 100%; height: 100%; fill: none; stroke-width: 7; stroke-linecap: round; }
+.turn circle { stroke: var(--now, transparent); }
+.turn .whole { opacity: .24; }
+.works .turn { stroke-dasharray: 72 300; }
+.works .turn .whole { stroke-dasharray: none; }
+.seen .works .turn { animation: turn 1.5s linear infinite; }
+@keyframes turn { to { transform: rotate(360deg); } }
+.waits .turn .whole, .done .turn .whole, .failed .turn .whole { opacity: 1; }
+.waits .turn .part, .done .turn .part, .failed .turn .part, .rests .turn { display: none; }
+.badge { position: absolute; right: -.07rem; bottom: -.07rem; display: grid; place-items: center; width: .36rem; height: .36rem; border: .045rem solid var(--card); border-radius: 50%; background: var(--now); color: #fff; }
+.badge .glyph { font-size: .24rem; stroke-width: 4; }
+
+.words { flex: 1; min-width: 0; }
+.words h2 { font-size: .41rem; font-weight: 600; line-height: 1.25; letter-spacing: -.012em; }
+.words p { font-size: .29rem; font-weight: 500; line-height: 1.3; color: var(--text-2); }
+.words p b { font-weight: 600; color: var(--now, inherit); }
+.words p span::before { content: "\B7"; margin: 0 .1rem; }
+.agent time { flex: none; margin-left: .18rem; font-size: .32rem; font-weight: 600; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.waits time { color: var(--now); }
+.rests { padding-top: .11rem; padding-bottom: .11rem; }
+.rests .mark { height: .6rem; opacity: .55; }
+.rests .mark > .glyph { font-size: .36rem; }
+.rests h2 { font-size: .35rem; font-weight: 500; color: var(--text-2); }
+.rests p { display: none; }
+.rests time { font-size: .28rem; font-weight: 500; color: var(--text-3); }
+
+/* up to three have room for more, and are read from further away */
+.few .mark { width: 1.24rem; height: 1.24rem; margin-right: .3rem; }
+.few .mark > .glyph { font-size: .64rem; }
+.few .badge { width: .46rem; height: .46rem; }
+.few .badge .glyph { font-size: .3rem; }
+.few .agent { padding-top: .3rem; padding-bottom: .3rem; }
+.few .agent::after { left: 1.72rem; }
+.few h2 { font-size: .5rem; font-weight: 700; }
+.few p, .few .rests p { display: block; font-size: .33rem; }
+.few p.more { font-size: .28rem; color: var(--text-3); }
+.few time { align-self: flex-start; margin-top: .06rem; font-size: .4rem; }
+.few .group { display: none; }
+
+/* ---- limits: a card for each account, a ring for each of its windows */
+
+#limits { display: grid; grid-auto-rows: minmax(2.93rem, 1fr); grid-gap: var(--gap); border-radius: var(--radius); }
+.account { display: flex; flex-direction: column; padding: .3rem .4rem .3rem; background: linear-gradient(155deg, var(--glow), var(--card) 62%), var(--card); }
+.account header { flex: none; display: flex; align-items: center; min-width: 0; }
+.account header .glyph { flex: none; margin-right: .14rem; font-size: .42rem; color: var(--tint); }
+.account header b { flex: 0 1 auto; font-size: .4rem; font-weight: 700; letter-spacing: -.02em; }
+.account header i { flex: none; margin-left: .16rem; padding: .05rem .16rem; border-radius: .2rem; background: rgba(var(--ink), .1); font-style: normal; font-size: .25rem; font-weight: 600; color: var(--text-2); }
+.account header span { flex: 1; min-width: 0; margin-left: .2rem; text-align: right; font-size: .26rem; font-weight: 500; color: var(--text-3); }
+.account header .old { color: var(--orange); }
+.rings { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: space-around; }
+.limit { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; text-align: center; }
+
+.ring { position: relative; flex: none; width: var(--ring); height: var(--ring); color: var(--level, var(--tint)); }
+.ring svg { display: block; width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 10.5; }
+.ring .track { opacity: .2; }
+.ring .used { stroke-linecap: round; transition: stroke-dashoffset .8s var(--glide); }
+.ring .pace { stroke: rgb(var(--ink)); stroke-width: 2.6; stroke-linecap: round; }
+.ring .cut { stroke: var(--card); stroke-width: 7; }
+.ring b { position: absolute; left: 0; right: 0; top: 0; bottom: 0; display: flex; align-items: center; justify-content: center; font-size: calc(var(--ring) * .3); font-weight: 700; letter-spacing: -.035em; color: var(--text); font-variant-numeric: tabular-nums; }
+.ring small { margin: .1em 0 0 .06em; font-size: .46em; font-weight: 600; letter-spacing: 0; color: var(--text-2); }
+.about { min-width: 0; max-width: 100%; margin-top: .16rem; }
+.about h2 { font-size: .33rem; font-weight: 700; letter-spacing: -.01em; line-height: 1.25; }
+.about p { font-size: .27rem; font-weight: 500; line-height: 1.32; color: var(--text-2); }
+.when span + span::before { content: ", "; }
+.about .calm { color: var(--green); }
+.about .fast { color: var(--orange); }
+.about .over { color: var(--red); }
+
+/* one account: large rings. Two: one row each. More: small rings with their words beside them */
+#limits.n1 { --ring: 3.9rem; }
+#limits.n1 .r3, #limits.n1 .r4 { --ring: 2.95rem; }
+#limits.n1 h2, .no-sessions h2 { font-size: .38rem; }
+#limits.n1 .about p, .no-sessions .about p { font-size: .3rem; }
+#limits.n2 { --ring: 2.55rem; }
+#limits.n2 .r3, #limits.n2 .r4 { --ring: 1.85rem; }
+#limits.n2 .r3 .about, #limits.n2 .r4 .about { margin-top: .08rem; }
+#limits.n3 { --ring: 1.62rem; }
+#limits.n3 .account { padding: .2rem .36rem .14rem; }
+#limits.n3 .r3 .about .when, #limits.n3 .r4 .about .when { display: none; }
+.n2 .r1 .limit, .n2 .r2 .limit, .n3 .limit { flex-direction: row; justify-content: center; text-align: left; }
+.n2 .r1 .about, .n2 .r2 .about, .n3 .about { margin: 0 0 0 .22rem; }
+.n2 .r1 .when span, .n2 .r2 .when span { display: block; }
+.n2 .r1 .when span + span::before, .n2 .r2 .when span + span::before { content: ""; }
+.n3 .r3 .about, .n3 .r4 .about { margin-left: .14rem; }
+
+/* nothing runs: the rings have the page to themselves, account beside account */
+.no-sessions #limits { grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr)); }
+.no-sessions #limits.n2, .no-sessions #limits.n2 .r3 { --ring: 3.2rem; }
+.no-sessions #limits.n2 { grid-template-columns: minmax(0, var(--first, 1fr)) minmax(0, var(--second, 1fr)); }
+.no-sessions #limits.n2 .r4 { --ring: 2.75rem; }
+.no-sessions #limits.n3 { --ring: 1.75rem; }
+.no-sessions .n2 .limit { flex-direction: column; text-align: center; }
+.no-sessions .n2 .limit .about { margin: .2rem 0 0; }
+.no-sessions .n2 .limit .when span { display: inline; }
+.no-sessions .n2 .limit .when span + span::before { content: ", "; }
+
+/* ---- hold a session: what there is to know about it */
+
+#about { position: fixed; left: 0; right: 0; top: 0; bottom: 0; z-index: 40; display: grid; place-items: center; background: rgba(0, 0, 0, .64); opacity: 0; visibility: hidden; transition: opacity .2s, visibility 0s .2s; touch-action: none; }
+#about.show { opacity: 1; visibility: visible; transition-delay: 0s; }
+#sheet { width: min(88vw, 12.4rem); padding: .42rem; border-radius: .56rem; background: var(--raised); transform: scale(.9); transition: transform .32s cubic-bezier(.2, .9, .25, 1.15); }
+#about.show #sheet { transform: none; }
+#sheet h2 { margin-bottom: .2rem; font-size: .46rem; font-weight: 700; letter-spacing: -.015em; line-height: 1.2; }
+#sheet .fact { display: flex; justify-content: space-between; padding: .13rem 0; border-top: 1px solid rgba(var(--ink), .1); font-size: .31rem; }
+#sheet .fact span:first-child { flex: none; margin-right: .4rem; font-weight: 500; color: var(--text-2); }
+#sheet .fact span:last-child { font-weight: 600; text-align: right; }
+#sheet .show-window { display: flex; align-items: center; justify-content: center; height: .96rem; margin-top: .22rem; border-radius: .34rem; background: var(--blue); color: #fff; font-size: .35rem; font-weight: 700; transition: transform .15s; }
+#sheet .show-window .glyph { margin-right: .12rem; font-size: .4rem; }
+#sheet .show-window.down { transform: scale(.97); }
+
+#nothing { position: fixed; left: 0; right: 0; top: 0; bottom: 0; display: none; align-content: center; justify-items: center; padding: 0 1rem; text-align: center; }
+#nothing h1 { font-size: .56rem; font-weight: 700; letter-spacing: -.02em; }
+#nothing p { margin-top: .12rem; font-size: .34rem; font-weight: 500; color: var(--text-2); }
+.empty #nothing { display: grid; }
+.empty #agents { visibility: hidden; }
+
+/* a squarer screen has room below: larger rings */
+@media (max-aspect-ratio: 8/5) and (orientation: landscape) {
+  #limits.n1 { --ring: 4.1rem; }
+  #limits.n1 .r3 { --ring: 3rem; }
+  #limits.n2 { --ring: 2.7rem; }
+  #limits.n2 .r3 { --ring: 2.6rem; }
+  #limits.n3 { --ring: 2.1rem; }
+  .n2 .r2 .limit, .n3 .limit { flex-direction: column; text-align: center; }
+  .n2 .r2 .about, .n3 .about, .n3 .r3 .about { margin: .12rem 0 0; }
+  .n2 .r2 .when span { display: inline; }
+  .n2 .r2 .when span + span::before { content: ", "; }
+}
+
+/* a screen that stands: the sessions above the limits */
+@media (orientation: portrait) {
+  #agents { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, auto); }
+  #agents.one-side { grid-template-rows: minmax(0, 1fr); }
+  #limits { grid-auto-rows: auto; max-height: calc(var(--high) * .56); }
+  .account { padding-bottom: .36rem; }
+  .account .rings { margin-top: .2rem; }
+  #limits.n1, #limits.n2 { --ring: 2.4rem; }
+  #limits.n1 .r3, #limits.n2 .r3, #limits.n1 .r4, #limits.n2 .r4 { --ring: 2rem; }
+  .no-sessions #limits { max-height: none; grid-auto-rows: minmax(2.93rem, 1fr); }
+  .no-sessions #limits, .no-sessions #limits.n2 { grid-template-columns: minmax(0, 1fr); }
+}

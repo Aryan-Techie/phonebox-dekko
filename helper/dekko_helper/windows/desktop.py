@@ -6,8 +6,9 @@ from ctypes import wintypes as w
 
 from .api import GUID, create, function, program
 
-# `order` counts from the window in front (0) to the one at the back. `front`: it has the keyboard now
-Window = namedtuple("Window", "id kind title order front")
+# `order` counts from the window in front (0) to the one at the back. `front`: it has the keyboard now. `process`: the number
+# of the program it belongs to
+Window = namedtuple("Window", "id kind title order front process", defaults=(0,))
 
 NAMES = ("660b90c8-73a9-4b58-8cae-355b7f55341b", "de25675a-72de-44b4-9373-05170450c140")      # what the taskbar asks which app a window belongs to; it is not documented
 DESKTOPS = ("aa509086-5ca9-4c25-8f95-589d3c07b48a", "a5cd92ff-29be-454c-8d04-d82879fb3f1b")
@@ -93,7 +94,7 @@ class Desktop:
                 size = _length(window) + 1
                 title = ctypes.create_unicode_buffer(size)
                 _text(window, title, size)
-                found.append(Window(window, self.kind(window), title.value, len(found), window == front))
+                found.append(Window(window, self.kind(window), title.value, len(found), window == front, process_of(window)))
         return found
 
     def show(self, window):

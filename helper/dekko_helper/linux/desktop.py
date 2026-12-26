@@ -11,8 +11,9 @@ from collections import namedtuple
 
 from .programs import RUNTIME
 
-# `order` counts from the window used last (0) back to the one not used for longest. `front`: it has the keyboard now
-Window = namedtuple("Window", "id kind title order front")
+# `order` counts from the window used last (0) back to the one not used for longest. `front`: it has the keyboard now.
+# `process`: the number of the program it belongs to, 0 where that is not told
+Window = namedtuple("Window", "id kind title order front process", defaults=(0,))
 
 
 def _connect(path):
@@ -58,7 +59,7 @@ class Hyprland:
 
     def windows(self):
         front = json.loads(self.ask("j/activewindow")).get("address")
-        return [Window(item["address"], item.get("class") or item.get("initialClass") or "", item.get("title") or "", item["focusHistoryID"], item["address"] == front)
+        return [Window(item["address"], item.get("class") or item.get("initialClass") or "", item.get("title") or "", item["focusHistoryID"], item["address"] == front, item.get("pid", 0))
                 for item in json.loads(self.ask("j/clients")) if item.get("mapped", True) and item["focusHistoryID"] >= 0]
 
     def _do(self, lua, classic):
@@ -131,7 +132,7 @@ class Sway:
                 if id in inside:
                     walk(inside[id])
             if not inside and (node.get("pid") or node.get("window")):
-                found.append(Window(node["id"], node.get("app_id") or (node.get("window_properties") or {}).get("class") or "", node.get("name") or "", len(found), bool(node.get("focused"))))
+                found.append(Window(node["id"], node.get("app_id") or (node.get("window_properties") or {}).get("class") or "", node.get("name") or "", len(found), bool(node.get("focused")), node.get("pid") or 0))
         walk(self.ask(4))
         return found
 
@@ -188,7 +189,7 @@ class Niri:
         def used(item):
             when = item.get("focus_timestamp") or {}
             return (not item.get("is_focused"), -when.get("secs", 0), -when.get("nanos", 0))
-        return [Window(item["id"], item.get("app_id") or "", item.get("title") or "", order, bool(item.get("is_focused"))) for order, item in enumerate(sorted(self.ask("Windows"), key=used))]
+        return [Window(item["id"], item.get("app_id") or "", item.get("title") or "", order, bool(item.get("is_focused")), item.get("pid") or 0) for order, item in enumerate(sorted(self.ask("Windows"), key=used))]
 
     def show(self, window):
         self.ask({"Action": {"FocusWindow": {"id": window.id}}})

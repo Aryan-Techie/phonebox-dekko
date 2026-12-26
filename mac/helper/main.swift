@@ -11,7 +11,8 @@ usage: dekko-mac <command>
   media prev|playpause|next     seek <ms>           lyrics 0|1
   dnd   microphone   unmute   screenshot   screenshots-folder   record   lock   screen-saver   sleep
   join <n>                      open a meeting's link
-  page <name>                   tasks, shortcuts, music, controls, standby, next or previous
+  session <n>                   the window an AI session runs in
+  page <name>                   tasks, shortcuts, music, agents, controls, standby, next or previous
   icon <app or picture> <file.png> <size>
 """
 
@@ -132,8 +133,10 @@ case "sleep":
     start("/usr/bin/pmset", ["sleepnow"])
 case "join":
     joinMeeting(value())
+case "session":
+    Sessions.show(value(), agent)
 case "page":
-    let pages = ["tasks": "tasks", "shortcuts": "shortcuts", "music": "music", "controls": "shortcuts", "standby": "shortcuts"]
+    let pages = ["tasks": "tasks", "shortcuts": "shortcuts", "music": "music", "agents": "agents", "controls": "shortcuts", "standby": "shortcuts"]
     guard ["next", "previous"].contains(word) || pages[word] != nil else { fail(usage) }
     agent.push("go", ["to": word, "id": Int(Date().timeIntervalSince1970 * 1000)])
     // a page that is not Dekko's cannot hear the push, so PhoneBox is asked to turn to the right one as well

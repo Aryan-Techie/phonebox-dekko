@@ -46,7 +46,7 @@ describe('Shortcuts', { concurrency: 3 }, () => {
     assert.equal(await page.locator('.app.down').count(), 0);
   }));
 
-  it('goes round from the last page to the first', at({ page: 'music' }, async (deck) => {
+  it('goes round from the last page to the first', at({ page: 'agents' }, async (deck) => {
     await deck.drag([600, 330], [380, 332], { ms: 160 });
     await until(async () => (await deck.shown()) === 'tasks', 'Tasks');
   }));

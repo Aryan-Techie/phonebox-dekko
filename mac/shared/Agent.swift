@@ -24,7 +24,7 @@ struct Config: Decodable {
     }
     struct Shortcuts: Decodable { let grid: [Item], dock: [Item] }
     struct Controls: Decodable { let hideOutputs: [String], screenshot: String, screenshotFolder: String, focusShortcut: String? }
-    struct Music: Decodable { let lyrics: Bool, openPage: Bool, coverSearch: String? }
+    struct Music: Decodable { let lyrics: Bool, openPage: Bool, coverSearch: String?, ignore: [String]? }
     struct Standby: Decodable { let onLock: Bool, whenAway: Int, darkAfter: Int }
     struct Live: Decodable { let show: Bool, ignore: [String] }
     struct Tasks: Decodable { let lists: [String] }

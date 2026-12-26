@@ -1,12 +1,12 @@
 # What was tested
 
-Dekko says only what was tried. This is the state of version 1.12.0.
+Dekko says only what was tried. This is the state of version 1.13.0.
 
 ## Tested by the test suite
 
 | | How |
 |---|---|
-| Every page and gesture | In a real Chromium browser with an invented computer: taps, holds, swipes, the layers, themes, lyrics, seeking, tasks, popups, how commands end, and that hidden pages rest |
+| Every page and gesture | In a real Chromium browser with an invented computer: taps, holds, swipes, the layers, themes, lyrics, seeking, tasks, AI sessions and limits, popups, how commands end, and that hidden pages rest |
 | Screens of every shape | Eight sizes from 320×568 to 1024×1366, each lying and standing, and four iPhones and an iPad with their notch, status bar and home bar: that nothing sticks out of the screen or its card. On tablets also the two halves: each page in them, swiping there, that music comes and goes, that a list keeps the finger that pulls it, and that the bar between the lists turns no page. These run in Chromium and in Safari's engine (WebKit) |
 | Installing, installing again, changing, uninstalling | Against a stand-in for PhoneBox, with settings of someone else in it that must stay as they are |
 | The settings page | In the browser: adding, renaming, moving, switching, undoing, mistakes, applying, the picture of the panel, and pairing an iPhone from the first question to "is paired". Against its program: other websites, wrong keys and wrong files are refused |
@@ -29,6 +29,14 @@ Dekko says only what was tried. This is the state of version 1.12.0.
 | Answers that do not end | PhoneBox, Todoist and a calendar that send a byte now and then, send without an end, or stop in the middle: nothing hangs, piles up or fills the memory. Lyrics that never come are given up |
 | Rest | That a page nobody touches changes once a second at most, a paused song not at all, and that without a phone neither Todoist nor the song is asked for |
 | Python 3.9 | The version that comes with Apple's tools |
+
+## Tried by others
+
+| Who | On what | What they said |
+|---|---|---|
+| [hello_humen](https://www.reddit.com/r/MacOS/comments/1ytve7e/comment/19upo2cfghatg/) | Samsung Galaxy Tab A 7" (SM-T285) with Android 7.1.2 (LineageOS 14.1), 1.5 GB of memory and WebView 91, on an M1 Pro MacBook with macOS 26 and PhoneBox 0.13, over the cable and Wi-Fi | Opening apps and sites, commands of their own, Controls with the volume, Standby, and Music with pause and play all worked, lying and standing. 100 to 120 MB of memory, almost no load when idle, no crash in one evening. PhoneBox's graphics were set to *Safe*, for the old Mali chip. Not tried: the skip buttons, and a full day |
+
+Yours is missing? [Say how it went](https://github.com/Aryan-Techie/phonebox-dekko/issues), also when it went well.
 
 ## Tried by hand
 
@@ -144,7 +152,7 @@ Sway 1.12, on a screen that exists only in memory: hearing of windows, to the fr
 - **On a real phone:** the Tasks page, meetings, screen recording, lock, screens off and sleep, and Standby while the Mac is locked.
 - **Reading calendars**, which needs a person to give permission.
 - **A WebView as old as Chromium 80.** A test looks for features it lacks, but no such phone was used.
-- **A real iPhone, iPad or Android tablet.** The two halves were tried on a computer in the sizes of tablets, also in PhoneBox's own panel. What only Apple's devices have was built from Apple's documents and WebKit's source: the notch, the page on the Home Screen, the certificate that is not kept there.
+- **A real iPhone or iPad.** Their pages, and the two halves of a tablet, were tried on a computer in those sizes, also in PhoneBox's own panel. What only Apple's devices have was built from Apple's documents and WebKit's source: the notch, the page on the Home Screen, the certificate that is not kept there.
 - Pairing from a Mac's own PhoneBox, where macOS may ask whether it may accept connections.
 - Firefox as a panel, Intel Macs, and macOS versions other than 27.
 

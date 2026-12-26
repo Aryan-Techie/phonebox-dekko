@@ -23,6 +23,7 @@
     ]
   },
   "tasks": { "enabled": true },
+  "agents": { "enabled": true },
   "meetings": { "enabled": true, "calendars": [{ "name": "Work", "include": ["Work"] }, { "name": "Home", "include": ["Home"] }] },
   "recorder": { "enabled": true },
   "controls": { "focusShortcut": "Toggle Do Not Disturb" },

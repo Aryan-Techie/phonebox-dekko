@@ -1,14 +1,14 @@
 // A tablet has room for two pages. Lying down it is as wide as two phones that stand, and standing up as high as two that
-// lie, so each half shows a page in the layout it has on such a phone. Shortcuts has Tasks, Music or the clock in its other
+// lie, so each half shows a page in the layout it has on such a phone. Shortcuts has Tasks, Music, Agents or the clock in its other
 // half, and Music has Tasks. Both leave room for it with the class "split" (page.css).
 
-const SIDES = ['tasks', 'music', 'standby'].filter((name) => CONFIG.beside && LAYERS.pages[name] && PAGE !== name);      // in the order a finger goes through them
+const SIDES = ['tasks', 'music', 'agents', 'standby'].filter((name) => CONFIG.beside && LAYERS.pages[name] && PAGE !== name);      // in the order a finger goes through them
 const QUIET = 60e3;      // ms the player stays after the music has stopped
 // the edge between the halves has no notch and no bar, but an iPhone or iPad tells their sizes to every frame
 const MIDDLE = '@media (orientation: portrait) { :root { --left: 0px !important; } } @media (orientation: landscape) { :root { --top: 0px !important; } }';
 
 const calm = SIDES[0] === 'tasks' ? 'tasks' : 'standby';
-const wanted = { music: 'music', tasks: calm, clock: 'standby' }[CONFIG.beside];
+const wanted = { music: 'music', tasks: calm, agents: 'agents', clock: 'standby' }[CONFIG.beside];
 const half = el('div', { id: 'beside' }), besides = [];
 let beside = null, plays = false, heard = false, quiet = 0, sliding = 0;
 

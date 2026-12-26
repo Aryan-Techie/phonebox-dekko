@@ -24,7 +24,7 @@ The phone sends the id of a shortcut and at most one number. Never a command, a 
 
 | | |
 |---|---|
-| `pages/` | The five pages. `shared/` is what they have in common |
+| `pages/` | The six pages. `shared/` is what they have in common |
 | `src/dekko/pages.py` | Puts the files of a page together, in order. No bundler, no framework |
 | `src/dekko/config.py` | Reads and checks `config.json` |
 | `src/dekko/settings.py` | What Dekko adds to PhoneBox's settings. Plain functions from old settings to new ones |
@@ -51,7 +51,7 @@ PhoneBox keeps the page on screen and its neighbours alive. So:
 - **A page can start without a size.** Its frame may get one only later, and without a `resize` event. Sizes belong in CSS; a script measures when something is shown or touched, not when it starts.
 - **Old news is not news.** A page that comes back gets all values again. `onPush(key, fn)` tells `fn` whether a value is *fresh*, under ten seconds old. Popups and hotkeys act on fresh ones only.
 - **Controls and Standby** are frames inside Shortcuts, since PhoneBox only knows left and right. `shared/inside.js` hands them the same bridge and tells each one with a real `true` or `false` whether it is on screen, and `layers.js` moves them with the finger.
-- **The other half of a tablet** is made the same way: `shared/beside.js` puts Tasks, Music or Standby in a frame beside Shortcuts, and Tasks beside Music. A phone builds none of these frames.
+- **The other half of a tablet** is made the same way: `shared/beside.js` puts Tasks, Music, Agents or Standby in a frame beside Shortcuts, and Tasks beside Music. A phone builds none of these frames.
 - **Colours** are CSS variables. `theme.js` sets them from a theme's background, foreground and accents and mixes the shades between, so a page names a role (`--card`, `--text-2`) and never a colour.
 
 ## Values
@@ -73,11 +73,15 @@ PhoneBox keeps the page on screen and its neighbours alive. So:
 | `dekko-notify` | A [popup](CONFIGURATION.md#your-own-popups) |
 | `dekko-go` | `{ to }`: a page, `next` or `previous` |
 
-Song, volume, battery and load come from PhoneBox itself.
+Song, volume, battery and load come from PhoneBox itself, and so do AI sessions (`work`) and limits (`quotas`).
 
 ## Commands
 
 PhoneBox ends whatever it started after 20 seconds. So a tap starts a second helper in a session of its own, which runs the command, waits, and pushes `dekko-ran`. It holds a lock on `state/run-<id>.lock` for as long; whether a command runs is whether somebody holds that lock, and the lock is gone when its holder is, whatever happened. On Linux each app and command gets a systemd scope, so that nothing ends together with PhoneBox. On Windows a command and all it starts are in a job object with a name: whether it runs is whether that job has a process in it, and a hold asks its windows to close and then ends the job.
+
+## The window of an AI session
+
+The phone sends the number of a session's process, and the helper takes only one that PhoneBox lists at that moment. It goes from that process to the one that started it, and on, until one of them has a window. tmux and herdr keep sessions in a server that belongs to no window, but leave a pane's number in the environment of what runs in it. So the helper asks them to show that pane, and goes on from the program that shows it. On Windows it stops at the Explorer, which starts most programs and shows none of them.
 
 ## The watcher
 

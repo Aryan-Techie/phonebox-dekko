@@ -1,4 +1,4 @@
-// Popups: a finished AI session (seen by this page in PhoneBox's own session list) and whatever a Mac tool pushes under
+// Popups: an AI session that has finished or waits (seen by this page in PhoneBox's own session list) and whatever a Mac tool pushes under
 // "dekko-notify", such as a meeting about to start. Only the page on screen shows one.
 
 const POPUP_TIME = 10000;      // ms a pill stays
@@ -18,7 +18,7 @@ let popupNow = null, popupTimers = [];
 const popupLater = (ms, fn) => { popupTimers.push(setTimeout(fn, ms)); };
 const popupClear = () => { popupTimers.forEach(clearTimeout); popupTimers = []; };
 
-/** note: { kind, badge, title, text, details: [[name, value]], join: number, joinLabel, ms } */
+/** note: { kind, badge, title, text, details: [[name, value]], join: number, joinLabel, session: number, ms } */
 function showPopup(note) {
   if (!visible) return;
   popupQueue.push(note);
@@ -38,7 +38,7 @@ function nextPopup() {
     ...(badge ? [el('div', { class: 'badge', style: { background: badgeColour } }, glyph(badge))] : []),
     el('div', { class: 'more' },
       rows.map(([name, value]) => el('div', { class: 'detail' }, el('span', {}, name), el('span', {}, value))),
-      note.join ? el('div', { class: 'action' }, note.joinLabel || 'Join') : null,
+      note.join || note.session ? el('div', { class: 'action' }, note.join ? note.joinLabel || 'Join' : 'Show its window') : null,
       el('div', { class: 'hint' }, 'Tap to close, swipe to dismiss')),
   );
   popupNow = note;
@@ -98,7 +98,7 @@ onVisible((on) => { if (!on) dropPopups(); });
     popup.style.transform = '';
     if (dy > 50) return closePopup();
     if (far > MOVE_LIMIT) return;
-    if (target.closest('.action')) { run('join', popupNow.join); return closePopup(); }
+    if (target.closest('.action')) { if (popupNow.join) run('join', popupNow.join); else run('session', popupNow.session); return closePopup(); }
     if (popup.classList.contains('card-view')) return closePopup();
     popupClear();
     popup.classList.add('open', 'card-view');
@@ -109,34 +109,27 @@ onVisible((on) => { if (!on) dropPopups(); });
 
 onPush('notify', (note, fresh) => { if (fresh && note) showPopup(note); });
 
-// ---- AI sessions: one that was working and is now idle has finished
+// ---- AI sessions: one that was working and is now idle has finished, and one may wait for an answer. The page with all of
+// them needs no pill to say so.
 
-const TOOL_NAMES = { claude: 'Claude Code', codex: 'Codex', cursor: 'Cursor', grok: 'Grok', opencode: 'OpenCode', antigravity: 'Antigravity' };
 const sessionsBefore = new Map();
-const isWorking = (status) => status === 'busy' || status === 'shell';
 
-if (CONFIG.sessionPopups) panel.on('work', (work) => {
+if (CONFIG.sessionPopups && PAGE !== 'agents') panel.on('work', (work) => {
   for (const session of (work && work.sessions) || []) {
     const before = sessionsBefore.get(session.id);
     const from = isWorking(session.status) ? (before && before.from) || session.turnStartedAt || session.since || macNow() : 0;
     sessionsBefore.set(session.id, { status: session.status, from });
     const finished = before && isWorking(before.status) && session.status === 'idle';
+    const waits = before && before.status !== 'waiting' && session.status === 'waiting';
     // `since` is when the status changed: an old one means this page only now caught up
-    if (!finished || macNow() - (session.since || macNow()) > 20000) continue;
-    const took = before.from ? macNow() - before.from : 0;
-    const tool = TOOL_NAMES[session.tool] || session.tool;
+    if ((!finished && !waits) || macNow() - (session.since || macNow()) > 20000) continue;
+    const took = before.from ? macNow() - before.from : 0, words = waits ? [session.waitingFor || 'Waits for your answer'] : [took > 60000 ? 'Done in ' + shortTime(took) : 'Done'];
     showPopup({
-      kind: 'session', badge: 'done',
-      title: (session.name || session.title || 'Session') + ' finished',
-      text: [took > 60000 ? 'Done in ' + shortTime(took) : 'Done', tool].filter(Boolean).join(' · '),
-      details: [
-        ['Project', session.project],
-        ['Tool', tool],
-        ['Finished', clockTime(macNow())],
-        ['Model', session.model],
-        ['Last step', session.lastTool || session.activity],
-        ['Tokens', session.totalTokens ? Number(session.totalTokens).toLocaleString('en-US') : ''],
-      ],
+      kind: 'session', badge: waits ? 'alert' : 'done',
+      title: sessionName(session) + (waits ? ' needs you' : ' finished'),
+      text: [...words, agentName(session.tool)].filter(Boolean).join(' · '),
+      details: [[waits ? 'Waits since' : 'Finished', clockTime(macNow())], ...sessionFacts(session)],
+      session: session.pid,
     });
   }
 });

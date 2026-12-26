@@ -15,9 +15,10 @@ USAGE = """these are the words it knows:
   dnd   microphone   unmute   screenshot   screenshots-folder   record   lock   screen-saver   sleep
   join <n>                      open a meeting's link
   task <address or file>        show a task in Todoist or in your notes
-  page <name>                   tasks, shortcuts, music, controls, standby, next or previous
+  session <n>                   the window an AI session runs in
+  page <name>                   tasks, shortcuts, music, agents, controls, standby, next or previous
   icon <app or picture> <file.png> <size>"""
-PAGES = {"tasks": "tasks", "shortcuts": "shortcuts", "music": "music", "controls": "shortcuts", "standby": "shortcuts"}
+PAGES = {"tasks": "tasks", "shortcuts": "shortcuts", "music": "music", "agents": "agents", "controls": "shortcuts", "standby": "shortcuts"}
 BUTTONS = ("dnd", "screenshot", "screenshots-folder", "record", "lock", "screen-saver", "sleep")
 
 
@@ -88,6 +89,9 @@ def main(words):
         part("programs").get_ready()
         if not meetings.join(value()):
             fail(f"no link for meeting {word}")
+    elif command == "session":
+        from . import sessions
+        sessions.show(value(), agent)
     elif command == "task" and is_task(word):
         part("programs").get_ready()
         part("programs").show_task(word)

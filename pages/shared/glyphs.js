@@ -72,6 +72,8 @@ const GLYPHS = {
 
   // popups
   bell: '<path class="solid" d="M12 4a5.500 5.500 0 0 0-5.500 5.500v3.700L4.700 16h14.600l-1.800-2.800V9.500A5.500 5.500 0 0 0 12 4z"/><path d="M10 19.300a2.200 2.200 0 0 0 4 0"/>',
+  burst: '<path d="M12 3v18M3 12h18M7.500 4.200l9 15.600M16.500 4.200l-9 15.600M4.200 7.500l15.600 9M19.800 7.500l-15.600 9"/>',
+  target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/>',
   spark: '<path class="solid" d="M12 3.500l2 6.500 6.500 2-6.500 2-2 6.500-2-6.500-6.500-2 6.500-2z"/>',
   video: '<rect class="solid" x="3" y="6.500" width="12" height="11" rx="2.500"/><path class="solid" d="M17.500 11l3.500-2.500v7L17.500 13z"/>',
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.200 2"/>',

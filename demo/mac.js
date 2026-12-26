@@ -69,8 +69,16 @@ const mac = {
     this.outputs = [{ n: 1, name: 'MacBook speakers', kind: 'laptop', on: true }, { n: 2, name: 'Studio headphones', kind: 'headphones', on: false }, { n: 3, name: 'Desk monitor', kind: 'monitor', on: false }];
     this.data.weather = weather();
     this.data.work = { sessions: [
-      { id: 'demo:1', tool: 'claude', name: 'garden-planner', project: 'garden-planner', status: 'busy', since: Date.now() - 6 * MINUTE, turnStartedAt: Date.now() - 6 * MINUTE },
-      { id: 'demo:2', tool: 'codex', name: 'photo-index', project: 'photo-index', status: 'idle', since: Date.now() - 48 * MINUTE },
+      { id: 'demo:1', pid: 501, tool: 'claude', name: 'garden-planner', project: 'garden-planner', status: 'busy', since: Date.now() - 6 * MINUTE, turnStartedAt: Date.now() - 6 * MINUTE, startedAt: Date.now() - 95 * MINUTE, lastTool: 'Running the tests', contextPercent: 41 },
+      { id: 'demo:2', pid: 502, tool: 'codex', name: 'photo-index', project: 'photo-index', status: 'idle', since: Date.now() - 48 * MINUTE, startedAt: Date.now() - 170 * MINUTE },
+      { id: 'demo:3', pid: 503, tool: 'claude', name: 'recipe-site', project: 'recipe-site', status: 'waiting', waitingFor: 'May it change 3 files?', since: Date.now() - 2 * MINUTE, startedAt: Date.now() - 40 * MINUTE },
+      { id: 'demo:4', pid: 504, tool: 'codex', name: 'tide-clock', project: 'tide-clock', status: 'busy', since: Date.now() - 1 * MINUTE, turnStartedAt: Date.now() - 1 * MINUTE, startedAt: Date.now() - 12 * MINUTE, lastTool: 'Reading main.c' },
+      { id: 'demo:5', pid: 505, tool: 'claude', name: 'letter-to-the-council', project: 'letters', status: 'idle', since: Date.now() - 4 * MINUTE, startedAt: Date.now() - 25 * MINUTE },
+    ] };
+    const limit = (label, percent, days, hoursLeft) => ({ label, percent, windowSec: days * 86400, resetsAt: Date.now() + hoursLeft * 60 * MINUTE, severity: 'normal' }), session = 5 / 24;
+    this.data.quotas = { providers: [
+      { id: 'claude', name: 'Claude', plan: 'Max', updatedAt: Date.now(), limits: [limit('5-hour session', 34, session, 2.6), limit('Weekly', 52, 7, 76)] },
+      { id: 'codex', name: 'Codex', plan: 'Pro', updatedAt: Date.now(), limits: [limit('5-hour', 12, session, 4.1), limit('Weekly', 81, 7, 44)] },
     ] };
     this.data.push = {};
     this.push('running', [...this.running]);
@@ -174,6 +182,12 @@ const mac = {
     if (/^(open|close)-/.test(id)) return setTimeout(() => this.push('running', [...this.running]), 250);
     if (id === 'task-split') return this.push('tasks-split', value);
     if (id.startsWith('task-') && id !== 'task-open') return setTimeout(() => this.changeTask(id.slice(5), task), 500);
+    if (id === 'session') return setTimeout(() => {      // its window came up, and the question in it was answered
+      const session = this.data.work.sessions.find((item) => item.pid === value);
+      if (!session || session.status !== 'waiting') return;
+      Object.assign(session, { status: 'busy', since: Date.now(), turnStartedAt: Date.now(), waitingFor: null, lastTool: 'Changing 3 files' });
+      this.onChange('work');
+    }, 1500);
     switch (id) {
       case 'volume': this.volume = value; this.muted = false; break;
       case 'mute': this.muted = !this.muted; break;

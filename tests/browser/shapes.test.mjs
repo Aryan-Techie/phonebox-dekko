@@ -5,7 +5,7 @@ import { after, before, test } from 'node:test';
 import { pathToFileURL } from 'node:url';
 import { buildDemo, frameOf, moveClock, openBrowser, ROOT, until } from './deck.mjs';
 
-const PAGES = ['shortcuts', 'tasks', 'music', 'controls', 'standby'];
+const PAGES = ['shortcuts', 'tasks', 'music', 'agents', 'controls', 'standby'];
 const SCREENS = {
   'iPhone SE, first': [320, 568], 'iPhone SE': [375, 667], 'iPhone in Safari': [390, 664], 'iPhone from the Home Screen': [390, 844], 'narrow Android': [360, 800],
   'iPad': [820, 1180], 'large iPad': [1024, 1366], 'small tablet': [600, 960],
@@ -168,7 +168,7 @@ const flick = (frame, dx) => frame.evaluate((way) => {
 for (const [name, width, height, half] of [['lying', 1024, 768, [512, 0, 512, 768]], ['standing', 768, 1024, [0, 512, 768, 512]], ['lying, wide', 1280, 800, [640, 0, 640, 800]], ['small, lying in Safari', 1132, 634, [566, 0, 566, 634]]]) {
   test(`a tablet, ${name}: both halves fit, whatever is in the second`, async () => {
     const icons = await open('shortcuts', width, height);
-    for (const side of ['music', 'standby', 'tasks']) {
+    for (const side of ['music', 'agents', 'standby', 'tasks']) {
       await isBeside(icons, side);
       const other = await besideOf(icons);
       assert.deepEqual(other.box, half, side);

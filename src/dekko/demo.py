@@ -39,7 +39,7 @@ def render(chosen, pictures, songs=()):
         "__CSS__": source("demo.css"),
         "__FONT__": pages.script_json(roboto),
         "__PRELUDE__": pages.script_json(source("prelude.html")),
-        "__PAGES__": pages.script_json({name: built[name] for name in ("tasks", "shortcuts", "music") if name in built}),
+        "__PAGES__": pages.script_json({name: built[name] for name in settings.PAGE_TITLES if name in built}),
         "__SHORTCUTS__": pages.script_json([item["id"] for item in settings.wanted(chosen, built)["shortcuts"]]),
         "__THEMES__": pages.script_json(pages.themes()),
         "__MAC__": source("mac.js").replace("__COMMANDS__", commands).replace("__UNDATED__", pages.script_json(chosen["tasks"]["from"] != "todoist")).replace("__COVERS__", pages.script_json(covers)).replace("__SONGS__", pages.script_json(list(songs))),

@@ -20,6 +20,9 @@ your apps, tasks, music and controls, beside your keyboard.</p>
 
 <p align="center"><b>Reading this on your phone?</b> Give it a star, and you find it again when you sit at your computer.<br>It is also how other people with a phone in a drawer find it.</p>
 
+> “I just set it up on a 7-inch Samsung Galaxy Tab A that had been lying around, and it's now a control panel for my M1 Pro MacBook. [...] Tap to open and hold to stop feels really natural, and running my own commands from a button is my favourite part.”
+> <br>[hello_humen on Reddit](https://www.reddit.com/r/MacOS/comments/1ytve7e/comment/19upo2cfghatg/), about a tablet with Android 7
+
 - **Nothing to buy, nothing to sign up for.** Free, open source, no account, no server, no statistics.
 - **Feels like part of the computer.** The icons are your own, a tap answers at once, and it changes by itself when music starts, a meeting is near or you lock the screen.
 - **Easy to try, easy to leave.** One line installs it, a page in your browser sets it up, and `dekko uninstall` puts PhoneBox back as it was.
@@ -71,16 +74,18 @@ Lying down or standing up: every page has a layout for both.
 
 <img src="docs/media/tablet-music.webp" width="620" alt="The screen of a tablet: the song that plays on the left half, today's tasks and the inbox on the right">
 
-A tablet has room for two pages. Your shortcuts are on one half, and on the other your music, your tasks or the clock. Music has your tasks beside it.
+A tablet has room for two pages. Your shortcuts are on one half, and on the other your music, your tasks, your AI agents or the clock. Music has your tasks beside it.
 
 ## What is on it
 
-Three pages side by side, with two more above and below the middle one:
+Pages side by side, with two more above and below the second one:
 
-|  | **Controls**<br>swipe down |  |
-|:---:|:---:|:---:|
-| **Tasks** | **Shortcuts** | **Music** |
-|  | **Standby**<br>swipe up |  |
+|  | **Controls**<br>swipe down |  |  |
+|:---:|:---:|:---:|:---:|
+| **Tasks** | **Shortcuts** | **Music** | **Agents** |
+|  | **Standby**<br>swipe up |  |  |
+
+Tasks and Agents are there once you switch them on.
 
 ### Shortcuts
 
@@ -142,13 +147,19 @@ Drag the bar between the two lists to give one of them more room. It stays the w
 
 <img src="docs/media/loop-lyrics.webp" width="620" alt="Lyrics follow the song and a tap on a line jumps there">
 
-The cover, a background in its colours, and lyrics in time with the song. Tap a line to play from there, or drag the bar. The page opens by itself when music starts, but not for any video.
+The cover, a background in its colours, and lyrics in time with the song. Tap a line to play from there, or drag the bar. The page opens by itself when music starts, but not for films.
+
+### Agents
+
+<img src="docs/media/loop-agents.webp" width="620" alt="A list of AI sessions. One needs an answer and is on top, two work, one is done. Beside it rings show how much of the five hours and the week is used. A tap on the first one, and its window comes up">
+
+Claude Code, Codex and the others, at a glance: which one waits for you, which work and on what, which are done. Tap one and its window comes to the front, in tmux and herdr with the right pane. The rings are your limits. The white mark is the time that has passed, so you see whether the week will last. Optional. [Settings](docs/CONFIGURATION.md#ai-agents)
 
 ### Popups
 
 <img src="docs/media/loop-popup.webp" width="620" alt="A pill says an AI session has finished and opens into a card">
 
-A small pill when an AI coding session finishes or a meeting is about to start. Tap it for the details, swipe it away.
+A small pill when an AI coding session finishes or needs you, or a meeting is about to start. Tap it for the details, swipe it away.
 
 ### And from the keyboard
 
@@ -226,7 +237,7 @@ Dekko never updates itself. It takes only releases that are signed with its key,
 
 ## Questions
 
-**Which phone?** An Android phone with Android 5 or later, or an iPhone or iPad with iOS 15.4 or later. [Look up yours](https://dekko.aroice.in/phones/) to see how large the keys would be. Dekko was tried on phones with Android 10. The pages keep to what a WebView from 2020 (Chromium 80) understands, without heavy effects, so that old phones keep up.
+**Which phone?** An Android phone with Android 5 or later, or an iPhone or iPad with iOS 15.4 or later. [Look up yours](https://dekko.aroice.in/phones/) to see how large the keys would be. Dekko was tried on a phone with Android 10 and [a tablet with Android 7](docs/TESTING.md#tried-by-others). The pages keep to what a WebView from 2020 (Chromium 80) understands, without heavy effects, so that old phones keep up.
 
 **Upright?** An iPhone, an iPad and any browser follow the way you hold them. For an Android phone choose *Portrait* or *Follow the phone* in PhoneBox, under *Settings > General > Display > Orientation*.
 

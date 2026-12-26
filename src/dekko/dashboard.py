@@ -60,7 +60,7 @@ class Dashboard:
         page = demo.render({**chosen, "theme": computer.colours() or "dekko"} if chosen["theme"] == "desktop" else chosen, pictures)
         name = secrets.token_urlsafe(16)
         self.previews = {**dict(list(self.previews.items())[-2:]), name: page}
-        return {"page": name, "tasks": chosen["tasks"]["enabled"], "pictures": pictures, "building": not self.ready.is_set()}
+        return {"page": name, "tasks": chosen["tasks"]["enabled"], "agents": chosen["agents"]["enabled"], "pictures": pictures, "building": not self.ready.is_set()}
 
     def picture(self, asked):
         """One icon: of an app, for the list to choose from."""

@@ -50,6 +50,9 @@ def install(recommended=False, untested=False, dry_run=False, say=print):
     want = settings.wanted(chosen, built)
     after, grids = settings.keep_grids(settings.apply(before, want, state.get("items")), state.get("grids") or [])
     display_before = state.get("displayBefore") or {}
+    if not dry_run and (before.get("updates") or {}).get("auto", True) and not state.get("toldOfUpdates"):
+        state["toldOfUpdates"] = True
+        hints = [*hints, f"PhoneBox installs its own new versions by itself, and Dekko {__version__} was tested with {', '.join(phonebox.TESTED)}.x only. To decide yourself when, turn that off in PhoneBox: Settings, Updates."]
     if recommended:
         after, changed = settings.recommend(after)
         display_before = {**changed, **display_before}      # the oldest values are the user's own

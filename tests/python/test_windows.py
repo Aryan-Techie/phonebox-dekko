@@ -228,6 +228,9 @@ class Windows(unittest.TestCase):
         self.assertEqual(self.tap("open-letters"), 0)
         self.assertTrue(until(mine, 20), f"no window came, only {[tuple(window) for window in desktop.find().windows()]}")
         self.assertTrue(until(lambda: "letters" in self.pushed("running")), self.pushed("running"))
+        self.assertNotEqual(self.tap("session", mine()[0].process), 0, "PhoneBox lists no such session")
+        self.box.sessions = [{"id": "a", "pid": mine()[0].process, "title": "letters"}]
+        self.assertEqual(self.tap("session", mine()[0].process), 0)
         self.tap("close-letters")
         self.assertTrue(until(lambda: not mine(), 10), "it is still open")
         self.assertTrue(until(lambda: "letters" not in self.pushed("running")))

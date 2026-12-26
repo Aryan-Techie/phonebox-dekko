@@ -16,7 +16,7 @@ apps, commands, ears, live, pictures, sound, system, theme = map(part, ("apps", 
 MUSIC_SITES = ("music.youtube.com", "open.spotify.com", "soundcloud.com", "music.apple.com", "music.amazon.", "jiosaavn.com", "gaana.com", "deezer.com",
                "tidal.com", "bandcamp.com")
 MUSIC_TITLES = ("youtube music", "spotify", "soundcloud", "apple music", "amazon music", "jiosaavn", "gaana", "deezer", "tidal", "bandcamp")
-VIDEO_PLAYERS = ("vlc", "mpv", "celluloid", "totem", "haruna", "smplayer", "kodi", "plex", "jellyfin", "stremio", "freetube", "clapper", "showtime", "mpc-hc", "mpc-be", "potplayer")
+VIDEO_PLAYERS = ("vlc", "mpv", "celluloid", "totem", "haruna", "smplayer", "kodi", "plex", "jellyfin", "stremio", "nuvio", "freetube", "clapper", "showtime", "mpc-hc", "mpc-be", "potplayer")
 BROWSERS = (*apps.CHROMIUM, "edge", "firefox", "zen", "librewolf", "epiphany", "falkon", "plasma-browser-integration", "waterfox", "floorp")
 
 
@@ -152,7 +152,7 @@ class Watcher:
     def is_music(self, app, title):
         """The Music page opens for music, not for any video. In a browser the window that shows the song decides."""
         name = app.lower()
-        if any(player in name for player in VIDEO_PLAYERS):
+        if any(player in name for player in VIDEO_PLAYERS) or name in map(str.lower, self.config["music"]["ignore"]):
             return False
         if not any(browser in name for browser in BROWSERS):
             return True

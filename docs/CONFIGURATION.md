@@ -105,12 +105,26 @@ The drawings of the pages themselves work too: `speaker` `muted` `moon` `capture
 | `music.lyrics` | `true` | The Lyrics button. It asks LRCLIB, only while the lyrics are open |
 | `music.openPage` | `true` | Go to Music when music starts |
 | `music.coverSearch` | `null` | A country code such as `"US"` looks covers up in Apple's song search. `null` uses the picture the player gives |
+| `music.ignore` | `[]` | Players that show films or talks, by the name of the app, for example `["Nuvio"]`. The phone does not go to Music for them |
+
+## AI agents
+
+| Setting | Default | |
+|---|---|---|
+| `agents.enabled` | `false` | The Agents page, to the right of Music |
+| `agents.show` | `"both"` | `"sessions"`: who waits, works or is done. `"limits"`: what is left of your five hours and your week. `"both"`: one beside the other |
+| `agents.count` | `"used"` | A ring fills with what you have used. `"left"`: it empties to what is left |
+| `agents.hide` | `[]` | What to leave out, by the names on the page: an agent or an account (`"Codex"`), or one kind of limit (`"Week"`) |
+
+PhoneBox finds the sessions and reads the limits, on your computer: Claude Code, Codex, Cursor, OpenCode, Antigravity and more. The limits of Claude and Codex are always there. Those of other providers are, while one of PhoneBox's own pages shows them.
+
+A tap shows a session's window. That works when the session was started in a window on this computer. For tmux and [herdr](https://herdr.dev) Dekko asks them for the pane and shows the terminal that has them open. Sessions that PhoneBox knows no process of, which is most of Codex, open their details instead.
 
 ## Tablets
 
 | Setting | Default | |
 |---|---|---|
-| `tablet.beside` | `"auto"` | What an iPad or another tablet shows next to your shortcuts. `"auto"`: Music while something plays, and your tasks a minute after it stopped, or the clock if Tasks is off. Always the same first: `"tasks"`, `"music"` or `"clock"`. `"none"`: one page at a time, as on a phone |
+| `tablet.beside` | `"auto"` | What an iPad or another tablet shows next to your shortcuts. `"auto"`: Music while something plays, and your tasks a minute after it stopped, or the clock if Tasks is off. Always the same first: `"tasks"`, `"music"`, `"agents"` or `"clock"`. `"none"`: one page at a time, as on a phone |
 
 A sideways swipe on that half goes on to the next page there. With Tasks on, the Music page has your tasks beside it as well. Phones are not touched by this.
 
@@ -122,7 +136,7 @@ A sideways swipe on that half goes on to the next page there. With Tasks on, the
 | `standby.whenAway` | `10` | Minutes without a touch of the computer until Standby comes by itself. Not while something plays or you are in a call. `0` turns it off |
 | `standby.darkAfter` | `30` | Minutes until the screen goes dark: PhoneBox's night clock, as dim as PhoneBox's settings say under Night mode. A touch wakes it for a moment. `0` turns it off |
 | `standby.quotes` | `"built-in"` | or your own: `[["Text", "Who said it"]]`. An empty list `[]` shows none |
-| `popups.sessions` | `true` | Say when an AI session has finished |
+| `popups.sessions` | `true` | Say when an AI session has finished or needs you |
 
 On Linux the two times need a Wayland desktop that tells programs about them: Hyprland, Sway, niri and KDE Plasma do, GNOME does not.
 

@@ -87,17 +87,17 @@ async function preview() {
     if (turn !== asked) return;
     pictures = answer.pictures;
     if ($('show').open) { drawLeftOut(); redrawPicture(); }
-    if (view === 'tasks' && !answer.tasks) view = 'shortcuts';
+    if (view in answer && !answer[view]) view = 'shortcuts';
     $('preview').src = `/preview/${answer.page}?bare&page=${view}`;
     say(JSON.stringify(config) !== saved ? 'Changed. Nothing is on the phone until you apply.' : state.installed ? 'Everything is applied.' : 'Dekko is not installed yet. Apply installs it.');
     drawDeck();
-    drawViews(answer.tasks);
+    drawViews(answer);
     if (answer.building) { say('Building the tool that reads the icons. This takes a minute, the first time only.'); waiting = setTimeout(preview, 3000); }
   } catch (error) { if (turn === asked) say(error.message, true); }
 }
 
-function drawViews(tasks) {
-  const views = [['shortcuts', 'Shortcuts'], tasks && ['tasks', 'Tasks'], ['music', 'Music'], ['controls', state.linux ? 'Controls' : 'Mac controls'], ['standby', 'Standby']].filter(Boolean);
+function drawViews({ tasks, agents }) {
+  const views = [['shortcuts', 'Shortcuts'], tasks && ['tasks', 'Tasks'], ['music', 'Music'], agents && ['agents', 'Agents'], ['controls', state.linux ? 'Controls' : 'Mac controls'], ['standby', 'Standby']].filter(Boolean);
   redraw($('views'), () => $('views').replaceChildren(...views.map(([name, label]) => el('button', { 'aria-pressed': String(view === name), onclick: () => { view = name; preview(); } }, label)),
     el('button', { id: 'tablet', 'aria-pressed': String(onTablet), onclick: () => showTablet(!onTablet) }, 'On a tablet')));
 }
@@ -365,7 +365,14 @@ function drawParts() {
     section('Music',
       flick('music.openPage', 'Open when music starts', 'The phone goes to Music by itself'),
       flick('music.lyrics', 'Lyrics', 'Asks lrclib.net for the words, only while they are open'),
-      text('music.coverSearch', 'Better covers', 'A country code, such as US, looks covers up in Apple’s song search. Empty uses what the player gives.', { maxLength: 2, placeholder: 'Off' })),
+      text('music.coverSearch', 'Better covers', 'A country code, such as US, looks covers up in Apple’s song search. Empty uses what the player gives.', { maxLength: 2, placeholder: 'Off' }),
+      list('music.ignore', 'Not music', 'Players that show films or talks, with commas between them. The phone does not go to Music for them')),
+    section('AI agents',
+      flick('agents.enabled', 'Agents page', 'Which session of Claude Code, Codex and others waits for you, works or is done. A tap shows its window', drawParts),
+      ...on('agents.enabled',
+        choice('agents.show', 'It shows', [['both', 'Sessions and limits'], ['sessions', 'Sessions'], ['limits', 'Limits']]),
+        choice('agents.count', 'The rings show', [['used', 'What you have used'], ['left', 'What is left']]),
+        list('agents.hide', 'Leave out', 'Agents, accounts or limits by their names, with commas between them, such as Codex or Week'))),
     section('Meetings',
       flick('meetings.enabled', 'Meetings', 'On Standby, with a popup before one starts. ' + (state.linux ? 'From the calendars in PhoneBox’s settings' : 'macOS asks for your calendars once'), drawParts),
       ...on('meetings.enabled',
@@ -375,10 +382,10 @@ function drawParts() {
       flick('standby.onLock', `Standby while the ${state.computer} is locked`, 'The phone turns into a clock'),
       minutes('standby.whenAway', 'Standby when you are away', `In minutes without a touch of the ${state.computer}, and not while something plays or you are in a call. 0 turns it off.`, 600),
       minutes('standby.darkAfter', 'Dark screen after', 'In minutes. The phone shows a dim clock, which saves its screen. A touch wakes it. 0 turns it off.', 600),
-      flick('popups.sessions', 'AI sessions', 'Say when one has finished'),
+      flick('popups.sessions', 'AI sessions', 'Say when one has finished or waits for you'),
       ...quotes()),
     section('On a tablet',
-      choice('tablet.beside', 'Beside your shortcuts', [['auto', 'Music while it plays, else ' + (get('tasks.enabled') ? 'tasks' : 'the clock')], ...(get('tasks.enabled') ? [['tasks', 'Tasks']] : []), ['music', 'Music'], ['clock', 'The clock'], ['none', 'Nothing, one page at a time']], () => showTablet(true)),
+      choice('tablet.beside', 'Beside your shortcuts', [['auto', 'Music while it plays, else ' + (get('tasks.enabled') ? 'tasks' : 'the clock')], ...(get('tasks.enabled') ? [['tasks', 'Tasks']] : []), ['music', 'Music'], ...(get('agents.enabled') ? [['agents', 'Agents']] : []), ['clock', 'The clock'], ['none', 'Nothing, one page at a time']], () => showTablet(true)),
       el('p', { class: 'hint' }, 'A tablet shows two pages at once' + (get('tasks.enabled') ? ', and has your tasks beside the music too.' : '.') + ' Swipe on that half for the next page. Phones stay as they are.')),
     section('Microphone and camera',
       flick('live.show', 'Light while they are in use', 'Red, at the upper edge of every page. A tap mutes the microphone for all apps', drawParts),

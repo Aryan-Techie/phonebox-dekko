@@ -13,7 +13,7 @@ ICONS_DIR = CONFIG_DIR / "icons"
 
 GRID_MAX, DOCK_MAX = 12, 6
 TILE_COLOURS = ["#5e5ce6", "#3634a3"]
-BESIDE = ("auto", "tasks", "music", "clock", "none")      # what a tablet shows next to the shortcuts
+BESIDE = ("auto", "tasks", "music", "agents", "clock", "none")      # what a tablet shows next to the shortcuts
 THEME_COLOURS = ("background", "foreground", "accent", "red", "orange", "yellow", "green", "cyan", "purple")
 
 # what a shortcut can open, and what is said when its value is no good
@@ -35,6 +35,7 @@ DEFAULTS = {
     "browsers": ["Google Chrome"],
     "shortcuts": {"grid": [], "dock": []},
     "tasks": {"enabled": False, "from": "todoist", "notes": None, "lists": []},
+    "agents": {"enabled": False, "show": "both", "count": "used", "hide": []},
     "meetings": {"enabled": False, "calendars": [], "minutesBefore": 2, "links": []},
     "recorder": {"enabled": False, "folder": "~/Movies", "microphone": True},
     "controls": {
@@ -43,7 +44,7 @@ DEFAULTS = {
         "screenshotFolder": "~/Desktop",
         "focusShortcut": None,
     },
-    "music": {"lyrics": True, "openPage": True, "coverSearch": None},
+    "music": {"lyrics": True, "openPage": True, "coverSearch": None, "ignore": []},
     "standby": {"onLock": True, "whenAway": 10, "darkAfter": 30, "quotes": "built-in"},
     "tablet": {"beside": "auto"},
     "live": {"show": True, "ignore": []},
@@ -88,12 +89,16 @@ def check(raw):
     _need((notes is None and config["tasks"]["from"] != "notes") or (notes and _is_full_path(notes) and notes != "~" and "\n" not in notes), "tasks.notes",
           'must be the full path of a file or folder with your tasks, such as "~/Notes" or "~/todo.txt"')
     _need(not notes or Path(notes).expanduser() not in (Path.home(), Path(Path.home().anchor)), "tasks.notes", "must be the folder of your notes, not everything you have")
+    _need(config["agents"]["show"] in ("both", "sessions", "limits"), "agents.show", 'must be "both", "sessions" or "limits"')
+    _need(config["agents"]["count"] in ("used", "left"), "agents.count", 'must be "used" or "left"')
+    _need(_is_names(config["agents"]["hide"]), "agents.hide", "must be a list of names")
     _need(0 <= config["meetings"]["minutesBefore"] <= 30, "meetings.minutesBefore", "must be 0 to 30")
     _need(_is_names(config["live"]["ignore"]), "live.ignore", "must be a list of names")
     away, dark = config["standby"]["whenAway"], config["standby"]["darkAfter"]
     for key, minutes in (("whenAway", away), ("darkAfter", dark)):
         _need(0 <= minutes <= 600, f"standby.{key}", "must be 0 (never) to 600 minutes")
     _need(not away or not dark or dark > away, "standby.darkAfter", f"must be more than standby.whenAway, which is {away}, or 0 for never")
+    _need(_is_names(config["music"]["ignore"]), "music.ignore", "must be a list of names")
     country = config["music"]["coverSearch"]
     _need(country is None or re.fullmatch(r"[A-Z]{2}", country), "music.coverSearch", 'must be null or a country code such as "US"')
     _need(config["tablet"]["beside"] in BESIDE, "tablet.beside", "must be " + " or ".join(f'"{name}"' for name in BESIDE))

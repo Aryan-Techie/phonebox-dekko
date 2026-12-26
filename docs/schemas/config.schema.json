@@ -136,6 +136,46 @@
         }
       }
     },
+    "agents": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "$comment": {
+          "type": "string",
+          "description": "A note of yours. Dekko ignores it."
+        },
+        "enabled": {
+          "type": "boolean",
+          "default": false,
+          "description": "The Agents page: AI sessions on this computer and what is left of your limits, as PhoneBox reads them."
+        },
+        "show": {
+          "enum": [
+            "both",
+            "sessions",
+            "limits"
+          ],
+          "default": "both",
+          "description": "What the page shows."
+        },
+        "count": {
+          "enum": [
+            "used",
+            "left"
+          ],
+          "default": "used",
+          "description": "Whether a ring fills with what you have used or empties to what is left."
+        },
+        "hide": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "description": "Agents, accounts or limits to leave out, by the names on the page, such as \"Codex\" or \"Week\"."
+        }
+      }
+    },
     "meetings": {
       "type": "object",
       "additionalProperties": false,
@@ -285,6 +325,14 @@
           "pattern": "^[A-Z]{2}$",
           "default": null,
           "description": "A country code looks covers up in Apple's song search. null asks nobody."
+        },
+        "ignore": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "description": "Players whose films or talks are not music, by the name of the app. The phone does not go to Music for them."
         }
       }
     },
@@ -349,6 +397,7 @@
             "auto",
             "tasks",
             "music",
+            "agents",
             "clock",
             "none"
           ],

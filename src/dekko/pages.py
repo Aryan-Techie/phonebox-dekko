@@ -15,25 +15,29 @@ SYSTEM_FONT = '-apple-system, "SF Pro Text", Roboto, system-ui, sans-serif'
 # what every page starts with. The pages inside another one get it once for all of them
 BASE_STYLES = ["shared/base.css"]
 BASE_SCRIPTS = ["shared/glyphs.js", "shared/base.js", "shared/theme.js", "shared/press.js"]
+POPUP_SCRIPTS = ["shared/agents.js", "shared/popups.js", "shared/live.js", "shared/hotkeys.js"]
 
 # page -> its styles, its markup, its scripts, in order
 PARTS = {
     "shortcuts": (
         ["shared/base.css", "shortcuts/page.css", "shortcuts/layers.css", "shared/beside.css", "shared/popups.css", "shared/live.css"],
         "shortcuts/page.html",
-        ["shared/glyphs.js", "shared/base.js", "shared/theme.js", "shared/press.js", "shortcuts/page.js", "shared/popups.js", "shared/live.js",
-         "shared/hotkeys.js", "shared/swipe.js", "shared/inside.js", "shortcuts/layers.js", "shared/beside.js"],
+        [*BASE_SCRIPTS, "shortcuts/page.js", *POPUP_SCRIPTS, "shared/swipe.js", "shared/inside.js", "shortcuts/layers.js", "shared/beside.js"],
     ),
     "tasks": (
         ["shared/base.css", "tasks/page.css", "shared/popups.css", "shared/live.css"],
         "tasks/page.html",
-        ["shared/glyphs.js", "shared/base.js", "shared/theme.js", "shared/press.js", "tasks/page.js", "shared/popups.js", "shared/live.js", "shared/hotkeys.js"],
+        [*BASE_SCRIPTS, "tasks/page.js", *POPUP_SCRIPTS],
     ),
     "music": (
         ["shared/base.css", "music/page.css", "shared/beside.css", "shared/popups.css", "shared/live.css"],
         "music/page.html",
-        ["shared/glyphs.js", "shared/base.js", "shared/theme.js", "shared/press.js", "shared/volume.js", "music/page.js", "shared/popups.js", "shared/live.js",
-         "shared/hotkeys.js"],
+        [*BASE_SCRIPTS, "shared/volume.js", "music/page.js", *POPUP_SCRIPTS],
+    ),
+    "agents": (
+        ["shared/base.css", "agents/page.css", "shared/popups.css", "shared/live.css"],
+        "agents/page.html",
+        [*BASE_SCRIPTS, *POPUP_SCRIPTS, "agents/page.js"],
     ),
 }
 
@@ -47,6 +51,7 @@ INSIDE = {
     "standby": (["standby/page.css"], "standby/page.html", ["standby/page.js"]),
     "tasks": (["tasks/page.css"], "tasks/page.html", ["tasks/page.js"]),
     "music": (["music/page.css"], "music/page.html", ["shared/volume.js", "music/page.js"]),
+    "agents": (["agents/page.css"], "agents/page.html", ["shared/agents.js", "agents/page.js"]),
 }
 
 
@@ -119,6 +124,7 @@ def build_pages(config, apps, font=None, head=""):
         "clock24": config["clock"] == "24h",
         "locale": config["locale"],
         "tasks": config["tasks"]["enabled"],
+        "agents": config["agents"]["enabled"],
         "sessionPopups": config["popups"]["sessions"],
         "computer": computer.NAME,
         "theme": theme(config["theme"]),
@@ -129,15 +135,17 @@ def build_pages(config, apps, font=None, head=""):
         "shortcuts": {**shared, **apps, "beside": beside, "standbyOnLock": config["standby"]["onLock"], "standbyWhenAway": bool(config["standby"]["whenAway"])},
         "tasks": {**shared, "source": tasks_source(config["tasks"])},
         "music": {**shared, "beside": "tasks" if beside and with_tasks else None, "lyrics": config["music"]["lyrics"]},
+        "agents": {**shared, **{key: config["agents"][key] for key in ("show", "count", "hide")}},
         "controls": {**shared, "hiddenControls": hidden_controls(config)},
         "standby": {**shared, "meetings": config["meetings"]["enabled"], "quotes": quotes(config)},
     }
-    inside = {"shortcuts": ["controls", "standby"], "music": [], "tasks": []}
+    with_agents = config["agents"]["enabled"]
+    inside = {"shortcuts": ["controls", "standby"], "music": [], "tasks": [], "agents": []}
     if beside:
-        inside["shortcuts"] += ["tasks", "music"] if with_tasks else ["music"]
+        inside["shortcuts"] += ["tasks"] * with_tasks + ["music"] + ["agents"] * with_agents
         inside["music"] += ["tasks"] if with_tasks else []
     return {name: build_page(name, options[name], inside[name] and build_layers(inside[name], options, font, head), font, head)
-            for name in inside if name != "tasks" or with_tasks}
+            for name in inside if {"tasks": with_tasks, "agents": with_agents}.get(name, True)}
 
 
 def tasks_source(tasks):

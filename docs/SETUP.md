@@ -7,6 +7,12 @@ Install [PhoneBox](https://github.com/ersinkoc/phonebox) on the computer. On an 
 - For Music on a Mac: `brew install nowplaying-cli`. Without it PhoneBox sees only the Music and Spotify apps.
 - For Music on Linux: the package `playerctl`. On Windows nothing is needed.
 - For the weather on Standby: set your place in PhoneBox's settings.
+- PhoneBox installs its own new versions by itself, and Dekko works only with those it was tested with. To decide yourself when, turn that off in PhoneBox under *Settings > Updates*.
+
+Two things about its Android app that are good to know:
+
+- **The phone does not find the computer** after one of them changed to another Wi-Fi? Tap *Search this Wi-Fi* in the app. *Search automatically when the computer does not answer*, on the same screen, does it for you from then on. It is off at first, because some office networks do not like being searched.
+- **Its own menu** opens with Android's Back button. Dekko hides the dots at the edge, which are the other way there.
 
 ## 2. Dekko
 
@@ -189,6 +195,12 @@ The page has what is due today or earlier on the left and what has no date on th
 **What it writes.** Only the one line you tapped, and only if it still reads as it did on the phone. A tick makes `[x]` of the box and adds the day if the line has such marks or the vault uses the plugin. Of a repeating task it also writes the next one. It knows rules like `every 3 days`, `every weekday`, `every 2 weeks on Monday, Thursday`, `every month on the 1st`, `every month on the last`, `every year`, each with or without `when done`. With any other rule the tick comes back, and the task is yours to tick in the note.
 
 **On a Mac,** if the notes are in Documents, on the Desktop or in iCloud Drive, macOS asks before a program may read them: for `python3`, and perhaps once more for PhoneBox at the first tick. Notes that are in iCloud only, and not on the Mac, are passed over.
+
+## AI agents
+
+Switch the page on in `dekko settings`, under *AI agents*, or with `"agents": { "enabled": true }`. There is nothing to connect: PhoneBox sees the sessions of Claude Code, Codex and others on your computer, and reads the limits of your accounts from where those programs keep them.
+
+A tap on a session brings its window to the front. On a Mac, Terminal and iTerm are asked for the right tab as well, and macOS wants your permission for that once. [What can be chosen](CONFIGURATION.md#ai-agents)
 
 ## Meetings
 

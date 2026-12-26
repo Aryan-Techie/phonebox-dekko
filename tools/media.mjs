@@ -31,6 +31,8 @@ const STILLS = {
   shortcuts: ['shortcuts'],
   tasks: ['tasks'],
   music: ['music'],
+  agents: ['agents'],
+  'tablet-agents': ['shortcuts', beside(1), [1024, 768, 2]],
   controls: ['shortcuts', layer('controls')],
   standby: ['shortcuts', async (deck) => { await deck.mac('run', 'play'); await layer('standby')(deck); }],
   lyrics: ['music', async (deck) => { await middle(deck); await deck.press(await deck.frame('music'), '#toggle'); await deck.wait(1500); }],
@@ -148,6 +150,14 @@ const SCENES = {
     await d.touch(page, '#split', 60);
     await d.touch(page, '#split', 60);
     await d.rest(1300);
+  } },
+  agents: { page: 'agents', line: 'See which AI agent waits for you', async play(d) {
+    const page = await d.frame('agents');
+    await d.rest(1500);
+    await d.touch(page, '[data-id="demo:3"]');
+    await d.rest(3300);      // the question is answered on the computer
+    await d.mac('finishSession');
+    await d.rest(2000);
   } },
   popup: { page: 'music', line: 'Know when your AI session is done', async play(d) {
     await d.rest(500);
@@ -297,7 +307,8 @@ function loop(name, from = name, cut = 'crop=1752:912:84:12,scale=1168:-2:flags=
   mkdirSync(folder);
   ffmpeg('-i', `${WORK}${from}.mkv`, '-vf', cut, `${folder}%04d.png`);
   const pictures = readdirSync(folder).sort().map((file) => folder + file);
-  tool('img2webp', '-loop', 0, '-d', Math.round(1000 / FPS), '-lossy', '-q', quality, '-m', 4, ...pictures, '-o', `${OUT}loop-${name}.webp`);
+  // a whole picture once a second and a half: traces of what faded away would otherwise stay to the end
+  tool('img2webp', '-loop', 0, '-kmin', 30, '-kmax', 45, '-d', Math.round(1000 / FPS), '-lossy', '-exact', '-q', quality, '-m', 4, ...pictures, '-o', `${OUT}loop-${name}.webp`);
   rmSync(folder, { recursive: true });
 }
 

@@ -32,7 +32,7 @@ function layerBridge(verticalSwipe) {
 
 const LAYER_HEAD = '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
   + '<meta name="color-scheme" content="dark"><script>(' + layerBridge + ')(' + verticalSwipe + ')</' + 'script>';
-const KINDS = ['state', 'push', 'weather'];
+const KINDS = ['state', 'push', 'weather', 'work', 'quotas'];
 
 const latest = {};
 
