@@ -6,7 +6,7 @@ let mac = null, demo = null, now = null, waiting = 0, themes = 0;
 
 /** The pages do not hear it while they still load, so the phone is told, too. */
 function turn(page) { mac.go(page); demo.show(page); }
-const LIGHT = { live: ['#ff1d12', 1], music: ['#ff7a45', .85, .8], controls: ['#8fb4ff', .3], standby: ['#5b74ff', .5, .3], tasks: ['#ffb84a', .45], popups: ['#ffb84a', .3], commands: ['#22bfae', .5] };
+const LIGHT = { live: ['#ff1d12', 1], music: ['#ff7a45', .85, .8], controls: ['#8fb4ff', .3], standby: ['#5b74ff', .5, .3], tasks: ['#ffb84a', .45], agents: ['#ff9f0a', .45], popups: ['#ffb84a', .3], commands: ['#22bfae', .5] };
 const SHOW = {
   top() { turn('shortcuts'); },
   shortcuts() { turn('shortcuts'); },
@@ -14,6 +14,7 @@ const SHOW = {
   live() { turn('shortcuts'); mac.call(true); },
   music() { turn('music'); mac.run('lyrics', 1); },
   tasks() { turn('tasks'); },
+  agents() { turn('agents'); },
   controls() { mac.go('controls'); },
   standby() { mac.lock(true); },
   popups() { turn('shortcuts'); mac.announceMeeting(); },

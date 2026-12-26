@@ -120,6 +120,8 @@ PhoneBox finds the sessions and reads the limits, on your computer: Claude Code,
 
 A tap shows a session's window. That works when the session was started in a window on this computer. For tmux and [herdr](https://herdr.dev) Dekko asks them for the pane and shows the terminal that has them open. Sessions that PhoneBox knows no process of, which is most of Codex, open their details instead.
 
+To allow or deny on the phone what an agent asks, switch that on in PhoneBox: Settings, General, *Claude Code permission prompts*. It is PhoneBox's own, and works with Dekko's pages as with any other.
+
 ## Tablets
 
 | Setting | Default | |

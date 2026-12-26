@@ -20,7 +20,7 @@ your apps, tasks, music and controls, beside your keyboard.</p>
 
 <p align="center"><b>Reading this on your phone?</b> Give it a star, and you find it again when you sit at your computer.<br>It is also how other people with a phone in a drawer find it.</p>
 
-> “I just set it up on a 7-inch Samsung Galaxy Tab A that had been lying around, and it's now a control panel for my M1 Pro MacBook. [...] Tap to open and hold to stop feels really natural, and running my own commands from a button is my favourite part.”
+> “I just set it up on a 7-inch Samsung Galaxy Tab A (SM-T285) that had been lying around, and it's now a control panel for my M1 Pro MacBook. [...] Tap to open and hold to stop feels really natural, and running my own commands from a button is my favourite part.”
 > <br>[hello_humen on Reddit](https://www.reddit.com/r/MacOS/comments/1ytve7e/comment/19upo2cfghatg/), about a tablet with Android 7
 
 - **Nothing to buy, nothing to sign up for.** Free, open source, no account, no server, no statistics.

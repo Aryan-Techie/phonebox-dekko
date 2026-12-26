@@ -161,6 +161,10 @@ const mac = {
     Object.assign(busy, { status: 'idle', since: Date.now(), model: 'Example model', lastTool: 'Ran 42 tests', totalTokens: 187000 });
     this.onChange('work');
   },
+  asksAgain() {
+    Object.assign(this.data.work.sessions[0], { status: 'waiting', since: Date.now(), waitingFor: 'May it change 3 files?', lastTool: null });
+    this.onChange('work');
+  },
   announceMeeting() {
     const clock = (minutes) => new Date(Date.now() + minutes * MINUTE).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
     this.push('notify', { id: Date.now(), kind: 'meeting', badge: 'video', title: 'Design review', text: 'Starts in 2 min', ms: 15000, join: 21, joinLabel: 'Join Meet',

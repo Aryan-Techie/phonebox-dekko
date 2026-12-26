@@ -184,6 +184,7 @@ describe('The website', { concurrency: 3 }, () => {
     for (let i = 0; i < 10; i++) { sent.push(touch.send('Input.dispatchTouchEvent', { type: i ? 'touchMove' : 'touchStart', touchPoints: [{ x, y: y - i * 24 }] })); await tab.waitForTimeout(16); }
     await Promise.all([...sent, touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })]);
     await tab.waitForFunction(() => scrollY > 150);
+    await rest(tab);      // a page that still glides does not stay at its top
     await tab.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
     const place = () => tab.evaluate(() => { const box = document.getElementById('phone').getBoundingClientRect(); return [box.x, box.y, box.width].map(Math.round); });
     await tab.setViewportSize({ width: 390, height: 788 });      // with the bar: this is what 100svh is, always

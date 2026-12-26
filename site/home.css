@@ -104,6 +104,11 @@ h1.sign.gone { opacity: 0; transition: none; }      /* it is dark then: a slow o
 .systems button { padding: 10px 15px 7px; border-radius: 9px; background: none; color: #cfccc4; font-size: 16px; }
 .systems button[aria-pressed="true"] { background: #dcdad3; color: #121211; }
 #carry, .on-hand, #starred:empty { display: none; } #carry { margin: 14px 0 12px; } #starred { margin-bottom: 12px; }
+#said { margin: clamp(80px, 15svh, 170px) 0 0; }
+#said blockquote { margin: 0; } #said p { max-width: 23em; margin: 0; font-size: clamp(30px, 4.5vw, 78px); line-height: 1.02; font-weight: 560; letter-spacing: -.022em; text-wrap: balance; }
+#said p + p { max-width: 30em; margin-top: 26px; font-size: clamp(20px, 1.9vw, 31px); line-height: 1.3; font-weight: 440; letter-spacing: 0; color: #cfccc4; }
+#said p:first-child::before { content: "“"; position: absolute; translate: -.46em 0; } #said p:last-child::after { content: "”"; }
+#said figcaption { margin-top: 14px; font-size: 17px; line-height: 1.42; color: #cfccc4; } #said figcaption a { display: inline-block; padding: 12px 0 9px; }
 #fine { display: grid; grid-template-columns: 1fr 1fr 1.25fr; gap: clamp(28px, 4vw, 70px); margin-top: clamp(80px, 15svh, 170px); }
 .front #fine h2 { font-size: clamp(30px, 3vw, 50px); line-height: .96; margin-bottom: 14px; }
 #fine p { color: #cfccc4; }

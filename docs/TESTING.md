@@ -40,6 +40,8 @@ Yours is missing? [Say how it went](https://github.com/Aryan-Techie/phonebox-dek
 
 ## Tried by hand
 
+Version 1.13.0, the window of an AI session. On a Mac a session in a herdr of its own: the right pane was chosen, both where herdr knows the program as an agent and where it does not. On the Linux laptop, with Hyprland, foot and tmux: four taps on three sessions, two of them in different windows of one tmux. Each time Dekko asked for the right window, and tmux turned to the right pane. The laptop was locked, so no window could come to the front there; Dekko asks for it as it does for an app. Not tried: iTerm, Terminal's tabs, and Windows with a real agent.
+
 Version 1.11.2, load while nobody touches anything, in percent of one processor core. The pages were measured for 14 seconds each in Chromium on a Mac with an M4, so an old phone needs far more; what counts is before and after. The helper was measured for 45 seconds against a stand-in for PhoneBox:
 
 | | 1.11.1 | 1.11.2 |

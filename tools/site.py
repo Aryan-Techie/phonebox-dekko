@@ -268,7 +268,7 @@ def working_phone(out):
 
 # what the phone shows on a page: in which photo it does (tools/desk.py), the light that falls on the wall, how much of it, and how bright the lamp is
 DESKS = {"keys": ("side", "#fff", 0, .74), "controls": ("side", "#8fb4ff", .3, .7), "music": ("desk", "#ff7a45", .85, .8), "lyrics": ("desk", "#2fa796", .75, .8), "live": ("desk", "#ff1d12", 1, .74),
-         "tasks": ("clock", "#ffb84a", .45, .74), "standby": ("clock", "#5b74ff", .5, .3), "theme": ("clock", "#7aa2f7", .7, .74), "off": ("side", "#fff", 0, .5)}
+         "tasks": ("clock", "#ffb84a", .45, .74), "agents": ("clock", "#ff9f0a", .45, .74), "standby": ("clock", "#5b74ff", .5, .3), "theme": ("clock", "#7aa2f7", .7, .74), "off": ("side", "#fff", 0, .5)}
 
 
 def desk(name, live=False):

@@ -19,6 +19,7 @@ const ACTS = {
   shortcuts: { scene: 'clock', flip: true, light: .86, sign: 'Operator' },
   music: { scene: 'desk', light: .9, sign: 'DJ' },
   tasks: { scene: 'side', flip: true, light: .8, sign: 'Clerk' },
+  agents: { scene: 'clock', flip: true, light: .8, sign: 'Foreman' },
   live: { scene: 'desk', light: .8, sign: 'Doorman' },
   themes: { scene: 'clock', flip: true, light: .8, sign: 'In uniform' },
   standby: { scene: 'clock', light: .27, sign: 'Night watch' },
@@ -258,9 +259,12 @@ function quiet() {
 }
 const COVERS = ['#ff7a45', '#35b8a4', '#7a63ff'];
 let theme = '';
+/** The AI session with a question. */
+const asking = () => mac?.data.work.sessions.find((one) => one.status === 'waiting');
 /** The light an act has when nobody touches anything. */
 function usual() {
   if (now.id === 'music') shine(COVERS[mac?.song ?? 0], .85);
+  else if (now.id === 'agents') shine(asking() ? '#ff9f0a' : '#0a84ff', .5);
   else if (now.id === 'live') { const muted = mac?.live.muted; shine(muted ? '#8a94a6' : '#ff1d12', muted ? .3 : 1, muted ? .8 : 1); }
   else if (now.id === 'themes' && theme) shine(demo.themes[theme]?.accent || '#ffffff', theme === 'dekko' ? 0 : .7);
   else if (now.id === 'standby') shine('#5b74ff', mac && !mac.locked ? 0 : .55, mac && !mac.locked ? 3.6 : 1);
@@ -282,7 +286,7 @@ function arrive() {
   if (id !== 'live' && mac.live.microphone.length) mac.call(false);
   if (id !== 'themes' && theme) { theme = ''; mac.push('theme', false); }
   if (id === 'music') { turn('music'); sound.prepare(); }
-  else if (id === 'tasks') turn('tasks');
+  else if (id === 'tasks' || id === 'agents') turn(id);
   else if (id === 'standby') { if (mac.playing) mac.run('play'); if (!mac.locked) mac.lock(true); }
   else { turn('shortcuts'); if (id === 'live') mac.call(true); if (id === 'themes') wear('tokyo-night'); }
   paint(); usual();
@@ -292,6 +296,7 @@ function paint() {
   label('do-open', mac.running.has('figma') ? 'Quit Figma' : 'Open Figma');
   label('do-play', mac.playing ? 'Pause' : 'Play the song');
   label('do-mute', mac.live.muted ? 'Muted' : 'Mute'); $('do-mute').setAttribute('aria-pressed', !!mac.live.muted);
+  label('do-answer', asking() ? 'Show its window' : 'Let it ask again');
   label('do-lock', mac.locked ? 'Unlock' : 'Lock again');
   if (document.activeElement !== $('volume') || !$('volume').matches(':active')) $('volume').value = mac.volume;
   $('volume').style.setProperty('--at', mac.volume + '%');
@@ -312,6 +317,7 @@ function heard(id, value) {
   if (id === 'microphone') { if (now.id === 'live') usual(); say(mac.live.muted ? 'Muted, for every app at once' : 'They hear you again'); }
   if (id === 'task-done') setTimeout(() => { const left = mac.tasks.today.filter((one) => one.n !== value).length; tell(left ? `${left} left` : 'All done', BONE, 2400); }, 420);
   if (/^task-(tomorrow|weekend|next-week)$/.test(id)) tell(id === 'task-tomorrow' ? 'Tomorrow' : 'Later', BONE, 2200);
+  if (id === 'session') { tell('Here it is', '#ff9f0a', 2600); setTimeout(() => { paint(); if (now.id === 'agents') usual(); }, 1600); }
   if (id === 'lock' || id === 'locked') usual();
   paint(); wake();
 }
@@ -342,6 +348,7 @@ const DO = {
   'do-run': () => { if (!mac.running.has('publish')) mac.run('open-publish'); },
   'do-play': () => mac.run('play'), 'do-next': () => mac.run('next'),
   'do-tick': () => { const [one] = mac.tasks.today; if (one) mac.run('task-done', one.n); else say('Nothing left to do today'); },
+  'do-answer': () => { const one = asking(); if (one) mac.run('session', one.pid); else { mac.asksAgain(); paint(); usual(); } },
   'do-mute': () => mac.run('microphone'), 'do-lock': () => { mac.lock(!mac.locked); },
 };
 for (const [id, act] of Object.entries(DO)) $(id).addEventListener('click', () => { if (mac) act(); });

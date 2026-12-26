@@ -46,6 +46,7 @@ The logs hold error texts. They do not record what you opened, played or typed.
 - **Tasks:** title, the first line of the description, project, labels, date and how it repeats. A link you typed into a task is part of that text. If they come from your notes: also the name of the note and of the folder, but not where they are. From Reminders: the name and colour of the list
 - **Meetings:** title, times, the name and colour of the calendar or group, and in the popup the place
 - **Microphone and camera:** whether one is in use, and the name of the app that listens. Never what is said or seen: the light does not open them. The one part that can is the screen recorder, which is off until you turn it on and records only after a tap on *Record*
+- **AI sessions and limits:** PhoneBox finds them on the computer and gives them to every page, whether Dekko's Agents page is on or not: the name and folder of the project, the agent and its model, what it does or waits for, and how much of your limits is used. Dekko adds nothing. PhoneBox asks Claude, Codex and other providers for the limits, with the sign-in you have on the computer
 - **The rest:** sound outputs, the song and its cover, your theme, how a command ended, and PhoneBox's own readings
 
 It does not get the addresses of your shortcuts, your commands, the links your meetings are joined with, Todoist ids, the paths of your notes, or any token.
@@ -55,6 +56,8 @@ Whoever can see the phone can read what is on it. Standby stays readable while t
 ## What Dekko can do on your computer
 
 Only what its buttons do, and that includes the commands you gave it: someone who can touch the phone can start them, as they can start your apps. The phone cannot change them. Any program that runs as you could already do the same.
+
+When you tap an AI session, the helper looks which programs started it, to find its window. If it runs in tmux or herdr, it reads from the session's environment which pane it is, and keeps none of it.
 
 Dekko opens no port for others unless you ask it to. An iPhone or iPad can only come in over your network, so `./dekko pair` and *Add an iPhone or iPad* ask first, and then let PhoneBox answer there on port 8766. That turns on PhoneBox's Wi-Fi access together with its panel for browsers, also if your phone hangs on a cable. It is encrypted with a certificate PhoneBox made itself, and lets in only browsers you paired with a code that works once, for five minutes. Such a browser sees and can do what the phone can. PhoneBox lists them under *Settings > General > Wi-Fi & Tailscale*, where you can end each of them. Uninstalling Dekko closes the port again, unless it was open before.
 
