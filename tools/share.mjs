@@ -23,6 +23,9 @@ const LOOK = `
   .opening { height: 630px !important; min-height: 0 !important; padding: 44px 48px 0 !important; } .stand { top: calc(53% - var(--wide) * .25) !important; }
   .opening h1, .tour h1 { width: auto !important; max-width: 505px !important; font-size: var(--big, 88px) !important; line-height: .92 !important; }
   h1.sign { top: 106px !important; font-size: 102px !important; }
+  .land #top { height: 100vh; padding: 0 !important; } .land #top :is(.lead, .acts, .why), #pick { display: none !important; }
+  .land h1 { position: absolute; z-index: 2; left: 48px; top: 122px; width: 520px; text-align: left; font-size: 104px !important; } .land h1 span { display: inline !important; }
+  .land #set { --p: 740px; position: absolute; left: calc(100vw - 740px); top: 112px; margin: 0 !important; }
   .tour header { margin-left: 48px !important; padding: 0 !important; height: 630px; display: flex; align-items: center; }
   body::after { content: "dekko.aroice.in"; position: fixed; z-index: 9; left: 48px; bottom: 32px; font-size: 25px; }
   .day .morning { height: 630px !important; } .day .say { padding: 122px 48px 0 !important; } .day :is(.lead, .acts) { display: none !important; } .day h1 { max-width: 800px !important; font-size: 84px !important; } .day .morning img { inset: auto -40px -46px auto !important; width: 1240px !important; } body.day::after { color: #f1eee6; }
