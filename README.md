@@ -245,4 +245,4 @@ Dekko never updates itself. It takes only releases that are signed with its key,
 
 Dekko is an independent project. It is not affiliated with or endorsed by Apple, PhoneBox, Todoist, Obsidian, Raycast or any app you put on it. Its look takes its cues from iOS; the drawings on its pages are its own.
 
-[Website](https://dekko.aroice.in) · [Guides](https://dekko.aroice.in/guides/) · [Blog](https://dekko.aroice.in/blog/) · [MIT licence](LICENSE) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
+[Website](https://dekko.aroice.in) · [Guides](https://dekko.aroice.in/guides/) · [Blog](https://dekko.aroice.in/blog/) · [MIT licence](LICENSE) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
