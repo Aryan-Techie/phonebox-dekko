@@ -130,7 +130,7 @@ Red at the edge of every page while an app uses your microphone or camera, with 
 
 <img src="docs/media/loop-tasks.webp" width="620" alt="Holding a task opens a menu that moves it to tomorrow">
 
-From Todoist, from Apple's Reminders, or from your own notes: an Obsidian vault, a Markdown file or a `todo.txt`. Tick a task off (you have six seconds to change your mind), tap to open it on the computer, hold to move it or set its priority. Optional. [Reminders](docs/SETUP.md#tasks-from-apples-reminders), [notes](docs/SETUP.md#tasks-from-your-notes)
+From Todoist, from Apple's Reminders, or from your own notes: an Obsidian vault, a Markdown file or a `todo.txt`. Tick a task off (you have six seconds to change your mind), tap to open it on the computer, hold to move it or set its priority. Drag the bar between the two lists to give one of them more room. Optional. [Reminders](docs/SETUP.md#tasks-from-apples-reminders), [notes](docs/SETUP.md#tasks-from-your-notes)
 
 ### Music
 

@@ -63,6 +63,7 @@ PhoneBox keeps the page on screen and its neighbours alive. So:
 | `dekko-locked`, `dekko-music` | `true` or `false`. Two PhoneBox rules turn the page on them |
 | `dekko-cover` | The cover as a square JPEG in a data address, below PhoneBox's 64 KB limit |
 | `dekko-tasks` | `{ today: [...], inbox: [...] }` |
+| `dekko-tasks-split` | What Today gets of the page, in percent: 28 to 72. Nothing is there until somebody moved the bar |
 | `dekko-meetings` | `{ calendars: [...], events: [...] }` |
 | `dekko-live` | `{ microphone: ["zoom.us"], camera, muted, canMute }`: what is in use |
 | `dekko-away`, `dekko-dark` | `true` when nobody has been there for a while. Two more rules: Standby, and PhoneBox's night screen |
