@@ -27,7 +27,7 @@ Not every desk has room for a phone on its side, and an iPad leans against a wal
 
 Now each page has a second layout. The icons stand in three columns with a dock below, and the cover sits above the song. It is the same page that rearranges itself, so nothing is missing in either. A browser follows your hand. In PhoneBox’s Android app you choose *Portrait* once, in its settings, or let it follow the phone.
 
-[Scroll through the front page](/#upright) and watch forty-nine phones do it.
+[Scroll through the tour](/tour/#upright) and watch forty-nine phones do it.
 
 ## What an old Safari can and cannot do
 
@@ -43,7 +43,7 @@ A real iPhone on a real desk. The pages ran in Safari’s engine, in the size of
 
 ## Getting it
 
-New here? [Three steps](/#install). Already have it:
+New here? [Here is how](/#install). Already have it:
 
 ```
 dekko update

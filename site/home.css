@@ -1,4 +1,4 @@
-/* The front page only: one real phone on a real table, photographed, with the working panel in its screen. Everything hangs under body.front.
+/* The tour only (/tour/, once the front page): one real phone on a real table, photographed, with the working panel in its screen. Everything hangs under body.front.
    Without a script it is the first photo with the text under it. home.js moves the phone, dims the room and changes the sign behind it. */
 
 .front { --floor: #0b0b0b; --bone: #f1eee6; --ground: var(--floor); --ink: var(--bone); --soft: #b3b0a8; --wide: min(60vw, 100svh); font-size: clamp(19px, min(1.25vw, 2.2svh), 27px); line-height: 1.42; }

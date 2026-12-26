@@ -38,7 +38,7 @@ Todoist works as before. Which other place should tasks come from? [Say so](http
 
 ## Getting it
 
-New here? [Three steps](/#install). Already have it:
+New here? [Here is how](/#install). Already have it:
 
 ```
 dekko update

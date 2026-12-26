@@ -1,4 +1,4 @@
-// The front page: one real phone. Three photos of it, the room of each and the phone cut out of it, and in its screen the panel that works.
+// The tour, /tour/: one real phone. Three photos of it, the room of each and the phone cut out of it, and in its screen the panel that works.
 // Every picture hangs on the four corners of that screen. Where they go, the phone goes: so one photo turns into the next while the light is low.
 // On a computer all of that follows the scrolling. A phone cannot draw so much for every step of a finger: there the text alone follows it, and at
 // the change of an act the light goes out for a moment, the next photo is put up, and the light comes back ("hand").

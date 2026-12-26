@@ -32,13 +32,13 @@ Both times can be changed, or turned off. [What burn-in is, and how long it take
 
 ## A website you can play with
 
-The old website explained Dekko. [The new one](/) is Dekko: the phone on it works, and the page around it is the computer it controls. Tap an icon, and a window opens. Play a song, and forty-eight other phones become the sea.
+The old website explained Dekko. [The new one](/tour/) is Dekko: the phone on it works, and the page around it is the computer it controls. Tap an icon, and a window opens. Play a song, and forty-eight other phones become the sea.
 
 [We wrote down how it is made](/blog/made-of-phones/). There is also a page for [each of 91 phones](/phones/), with the size its keys would have and what to know before you use it, and [eleven guides](/guides/) for questions that came up again and again.
 
 ## Getting it
 
-New here? [Start with these three steps](/#install). Already have it:
+New here? [Here is how](/#install). Already have it:
 
 ```
 dekko update
