@@ -9,7 +9,7 @@ const volume = volumeSlider($('volume'), {
     $('level').style.transform = 'scaleY(' + level / 100 + ')';
     setText($('percent'), isMuted ? 'Muted' : level + '%');
   },
-  tap: () => run('mute'),
+  tap: () => runAfter('volume', 'mute'),
 });
 
 function paintMuted(muted) {

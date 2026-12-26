@@ -153,6 +153,18 @@ describe('Mac controls and Standby', { concurrency: 3 }, () => {
     await until(async () => await deck.state('mac.muted'), 'mute');
   }));
 
+  it('a tap right after sliding still mutes, and it stays quiet', at({}, async (deck) => {
+    const controls = await open(deck, 'controls');
+    const [x, y] = await deck.middle(controls, '#volume');
+    await deck.drag([x, y], [x, y - 60], { ms: 200 });
+    await deck.tap(x, y);      // PhoneBox still holds the last level back
+    await until(async () => (await deck.state('runs')).includes('dekko-mute'), 'the tap arrives');
+    await deck.wait(400);
+    const runs = await deck.state('runs');
+    assert.equal(runs.at(-1), 'dekko-mute', 'nothing comes after it: ' + runs.slice(-3));
+    assert.equal(await deck.state('mac.muted'), true);
+  }));
+
   it('picks a sound output', at({}, async (deck) => {
     const controls = await open(deck, 'controls');
     await deck.press(controls, '.output[data-n="2"]');

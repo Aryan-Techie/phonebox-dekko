@@ -65,7 +65,19 @@ function onShape(fn) {
 // ---- the panel
 
 /** Runs one of Dekko's own PhoneBox shortcuts. Only its id and, at most, one number leave the page. */
-const run = (id, value) => panel.run(PREFIX + id, value);
+const run = (id, value) => {
+  if (value != null) valueAt[id] = performance.now();
+  panel.run(PREFIX + id, value);
+};
+const valueAt = {};
+const ARRIVED = 500;   // ms until a number has done its work for sure: PhoneBox may hold it for 300, and then a program has to start
+
+/** Runs `id` once the last number sent to `earlier` has arrived. One that came later would undo it: a level ends the silence. */
+const runAfter = (earlier, id) => {
+  const wait = (valueAt[earlier] || -ARRIVED) + ARRIVED - performance.now();
+  if (wait > 0) setTimeout(() => run(id), wait);
+  else run(id);
+};
 const openPage = (name) => panel.goto(PREFIX + name);
 
 let skew = 0;   // the Mac's clock minus the phone's

@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- **Mute right after moving the volume slider stays muted.** The last level could arrive after the tap and turn the sound back on. On Mac, Windows and Linux, in Controls and in Music
+- **The next song starts at its beginning,** also when you jumped in the song before it a moment ago
+
 ## 1.11.3 (2026-12-26)
 
 - **The end of a long log stays.** What a command of yours prints is kept up to 5 MB, and beyond that the file was emptied. If the command failed right then, the line that said why was gone. Now the last megabyte stays. Found by our own test, which failed once in forty runs

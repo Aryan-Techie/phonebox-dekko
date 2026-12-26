@@ -68,8 +68,9 @@ onVisible((on) => { if (on) { paintSong(); followSong(songPosition(), true); } }
 
 pressable($('keys'), '.key', {
   tap(node) {
-    run(node.id);
-    if (node.id !== 'play' || !media) return;
+    if (node.id !== 'play') return runAfter('seek', node.id);      // else the next song would start where the finger left this one
+    run('play');
+    if (!media) return;
     flipUntil = isPlaying() === media.playing ? Date.now() + 2500 : 0;
     paintSong();
   },
@@ -178,7 +179,7 @@ const volume = volumeSlider($('volume'), {
   },
 });
 $('mute').append(glyph('speaker'));
-pressable($('volume'), '#mute', { tap: () => run('mute') });
+pressable($('volume'), '#mute', { tap: () => runAfter('volume', 'mute') });
 
 // ---- lyrics from LRCLIB, asked for only while they are open. With times they follow the song line by line;
 // without them the lines are spread over its length.

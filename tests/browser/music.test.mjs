@@ -95,6 +95,24 @@ describe('Music and popups', { concurrency: 3 }, () => {
     assert.equal(await page.locator('#seek.drag').count(), 0);
   }));
 
+  // PhoneBox holds a number back for up to 300 ms, and a tap goes at once
+  it('a tap that a late number would undo waits for it', at('music', async (deck, page) => {
+    const runs = () => deck.state('runs'), [x, y] = await deck.middle(page, '#level');
+    await deck.drag([x, y], [x, y - 50], { ms: 200 });
+    await deck.press(page, '#mute');
+    await until(async () => (await runs()).includes('dekko-mute'), 'mute');
+    await deck.wait(400);
+    assert.equal((await runs()).at(-1), 'dekko-mute', 'after the last level: ' + (await runs()).slice(-3));
+    assert.equal(await deck.state('mac.muted'), true);
+    const box = await page.locator('#bar').boundingBox(), middle = box.y + box.height / 2;
+    await deck.tap(box.x + box.width / 3, middle);
+    await deck.tap(box.x + box.width / 2, middle);
+    await deck.press(page, '#next');
+    await until(async () => (await runs()).includes('dekko-next'), 'the next song');
+    await deck.wait(400);
+    assert.equal((await runs()).at(-1), 'dekko-next', 'after the last jump: ' + (await runs()).slice(-3));
+  }));
+
   it('a jump holds while the player still says where it was', at('music', async (deck, page) => {
     await deck.tab.evaluate(() => {      // a player that takes a second and a half
       const { mac } = window.demo, run = mac.run;

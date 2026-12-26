@@ -131,12 +131,14 @@ test('the layers above and below Shortcuts fill a standing phone, and leave agai
   const deck = await open('shortcuts', 390, 844), { frame, tab } = deck;
   const layers = () => frame.evaluate(() => Object.fromEntries([...document.querySelectorAll('iframe')].map((node) => { const box = node.getBoundingClientRect(); return [node.title, [Math.round(box.top) || 0, box.width, box.height]]; })));
   await swipe(frame, [200, 60], [200, 520]);
-  await until(async () => (await layers()).controls?.[0] === 0, 'Controls comes down');
+  // on a slow computer it once said 0 and was still 7 px away a moment later, so it has to say so twice
+  const there = async (name) => { const at = async () => (await layers())[name]?.[0] === 0; if (!await at()) return false; await tab.waitForTimeout(120); return at(); };
+  await until(() => there('controls'), 'Controls comes down');
   assert.deepEqual((await layers()).controls, [0, 390, 844]);
   await swipe(await frameOf(tab, 'controls'), [200, 700], [200, 200]);
   await until(async () => (await layers()).controls?.[0] !== 0, 'and leaves');
   await swipe(frame, [200, 700], [200, 200]);
-  await until(async () => (await layers()).standby?.[0] === 0, 'Standby comes up');
+  await until(() => there('standby'), 'Standby comes up');
   assert.deepEqual(deck.errors, []);
   await deck.close();
 });
