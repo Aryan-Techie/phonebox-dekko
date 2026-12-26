@@ -152,6 +152,19 @@ dd { margin: 8px 0 34px; }
   .asked + .asked { margin-top: 50px; }
 }
 
+/* under a finger: a phone draws all that lies on top of each other anew while the page moves, so the light on the wall is mixed
+   into a second picture of the room, once. On a computer it is two layers over the first, blended and masked, each four times as wide as the phone */
+@media (pointer: coarse) {
+  .side { --room: url(desk/side-room-small.webp); } .desk { --room: url(desk/desk-room-small.webp); } .clock { --room: url(desk/clock-room-small.webp); }
+  .stand :is(.tint, .shine) { display: none; }
+  @supports (color: color-mix(in srgb, red 50%, blue)) {
+    .stand .tint { --at: circle at calc(var(--wide) * var(--rx)) calc(var(--wide) * var(--ry)); display: block; left: calc(50% - var(--wide) * var(--rx)); top: calc(50% - var(--wide) * var(--ry)); width: calc(var(--wide) * var(--rw)); height: calc(var(--wide) * var(--rh)); translate: none;
+      background: linear-gradient(rgb(11 11 11 / calc(1 - var(--lamp, .74))) 0 0), radial-gradient(var(--at), color-mix(in srgb, var(--light) 50%, transparent) 20%, transparent calc(var(--wide) * .95)), radial-gradient(var(--at), var(--light), color-mix(in srgb, var(--light) 72%, transparent) calc(var(--wide) * .7), color-mix(in srgb, var(--light) 8%, transparent) calc(var(--wide) * 1.5)), var(--room) 0 0 / 100% 100%;
+      background-blend-mode: normal, screen, color, normal; mix-blend-mode: normal; -webkit-mask-image: none; mask-image: none; opacity: var(--much, 0); transition: opacity .4s; }
+  }
+}
+@media (pointer: coarse) and (max-width: 899px) { .stand .room { -webkit-mask-image: none; mask-image: none; } }      /* its soft end is outside the window there */
+
 /* a phone on its side: the photo beside the heading again, as on a computer */
 @media (max-width: 960px) and (max-height: 520px) and (min-aspect-ratio: 21/20) {
   .inner:not(.write) .opening { --wide: min(46vw, 92svh); display: flex; min-height: 100svh; padding: 66px var(--side) 20px; }

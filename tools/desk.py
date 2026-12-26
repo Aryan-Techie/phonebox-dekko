@@ -100,10 +100,11 @@ def wider(photo, edge, shade):
     return big * (1 - down) + FLOOR * down, wall
 
 
-def write(name, picture, quality):
+def write(name, picture, quality, wide=0):
+    """`wide`: made smaller, to so many pixels."""
     path = Path(tempfile.gettempdir()) / f"{name}.png"
     cv2.imwrite(str(path), np.clip(picture + .5, 0, 255).astype(np.uint8))
-    subprocess.run(["cwebp", "-quiet", "-metadata", "none", "-m", "6", "-q", str(quality), "-alpha_q", "90", str(path), "-o", str(OUT / f"{name}.webp")], check=True)
+    subprocess.run(["cwebp", "-quiet", "-metadata", "none", "-m", "6", "-q", str(quality), "-alpha_q", "90", *(["-resize", str(wide), "0"] if wide else []), str(path), "-o", str(OUT / f"{name}.webp")], check=True)
     path.unlink()
     print(name, (OUT / f"{name}.webp").stat().st_size // 1024, "KB")
 
@@ -167,6 +168,7 @@ def main():
             write(f"{name}-phone", bodies[name], 90)
             room, wall = wider(np.clip(calm * cover[..., None], 0, 255), int(x1) + 6, shade)
             write(f"{name}-room", room, 82)
+            write(f"{name}-room-small", room, 82, 1536)      # for a phone: it shows a third of the width, and has to unpack all of it
             places[name] = {"room": [room.shape[1], room.shape[0]], "phone": [int(x0 + LEFT), int(y0 + TOP), int(x1 - x0), int(y1 - y0)],
                             "screen": [[round(x + LEFT, 2), round(y + TOP, 2)] for x, y in corners], "wall": [round(float(v)) for v in wall[::-1]]}
     for name, scene in SHOWN.items():

@@ -65,7 +65,7 @@ h1.sign.gone { opacity: 0; transition: none; }      /* it is dark then: a slow o
 .key.lamp i { width: 12px; height: 12px; border-radius: 50%; background: #ff2d20; box-shadow: 0 0 9px #ff2d20, inset 0 0 2px #fff9; }
 .key.lamp b { font-weight: inherit; min-width: 4.4em; text-align: left; }
 .key.lamp[aria-pressed="true"] i { background: #5a1a16; box-shadow: inset 0 1px 2px #0009; }
-.front #head .button { padding: 12px 17px 8px; border-radius: 11px; background: var(--bone); color: #121211; }
+.front #head .button { padding-inline: 17px; border-radius: 11px; background: var(--bone); color: #121211; }
 
 .fader { display: flex; align-items: center; gap: 16px; margin-top: 18px; font-weight: 540; }
 .fader input { flex: 1; min-width: 0; height: 40px; margin: 0; background: none; appearance: none; -webkit-appearance: none; cursor: grab; }
@@ -136,6 +136,29 @@ h1.sign.gone { opacity: 0; transition: none; }      /* it is dark then: a slow o
   .copy, .right .copy { bottom: 18px; } .copy .small { display: none; } .front .copy h2 { font-size: min(8vw, 30px); margin-bottom: 7px; } .front .acts, .fader { margin-top: 12px !important; }
   .front #finder input { height: 48px; margin-top: 12px; } .front #fits { min-height: 30px; margin-top: 8px; }
 }
+
+/* ---- under a finger (home.js, "hand"). A phone draws all that is on top of each other anew for every step of a finger, so here is nothing blended,
+   filtered or larger than it is seen, and only the text moves. Between two acts the light goes out */
+@media (pointer: coarse) {
+  #rooms { background-image: url(/desk/side-room-small.webp); }
+  #rooms, #shine { z-index: -1; }
+  :is(#rooms, #bodies) img { position: absolute; left: 0; top: 0; max-width: none; transform-origin: 0 0; visibility: hidden; }
+  #bodies img { will-change: transform; }      /* it lies over the working panel: a layer as large as the phone, and not as the window */
+  #tint, #shine { mix-blend-mode: normal; background: none; transition: opacity .4s; will-change: opacity; }      /* home.js mixes the light into a picture of the room, once, and only fades it in */
+  #dusk { transition: opacity .4s; }
+  #wall { will-change: auto; }
+  #grain { display: none; }
+  #stage::after { content: ""; position: absolute; inset: 0; background: #050506; opacity: 0; visibility: hidden; transition: opacity .34s ease-out, visibility 0s .34s; }
+  #stage.dark::after { opacity: .98; visibility: visible; transition: opacity .18s ease-in; }
+  .js .sheet { visibility: hidden; transition: opacity .2s, visibility 0s .2s; }
+  .js .sheet.now, .js:not(.placed) #top .sheet { opacity: 1; visibility: visible; transition: opacity .3s; }
+  .front [data-act] { height: 165svh; }
+  .fader input { height: 46px; }
+  .front #fits { padding-block: 4px; } .front #fits > a { padding: 12px 0 9px; }
+}
+@media (pointer: coarse) and (max-aspect-ratio: 21/20) { .front #dots { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 9px; max-width: 400px; } #dots button.key > span { height: 40px; } }
+@media (pointer: coarse) and (prefers-reduced-motion: reduce) { #stage *, #stage::after, .js .sheet { transition: none !important; } }
+
 @media (max-width: 420px) { .key > span { padding: 15px 14px 10px; font-size: 16px; } }
 @media (pointer: coarse) and (max-width: 940px) { .command, .js .systems, .front [data-for] { display: none; } .front #carry { display: inline-block; } }      /* a command is of no use on a phone */
 /* a phone on its side */

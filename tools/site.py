@@ -180,11 +180,23 @@ def modules(page):
     return "".join(f'<link rel="modulepreload" href="/{name}">\n' for name in found)
 
 
-def write(out, where, body, title, description, share="media/social-preview.png", kind="website", data=(), look="", scripts="", extra=()):
-    """`where` is the address, such as /guides/standby/. `extra`: styles, fonts and pictures that only this page has, loaded before its first picture."""
-    first = "".join(f'<link rel="preload" href="/{name}" as="font" type="font/woff2" crossorigin>\n' if name.endswith(".woff2") else f'<link rel="preload" href="/{name}" as="image">\n' if name.endswith(".webp") else f'<link rel="stylesheet" href="/{name}">\n' for name in extra)
+def early(name):
+    """The line that loads a style, a font or a picture before the page asks for it. A phone gets the small picture, where there is one."""
+    if name.endswith(".woff2"):
+        return f'<link rel="preload" href="/{name}" as="font" type="font/woff2" crossorigin>\n'
+    if name.endswith(".css"):
+        return f'<link rel="stylesheet" href="/{name}">\n'
+    small = name.replace(".webp", "-small.webp")
+    if not (SITE / small).exists():
+        return f'<link rel="preload" href="/{name}" as="image">\n'
+    return f'<link rel="preload" href="/{name}" as="image" media="not all and (pointer: coarse)">\n<link rel="preload" href="/{small}" as="image" media="(pointer: coarse)">\n'
+
+
+def write(out, where, body, title, description, share="media/social-preview.png", kind="website", data=(), look="", scripts="", extra=(), colour="#0b0b0b"):
+    """`where` is the address, such as /guides/standby/. `extra`: styles, fonts and pictures that only this page has, loaded before its first picture. `colour`: what a phone's browser paints around the page."""
+    first = "".join(early(name) for name in extra)
     active = {key: ' aria-current="page"' if where.startswith(f"/{key}/") else "" for key in ("features", "phones", "guides", "blog", "questions", "about", "try")}
-    parts = {"title": html.escape(title), "description": html.escape(description), "address": HOME + where, "share": f"{HOME}/{share}", "share_wide": "1200" if "/share/" in share else "1280", "share_high": "630" if "/share/" in share else "640", "kind": kind, "class": look, "modules": first + modules(body + scripts), "data": facts(*data), "body": body, "foot": fill("foot", {}), "scripts": scripts, **{"on_" + key: value for key, value in active.items()}}
+    parts = {"title": html.escape(title), "description": html.escape(description), "address": HOME + where, "share": f"{HOME}/{share}", "share_wide": "1200" if "/share/" in share else "1280", "share_high": "630" if "/share/" in share else "640", "kind": kind, "colour": colour, "class": look, "modules": first + modules(body + scripts), "data": facts(*data), "body": body, "foot": fill("foot", {}), "scripts": scripts, **{"on_" + key: value for key, value in active.items()}}
     path = out / where.strip("/") / "index.html" if not where.endswith(".html") else out / where.strip("/")
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(fill("frame", parts), encoding="utf-8")
@@ -287,7 +299,7 @@ def build(out):
         data = [WEBSITE, APP] if name == "index" else [APP] if name == "features" else [questions(body)] if name == "questions" else []
         if name not in ("index", "404"):
             data.append(crumbs((top.get("name", top["title"]), where)))
-        write(out, where, body, top["title"], top["description"], share_picture(name), "website", data, top.get("class", "inner"), top.get("scripts", ""), top.get("extra", "").split())
+        write(out, where, body, top["title"], top["description"], share_picture(name), "website", data, top.get("class", "inner"), top.get("scripts", ""), top.get("extra", "").split(), top.get("colour", "#0b0b0b"))
     for one in all_:
         article(out, one, all_)
     (out / "phones.js").write_text("export default " + json.dumps(phones, ensure_ascii=False, separators=(",", ":")) + ";\n", encoding="utf-8")

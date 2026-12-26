@@ -1,5 +1,7 @@
 // The front page: one real phone. Three photos of it, the room of each and the phone cut out of it, and in its screen the panel that works.
 // Every picture hangs on the four corners of that screen. Where they go, the phone goes: so one photo turns into the next while the light is low.
+// On a computer all of that follows the scrolling. A phone cannot draw so much for every step of a finger: there the text alone follows it, and at
+// the change of an act the light goes out for a moment, the next photo is put up, and the light comes back ("hand").
 import { APPS } from './apps.js';
 import { calm } from './calm.js';
 import { PLACES } from './places.js';
@@ -8,7 +10,8 @@ import { boxFor, css, finger, inverse, laid, square, times } from './screen.js';
 const $ = (id) => document.getElementById(id), root = document.documentElement, body = document.body;
 const el = (tag, props = {}, ...kids) => { const node = Object.assign(document.createElement(tag), props); node.append(...kids); return node; };
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), mix = (a, b, t) => a + (b - a) * t, soft = (t) => { t = clamp(t); return t * t * (3 - 2 * t); };
-const phone = $('phone'), frame = $('demo'), glass = $('glass'), wall = $('wall'), title = document.querySelector('h1.sign'), words = $('words'), note = $('note'), after = $('after');
+const hand = matchMedia('(pointer: coarse)').matches;      // home.css asks the same
+const phone = $('phone'), stage = $('stage'), frame = $('demo'), glass = $('glass'), wall = $('wall'), title = document.querySelector('h1.sign'), words = $('words'), note = $('note'), after = $('after');
 
 // ---- the acts: which photo, whether it is seen in a mirror, how much light is left in the room, and the sign on the wall
 const ACTS = {
@@ -32,6 +35,12 @@ const swap = ([a, b, c, d]) => [b, a, d, c];
 const looks = new Map();
 function look({ scene, flip }) {
   const key = scene + (flip ? '-' : '');
+  if (!looks.has(key) && hand) {      // as large as they are seen, not as large as the photo is: Safari keeps every pixel of a box, however small it is drawn
+    const one = { room: el('img', { src: `/desk/${scene}-room-small.webp`, alt: '' }), body: el('img', { src: `/desk/${scene}-phone.webp`, alt: '' }) };
+    one.ready = Promise.all([one.room.decode(), one.body.decode()]).catch(() => {});
+    $('rooms').append(one.room); $('bodies').append(one.body);
+    looks.set(key, one);
+  }
   if (!looks.has(key)) {
     const { room, phone: [x, y, w, h], screen } = PLACES[scene];
     const one = { room: el('i'), body: el('i'), home: inverse(square(screen.map(([a, b]) => [a - x, b - y]))) };
@@ -56,6 +65,7 @@ function place(act) {
   const corners = screen.map(([a, b]) => [x + f * a, y + s * b]);
   act.quad = act.flip ? swap(corners) : corners;
   act.room = `translate(${x}px,${y}px) scale(${f},${s})`;
+  act.photo = { x, y, f, s };
   act.top = (at_) => { const [[x0, y0], [x1, y1]] = act.quad; return mix(y0, y1, clamp((at_ - x0) / (x1 - x0))) - wide * .034; };      // the upper edge of its case
   act.reach = [Math.min(...act.quad.map((p) => p[0])), Math.max(...act.quad.map((p) => p[0]))];
   act.wide = wide; act.side = side; act.middle = [cx, cy];
@@ -77,8 +87,8 @@ for (const act of acts) if (act.sign) { const sign = el('span', { className: 'si
 const told = el('span', { className: 'sign down' }, el('b')); words.append(told);
 
 function measure() {
-  const probe = $('stage').getBoundingClientRect();
-  W = root.clientWidth; H = Math.min(innerHeight, probe.height) || innerHeight; tall = W / H <= 1.05;
+  const width = root.clientWidth, height = hand ? sections[0].firstElementChild.offsetHeight : Math.min(innerHeight, stage.getBoundingClientRect().height) || innerHeight;      // a sheet is 100svh high: that stays when a phone folds its address bar away
+  W = width; H = height; tall = W / H <= 1.05;
   if (!base) { const line = el('span', { className: 'sign' }, el('b', { textContent: 'H' })), foot = el('i'); foot.style.cssText = 'display:inline-block;width:1px;height:0'; line.firstChild.append(foot); words.append(line); base = (foot.getBoundingClientRect().bottom - line.getBoundingClientRect().top) / 100; line.remove(); }
   for (const act of acts) { place(act); act.from = act.node.getBoundingClientRect().top + scrollY; if (signs.has(act.id)) hang(signs.get(act.id), act); }
   acts.forEach((act, i) => {      // the way to the next act: the last window's height before it. The last one is prepared while the table covers the room
@@ -90,8 +100,17 @@ function measure() {
   });
   const size = boxFor(acts[0].wide);
   if (size[0] !== box[0]) { box = size; phone.style.width = size[0] + 'px'; phone.style.height = size[1] + 'px'; }
+  after.from = after.getBoundingClientRect().top + scrollY; after.to = after.from + after.offsetHeight;
   if (told.dataset.label) hang(told, now);
+  if (hand) put();
   wake();
+}
+
+/** The sign of this act, and none of the others. */
+function raise() {
+  title.classList.toggle('gone', now.id !== 'top');      // not hidden: it stays the page's heading for a screen reader
+  for (const [id, sign] of signs) sign.style.visibility = id === now.id ? 'visible' : 'hidden';
+  told.style.visibility = told.dataset.label ? 'visible' : 'hidden';
 }
 
 // ---- one picture of it
@@ -139,9 +158,7 @@ function draw(time) {
   $('shine').style.cssText = `opacity:${(glow.strength * .5).toFixed(3)};background:radial-gradient(circle at ${cx | 0}px ${cy - a.wide * .1 | 0}px,rgb(${colour}) ${a.wide * .2 | 0}px,rgba(${colour},0) ${a.wide * .95 | 0}px)`;
 
   // the sign: it changes while it is dark
-  title.classList.toggle('gone', now.id !== 'top');      // not hidden: it stays the page's heading for a screen reader
-  for (const [id, sign] of signs) sign.style.visibility = id === now.id ? 'visible' : 'hidden';
-  told.style.visibility = told.dataset.label ? 'visible' : 'hidden';
+  raise();
   lean.x = mix(lean.x, lean.toX, slow); lean.y = mix(lean.y, lean.toY, slow);
   wall.style.transform = lean.x || lean.y ? `translate(${(lean.x * -13).toFixed(2)}px,${(lean.y * -5).toFixed(2)}px)` : '';
 
@@ -150,7 +167,7 @@ function draw(time) {
     const seen = act === a ? (b === acts.at(-1) ? 1 : 1 - soft(t / .3)) : act === b ? soft((t - .7) / .28) : 0;
     if (act.seen !== seen) { act.seen = seen; act.sheet.style.opacity = seen; act.sheet.style.visibility = seen ? '' : 'hidden'; act.sheet.classList.toggle('now', seen > .5); }
   });
-  body.classList.toggle('past', scrollY > after.offsetTop - 60 && scrollY < after.offsetTop + after.offsetHeight - 60);
+  body.classList.toggle('past', scrollY > after.from - 60 && scrollY < after.to - 60);
   body.dataset.now = now.id;
   body.classList.add('placed');
 
@@ -158,8 +175,66 @@ function draw(time) {
     || glow.colour.some((v, k) => Math.abs(v - glow.to.colour[k]) > 1) || (now.id === 'music' && window.sound?.state.heard);
   if (moving && !document.hidden) wake();
 }
-function wake() { if (!asked) asked = requestAnimationFrame(draw); }
-function shine(hex, strength, room = 1) { if (hex) glow.to.colour = rgb(hex); glow.to.strength = strength; glow.room = room; wake(); }
+function wake() { if (!asked) asked = requestAnimationFrame(hand ? step : draw); }
+function shine(hex, strength, room = 1) { if (hand) cast(hex, strength, room); else { if (hex) glow.to.colour = rgb(hex); glow.to.strength = strength; glow.room = room; wake(); } }
+
+// ---- the same on a phone. While a finger scrolls, nothing here is written until another act is reached
+const lamps = [$('tint'), $('shine')].map((node) => ({ node, act: '', hex: '' }));
+let read = null, lamp = 0, covered = false, past = false;
+function step() {
+  asked = 0;
+  const y = scrollY;
+  let i = acts.findIndex((act) => y < act.stop);
+  if (i < 0) i = acts.length - 1;
+  const a = acts[i], b = acts[i + 1], t = b ? clamp((y - a.start) / (a.stop - a.start)) : 0, last = b === acts.at(-1);
+  const text = t < (last ? .5 : .16) ? a : t > (last ? .5 : .62) ? b : null, here = t > .5 ? b : a;
+  if (text !== read) { read?.sheet.classList.remove('now'); text?.sheet.classList.add('now'); read = text; }
+  if (covered !== (y > after.from + 8 && y < after.to - H - 200)) { covered = !covered; stage.style.visibility = covered ? 'hidden' : ''; }      // the table lies over all of it
+  if (past !== (y > after.from - 60 && y < after.to - 60)) { past = !past; body.classList.toggle('past', past); }
+  if (here !== now) { now = here; change(); }
+}
+/** The light goes out, the next photo is put up, the light comes back. Whoever goes on scrolling meets the light where they stop. */
+function change() {
+  const wanted = now, dark = new Promise((done) => setTimeout(done, calm || covered ? 0 : 190));
+  stage.classList.add('dark');
+  Promise.all([dark, Promise.race([look(wanted).ready, new Promise((done) => setTimeout(done, 900))])]).then(() => {
+    if (wanted !== now) return;      // another act was reached meanwhile, and brings the light back itself
+    arrive(); put();
+    requestAnimationFrame(() => { if (wanted === now) stage.classList.remove('dark'); });
+  });
+}
+/** Everything of an act where it belongs. */
+function put() {
+  const { x, y, f, s } = now.photo, one = look(now), { room, phone: [left, top, wide, high] } = PLACES[now.scene];
+  matrix = laid(now.quad, box);
+  phone.style.transform = css(matrix);
+  for (const other of looks.values()) other.room.style.visibility = other.body.style.visibility = other === one ? 'visible' : 'hidden';
+  Object.assign(one.room.style, { width: `${room[0] * s}px`, height: `${room[1] * s}px`, transform: `translate(${x}px,${y}px) scale(${Math.sign(f)},1)` });
+  Object.assign(one.body.style, { width: `${wide * s}px`, height: `${high * s}px`, transform: `translate(${x + left * f}px,${y + top * s}px) scale(${Math.sign(f)},1)` });
+  for (const each of lamps) if (each.act !== now.id) { each.act = ''; Object.assign(each.node.style, { visibility: 'hidden', opacity: 0, background: 'none' }); }      // the wall of another photo
+  raise();
+  body.dataset.now = now.id;
+  one.ready.then(() => body.classList.add('placed'));      // until then home.css shows the first room
+}
+/** The light of the screen on the wall. It is mixed into a second picture of the room, once, and that one fades in over the first: two of them, so that one colour can follow another. */
+function cast(hex, strength, room) {
+  if (hex && (lamps[lamp].hex !== hex || lamps[lamp].act !== now.id)) {
+    lamps[lamp].node.style.opacity = 0;
+    lamp = 1 - lamp;
+    Object.assign(lamps[lamp], { hex, act: now.id });
+    const { x, y, f, s } = now.photo, turned = f < 0, [width, height] = PLACES[now.scene].room, colour = rgb(hex).join(), w = now.wide, low = y + height * s, at = (up) => `circle at ${turned ? W - now.middle[0] : now.middle[0]}px ${now.middle[1] - w * up}px`;
+    Object.assign(lamps[lamp].node.style, {      // as large as the window, and turned around in it: a layer of its own should not be larger than what is seen
+      visibility: 'visible', transform: turned ? 'scale(-1,1)' : '',
+      background: `linear-gradient(#0b0b0b00 ${low - w * .5}px,#0b0b0b ${low - w * .06}px),radial-gradient(${at(.1)},rgba(${colour},.5) ${w * .2}px,rgba(${colour},0) ${w * .95}px),radial-gradient(${at(0)},rgba(${colour},.95),rgba(${colour},.71) ${w * .7}px,rgba(${colour},.19) ${w * 1.5}px),`
+        + `url(/desk/${now.scene}-room-small.webp) ${turned ? W - x : x}px ${y}px / ${width * s}px ${height * s}px no-repeat`,
+      backgroundBlendMode: 'normal, screen, color, normal',
+    });
+  }
+  lamps[lamp].node.style.opacity = strength;
+  const lit = Math.min(1, now.light * room);
+  $('dusk').style.opacity = 1 - lit;
+  look(now).body.style.filter = lit < .7 ? `brightness(${(.34 + lit * .82).toFixed(2)})` : '';
+}
 
 // ---- what a tap on the phone does to the wall
 let telling = 0;
@@ -171,12 +246,12 @@ function tell(label, colour = BONE, ms = 2600) {
   told.classList.add('down'); void told.offsetWidth; told.classList.remove('down');
   title.classList.add('down'); signs.get(now.id)?.classList.add('down');
   telling = setTimeout(quiet, ms);
-  wake();
+  raise(); wake();
 }
 function quiet() {
   clearTimeout(telling);
   told.classList.add('down'); title.classList.remove('down'); for (const sign of signs.values()) sign.classList.remove('down');
-  telling = setTimeout(() => { told.dataset.label = ''; wake(); }, 300);
+  telling = setTimeout(() => { told.dataset.label = ''; raise(); }, 300);
   usual(); wake();
 }
 const COVERS = ['#ff7a45', '#35b8a4', '#7a63ff'];
@@ -318,7 +393,7 @@ addEventListener('scroll', wake, { passive: true });
 addEventListener('resize', measure);
 document.addEventListener('visibilitychange', wake);
 new ResizeObserver(measure).observe(after);
-measure(); draw(performance.now());
+measure(); if (hand) step(); else draw(performance.now());
 document.fonts.ready.then(() => { base = 0; measure(); });
 frame.addEventListener('load', start);
 const begin = () => { frame.src = '/demo.html?bare'; };
