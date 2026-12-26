@@ -21,7 +21,8 @@ enum Sessions {
                app.activationPolicy == .regular, let url = app.bundleURL {
                 if let terminal = info(process).flatMap(terminal) { selectTab(terminal, in: app.bundleIdentifier) }
                 let several = NSWorkspace.shared.runningApplications.filter { $0.bundleURL == url }.count > 1
-                if several { app.activate() } else { start("/usr/bin/open", ["-a", url.path])?.waitUntilExit() }      // open also brings back a window in the Dock
+                let window = several ? nil : folder(process).flatMap { Editors.window(with: $0, in: app) }
+                if several { app.activate() } else { start("/usr/bin/open", ["-a", url.path] + [window].compactMap { $0 })?.waitUntilExit() }      // open also brings back a window in the Dock
                 return true
             }
             one = pid_t(about.pbi_ppid)
@@ -147,8 +148,16 @@ enum Sessions {
         about.e_tdev == UInt32.max || about.e_tdev == 0 ? nil : devname(dev_t(bitPattern: about.e_tdev), S_IFCHR).map { "/dev/" + String(cString: $0) }
     }
 
+    /// The folder it works in.
+    private static func folder(_ process: pid_t) -> String? {
+        var about = proc_vnodepathinfo()
+        let size = Int32(MemoryLayout<proc_vnodepathinfo>.size)
+        guard proc_pidinfo(process, PROC_PIDVNODEPATHINFO, 0, &about, size) == size else { return nil }
+        return withUnsafeBytes(of: about.pvi_cdir.vip_path) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) }
+    }
+
     /// macOS gives one block: how many arguments, the program, the arguments, the environment.
-    private static func texts(_ process: pid_t) -> [String] {
+    static func texts(_ process: pid_t) -> [String] {
         var what = [CTL_KERN, KERN_PROCARGS2, process], size = 0
         guard sysctl(&what, 3, nil, &size, nil, 0) == 0, size > 4 else { return [] }
         var bytes = [UInt8](repeating: 0, count: size)

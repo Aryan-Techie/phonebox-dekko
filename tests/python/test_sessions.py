@@ -16,8 +16,11 @@ from dekko_helper import sessions  # noqa: E402
 
 Window = namedtuple("Window", "id title order process")
 # 50 is a terminal with three windows, 60 another one. 10 runs in a shell in the first; 20 in tmux, which 30 shows in the second
-PARENTS = {10: 11, 11: 50, 50: 1, 20: 21, 21: 1, 30: 31, 31: 60, 60: 1, 40: 41, 41: 40}
-WINDOWS = [Window("a", "notes", 0, 50), Window("b", "* Tide clock", 1, 50), Window("c", "logs", 2, 50), Window("d", "shell", 3, 60)]
+# 70 is an editor with a window for each folder, and 12 runs in its terminal
+PARENTS = {10: 11, 11: 50, 50: 1, 20: 21, 21: 1, 30: 31, 31: 60, 60: 1, 40: 41, 41: 40, 12: 70, 70: 1}
+WINDOWS = [Window("a", "notes", 0, 50), Window("b", "* Tide clock", 1, 50), Window("c", "logs", 2, 50), Window("d", "shell", 3, 60),
+           Window("e", "● tide-clock.md - notes - Visual Studio Code", 4, 70), Window("f", "page.js - tide-clock - Visual Studio Code", 5, 70),
+           Window("g", "work (Workspace) - Visual Studio Code [Administrator]", 6, 70)]
 FAKE = """#!/bin/sh
 echo "$(basename "$0") $HERDR_SOCKET_PATH $*" >> "$LOG"
 case "$*" in *display-message*) echo '$2';; *list-clients*) printf '%s\\n' "$CLIENTS";; *"agent focus w1:p4"*) echo '{"result":{}}';; *agent*) echo '{"error":{}}' >&2;; esac
@@ -27,7 +30,7 @@ case "$*" in *display-message*) echo '$2';; *list-clients*) printf '%s\\n' "$CLI
 @unittest.skipIf(os.name == "nt", "tmux and herdr are not on Windows")
 class Sessions(unittest.TestCase):
     def setUp(self):
-        self.shown, self.environments, self.words = [], {}, {}
+        self.shown, self.environments, self.words, self.places = [], {}, {}, {}
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.folder = Path(folder.name)
@@ -39,14 +42,14 @@ class Sessions(unittest.TestCase):
         parts = {
             "desktop": SimpleNamespace(find=lambda: SimpleNamespace(windows=lambda: WINDOWS, show=lambda window: self.shown.append(window.id))),
             "processes": SimpleNamespace(parents=lambda: PARENTS, environment=lambda process: self.environments.get(process, {}), words=lambda process: self.words.get(process, []),
-                                         named=lambda name: sorted(self.words)),
+                                         named=lambda name: sorted(self.words), folder=self.places.get),
         }
         for patch in (mock.patch.object(sessions, "part", parts.get), mock.patch.object(sessions, "FOLDERS", str(self.folder)), mock.patch.dict(os.environ, LOG=str(self.log), CLIENTS="")):
             patch.start()
             self.addCleanup(patch.stop)
 
-    def show(self, process, title=None, listed=True):
-        sessions.show(process, SimpleNamespace(json=lambda path: {"sessions": [{"id": "x"}, {"pid": process, "title": title}] if listed else []}))
+    def show(self, process, title=None, listed=True, project=None):
+        sessions.show(process, SimpleNamespace(json=lambda path: {"sessions": [{"id": "x"}, {"pid": process, "title": title, "project": project}] if listed else []}))
         return self.shown
 
     def called(self):
@@ -55,6 +58,13 @@ class Sessions(unittest.TestCase):
     def test_the_terminal_it_was_started_in(self):
         self.assertEqual(self.show(10), ["a"], "the one used last")
         self.assertEqual(self.show(10, "Tide clock"), ["a", "b"], "its title says which")
+
+    def test_the_window_of_its_folder(self):
+        for place, window in (("/home/me/work/tide-clock", "f"), ("/home/me/work/tide-clock/src", "f"), ("/home/me/work/other", "g"), ("/srv", "e"), (None, "e")):
+            self.places[12] = place
+            self.assertEqual(self.show(12)[-1], window, place)
+        self.assertEqual(self.show(12, project="tide-clock")[-1], "f", "Windows says no folder, PhoneBox says its name")
+        self.assertEqual(self.show(12, "notes", project="tide-clock")[-1], "e", "the session's title comes first")
 
     def test_only_what_phonebox_lists(self):
         with self.assertRaises(SystemExit), mock.patch("sys.stderr"):
@@ -108,5 +118,6 @@ class Processes(unittest.TestCase):
             self.assertIn(child.pid, processes.named("sleep"))
             self.assertEqual(processes.environment(child.pid), {"TMUX_PANE": "%1", "EMPTY": ""})
             self.assertEqual(processes.words(child.pid)[1], "20")
+            self.assertEqual(processes.folder(child.pid), os.getcwd())
             child.kill()
-        self.assertEqual(processes.environment(child.pid), {})
+        self.assertEqual((processes.environment(child.pid), processes.folder(child.pid)), ({}, None))

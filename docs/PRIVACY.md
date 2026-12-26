@@ -57,7 +57,7 @@ Whoever can see the phone can read what is on it. Standby stays readable while t
 
 Only what its buttons do, and that includes the commands you gave it: someone who can touch the phone can start them, as they can start your apps. The phone cannot change them. Any program that runs as you could already do the same.
 
-When you tap an AI session, the helper looks which programs started it, to find its window. If it runs in tmux or herdr, it reads from the session's environment which pane it is, and keeps none of it.
+When you tap an AI session, the helper looks which programs started it, to find its window. If it runs in tmux or herdr, it reads from the session's environment which pane it is, and keeps none of it. If it runs in VS Code or an editor made from it, on a Mac, it reads which folders that editor has open, from the editor's own file, to choose the window. That goes nowhere either.
 
 Dekko opens no port for others unless you ask it to. An iPhone or iPad can only come in over your network, so `./dekko pair` and *Add an iPhone or iPad* ask first, and then let PhoneBox answer there on port 8766. That turns on PhoneBox's Wi-Fi access together with its panel for browsers, also if your phone hangs on a cable. It is encrypted with a certificate PhoneBox made itself, and lets in only browsers you paired with a code that works once, for five minutes. Such a browser sees and can do what the phone can. PhoneBox lists them under *Settings > General > Wi-Fi & Tailscale*, where you can end each of them. Uninstalling Dekko closes the port again, unless it was open before.
 

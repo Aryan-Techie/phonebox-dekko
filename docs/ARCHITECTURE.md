@@ -81,7 +81,7 @@ PhoneBox ends whatever it started after 20 seconds. So a tap starts a second hel
 
 ## The window of an AI session
 
-The phone sends the number of a session's process, and the helper takes only one that PhoneBox lists at that moment. It goes from that process to the one that started it, and on, until one of them has a window. tmux and herdr keep sessions in a server that belongs to no window, but leave a pane's number in the environment of what runs in it. So the helper asks them to show that pane, and goes on from the program that shows it. On Windows it stops at the Explorer, which starts most programs and shows none of them.
+The phone sends the number of a session's process, and the helper takes only one that PhoneBox lists at that moment. It goes from that process to the one that started it, and on, until one of them has a window. tmux and herdr keep sessions in a server that belongs to no window, but leave a pane's number in the environment of what runs in it. So the helper asks them to show that pane, and goes on from the program that shows it. VS Code and the editors made from it have all windows in one program. On a Mac the helper reads which folders they show, from the editor's `storage.json`, and has the editor open the one the session works in: that window comes to the front, and no new one opens, because only folders with a window are taken. On Windows and Linux the folder's name in a window's title decides. On Windows it stops at the Explorer, which starts most programs and shows none of them.
 
 ## The watcher
 

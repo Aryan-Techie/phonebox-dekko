@@ -1,6 +1,7 @@
 """The window an AI session runs in. The phone sends the number of the session's process, and only one that PhoneBox lists
 itself is looked for."""
 import os
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -19,12 +20,22 @@ def show(process, agent):
     if not screen:
         fail("Dekko cannot show windows on this desktop.")
     windows = screen.windows()
+    place = part("processes").folder(process)
+    folders = Path(place).parts[:0:-1] if place else [session.get("project")]
+
+    def distance(window):
+        """One program often has all its windows, a terminal or VS Code: the title tells which, by the session's title or by
+        the folder it works in, the deepest first. Else it is the one used last."""
+        words = re.split(r" [-–—•] ", re.sub(r" \(\w+\)| \[[^\]]*\]", "", window.title))      # "page.js - tide-clock (Workspace) - Visual Studio Code"
+        if session.get("title") and session["title"] in window.title:
+            return -1, window.order
+        return next((number for number, name in enumerate(folders) if name in words), len(folders)), window.order
 
     def bring_to_front(start):
         for one in started_by(start, part("processes").parents()):
             mine = [window for window in windows if window.process == one]
-            if mine:      # a terminal often has all its windows in one program: the title tells which, else the one used last
-                screen.show(min(mine, key=lambda window: ((session.get("title") or "\0") not in window.title, window.order)))
+            if mine:
+                screen.show(min(mine, key=distance))
                 return True
         return False
 

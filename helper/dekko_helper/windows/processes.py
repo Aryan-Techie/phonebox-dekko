@@ -34,6 +34,10 @@ def named(name):
     return []
 
 
+def folder(process):
+    """Windows tells nobody."""
+
+
 def environment(process):
     """Windows tells nobody. There is no tmux there either."""
     return {}

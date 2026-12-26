@@ -1,4 +1,5 @@
 """What runs, and what started it."""
+import os
 from pathlib import Path
 
 
@@ -33,6 +34,14 @@ def _texts(process, what):
 def words(process):
     """What it was started with."""
     return _texts(process, "cmdline")
+
+
+def folder(process):
+    """The one it works in."""
+    try:
+        return os.readlink(f"/proc/{process}/cwd")
+    except OSError:
+        return None
 
 
 def environment(process):

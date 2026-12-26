@@ -200,7 +200,7 @@ The page has what is due today or earlier on the left and what has no date on th
 
 Switch the page on in `dekko settings`, under *AI agents*, or with `"agents": { "enabled": true }`. There is nothing to connect: PhoneBox sees the sessions of Claude Code, Codex and others on your computer, and reads the limits of your accounts from where those programs keep them.
 
-A tap on a session brings its window to the front. On a Mac, Terminal and iTerm are asked for the right tab as well, and macOS wants your permission for that once. [What can be chosen](CONFIGURATION.md#ai-agents)
+A tap on a session brings its window to the front. On a Mac, Terminal and iTerm are asked for the right tab as well, and macOS wants your permission for that once. With several windows of VS Code, Cursor and the like, it is the one with the folder the session works in. [What can be chosen](CONFIGURATION.md#ai-agents)
 
 ## Meetings
 
