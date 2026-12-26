@@ -148,9 +148,11 @@ A small pill when an AI coding session finishes or a meeting is about to start. 
 
 On a Mac, seven small [Raycast](https://www.raycast.com) scripts turn the phone to the next, the previous or any one page. Add the `raycast` folder under *Raycast Settings > Extensions > Script Commands*, and give them hotkeys.
 
-## Try it without a phone
+## Try it first
 
-[In your browser](https://dekko.aroice.in/), or on your own computer with `dekko demo`. Both show every page with an invented computer behind it, need no phone and no PhoneBox, and make no requests.
+Open [dekko.aroice.in/try](https://dekko.aroice.in/try/) on your old phone or tablet. It fills the screen and works, with nothing to install.
+
+No phone at hand? [Try it in your browser](https://dekko.aroice.in/), or on your own computer with `dekko demo`. Both show every page with an invented computer behind it, need no phone and no PhoneBox, and make no requests.
 
 All pictures on this page are made with it, with some well-known apps and a favourite song instead of invented ones. The photos are of a real phone on a real desk. An image generator tidied up the desk, and the demo's screens were put in.
 

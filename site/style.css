@@ -152,6 +152,17 @@ dd { margin: 8px 0 34px; }
   .asked + .asked { margin-top: 50px; }
 }
 
+/* a phone on its side: the photo beside the heading again, as on a computer */
+@media (max-width: 960px) and (max-height: 520px) and (min-aspect-ratio: 21/20) {
+  .inner:not(.write) .opening { --wide: min(46vw, 92svh); display: flex; min-height: 100svh; padding: 66px var(--side) 20px; }
+  .inner:not(.write) .opening h1 { width: 46vw; font-size: clamp(28px, min(6.2vw, 12svh), 56px); }
+  .inner:not(.write) .opening .lead { max-width: 45vw; margin-top: 12px; font-size: 16px; }
+  .opening .stand { position: absolute; left: auto; right: 2.5vw; top: calc(55% - var(--wide) * .25); margin: 0; }
+  .inner:not(.write) .opening .acts { max-width: 42vw; gap: 10px 14px; margin-top: 14px !important; }
+  .inner:not(.write) .opening .acts .button { padding: 12px 16px 8px; font-size: 16px; }
+  .tour .stand .room { -webkit-mask-image: linear-gradient(90deg, #0000, #000 30% 70%, #0000); mask-image: linear-gradient(90deg, #0000, #000 30% 70%, #0000); }
+}
+
 /* ---- the phones */
 #find input { display: block; width: min(100%, 32vw); min-width: min(100%, 300px); height: 62px; margin-top: 28px; padding: 5px 20px 0; border: 0; border-radius: 13px; background: #00000080; color: var(--ink); font: 480 24px/1 Anek, Stand-in, sans-serif; box-shadow: inset 0 2px 7px #000c, 0 1px 0 #ffffff2e; -webkit-appearance: none; appearance: none; outline-offset: 3px; }
 #find input::placeholder { color: #a5a29a; opacity: 1; }
@@ -265,3 +276,19 @@ dd { margin: 8px 0 34px; }
   .write .called input { display: block; margin: 6px 0 0; }
   .write :is(.called, .years, #today, fieldset) { order: 5; width: 100%; font: 540 18px/1.4 Anek, Stand-in, sans-serif; }
 }
+
+/* ---- the panel on the visitor's own phone: a computer shows the code for it, a phone the button */
+.try .hold { display: none; }
+.try .scan { position: relative; z-index: 3; display: flex; align-items: center; gap: clamp(20px, 2vw, 34px); margin-top: min(5svh, 44px); }
+.try .scan .lead { margin: 0; max-width: min(21vw, 19em); }
+.try .scan b { font-weight: 640; white-space: nowrap; }
+#code { flex: none; width: min(17vw, 34svh, 270px); border-radius: 16px; background: linear-gradient(#f4f1e9, #dcdad3); fill: #121211; shape-rendering: crispEdges; box-shadow: inset 0 1px 0 #fff, 0 5px 0 #8b8982, 0 22px 34px -10px #000c; }
+#panel { position: fixed; z-index: 90; inset: 0; background: #000; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }      /* the padding is only read, by try.js */
+#panel[hidden] { display: none; }
+#panel iframe { position: absolute; inset: 0; display: block; width: 100%; height: 100%; border: 0; opacity: 0; transition: opacity .35s; }
+#panel.on iframe { opacity: 1; }
+#panel #note { position: absolute; z-index: 1; left: 50%; top: max(12px, env(safe-area-inset-top)); translate: -50% -14px; margin: 0; width: max-content; max-width: 88vw; padding: 10px 16px 7px; border-radius: 12px; background: #dcdad3; color: #121211; font-size: 16px; line-height: 1.2; font-weight: 560; opacity: 0; transition: .25s; pointer-events: none; box-shadow: 0 10px 30px #000a; }
+#panel #note.told { opacity: 1; translate: -50% 0; }
+.full, .full body { overflow: hidden; overscroll-behavior: none; }
+@media (hover: none) and (pointer: coarse) { .try .scan { display: none; } .try .hold { display: block; } }
+@media (max-width: 899px) { .try .scan { margin-top: 0; } .try .scan .lead { max-width: 20em; } #code { width: min(38vw, 220px); } }

@@ -3,9 +3,9 @@
 // so the seam cannot be heard whatever silence a browser's decoder adds.
 const sound = (() => {
   const LOOPS = [
-    { file: 'songs/tide.mp3', beat: 60 / 76, beats: 64 },
-    { file: 'songs/planets.mp3', beat: 60 / 112, beats: 96 },
-    { file: 'songs/bus.mp3', beat: 60 / 92, beats: 80 },
+    { file: '/songs/tide.mp3', beat: 60 / 76, beats: 64 },
+    { file: '/songs/planets.mp3', beat: 60 / 112, beats: 96 },
+    { file: '/songs/bus.mp3', beat: 60 / 92, beats: 80 },
   ];
   const EDGE = .25;
   // the three sound outputs of the demo: a laptop has no bass, headphones have plenty, a monitor sounds like a box

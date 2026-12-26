@@ -183,7 +183,7 @@ def modules(page):
 def write(out, where, body, title, description, share="media/social-preview.png", kind="website", data=(), look="", scripts="", extra=()):
     """`where` is the address, such as /guides/standby/. `extra`: styles, fonts and pictures that only this page has, loaded before its first picture."""
     first = "".join(f'<link rel="preload" href="/{name}" as="font" type="font/woff2" crossorigin>\n' if name.endswith(".woff2") else f'<link rel="preload" href="/{name}" as="image">\n' if name.endswith(".webp") else f'<link rel="stylesheet" href="/{name}">\n' for name in extra)
-    active = {key: ' aria-current="page"' if where.startswith(f"/{key}/") else "" for key in ("features", "phones", "guides", "blog", "questions", "about")}
+    active = {key: ' aria-current="page"' if where.startswith(f"/{key}/") else "" for key in ("features", "phones", "guides", "blog", "questions", "about", "try")}
     parts = {"title": html.escape(title), "description": html.escape(description), "address": HOME + where, "share": f"{HOME}/{share}", "share_wide": "1200" if "/share/" in share else "1280", "share_high": "630" if "/share/" in share else "640", "kind": kind, "class": look, "modules": first + modules(body + scripts), "data": facts(*data), "body": body, "foot": fill("foot", {}), "scripts": scripts, **{"on_" + key: value for key, value in active.items()}}
     path = out / where.strip("/") / "index.html" if not where.endswith(".html") else out / where.strip("/")
     path.parent.mkdir(parents=True, exist_ok=True)

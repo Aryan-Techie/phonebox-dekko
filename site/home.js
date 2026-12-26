@@ -1,5 +1,6 @@
 // The front page: one real phone. Three photos of it, the room of each and the phone cut out of it, and in its screen the panel that works.
 // Every picture hangs on the four corners of that screen. Where they go, the phone goes: so one photo turns into the next while the light is low.
+import { APPS } from './apps.js';
 import { calm } from './calm.js';
 import { PLACES } from './places.js';
 import { boxFor, css, finger, inverse, laid, square, times } from './screen.js';
@@ -161,11 +162,6 @@ function wake() { if (!asked) asked = requestAnimationFrame(draw); }
 function shine(hex, strength, room = 1) { if (hex) glow.to.colour = rgb(hex); glow.to.strength = strength; glow.room = room; wake(); }
 
 // ---- what a tap on the phone does to the wall
-const APPS = {
-  whatsapp: ['WhatsApp', '#25d366'], telegram: ['Telegram', '#2aabee'], chatgpt: ['ChatGPT', '#e9e9e4'], claude: ['Claude', '#e0805f'], notion: ['Notion', '#f5f4f0'],
-  'youtube-music': ['YT Music', '#ff2a4d'], 'vs-code': ['VS Code', '#3aa5f0'], figma: ['Figma', '#ff5c38'], github: ['GitHub', '#f1f1ee'], publish: ['Publish', '#22bfae'],
-  safari: ['Safari', '#2f9dff'], gmail: ['Gmail', '#ee5346'], meet: ['Meet', '#ffc21f'], todoist: ['Todoist', '#ee4b3c'], calendar: ['Calendar', '#ff5648'],
-};
 let telling = 0;
 /** Another sign for a while. The one of the act steps down behind the phone. */
 function tell(label, colour = BONE, ms = 2600) {

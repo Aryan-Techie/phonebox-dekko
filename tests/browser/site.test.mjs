@@ -220,6 +220,44 @@ describe('The website', { concurrency: 3 }, () => {
     await end();
   });
 
+  it('turns the phone that opens it into the panel, until it goes back', async () => {
+    const { tab, demo, until, heard, end } = await visit('/try/', HAND), said = (text) => tab.waitForFunction((wanted) => document.getElementById('note').textContent === wanted, text);
+    assert.equal(await tab.locator('#code').isVisible(), false, 'a phone needs no code');
+    for (let i = 0; i < 2; i++) {      // it can be started again
+      await tab.locator('#start').tap();
+      await tab.locator('#panel.on').waitFor();
+      assert.deepEqual(await tab.locator('#demo').boundingBox(), { x: 0, y: 0, width: 390, height: 844 });
+      await tab.frameLocator('#demo').frameLocator('iframe[name="shortcuts"]').getByText('Figma', { exact: true }).tap();
+      await said('Figma opens on your computer');
+      assert.deepEqual(await demo('runs'), ['dekko-open-figma']);
+      await tab.evaluate(() => document.getElementById('demo').contentWindow.demo.mac.run('play'));
+      await heard({ heard: true, song: 0 });
+      await until('mac.playing', true);
+      await tab.goBack();
+      await tab.locator('#panel').waitFor({ state: 'hidden' });
+      await heard({ heard: false });
+      assert.equal(new URL(tab.url()).pathname, '/try/');
+      assert.equal(await tab.locator('iframe').count(), 0);
+    }
+    await end();
+  });
+
+  it('shows a computer the code for the phone', async () => {
+    const { tab, end } = await visit('/try/');
+    assert.ok(await tab.locator('#code').isVisible());
+    assert.equal(await tab.locator('#start').isVisible(), false);
+    await end();
+  });
+
+  it('plays its songs on the page of features, too', async () => {
+    const { tab, run, heard, end } = await visit('/features/');
+    await tab.locator('body.ready').waitFor();
+    await tab.mouse.click(5, 300);
+    await run('play');
+    await heard({ heard: true, song: 0 });
+    await end();
+  });
+
   it('has a phone beside the list of features that shows what one reads', async () => {
     const { tab, until, end } = await visit('/features/');
     const read = (id) => tab.evaluate((name) => document.getElementById(name).scrollIntoView({ block: 'center', behavior: 'instant' }), id);
