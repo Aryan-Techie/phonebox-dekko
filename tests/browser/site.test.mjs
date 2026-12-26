@@ -18,13 +18,13 @@ describe('The website', { concurrency: 3 }, () => {
   after(async () => { await browser?.close(); site?.close(); });
 
   /** A page, a look at what its phone does, and everything that went wrong. */
-  async function visit(page = '/', options = WIDE) {
+  async function visit(page = '/tour/', options = WIDE) {
     const context = await browser.newContext(options), tab = await context.newPage(), wrong = [];
     context.setDefaultTimeout(60000);
     tab.on('pageerror', (error) => wrong.push(String(error)));
     tab.on('response', (response) => { if (!/^(data|blob):/.test(response.url()) && (!response.url().startsWith(site.address) || response.status() >= 400)) wrong.push(`${response.status()} ${response.url()}`); });
     await tab.goto(site.address + page);
-    if (/^\/(#.*)?$/.test(page)) await tab.locator('body.ready').waitFor();
+    if (/^\/(tour\/)?(#.*)?$/.test(page)) await tab.locator('body.ready').waitFor();
     return {
       tab, wrong,
       demo: (path) => tab.evaluate((name) => name.split('.').reduce((value, key) => value[key], document.getElementById('demo').contentWindow.demo), path),
@@ -50,6 +50,98 @@ describe('The website', { concurrency: 3 }, () => {
   });
   /** The word that stands on the wall. */
   const sign = (tab, text) => tab.waitForFunction((wanted) => [...document.querySelectorAll('.sign')].some((node) => node.textContent.trim() === wanted && getComputedStyle(node).visibility === 'visible' && !node.classList.contains('down')), text);
+
+  describe('has a front page', () => {
+    const show = (tab, name) => tab.locator(`[data-show="${name}"]`).click(), field = (tab) => tab.evaluate(() => document.getElementById('top').style.getPropertyValue('--lit'));
+
+    it('that shows on the phone what one picks, on a field in its colour', async () => {
+      const { tab, until, demo, end } = await visit('/');
+      assert.equal(await demo('mac.playing'), false, 'nothing plays before somebody asks');
+      const colours = new Set();
+      for (const [name, path, wanted] of [['music', 'page', 'music'], ['tasks', 'page', 'tasks'], ['agents', 'page', 'agents'], ['live', 'mac.live.microphone', ['Meet']], ['clock', 'mac.locked', true]]) {
+        await show(tab, name);
+        await until(path, wanted);
+        assert.equal(await tab.locator('#pick [aria-pressed="true"]').getAttribute('data-show'), name);
+        colours.add(await field(tab));
+      }
+      assert.equal(colours.size, 5);
+      await show(tab, 'apps');
+      await until('mac.locked', false);
+      await until('page', 'shortcuts');
+      assert.deepEqual(await demo('mac.live.microphone'), [], 'the call has ended');
+      await tab.waitForTimeout(700);
+      await tab.mouse.click(...await onGlass(tab, 90, 70));
+      await tab.waitForFunction(() => /^WhatsApp (opens|closes) on your computer$/.test(document.getElementById('note').textContent));
+      assert.deepEqual(await demo('problems'), []);
+      await end();
+    });
+
+    it('that goes round once by itself, but not for somebody who wants it calm', async () => {
+      const [loud, calm] = await Promise.all([visit('/'), visit('/', { ...WIDE, reducedMotion: 'reduce' })]);
+      await loud.until('page', 'music');
+      await calm.tab.waitForTimeout(4500);
+      assert.equal(await calm.demo('page'), 'shortcuts');
+      assert.equal(await calm.tab.evaluate(() => getComputedStyle(document.getElementById('top')).transitionDuration), '0s');
+      await show(calm.tab, 'music');
+      await calm.until('page', 'music');
+      await loud.end();
+      await calm.end();
+    });
+
+    it('with one phone in view at most, however far one scrolls', async () => {
+      for (const size of [WIDE, HAND]) {
+        const { tab, end } = await visit('/', size);
+        assert.equal(await tab.locator('iframe').count(), 1);
+        const [most, sideways] = await tab.evaluate(async () => {
+          let most = 0;
+          for (let y = 0; y < document.documentElement.scrollHeight; y += 200) {
+            scrollTo({ top: y, behavior: 'instant' }); await new Promise((done) => setTimeout(done, 40));
+            most = Math.max(most, [...document.querySelectorAll('img.body')].filter((node) => { const box = node.getBoundingClientRect(); return box.bottom > 0 && box.top < innerHeight; }).length);
+          }
+          return [most, document.documentElement.scrollWidth - innerWidth];
+        });
+        assert.deepEqual([most, sideways], [1, 0]);
+        assert.deepEqual(await tab.evaluate(() => [...document.images].filter((node) => node.complete && !node.naturalWidth && !node.hidden).map((node) => node.src)), []);
+        await end();
+      }
+    });
+
+    it('that offers a computer the line, and a phone the star and the link', async () => {
+      const wide = await visit('/#install');
+      assert.ok(await wide.tab.evaluate(() => Math.abs(document.getElementById('install').getBoundingClientRect().top) < 120), 'the address leads to the steps');
+      for (const [name, line] of [['Windows', 'install.ps1 | iex'], ['Linux', 'install.sh | bash'], ['Mac', 'install.sh | bash']]) {
+        await wide.press(name);
+        assert.equal(await wide.tab.locator('.line:visible').count(), 1);
+        assert.ok((await wide.tab.locator('.line:visible code').textContent()).endsWith(line));
+      }
+      assert.equal(await wide.tab.locator('.carry:visible').count(), 0);
+      await wide.end();
+
+      const { tab, end } = await visit('/', HAND), star = 'https://github.com/Aryan-Techie/phonebox-dekko';
+      await tab.evaluate(() => { navigator.share = async (what) => { window.shared = what; }; });
+      assert.equal(await tab.locator('.line:visible').count(), 0);
+      assert.equal(await tab.locator('#top .acts:visible a').first().getAttribute('href'), star);
+      assert.equal(await tab.locator('#end .acts:visible a').first().getAttribute('href'), star);
+      await tab.locator('#top .carry:visible').tap();
+      assert.equal(await tab.evaluate(() => window.shared.url), star + '#install');
+      await end();
+    });
+
+    it('that is light on a phone, and in which nothing jumps', async () => {
+      const context = await browser.newContext(HAND), tab = await context.newPage(), asked = new Map();
+      await context.addInitScript(() => { window.jumped = 0; new PerformanceObserver((list) => { for (const one of list.getEntries()) window.jumped += one.value; }).observe({ type: 'layout-shift', buffered: true }); });
+      tab.on('response', async (response) => { asked.set(new URL(response.url()).pathname, gzipSync(await response.body().catch(() => '')).length); });
+      await tab.goto(site.address + '/');
+      await tab.locator('body.ready').waitFor({ timeout: 60000 });
+      await tab.waitForTimeout(600);
+      const panel = asked.get('/demo.html') / 1024, weight = [...asked.values()].reduce((sum, size) => sum + size, 0) / 1024 - panel;
+      assert.ok(![...asked.keys()].some((name) => name.endsWith('.mp3')));
+      assert.ok(weight < 300 && panel < 330, `${Math.round(weight)} KB, and ${Math.round(panel)} KB for the panel, which comes after it`);
+      assert.deepEqual([...asked.keys()].filter((name) => /\/(stand|keys|phone|music)\.webp$/.test(name)), [], 'no picture that is made for a wide screen');
+      assert.ok(await tab.evaluate(() => window.jumped) < .02);
+      await context.close();
+    });
+  });
 
   it('has one phone that follows the text', async () => {
     const { scene, until, demo, tab, end, press } = await visit();
@@ -100,7 +192,7 @@ describe('The website', { concurrency: 3 }, () => {
   });
 
   it('lets a finger tap and swipe the phone', async () => {
-    const { tab, until, demo, end } = await visit('/', HAND);
+    const { tab, until, demo, end } = await visit('/tour/', HAND);
     await rest(tab);
     const touch = await tab.context().newCDPSession(tab), finger = async (...spots) => {
       const sent = [];      // a finger does not wait for the page to keep up
@@ -138,7 +230,7 @@ describe('The website', { concurrency: 3 }, () => {
     context.setDefaultTimeout(60000);
     await context.addInitScript(() => { window.jumped = 0; new PerformanceObserver((list) => { for (const one of list.getEntries()) window.jumped += one.value; }).observe({ type: 'layout-shift', buffered: true }); });
     tab.on('response', async (response) => { if (response.url().startsWith(site.address)) asked.set(new URL(response.url()).pathname, gzipSync(await response.body().catch(() => '')).length); });
-    await tab.goto(site.address);
+    await tab.goto(site.address + '/tour/');
     await tab.locator('body.ready').waitFor();
     await tab.waitForTimeout(600);
     const names = [...asked.keys()], weight = [...asked.values()].reduce((sum, size) => sum + size, 0) / 1024;
@@ -150,7 +242,7 @@ describe('The website', { concurrency: 3 }, () => {
   });
 
   it('leaves the picture alone while a finger scrolls, and lays nothing over it that a phone has to mix again', async () => {
-    const { tab, scene, end } = await visit('/', HAND);
+    const { tab, scene, end } = await visit('/tour/', HAND);
     await scene('music');
     await rest(tab);
     await tab.waitForTimeout(1500);      // the light in the room has come on
@@ -178,7 +270,7 @@ describe('The website', { concurrency: 3 }, () => {
   });
 
   it('scrolls under a finger that lands on the phone, and stands still while the address bar folds away', async () => {
-    const { tab, end } = await visit('/', HAND);
+    const { tab, end } = await visit('/tour/', HAND);
     await rest(tab);
     const touch = await tab.context().newCDPSession(tab), [x, y] = await onGlass(tab, 390, 250), sent = [];
     for (let i = 0; i < 10; i++) { sent.push(touch.send('Input.dispatchTouchEvent', { type: i ? 'touchMove' : 'touchStart', touchPoints: [{ x, y: y - i * 24 }] })); await tab.waitForTimeout(16); }
@@ -199,7 +291,7 @@ describe('The website', { concurrency: 3 }, () => {
   });
 
   it('gives a finger 44 pixels for everything it can press', async () => {
-    for (const page of ['/', '/overview/', '/features/', '/guides/stream-deck/', '/phones/', '/cv/']) {
+    for (const page of ['/', '/tour/', '/overview/', '/features/', '/guides/stream-deck/', '/phones/', '/cv/']) {
       const { tab, end } = await visit(page, HAND);
       assert.deepEqual(await tab.evaluate(() => [...document.querySelectorAll('a, button, input, select, summary')].filter((node) => {
         const box = node.getBoundingClientRect(), inText = node.localName === 'a' && getComputedStyle(node).display === 'inline' && node.closest('p, li, dd');
@@ -232,7 +324,7 @@ describe('The website', { concurrency: 3 }, () => {
   });
 
   it('gives a phone no command to copy, but a way to take the page to the computer', async () => {
-    const { tab, scene, end } = await visit('/', HAND);
+    const { tab, scene, end } = await visit('/tour/', HAND);
     await tab.evaluate(() => { navigator.share = async (what) => { window.shared = what; }; });
     await scene('install');
     assert.equal(await tab.locator('#line').isVisible(), false);
@@ -358,7 +450,7 @@ describe('The website', { concurrency: 3 }, () => {
   });
 
   it('moves less for those who ask for it', async () => {
-    const { tab, scene, end } = await visit('/', { ...WIDE, reducedMotion: 'reduce' }), where = () => tab.evaluate(() => document.getElementById('phone').style.transform);
+    const { tab, scene, end } = await visit('/tour/', { ...WIDE, reducedMotion: 'reduce' }), where = () => tab.evaluate(() => document.getElementById('phone').style.transform);
     await scene('music');
     const first = await where();
     await tab.waitForTimeout(400);
@@ -368,7 +460,7 @@ describe('The website', { concurrency: 3 }, () => {
 
   it('is a page without a script, too', async () => {
     const context = await browser.newContext({ ...WIDE, javaScriptEnabled: false }), tab = await context.newPage();
-    for (const page of ['/', '/guides/stream-deck/', '/phones/pixel-4a/']) {
+    for (const page of ['/', '/tour/', '/guides/stream-deck/', '/phones/pixel-4a/']) {
       await tab.goto(site.address + page);
       assert.ok(await tab.getByRole('heading', { level: 1 }).isVisible(), page);
       assert.ok(await tab.getByRole('heading', { level: 2 }).nth(1).isVisible(), page);
@@ -378,7 +470,7 @@ describe('The website', { concurrency: 3 }, () => {
 
   it('covers no words, whatever the window', async () => {
     await Promise.all([[1440, 900], [1280, 640], [820, 1180, true], [390, 844, true], [360, 640, true], [844, 390, true], [2560, 1080]].map(async ([width, height, touch]) => {
-      const { tab, scene, end } = await visit('/', { viewport: { width, height }, hasTouch: touch, isMobile: touch });
+      const { tab, scene, end } = await visit('/tour/', { viewport: { width, height }, hasTouch: touch, isMobile: touch });
       for (const name of await tab.evaluate(() => [...document.querySelectorAll('[data-act]')].map((node) => node.dataset.act))) {
         await scene(name);
         await rest(tab);
@@ -415,9 +507,9 @@ describe('The website', { concurrency: 3 }, () => {
       for (const [, data] of text.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)) assert.ok(JSON.parse(data)['@context'], page);
       assert.doesNotMatch(text.replace(/<(script|style)[\s\S]*?<\/\1>/g, ''), /—/, page);
       for (const [, link] of text.matchAll(/(?:href|src)="([^"]+)"/g)) {
-        if (/^(https:|data:)/.test(link)) continue;
+        if (/^(https:|data:|mailto:)/.test(link)) continue;
         const [to, part] = link.replace(/\?.*(?=#|$)/, '').split('#'), target = to || page;
-        assert.ok(target.startsWith('/') || page === '/', `${page}: ${link} must start at the root`);
+        assert.ok(target.startsWith('/'), `${page}: ${link} must start at the root`);
         assert.ok(existsSync(site.folder + target.replace(/^\//, '')), `${page}: ${link}`);
         if (part && target.endsWith('/')) { if (!known.has(target)) known.set(target, idsOf(target.slice(1))); assert.ok(known.get(target).has(part), `${page}: ${link}`); }
       }
@@ -431,7 +523,7 @@ describe('The website', { concurrency: 3 }, () => {
   });
 
   it('fits a phone on every page, and asks nobody else for anything', async () => {
-    const queue = [...pages.filter((page) => !/^\/phones\/./.test(page)), '/phones/galaxy-s8/', '/phones/galaxy-tab-a-10-1-2019/', '/phones/moto-g-2013/', '/nothing-here/'].filter((page) => page !== '/');
+    const queue = [...pages.filter((page) => !/^\/phones\/./.test(page)), '/phones/galaxy-s8/', '/phones/galaxy-tab-a-10-1-2019/', '/phones/moto-g-2013/', '/nothing-here/'];
     await Promise.all(Array.from({ length: 5 }, async () => {
       while (queue.length) {
         const page = queue.shift(), { tab, wrong, end } = await visit(page, { ...HAND, viewport: { width: 360, height: 740 } });
