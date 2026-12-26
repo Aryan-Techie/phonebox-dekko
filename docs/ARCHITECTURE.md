@@ -80,9 +80,11 @@ PhoneBox ends whatever it started after 20 seconds. So a tap starts a second hel
 
 ## The watcher
 
-On a Mac it waits for macOS to say that an app opened, the lock changed or a sound device came. Only a few things have to be asked for: tabs every 4 s and only while that browser is in front, the song from PhoneBox and the microphone and camera every 2 s. With no phone connected, or nobody at the Mac and the phone for two minutes, it slows down to one look every 10 s.
+On a Mac it waits for macOS to say that an app opened, the lock changed or a sound device came. Only a few things have to be asked for: tabs every 4 s and only while that browser is in front, the song from PhoneBox and the microphone and camera every 2 s. With nobody at the Mac and the phone for two minutes it slows down to one look every 10 s. With no phone connected it only asks for the phone, every 10 s, on every system, and neither Todoist nor your calendars are read.
 
 On Linux it listens to the window manager (Hyprland's, Sway's or niri's socket) and the sound server, and every 2 s asks PhoneBox for the song and looks whether the screen is locked, the camera is open and the theme is another one. The sound server says when an app starts to record, and the desktop itself says when nobody has touched it for a while (`idle.py`, a few lines of Wayland). On a laptop with Omarchy that takes 0.4 % of one processor core and 27 MB of memory.
+
+Whatever is asked, over the network or on the computer itself, has a deadline for the whole answer and a largest size: `Agent.load` in Swift, `whole` in Python. A timeout alone is not enough, because it starts anew with every byte that comes.
 
 On Windows it is told when another window comes to the front, when the screens go off, and when Windows writes down that an app took the microphone or camera or that a sound output came. Every 2 s it asks PhoneBox for the song, and Windows whether the screen is locked, whether it is light or dark and how long nobody has touched the computer. There are no libraries for this: `api.py` calls Windows and its COM objects through Python's `ctypes`. Windows has nothing without an administrator that starts a program again when it fails, so `keeper.py` does; it starts at sign-in.
 

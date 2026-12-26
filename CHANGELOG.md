@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.11.2 (unreleased)
+## 1.11.2 (2026-12-26)
 
 **Lighter on the phone, and quieter while it is away.** Nothing looks different.
 
@@ -10,7 +10,7 @@
 - Lyrics that do not come within ten seconds are given up and asked for again later. Before, the page went on looking until the next song
 - What a command of yours prints is kept up to 5 MB. One that runs for weeks could fill the disk
 - Your Todoist token is sent to Todoist only, also if Todoist should point elsewhere
-- **Linux:** less to do on desktops other than Hyprland, where every two seconds several programs were started to see whether the screen is locked. The helper also rests when nobody is at the computer, on every desktop that says so
+- **Linux:** a quarter of the load on desktops other than Hyprland, where every two seconds several programs were started to see whether the screen is locked. The helper also rests when nobody is at the computer, on every desktop that says so
 - A broken calendar can no longer stop the helper on Linux and Windows for minutes
 - On a Mac, a browser that Dekko may not ask for its tabs is mentioned in the log once, and not every four seconds
 

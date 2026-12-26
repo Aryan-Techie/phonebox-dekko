@@ -1,6 +1,6 @@
 # What was tested
 
-Dekko says only what was tried. This is the state of version 1.11.1.
+Dekko says only what was tried. This is the state of version 1.11.2.
 
 ## Tested by the test suite
 
@@ -25,9 +25,24 @@ Dekko says only what was tried. This is the state of version 1.11.1.
 | Making a release | `tools/release.py` in a repository of its own, and a tag on the wrong commit |
 | Looking for new versions | That nobody is asked while it is off, not twice a day while it is on, and that the request holds nothing about the user |
 | Schemas and examples | The schema of the settings and the program accept and refuse the same, every example is built into pages, and every file and command that AGENTS.md and the docs name is there |
+| Answers that do not end | PhoneBox, Todoist and a calendar that send a byte now and then, send without an end, or stop in the middle: nothing hangs, piles up or fills the memory. Lyrics that never come are given up |
+| Rest | That a page nobody touches changes once a second at most, a paused song not at all, and that without a phone neither Todoist nor the song is asked for |
 | Python 3.9 | The version that comes with Apple's tools |
 
 ## Tried by hand
+
+Version 1.11.2, load while nobody touches anything, 45 seconds each, in percent of one processor core. The pages were measured in Chromium on a Mac with an M-series chip, so an old phone needs far more; what counts is before and after:
+
+| | 1.11.1 | 1.11.2 |
+|---|---|---|
+| Mac controls | 18.3 | 1.0 |
+| Music, playing | 2.8 | 0.9 |
+| Music with lyrics | 4.0 | 2.1 |
+| Standby, no song | 0.6 | 0.2 |
+| The helper on a Mac, with a phone and without | 0.2 and under 0.1 | the same |
+| The helper on Linux with Hyprland | 0.1 and 0 | the same |
+| The helper on Linux, on a desktop Dekko cannot talk to | 4.7 and 0.2 | 1.3 and 0.2 |
+| The helper on Windows | 0.3 and 0 | the same |
 
 Version 1.11.0, on Windows 11 (24H2) in a virtual machine without a graphics card:
 
