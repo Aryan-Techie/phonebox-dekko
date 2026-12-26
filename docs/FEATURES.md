@@ -1,0 +1,108 @@
+# Everything on it
+
+The [README](../README.md) has the short version. Every picture here comes from the [demo](https://dekko.aroice.in), which you can try without installing anything.
+
+Pages side by side, with two more above and below the second one:
+
+|  | **Controls**<br>swipe down |  |  |
+|:---:|:---:|:---:|:---:|
+| **Tasks** | **Shortcuts** | **Music** | **Agents** |
+|  | **Standby**<br>swipe up |  |  |
+
+Tasks and Agents are there once you switch them on.
+
+## Shortcuts
+
+<img src="media/loop-apps.webp" width="620" alt="Tapping icons opens apps, holding one quits it">
+
+Your apps and websites, with their own icons, read from your computer when you install. Tap to open or bring to the front, tap again to hide it (on Linux: to go back to where you were), hold to quit an app or close a site. A dot shows what is running. On a Mac a website finds its open tab instead of opening another one; on Windows and Linux it has a window of its own.
+
+## Buttons that do something
+
+<img src="media/loop-commands.webp" width="620" alt="Tapping Publish runs a command. A dot shows while it runs, then a green tick">
+
+A tile can run a command of yours, a shortcut from Apple's Shortcuts app, or open a folder. Publish your site, start your dev server, turn the lights on. You see a dot while it runs and a tick or a cross at the end. Hold to stop it.
+
+## Your colours
+
+<img src="media/loop-themes.webp" width="620" alt="The page changes from black to Tokyo Night, Gruvbox, Rosé Pine and Latte">
+
+Black by default. Or Tokyo Night, Catppuccin, Gruvbox, Nord, Rosé Pine, Everforest, Kanagawa, Latte, or a few colours of your own. On Linux the phone wears your desktop's theme: change it in Omarchy, and the phone changes too. pywal works as well. On Windows it follows light, dark and your accent colour.
+
+## Controls
+
+<img src="media/loop-layers.webp" width="620" alt="Swiping down shows the controls, swiping up shows Standby">
+
+Swipe down: volume, sound output, battery, processor, memory, storage and network, Do Not Disturb, screenshot, screen recording, lock, screens off and sleep. Hold *Screenshot* for the folder, hold *Lock* for the screen saver.
+
+<img src="media/loop-volume.webp" width="620" alt="The volume slider follows a finger, then the sound output changes">
+
+## Standby
+
+<img src="media/desk-standby.webp" width="620" alt="The phone shows the time, the weather, the next meetings and a quote by Marcus Aurelius">
+
+<img src="media/loop-standby.webp" width="620" alt="The phone changes to a clock when the computer locks">
+
+Swipe up, or just lock your computer: a clock with the weather, your next meetings with a Join button, what is playing, quotes, and how far the day, month and year have come. Unlock, and Shortcuts is back.
+
+The screen rests when you do: ten minutes after you leave Standby comes by itself, after thirty a nearly dark clock, and the picture moves by a few pixels now and then so that nothing burns in. [Take care of the screen](CONFIGURATION.md#take-care-of-the-screen)
+
+Quotes can be your own. The ones in the pictures come from [Ashes](https://ashes.aroice.in), a memento mori new tab by the same author.
+
+## Microphone and camera light
+
+<img src="media/live.webp" width="620" alt="A red light at the upper edge of the phone says that Meet uses the microphone and the camera">
+
+Red at the edge of every page while an app uses your microphone or camera, with its name. A tap mutes the microphone for every app at once, and the mute ends with the call. The light only asks the system who uses them and never opens them.
+
+## Tasks
+
+<img src="media/loop-tasks.webp" width="620" alt="Holding a task opens a menu that moves it to tomorrow">
+
+From Todoist, from Apple's Reminders, or from your own notes: an Obsidian vault, a Markdown file or a `todo.txt`. Tick a task off (you have six seconds to change your mind), tap to open it on the computer, hold to move it or set its priority. Optional. [Reminders](SETUP.md#tasks-from-apples-reminders), [notes](SETUP.md#tasks-from-your-notes)
+
+<img src="media/loop-split.webp" width="620" alt="A finger drags the bar between Today and Inbox: one list gets wider and the other narrower">
+
+Drag the bar between the two lists to give one of them more room. It stays the way you left it, and two taps make them halves again.
+
+## Music
+
+<img src="media/desk-music.webp" width="620" alt="The phone shows Brand New by Seedhe Maut with the cover of Lunch Break, on a background in the cover's colours">
+
+<img src="media/loop-lyrics.webp" width="620" alt="Lyrics follow the song and a tap on a line jumps there">
+
+The cover, a background in its colours, and lyrics in time with the song. Tap a line to play from there, or drag the bar. The page opens by itself when music starts, but not for films.
+
+## Agents
+
+<img src="media/loop-agents.webp" width="620" alt="A list of AI sessions. One needs an answer and is on top, two work, one is done. Beside it rings show how much of the five hours and the week is used. A tap on the first one, and its window comes up">
+
+Claude Code, Codex and the others, at a glance: which one waits for you, which work and on what, which are done. Tap one and its window comes to the front, in tmux and herdr with the right pane. The rings are your limits. The white mark is the time that has passed, so you see whether the week will last. Optional. [Settings](CONFIGURATION.md#ai-agents)
+
+## Popups
+
+<img src="media/loop-popup.webp" width="620" alt="A pill says an AI session has finished and opens into a card">
+
+A small pill when an AI coding session finishes or needs you, or a meeting is about to start. Tap it for the details, swipe it away.
+
+## And from the keyboard
+
+On a Mac, seven small [Raycast](https://www.raycast.com) scripts turn the phone to the next, the previous or any one page. Add the `raycast` folder under *Raycast Settings > Extensions > Script Commands*, and give them hotkeys.
+
+## On every phone and tablet
+
+An Android phone from 2014 on, an iPhone 6s, an iPad Air 2, or anything newer. Android phones use PhoneBox's app, over the cable or Wi-Fi. iPhones and iPads need no app: they show Dekko in Safari, over Wi-Fi, and fill the screen from the Home Screen. [Look yours up](https://dekko.aroice.in/phones/) to see how large its keys would be.
+
+<img src="media/loop-turn.webp" width="620" alt="A phone turns from its side to upright. The icons line up in three columns with a dock, and the song moves under its cover">
+
+Lying down or standing up: every page has a layout for both.
+
+<img src="media/tablet-music.webp" width="620" alt="The screen of a tablet: the song that plays on the left half, today's tasks and the inbox on the right">
+
+A tablet has room for two pages. Your shortcuts are on one half, and on the other your music, your tasks, your AI agents or the clock. Music has your tasks beside it.
+
+## A picture of your panel
+
+*Show it* on the same page draws a picture of your panel to post or to send, with your icons and your words. Names stay out of it unless you want them, and so does every icon you click. It is drawn on your computer and sent nowhere.
+
+<img src="media/picture.webp" width="420" alt="A phone lies on a light desk, with app icons above it like lit keys. Over it: My old phone has a new job. 8 apps, 6 websites and 1 command, one tap away">
