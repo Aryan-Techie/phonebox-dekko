@@ -3,7 +3,7 @@ heading: Your next meeting, without looking for it
 tab: A desk display for your next meeting, from an old phone or an e-ink screen
 description: How to see on your desk what is next and join it with one tap: a free app for the menu bar, an e-ink screen for 139 dollars, or the old phone in your drawer. Checked in December 2026.
 short: What is next, how soon, and a button to join, on the menu bar, on e-ink, or on the phone in your drawer.
-answer: On a Mac, start with MeetingBar. It is free and puts the next meeting into the menu bar. If you want it in sight without looking at the computer, an old phone can be a clock with your next meetings and a button to join. An e-ink screen looks calmer, but has no button.
+answer: On a Mac, start with MeetingBar. It is free and puts the next meeting into the menu bar. If you want it in sight without looking at the computer, an old phone can be a clock with your next meetings and a button to join. An e-ink screen looks calmer, but it only shows.
 date: 2026-12-26
 order: 9
 desk: standby
@@ -14,7 +14,7 @@ next: standby on-air-light todoist
 | | Costs | Join with one tap | Where it is |
 |---|---|---|---|
 | [MeetingBar](https://meetingbar.app/) | Nothing | Yes | The menu bar of a Mac with macOS 12 or later |
-| [TRMNL](https://trmnl.com/calendar) | 139 dollars once | No | An e-ink screen on the desk or the wall |
+| [TRMNL](https://trmnl.com/calendar) | 139 dollars once | Not that we could find | An e-ink screen on the desk or the wall |
 | [Dekko](/), with PhoneBox | Nothing | Yes | An old phone beside a Mac, a Windows or a Linux computer |
 
 ## In the menu bar
@@ -25,7 +25,7 @@ What it cannot do is reach you when you look away: at a book, at a second comput
 
 ## On e-ink
 
-TRMNL shows a month, a week or the day from Google, Apple, Outlook or any calendar with a link. It has no light and makes no sound. It looks at Google’s and Outlook’s calendars every 15 minutes and at the others every 30, so a meeting that was moved just now may still stand in its old place.
+TRMNL shows a month, a week or the day from Google, Apple, Outlook or any calendar with a link. It makes no sound. It looks at Google’s and Outlook’s calendars every 15 minutes and at the others every 30, so a meeting that was moved just now may still stand in its old place.
 
 ## On an old phone
 
