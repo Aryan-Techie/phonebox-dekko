@@ -116,16 +116,25 @@ enum Sessions {
 
     // MARK: - processes
 
+    /// Terminals start a shell through `login`, which belongs to root. macOS tells others only the short version about it:
+    /// enough to get past it to the window.
     private static func info(_ process: pid_t) -> proc_bsdinfo? {
-        var about = proc_bsdinfo()
-        let size = Int32(MemoryLayout<proc_bsdinfo>.size)
-        return proc_pidinfo(process, PROC_PIDTBSDINFO, 0, &about, size) == size ? about : nil
+        var about = proc_bsdinfo(), little = proc_bsdshortinfo()
+        let size = Int32(MemoryLayout<proc_bsdinfo>.size), less = Int32(MemoryLayout<proc_bsdshortinfo>.size)
+        if proc_pidinfo(process, PROC_PIDTBSDINFO, 0, &about, size) == size { return about }
+        guard proc_pidinfo(process, PROC_PIDT_SHORTBSDINFO, 0, &little, less) == less else { return nil }
+        about = proc_bsdinfo()
+        about.pbi_pid = little.pbsi_pid
+        about.pbi_ppid = little.pbsi_ppid
+        about.pbi_uid = little.pbsi_uid
+        about.pbi_comm = little.pbsi_comm
+        return about
     }
 
     private static func everything() -> [proc_bsdinfo] {
         var all = [pid_t](repeating: 0, count: Int(proc_listallpids(nil, 0)) + 64)
         let count = proc_listallpids(&all, Int32(all.count * MemoryLayout<pid_t>.size))
-        return all.prefix(Int(max(0, count))).compactMap(info)
+        return all.prefix(Int(max(0, count))).compactMap(info).filter { $0.pbi_uid == getuid() }
     }
 
     private static func name(_ about: proc_bsdinfo) -> String {
