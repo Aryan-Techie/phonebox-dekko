@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.11.4 (2026-12-26)
 
 - **Mute right after moving the volume slider stays muted.** The last level could arrive after the tap and turn the sound back on. On Mac, Windows and Linux, in Controls and in Music
 - **The next song starts at its beginning,** also when you jumped in the song before it a moment ago
