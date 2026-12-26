@@ -75,5 +75,5 @@ addEventListener('resize', () => setTimeout(edges, 60));
 const carry = $('carry');
 if (navigator.share && matchMedia('(hover: none) and (pointer: coarse)').matches) {
   carry.hidden = false;
-  carry.addEventListener('click', () => navigator.share({ title: 'Dekko', text: 'Your old phone as a touch panel. Install it on your computer:', url: 'https://dekko.aroice.in/#install' }).catch(() => {}));
+  carry.addEventListener('click', () => navigator.share({ title: 'Dekko', text: 'Your old phone as a touch panel. Install it on your computer:', url: 'https://github.com/Aryan-Techie/phonebox-dekko#install' }).catch(() => {}));
 }

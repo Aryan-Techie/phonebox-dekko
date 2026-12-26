@@ -236,9 +236,11 @@ describe('The website', { concurrency: 3 }, () => {
     await scene('install');
     assert.equal(await tab.locator('#line').isVisible(), false);
     await tab.getByRole('button', { name: 'Send it to my computer' }).tap();
-    assert.equal(await tab.evaluate(() => window.shared.url), 'https://dekko.aroice.in/#install');
+    assert.equal(await tab.evaluate(() => window.shared.url), 'https://github.com/Aryan-Techie/phonebox-dekko#install');
+    assert.ok(await tab.getByRole('link', { name: 'star it on GitHub', exact: true }).isVisible());
     await tab.setViewportSize({ width: 1200, height: 800 });      // a tablet wide enough to be read beside the computer keeps the command
     assert.deepEqual([await tab.locator('#line').isVisible(), await tab.locator('#carry').isVisible()], [true, false]);
+    assert.equal(await tab.getByRole('link', { name: 'star it on GitHub', exact: true }).isVisible(), false);
     await end();
   });
 

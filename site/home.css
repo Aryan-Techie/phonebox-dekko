@@ -103,7 +103,7 @@ h1.sign.gone { opacity: 0; transition: none; }      /* it is dark then: a slow o
 .js .systems { display: inline-flex; gap: 3px; padding: 4px; border-radius: 13px; background: #1b1b1a; box-shadow: inset 0 2px 5px #000a; }
 .systems button { padding: 10px 15px 7px; border-radius: 9px; background: none; color: #cfccc4; font-size: 16px; }
 .systems button[aria-pressed="true"] { background: #dcdad3; color: #121211; }
-#carry { display: none; margin: 14px 0 12px; }
+#carry, .on-hand, #starred:empty { display: none; } #carry { margin: 14px 0 12px; } #starred { margin-bottom: 12px; }
 #fine { display: grid; grid-template-columns: 1fr 1fr 1.25fr; gap: clamp(28px, 4vw, 70px); margin-top: clamp(80px, 15svh, 170px); }
 .front #fine h2 { font-size: clamp(30px, 3vw, 50px); line-height: .96; margin-bottom: 14px; }
 #fine p { color: #cfccc4; }
@@ -161,7 +161,7 @@ h1.sign.gone { opacity: 0; transition: none; }      /* it is dark then: a slow o
 @media (pointer: coarse) and (prefers-reduced-motion: reduce) { #stage *, #stage::after, .js .sheet { transition: none !important; } }
 
 @media (max-width: 420px) { .key > span { padding: 15px 14px 10px; font-size: 16px; } }
-@media (pointer: coarse) and (max-width: 940px) { .command, .js .systems, .front [data-for] { display: none; } .front #carry { display: inline-block; } }      /* a command is of no use on a phone */
+@media (pointer: coarse) and (max-width: 940px) { .command, .js .systems, .front [data-for] { display: none; } .front #carry { display: inline-block; } .front .on-hand { display: block; } }      /* a command is of no use on a phone */
 /* a phone on its side */
 @media (min-aspect-ratio: 21/20) and (max-height: 520px) {
   .front { --wide: min(56vw, 122svh); font-size: 15px; line-height: 1.32; }

@@ -380,10 +380,11 @@ system(/win/i.test(navigator.userAgentData?.platform || navigator.platform) ? 'w
 for (const button of document.querySelectorAll('.command button')) button.addEventListener('click', async () => {
   await navigator.clipboard.writeText(button.previousElementSibling.textContent);
   button.firstElementChild.textContent = 'Copied';
+  $('starred').innerHTML = 'If you like it, <a href="https://github.com/Aryan-Techie/phonebox-dekko">a star on GitHub</a> helps other people find it.';
   setTimeout(() => { button.firstElementChild.textContent = 'Copy'; }, 1600);
 });
 $('carry').addEventListener('click', async () => {      // on a phone: take the page along to the computer that will run it
-  const url = 'https://dekko.aroice.in/#install';
+  const url = 'https://github.com/Aryan-Techie/phonebox-dekko#install';
   try {
     if (navigator.share) { await navigator.share({ title: 'Dekko', text: 'Your old phone as a touch panel. Install it on your computer:', url }); return; }
     await navigator.clipboard.writeText(url);

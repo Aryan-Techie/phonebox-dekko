@@ -18,11 +18,11 @@ your apps, tasks, music and controls, beside your keyboard.</p>
 <a href="docs/PRIVACY.md">Privacy</a>
 </p>
 
+<p align="center"><b>Reading this on your phone?</b> Give it a star, and you find it again when you sit at your computer.<br>It is also how other people with a phone in a drawer find it.</p>
+
 - **Nothing to buy, nothing to sign up for.** Free, open source, no account, no server, no statistics.
 - **Feels like part of the computer.** The icons are your own, a tap answers at once, and it changes by itself when music starts, a meeting is near or you lock the screen.
 - **Easy to try, easy to leave.** One line installs it, a page in your browser sets it up, and `dekko uninstall` puts PhoneBox back as it was.
-
-**If you like the idea, please give it a star.** It takes one click at the top of this page, and it is how other people with a phone in a drawer find it.
 
 *Dekko* is British slang for a quick look, from the Hindi *dekho*. It is an add-on for [PhoneBox](https://github.com/ersinkoc/phonebox), the open source desk panel that connects the phone to your computer. PhoneBox does the connecting. Dekko brings its own pages, a small helper for your computer, and an installer.
 

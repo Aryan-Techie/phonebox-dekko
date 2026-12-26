@@ -40,7 +40,7 @@ html:has(.day) { background: #dfdfde; }
 #set-up ol { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 5fr) minmax(0, 3fr); gap: 44px 5vw; margin: clamp(36px, 5vw, 80px) 0 0; padding: 0; list-style: none; counter-reset: step; }
 #set-up li { counter-increment: step; }
 #set-up h3::before { content: counter(step) "  "; color: var(--amber); white-space: pre; }
-#set-up li p { margin-top: 12px; color: #cfccc4; }
+#set-up li p { margin-top: 12px; color: #cfccc4; } #starred:empty { display: none; }
 #set-up .line { display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 18px; border-radius: 14px; background: #000; }
 #set-up .line code { flex: 1; min-width: 0; min-height: 44px; overflow-x: auto; padding: 12px 0; white-space: nowrap; scrollbar-width: none; user-select: all; -webkit-user-select: all; color: #f1eee6; }
 #set-up .line button { flex: none; padding: 13px 16px 9px; font-size: 16px; box-shadow: none; }
