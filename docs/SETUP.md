@@ -53,6 +53,15 @@ By hand it is `./dekko install`. The first run only makes `~/.config/dekko/confi
 
 Keep the folder, or what Homebrew installed: you need it to change, update or uninstall.
 
+### What it needs
+
+|  | Mac | Windows (new, [try it](QUESTIONS.md#known-limits)) | Linux |
+|---|---|---|---|
+| **Needs** | macOS 14 or later (15 for screen recording) and Apple's command line tools: `xcode-select --install` | Windows 11, or 10 from version 1809 on (1903 for screen recording). No administrator | systemd, Python 3.9 or later, and `pactl` |
+| **For Music** | `brew install nowplaying-cli` | Nothing | `playerctl` |
+| **Desktops** |  |  | All of it: Hyprland (so [Omarchy](https://omarchy.org) too) and Sway. Made for i3 and niri as well, but not tried there yet. GNOME, KDE and others open apps, but cannot say which are running |
+| **Websites as shortcuts** | Safari, or a Chromium browser: Chrome, Brave, Edge, Helium, Vivaldi and others | A Chromium browser, such as Edge | A Chromium browser |
+
 ## An iPhone, an iPad, or anything with a browser
 
 PhoneBox has an app for Android only. Everything else shows Dekko in its browser, over Wi-Fi: an iPhone, an iPad, an old laptop. Press *Add an iPhone or iPad* on the settings page, or run
@@ -241,3 +250,18 @@ On Windows 11 there is nothing to set up. On Linux neither, except with mako: it
 Dekko never changes itself, and takes only releases that are signed with its key. If a new one does not install, the one from before comes back. [How that works, how to be told about new versions, and how not to be](UPDATING.md)
 
 After a `brew upgrade` of your own, `dekko update` brings the new version to the phone. Running `install` again is always safe: it changes only what is different.
+
+## What it changes, and how to undo it
+
+Dekko adds pages, shortcuts and rules to PhoneBox, all with ids that start with `dekko-`, and changes none of yours. Two settings are different: PhoneBox's own page of shortcuts is told to keep showing only yours, and its display gets the look Dekko was made for (black, no page bar, Shortcuts first), unless you untick that when you apply for the first time. Uninstalling puts both back. It saves a copy of PhoneBox's settings first, and stops if someone else changed them in the meantime. Its own files are in `~/.config/dekko` and `~/.local/share/dekko`, plus up to three LaunchAgents or systemd user services, and `~/.dekko` if you used the script. On Windows they are in `%APPDATA%\Dekko` and `%LOCALAPPDATA%\Dekko`, with an entry in your PATH, in the Start menu, among the installed apps and in what starts with Windows. *Settings > Apps > Installed apps* takes Dekko away again as well.
+
+```sh
+dekko status      # what is installed and running
+dekko update      # says what is new, and brings it after your yes
+dekko rollback    # goes back to the version before
+dekko uninstall   # takes it out of PhoneBox and off your computer; keeps your config, icons, token and backups
+```
+
+Dekko never updates itself. It takes only releases that are signed with its key, and if a new one does not install, the one from before comes back. It can tell you about new versions on its settings page, if you switch that on: [docs/UPDATING.md](UPDATING.md).
+
+`uninstall --purge` deletes those as well. If Dekko came with Homebrew, `brew uninstall dekko` takes away the command afterwards.
