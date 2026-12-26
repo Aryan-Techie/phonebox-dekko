@@ -11,7 +11,7 @@ next: now-playing plugged-in second-monitor
 ---
 ## What you would pay
 
-A Stream Deck with 15 keys costs [149.99 dollars](https://www.elgato.com/us/en/p/stream-deck), at the moment 119.99. The one with six keys is 59.99, the one with 32 is 249.99. The software is free. It runs on Windows and macOS; Elgato does not name Linux.
+A Stream Deck with 15 keys costs [149.99 dollars](https://www.elgato.com/us/en/p/stream-deck), at the moment 119.99. The one with six keys is 59.99, the one with 32 is 249.99. The software is free. It runs on Windows and macOS; Elgato does not name Linux, but [others make it work there](/guides/stream-deck-linux/).
 
 A phone from the last ten years has a screen of about 13 by 6 centimetres. Divide that by 15 and every key is [about 26 by 21 millimetres](/phones/), larger than a key on your keyboard.
 

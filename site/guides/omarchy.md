@@ -6,7 +6,7 @@ answer: Dekko was made to feel at home on Omarchy. Change the theme, and the pho
 date: 2026-12-25
 order: 13
 desk: theme
-next: stream-deck now-playing microphone
+next: stream-deck-linux now-playing microphone
 ---
 ## What it does there
 

@@ -9,7 +9,7 @@ next: stream-deck standby plugged-in
 ---
 ## Why people want one
 
-Spotify made one once. Car Thing was a small screen with a knob, and thousands of people put it on a desk, not in a car. On 9 December 2024 Spotify [switched all of them off](https://9to5google.com/2024/12/09/spotify-officially-kills-car-thing-remaining-units-no-longer-work/). Volunteers wrote [new software for it](https://github.com/usenocturne/nocturne), which says how much people liked it.
+Spotify made one once. Car Thing was a small screen with a knob, and thousands of people put it on a desk, not in a car. On 9 December 2024 Spotify [switched all of them off](https://9to5google.com/2024/12/09/spotify-officially-kills-car-thing-remaining-units-no-longer-work/). Volunteers wrote [new software for it](https://github.com/usenocturne/nocturne), which says how much people liked it. [What to do with yours, or without one](/guides/car-thing/).
 
 A ready-made display with a cover in coloured lights, [Tuneshine](https://www.tuneshine.rocks/), costs 219.99 dollars. The phone in your drawer has a sharper screen.
 
