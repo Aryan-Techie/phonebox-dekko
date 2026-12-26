@@ -1,6 +1,6 @@
 # What was tested
 
-Dekko says only what was tried. This is the state of version 1.11.4.
+Dekko says only what was tried. This is the state of version 1.12.0.
 
 ## Tested by the test suite
 
@@ -13,6 +13,7 @@ Dekko says only what was tried. This is the state of version 1.11.4.
 | `dekko pair` | Against a stand-in for PhoneBox: the question, turning on, the QR code, a device that comes, one that does not, a port that is taken, and that uninstalling closes what was opened |
 | Version conflicts and untested PhoneBox versions | The same way. Nothing is saved |
 | Todoist | Against a stand-in for its API |
+| The bar between the lists | Its size went through a real PhoneBox 0.13 on Linux and was still there after PhoneBox had been restarted. Dragging it was tried in browsers, not yet on a real phone |
 | Tasks from notes | Against files made for it: what counts as a task, daily notes, filters, dates, priorities, repeats, and that a change touches one line and nothing else. The marks were compared with the source code of Obsidian's Tasks plugin. In Obsidian itself nobody has tried it yet |
 | Tasks from Reminders | With reminders the test makes up: what is shown, moves, priorities, alarms and time zones |
 | The Mac programs | They build without warnings. The helper reads icons, sends its values to the stand-in, and runs and stops commands |

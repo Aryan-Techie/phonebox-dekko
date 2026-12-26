@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.12.0 (2026-12-26)
 
 - **Tasks: make one list wider.** Between Today and Inbox lies a small bar. Drag it, as between two apps on a phone, and one list grows while the other shrinks. Each keeps at least 28 percent. Near the middle it snaps to halves, and two taps bring the halves back. On a phone that stands, where Today is above Inbox, it moves up and down
 - The size stays, also after a restart of the phone or the computer. Dragging the bar never turns the page
