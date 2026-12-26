@@ -37,6 +37,8 @@ const HEADLINES = {      // title, drawing
 
 function stateOf(session) {
   if (session.status === 'waiting') return 'waits';
+  // its turn is over and a command it started still runs. After an hour that is a server, and no news
+  if (session.status === 'shell' && macNow() - session.since > HOUR) return 'rests';
   if (isWorking(session.status)) return 'works';
   if (session.status === 'failed' || session.status === 'aborted') return macNow() - session.since < NEWS ? 'failed' : 'rests';
   // one that was only opened has finished nothing yet
@@ -52,7 +54,7 @@ function doing(session, state) {
   if (state === 'waits') return ['Needs you', session.waitingFor];
   if (state === 'works') return session.status === 'shell' ? ['Runs a command', step] : [step || 'Working'];
   if (state === 'failed') return ['Stopped with an error'];
-  return [state === 'done' ? 'Finished' : 'Resting'];
+  return [state === 'done' ? 'Finished' : session.status === 'shell' ? 'Its command still runs' : 'Resting'];
 }
 
 const TURN = '<svg class="turn" viewBox="0 0 100 100"><circle class="whole" cx="50" cy="50" r="46"/><circle class="part" cx="50" cy="50" r="46"/></svg>';
@@ -85,8 +87,9 @@ function glide(before) {
 function drawSessions() {
   const rows = sessions.map((session) => ({ session, state: stateOf(session) }));
   const early = (row) => sinceOf(row.session, row.state) || 0;
-  // who waits longest is first, and what works keeps its place; what ended last is first among those that ended
-  rows.sort((a, b) => ORDER.indexOf(a.state) - ORDER.indexOf(b.state) || (['done', 'rests'].includes(a.state) ? early(b) - early(a) : early(a) - early(b)));
+  // who waits longest is first, but a question from this morning comes before one from yesterday; what works keeps its place; what ended last is first
+  const old = (row) => row.state === 'waits' && macNow() - early(row) > 8 * HOUR;
+  rows.sort((a, b) => ORDER.indexOf(a.state) - ORDER.indexOf(b.state) || old(a) - old(b) || (['done', 'rests'].includes(a.state) ? early(b) - early(a) : early(a) - early(b)));
   rows.forEach((row, i) => { row.last = !rows[i + 1] || (rows[i + 1].state === 'rests') !== (row.state === 'rests'); });
 
   const many = (state) => rows.filter((row) => row.state === state).length;

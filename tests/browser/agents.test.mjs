@@ -42,6 +42,13 @@ describe('Agents', { concurrency: 3 }, () => {
     await until(async () => (await names(page)).join('') === 'bafedc', 'the order');
   }));
 
+  it('a question from yesterday comes after one from today, and a server in the background is no news', at(async (deck, page) => {
+    await send(deck, { sessions: [['a', 'waiting', -1500], ['b', 'waiting', -5], ['c', 'shell', -300], ['d', 'shell', -10], ['e', 'busy', -90]].map(([name, status, since]) => ({ id: name, name, status, since })) });
+    await until(async () => (await names(page)).join('') === 'baedc', 'the order');
+    assert.equal(await page.locator('.agent.works').count(), 2);
+    assert.equal(await page.locator('.agent.rests').count(), 1);
+  }));
+
   it('a tap shows the window on the computer, a hold tells more', at(async (deck, page) => {
     await deck.press(page, '[data-id="demo:3"]');
     await until(async () => (await deck.state('runs')).length, 'the tap');

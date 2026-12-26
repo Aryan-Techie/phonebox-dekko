@@ -1,8 +1,8 @@
 # Changelog
 
-## 1.13.0 (2026-12-27)
+## 1.13.0 (2026-12-26)
 
-**A page for your AI agents.** Asked for by hello_humen on Reddit, the first one to run Dekko on an Android tablet.
+**A page for your AI agents.** Asked for by hello_humen on Reddit, the first we know of to run Dekko on an Android tablet.
 
 - **Agents, to the right of Music.** Which session of Claude Code, Codex and others waits for you is on top, with what it waits for and for how long. Then those that work and what they do right now, those that are done, and those that rest. The headline alone says enough from across the desk: *Needs you*, *Working*, *All done*
 - **What is left of your limits,** next to them: a ring for the five hours, one for the week, for each account. The white mark on a ring is the time that has passed. Below it stands when the limit starts again and whether it lasts: *Plenty left*, *On pace*, or *Full in 4d 1h*
