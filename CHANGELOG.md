@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.13.1 (2026-12-27)
+
+What hello_humen found on the first day with the Agents page:
+
+- **With several windows of VS Code, a tap brings the right one to the front.** It used to bring VS Code, with whichever window was last. Now it is the window with the folder the session works in, also in Cursor and other editors made from VS Code. On Windows and Linux the folder's name in a window's title decides, for terminals as well
+- **Nuvio on a Mac is known as a player for films.** PhoneBox calls it "desktop", after the last word of its bundle id, so its real name was never looked at. The same goes for other apps with such an id, and for `music.ignore`
+- **New: `music.always`,** *Always music* in `dekko settings`. Players that open the Music page whatever they play, for those who like that
+
 ## 1.13.0 (2026-12-26)
 
 **A page for your AI agents.** Asked for by hello_humen on Reddit, the first we know of to run Dekko on an Android tablet.
