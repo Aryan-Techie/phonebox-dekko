@@ -73,14 +73,19 @@ def whole(answer, seconds, most=32_000_000):
 
 
 def keep_small(log, most=5_000_000, every=10):
-    """A command that runs for weeks would fill the disk with what it says. Beyond `most` bytes its log begins anew."""
+    """A command that runs for weeks would fill the disk with what it says. Beyond `most` bytes only the last fifth stays: the end says why it failed."""
     def look():
         while True:
             time.sleep(every)
             try:
-                if os.fstat(log.fileno()).st_size > most:
-                    os.truncate(log.fileno(), 0)
-                    os.lseek(log.fileno(), 0, os.SEEK_SET)      # the command shares this place in the file, and goes on writing here
+                size = os.fstat(log.fileno()).st_size
+                if size > most:
+                    with open(log.name, "rb") as said:
+                        said.seek(size - most // 5)
+                        end = said.read()
+                    os.lseek(log.fileno(), 0, os.SEEK_SET)      # the command shares this place in the file, and goes on writing behind the end
+                    os.write(log.fileno(), end[end.find(b"\n") + 1:])
+                    os.truncate(log.fileno(), os.lseek(log.fileno(), 0, os.SEEK_CUR))
             except (OSError, ValueError):      # closed: the command has ended
                 return
     threading.Thread(target=look, daemon=True).start()

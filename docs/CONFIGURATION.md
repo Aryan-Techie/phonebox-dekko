@@ -59,7 +59,7 @@ Apps and folders bring their own icon. A site without a picture or `glyph` shows
 A tap runs the command in your own shell (on Windows in `cmd`), in your home folder, as if you had just logged in. The phone shows a dot while it runs, then a tick, or a cross if it failed. A second tap does nothing until it has ended; a hold stops it and all it has started. So a server you develop with is a switch: tap for on, hold for off.
 
 - Nobody can type an answer to it: a command that asks something fails or waits.
-- What it printed is in `~/.local/share/dekko/state/run-<name>.log` until the next time. After 5 MB the file begins anew.
+- What it printed is in `~/.local/share/dekko/state/run-<name>.log` until the next time. Beyond 5 MB only the last megabyte stays.
 - It goes on when PhoneBox ends or restarts.
 - The phone and PhoneBox know only its name. The command stays in this file, so keep passwords out of it, as you would with any script.
 

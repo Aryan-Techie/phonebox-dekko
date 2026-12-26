@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.11.3 (2026-12-26)
+
+- **The end of a long log stays.** What a command of yours prints is kept up to 5 MB, and beyond that the file was emptied. If the command failed right then, the line that said why was gone. Now the last megabyte stays. Found by our own test, which failed once in forty runs
+
 ## 1.11.2 (2026-12-26)
 
 **Lighter on the phone, and quieter while it is away.** Nothing looks different.

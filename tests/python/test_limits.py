@@ -1,6 +1,7 @@
 """Nothing that answers slowly, without an end or not at all may hold Dekko up or fill the memory or the disk. And with no
 phone connected, next to nothing is asked for."""
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -106,6 +107,23 @@ class Files(unittest.TestCase):
             self.assertLess(len(text), 150_000)
             self.assertTrue(text.rstrip().endswith(b"the end"))
             self.assertNotIn(b"\0", text)
+
+    def test_the_end_of_a_long_log_stays(self):      # it says why a command failed
+        with tempfile.TemporaryDirectory() as folder:
+            place = Path(folder, "log")
+            with open(place, "w", encoding="utf-8") as log:
+                os.write(log.fileno(), b"".join(b"line %d %s\n" % (n, b"x" * 90) for n in range(400)) + b"the end\n")
+                common.keep_small(log, 20_000, .01)
+                until = time.monotonic() + 5
+                while place.stat().st_size > 20_000 and time.monotonic() < until:
+                    time.sleep(.01)
+                time.sleep(.05)
+                os.write(log.fileno(), b"and on\n")
+                text = place.read_bytes()
+        self.assertLess(len(text), 20_000)
+        self.assertGreater(len(text), 2_000)
+        self.assertTrue(text.startswith(b"line "), "it begins in the middle of a line")
+        self.assertTrue(text.endswith(b"x\nthe end\nand on\n"), text[-60:])
 
 
 class Calendars(unittest.TestCase):

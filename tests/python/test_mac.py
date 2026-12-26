@@ -84,6 +84,20 @@ class MacTools(unittest.TestCase, RunsCommands):
         (self.home / "config.json").write_text(json.dumps(chosen))
         self.env = {**os.environ, "DEKKO_HOME": str(self.home)}
 
+    def test_the_end_of_a_long_log_stays(self):      # it says why a command failed. The helper looks every ten seconds
+        chosen = json.loads((self.home / "config.json").read_text())
+        long = "i=0; while [ $i -lt 60000 ]; do echo line $i " + "x" * 90 + "; i=$((i+1)); done; echo the end; sleep 14; echo and on"
+        next(item for item in chosen["shortcuts"]["grid"] if item.get("run"))["run"] = long
+        name = next(item["id"] for item in chosen["shortcuts"]["grid"] if item.get("run") == long)
+        (self.home / "config.json").write_text(json.dumps(chosen))
+        subprocess.run([str(self.helper), "run", name], env=self.env, timeout=40, check=False)
+        text = (self.state / f"run-{name}.log").read_bytes()
+        self.assertLess(len(text), 1_100_000)
+        self.assertGreater(len(text), 900_000)
+        self.assertTrue(text.startswith(b"line "), text[:40])
+        self.assertTrue(text.endswith(b"x\nthe end\nand on\n"), text[-60:])
+        self.assertNotIn(b"\0", text)
+
     def run_helper(self, *words):
         return subprocess.run([str(self.helper), *words], env=self.env, capture_output=True, text=True, timeout=20)
 

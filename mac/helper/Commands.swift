@@ -46,7 +46,7 @@ enum Commands {
         signal(SIGTERM) { _ in wasStopped = true }   // meant for the command. This one still has to say that it ended
         changed()
         var status: Int32 = -1
-        let output = open(file(item.id, "log"), O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0o600)
+        let output = open(file(item.id, "log"), O_RDWR | O_CREAT | O_TRUNC | O_CLOEXEC, 0o600)
         if let child = spawn(words[0], Array(words.dropFirst()), output: output) {
             let look = keepSmall(output)
             while waitpid(child, &status, 0) < 0, errno == EINTR {}
@@ -57,15 +57,20 @@ enum Commands {
         changed()
     }
 
-    /// A command that runs for weeks would fill the disk with what it says. Beyond 5 MB its log begins anew.
+    /// A command that runs for weeks would fill the disk with what it says. Beyond 5 MB only the last one stays: the end says why it failed.
     private static func keepSmall(_ log: Int32) -> DispatchSourceTimer {
         let look = DispatchSource.makeTimerSource(queue: .global(qos: .utility))
         look.schedule(deadline: .now() + 10, repeating: 10, leeway: .seconds(2))
         look.setEventHandler {
             var about = stat()
             guard fstat(log, &about) == 0, about.st_size > 5_000_000 else { return }
-            ftruncate(log, 0)
-            lseek(log, 0, SEEK_SET)   // the command shares this place in the file, and goes on writing here
+            var end = [UInt8](repeating: 0, count: 1_000_000)
+            let count = pread(log, &end, end.count, about.st_size - off_t(end.count))
+            guard count > 0 else { return }
+            let first = (end[..<count].firstIndex(of: 10) ?? -1) + 1   // a whole line
+            lseek(log, 0, SEEK_SET)   // the command shares this place in the file, and goes on writing behind the end
+            _ = end[first..<count].withUnsafeBytes { write(log, $0.baseAddress, $0.count) }
+            ftruncate(log, lseek(log, 0, SEEK_CUR))
         }
         look.resume()
         return look
