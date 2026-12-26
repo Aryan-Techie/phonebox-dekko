@@ -225,7 +225,7 @@ Dekko never updates itself. It takes only releases that are signed with its key,
 
 ## Known limits
 
-- **An iPhone or iPad comes in through the browser,** because PhoneBox has no app for it. It takes Wi-Fi and iOS 15.4 or later, Safari warns once about the certificate, and nothing buzzes when you hold an icon. It was tried with the real PhoneBox and Safari's engine, not yet on a real iPhone. If you do, please [say how it goes](https://github.com/Aryan-Techie/phonebox-dekko/issues).
+- **An iPhone or iPad comes in through the browser,** because PhoneBox has no app for it. It takes Wi-Fi and iOS 15.4 or later, Safari warns once about the certificate, and nothing buzzes when you hold an icon. It was built with the real PhoneBox and Safari's engine, and [somebody paired a real iPhone](https://www.reddit.com/r/MacOS/comments/1ytve7e/comment/19upv9yejs0lh/): pages, swiping and the Agents page worked. Nobody has told us about an iPad yet. If you try one, please [say how it goes](https://github.com/Aryan-Techie/phonebox-dekko/issues).
 - **PhoneBox 0.13 only.** Dekko uses PhoneBox's local settings, which can change between versions, so it refuses versions it was not tested with. `--untested` overrides that.
 - **Not with Firefox.** It opens websites, but no program can ask it for its tabs.
 - **Some monitors have no volume** of their own; the computer cannot change it either.
@@ -237,7 +237,7 @@ Dekko never updates itself. It takes only releases that are signed with its key,
 
 ## Questions
 
-**Which phone?** An Android phone with Android 5 or later, or an iPhone or iPad with iOS 15.4 or later. [Look up yours](https://dekko.aroice.in/phones/) to see how large the keys would be. Dekko was tried on a phone with Android 10 and [a tablet with Android 7](docs/TESTING.md#tried-by-others). The pages keep to what a WebView from 2020 (Chromium 80) understands, without heavy effects, so that old phones keep up.
+**Which phone?** An Android phone with Android 5 or later, or an iPhone or iPad with iOS 15.4 or later. [Look up yours](https://dekko.aroice.in/phones/) to see how large the keys would be. Dekko was tried on a phone with Android 10, and by others on [a tablet with Android 7 and an iPhone](docs/TESTING.md#tried-by-others). The pages keep to what a WebView from 2020 (Chromium 80) understands, without heavy effects, so that old phones keep up.
 
 **Upright?** An iPhone, an iPad and any browser follow the way you hold them. For an Android phone choose *Portrait* or *Follow the phone* in PhoneBox, under *Settings > General > Display > Orientation*.
 

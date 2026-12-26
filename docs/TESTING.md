@@ -1,6 +1,6 @@
 # What was tested
 
-Dekko says only what was tried. This is the state of version 1.13.0.
+Dekko says only what was tried. This is the state of version 1.13.1.
 
 ## Tested by the test suite
 
@@ -35,6 +35,7 @@ Dekko says only what was tried. This is the state of version 1.13.0.
 | Who | On what | What they said |
 |---|---|---|
 | [hello_humen](https://www.reddit.com/r/MacOS/comments/1ytve7e/comment/19upo2cfghatg/) | Samsung Galaxy Tab A 7" (SM-T285) with Android 7.1.2 (LineageOS 14.1), 1.5 GB of memory and WebView 91, on an M1 Pro MacBook with macOS 26 and PhoneBox 0.13, over the cable and Wi-Fi | Opening apps and sites, commands of their own, Controls with the volume, Standby, and Music with pause and play all worked, lying and standing. 100 to 120 MB of memory, almost no load when idle, no crash in one evening. PhoneBox's graphics were set to *Safe*, for the old Mali chip. Not tried: the skip buttons, and a full day |
+| [hello_humen](https://www.reddit.com/r/MacOS/comments/1ytve7e/comment/19upv9yejs0lh/) | An iPhone in Safari, the model not said, with Dekko 1.13.0 and the same Mac | Pairing and swiping between pages worked, and the Agents page showed both sessions of Claude Code with the right state, project and time. The very bottom of PhoneBox's own pages is behind Safari's toolbar |
 
 Yours is missing? [Say how it went](https://github.com/Aryan-Techie/phonebox-dekko/issues), also when it went well.
 
@@ -154,7 +155,7 @@ Sway 1.12, on a screen that exists only in memory: hearing of windows, to the fr
 - **On a real phone:** the Tasks page, meetings, screen recording, lock, screens off and sleep, and Standby while the Mac is locked.
 - **Reading calendars**, which needs a person to give permission.
 - **A WebView as old as Chromium 80.** A test looks for features it lacks, but no such phone was used.
-- **A real iPhone or iPad.** Their pages, and the two halves of a tablet, were tried on a computer in those sizes, also in PhoneBox's own panel. What only Apple's devices have was built from Apple's documents and WebKit's source: the notch, the page on the Home Screen, the certificate that is not kept there.
+- **A real iPad, and an iPhone on our own desk.** One reader [paired an iPhone](#tried-by-others). Their pages, and the two halves of a tablet, were tried on a computer in those sizes, also in PhoneBox's own panel. What only Apple's devices have was built from Apple's documents and WebKit's source: the notch, the page on the Home Screen, the certificate that is not kept there.
 - Pairing from a Mac's own PhoneBox, where macOS may ask whether it may accept connections.
 - Firefox as a panel, Intel Macs, and macOS versions other than 27.
 
