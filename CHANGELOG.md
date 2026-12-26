@@ -4,6 +4,7 @@
 
 - **Mute right after moving the volume slider stays muted.** The last level could arrive after the tap and turn the sound back on. On Mac, Windows and Linux, in Controls and in Music
 - **The next song starts at its beginning,** also when you jumped in the song before it a moment ago
+- After the first installation, and in a line on the settings page, Dekko says where to give it a star. Never on the phone
 
 ## 1.11.3 (2026-12-26)
 

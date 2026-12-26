@@ -81,6 +81,8 @@ def install(recommended=False, untested=False, dry_run=False, say=print):
         say(hint)
     for name in settings.phones_without(after, want):
         say(f"“{name}” shows a choice of pages, and Dekko's are not in it. Add them in PhoneBox: Settings > Phones.")
+    if not state.get("version"):      # once, the first time
+        say("If you like it, a star helps other people find it: https://github.com/Aryan-Techie/phonebox-dekko")
 
 
 def unused_values(chosen):

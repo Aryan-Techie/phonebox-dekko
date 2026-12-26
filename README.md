@@ -22,6 +22,8 @@ your apps, tasks, music and controls, beside your keyboard.</p>
 - **Feels like part of the computer.** The icons are your own, a tap answers at once, and it changes by itself when music starts, a meeting is near or you lock the screen.
 - **Easy to try, easy to leave.** One line installs it, a page in your browser sets it up, and `dekko uninstall` puts PhoneBox back as it was.
 
+**If you like the idea, please give it a star.** It takes one click at the top of this page, and it is how other people with a phone in a drawer find it.
+
 *Dekko* is British slang for a quick look, from the Hindi *dekho*. It is an add-on for [PhoneBox](https://github.com/ersinkoc/phonebox), the open source desk panel that connects the phone to your computer. PhoneBox does the connecting. Dekko brings its own pages, a small helper for your computer, and an installer.
 
 ## Install
@@ -235,6 +237,12 @@ Dekko never updates itself. It takes only releases that are signed with its key,
 **Can a coding agent do it for me?** Yes. [AGENTS.md](AGENTS.md) tells it where things are, how to try a deck without touching yours, and what it has to ask you first.
 
 **It does not work.** [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md)
+
+## Help it along
+
+- **Star it.** Nothing helps a small project more
+- **Tell us how it went** on [your phone and your computer](https://github.com/Aryan-Techie/phonebox-dekko/issues), also when it went well. [What was never tried](docs/TESTING.md#not-tested-yet) is a list, and every line on it is a chance to be the first
+- **Show it.** `dekko settings` makes a picture of your panel without the names of your apps
 
 ## Credits
 

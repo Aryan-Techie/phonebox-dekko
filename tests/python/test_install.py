@@ -44,6 +44,7 @@ class Install(unittest.TestCase):
     def test_installs_and_leaves_the_rest_alone(self):
         home = self.home(CONFIG)
         self.assertEqual(home.dekko("install"), 0, home.said)
+        self.assertIn("a star helps", home.said)
         now = self.box.settings
         self.assertEqual(without_dekko(now), THEIRS)
         self.assertEqual([page["id"] for page in now["pages"]], ["home", "system", "deck", "dekko-shortcuts", "dekko-music"])
@@ -88,6 +89,7 @@ class Install(unittest.TestCase):
         first, compiled = copy.deepcopy(self.box.settings), home.log.read_text().count("swiftc")
         self.assertEqual(home.dekko("install"), 0, home.said)
         self.assertIn("nothing to change", home.said)
+        self.assertNotIn("a star helps", home.said, "it asks once")
         self.assertEqual(self.box.saves, 1)
         self.assertEqual(self.box.settings, first)
         self.assertEqual(home.log.read_text().count("swiftc"), compiled, "an unchanged tool was built again")
