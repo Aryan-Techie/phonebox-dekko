@@ -15,7 +15,7 @@ let sessions = null, accounts = null;
 
 /** "3d 4h", "2h 36m", "12m" */
 function longTime(ms) {
-  const hours = Math.floor(ms / HOUR);
+  const hours = Math.floor(Math.round(ms / 60e3) / 60);      // to the minute, as shortTime does: never "24h"
   return hours < 24 ? shortTime(ms) : Math.floor(hours / 24) + 'd' + (hours % 24 ? ' ' + (hours % 24) + 'h' : '');
 }
 

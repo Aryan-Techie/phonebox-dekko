@@ -79,13 +79,13 @@ describe('Agents', { concurrency: 3 }, () => {
 
   it('limits: how much, until when, and whether it lasts', at(async (deck, page) => {
     const limit = (label, percent, windowSec, resetsAt, severity) => ({ label, percent, windowSec, resetsAt, severity });
-    await send(deck, { accounts: [{ id: 'claude', name: 'Claude', plan: 'Max', extra: 'Credits: 5', limits: [limit('5-hour session', 50, 5 * 3600, 60), limit('Weekly', 85, WEEK, 24 * 60), limit('Weekly · Fable', 30, WEEK, 24 * 60)] },
+    await send(deck, { accounts: [{ id: 'claude', name: 'Claude', plan: 'Max', extra: 'Credits: 5', limits: [limit('5-hour session', 50, 5 * 3600, 60), limit('Weekly', 85, WEEK, 24 * 60), limit('Weekly · Fable', 30, WEEK, 24 * 60 - .3)] },
       { id: 'codex', name: 'Codex', limits: [limit('5-hour', 0, 5 * 3600), limit('Monthly', 97, 30 * 24 * 3600, 60 * 24 * 20)] }] });
     await until(async () => (await page.locator('.limit').count()) === 5, 'the rings');
     const rings = (await page.locator('.limit').allInnerTexts()).map((text) => text.replace(/\s+/g, ' ').trim());      // a comma is drawn between the two times
     assert.match(rings[0], /^50 ?% 5 hours 11:09 ?am ?in 1h Plenty left$/i);
     assert.match(rings[1], /^85 ?% Week Wed 10:09 ?am ?in 1d On pace$/i);
-    assert.match(rings[2], /^30 ?% Week · Fable .* Plenty left$/i);
+    assert.match(rings[2], /^30 ?% Week · Fable .* ?in 1d Plenty left$/i);      // some seconds less than a day are a day, not 24h
     assert.match(rings[3], /^0 ?% 5 hours Not started$/);
     assert.match(rings[4], /^97 ?% Month .* Full in 7h 25m$/);
     const colour = (n) => page.locator('.ring').nth(n).evaluate((node) => node.style.getPropertyValue('--level'));
