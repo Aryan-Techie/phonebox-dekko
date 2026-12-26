@@ -17,6 +17,8 @@ next: one-real-phone dekko-1-3 ninety-one-phones
 | People who came from Threads to the project on GitHub | 1,893 |
 | Stars, from everywhere | 116 |
 
+This is how it stood on the afternoon of 26 December.
+
 The first star came eleven minutes after the post. The next day brought 101 of the 116.
 
 Then it was over. The day after that had six new stars. A feed gives you one day.
