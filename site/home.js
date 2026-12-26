@@ -196,7 +196,7 @@ function step() {
 /** The light goes out, the next photo is put up, the light comes back. Whoever goes on scrolling meets the light where they stop. */
 function change() {
   const wanted = now, dark = new Promise((done) => setTimeout(done, calm || covered ? 0 : 190));
-  stage.classList.add('dark');
+  if (!calm) stage.classList.add('dark');
   Promise.all([dark, Promise.race([look(wanted).ready, new Promise((done) => setTimeout(done, 900))])]).then(() => {
     if (wanted !== now) return;      // another act was reached meanwhile, and brings the light back itself
     arrive(); put();
