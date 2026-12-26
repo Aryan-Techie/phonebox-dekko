@@ -55,6 +55,24 @@ def key():
           f"Its public half is in {updates.KEYS.relative_to(ROOT)}. Commit that.")
 
 
+def with_pictures(text, version):
+    """What the release's page says, with the pictures of tools/releases.json. The changelog has none: people read it in a terminal."""
+    for one in json.loads((ROOT / "tools/releases.json").read_text(encoding="utf-8")).get(version, []):
+        shown = f"![{one['alt']}](https://raw.githubusercontent.com/Aryan-Techie/phonebox-dekko/{one.get('at', 'v' + version)}/docs/media/{one['picture']})"
+        lines = text.split("\n")
+        if one["picture"] in text:
+            continue
+        if "after" in one:
+            at = next((n for n, line in enumerate(lines) if line.lstrip("-* ").startswith(one["after"])), None)
+            if at is None:
+                sys.exit(f"tools/releases.json: nothing in the news of {version} begins with \u201c{one['after']}\u201d.")
+            lines[at + 1:at + 1] = ["", "  " + shown, ""] if lines[at].startswith("- ") else ["", shown]
+        else:
+            lines[:0] = [shown, ""]
+        text = re.sub(r"\n{3,}", "\n\n", "\n".join(lines))
+    return text
+
+
 def build():
     if git("status", "--porcelain"):
         sys.exit("There are changes that are not committed. A release is made from a commit.")
@@ -81,7 +99,10 @@ def build():
     proof.write_bytes(b"".join(signatures))
     verify(lambda path: (OUT / path.rpartition("/")[2]).read_bytes())
     notes = re.sub(r"\]\((?!https?:|#)", f"](https://github.com/Aryan-Techie/phonebox-dekko/blob/v{__version__}/", re.sub(r"\A## .*\n+", "", parts[0]).strip())
-    (OUT / "notes.md").write_text(notes + "\n", encoding="utf-8")      # on a release's page a link to a file of the repository leads nowhere
+    page = with_pictures(notes, __version__)      # on a release's page a link to a file of the repository leads nowhere
+    (OUT / "notes.md").write_text(page.strip() + "\n", encoding="utf-8")
+    if "![" not in page:
+        print("The release's page has no picture. If there is something to see, add it to tools/releases.json.")
     print(f"\nNothing is published. When it should be, in this order (docs/RELEASING.md says why):\n"
           f"  git tag v{__version__} {release['commit']} && git push origin v{__version__}\n"
           f"  gh release create v{__version__} --verify-tag --title 'Dekko {__version__}' --notes-file build/release/notes.md {' '.join(f'build/release/{name}' for name in FILES)}\n"

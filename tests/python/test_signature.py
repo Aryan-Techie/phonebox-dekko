@@ -1,4 +1,5 @@
 """The proof that a release is Dekko's."""
+import importlib.util
 import json
 import os
 import re
@@ -116,6 +117,29 @@ class Release(unittest.TestCase):
         self.assertEqual(updates.version_in('"""x"""\n\n__version__ = "1.10.0"\n'), "1.10.0")
         self.assertIsNone(updates.version_in(None))
         updates.number(__version__)
+
+
+class Pictures(unittest.TestCase):
+    """What tools/releases.json puts on the pages of the releases."""
+
+    def setUp(self):
+        spec = importlib.util.spec_from_file_location("release", ROOT / "tools/release.py")
+        self.release = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(self.release)
+
+    def test_each_is_there_and_beside_its_line(self):
+        changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+        news = {part.split()[1]: part for part in re.split(r"^(?=## )", changelog, flags=re.M)[1:]}
+        for version, pictures in json.loads((ROOT / "tools/releases.json").read_text(encoding="utf-8")).items():
+            for one in pictures:
+                self.assertTrue((ROOT / "docs/media" / one["picture"]).exists(), one["picture"])
+                self.assertTrue(one["alt"])
+            if version not in ("1.8.0", "1.7.0"):      # their pages were written by hand
+                page = self.release.with_pictures(news[version], version)
+                self.assertEqual(page.count("!["), len(pictures))
+                self.assertEqual(self.release.with_pictures(page, version), page, "twice changes nothing")
+                self.assertEqual(re.sub(r"\s*!\[[^\]]*\]\([^)]*\)\s*", "\n", page).split(), news[version].split(), "and nothing else is different")
+        self.assertEqual(self.release.with_pictures("- A\n", "0.0.1"), "- A\n")
 
 
 @unittest.skipIf(sys.platform == "win32" or not shutil.which("ssh-keygen"), "releases are not made here")

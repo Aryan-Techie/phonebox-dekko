@@ -1,0 +1,25 @@
+{
+  "1.13.1": [
+    { "after": "With several windows of VS Code", "picture": "loop-agents.webp", "alt": "A tap on the session that waits, on the phone. It goes back to work, and the next one finishes" },
+    { "after": "New: `music.always`", "picture": "settings-music.webp", "at": "2b7e07b75d07b6996da6880b0e98292aff249bba", "alt": "The Music part of the settings, with Nuvio written into Always music" }
+  ],
+  "1.13.0": [
+    { "after": "Agents, to the right of Music", "picture": "agents.webp", "alt": "The Agents page. On the left the sessions, the one that waits on top, on the right rings for the five hours and the week of Claude and Codex" },
+    { "after": "Tap a session", "picture": "loop-agents.webp", "alt": "A tap on the session that waits, on the phone. It goes back to work, and the next one finishes" }
+  ],
+  "1.12.0": [{ "after": "Tasks: make one list wider", "picture": "loop-split.webp", "at": "v1.13.0", "alt": "A finger drags the bar between Today and Inbox, and one list grows while the other shrinks" }],
+  "1.11.0": [{ "picture": "share/dekko-1-11.jpg", "at": "v1.13.0", "alt": "Record, now on Windows too: a phone on a stand shows Dekko's controls" }],
+  "1.10.0": [{ "picture": "share/dekko-1-10.jpg", "at": "v1.13.0", "alt": "It asks before it changes: a phone on a stand shows Dekko's controls" }],
+  "1.8.0": [{ "picture": "share/dekko-1-8.jpg", "alt": "Windows, finally. Who goes first? A phone on a stand shows apps" }],
+  "1.7.0": [{ "picture": "share/reminders.jpg", "alt": "Reminders you can see without looking for them: a phone on a stand shows the Tasks page" }],
+  "1.3.0": [
+    { "after": "A light for the microphone and camera", "picture": "live.webp", "alt": "A red light at the upper edge of the phone says that microphone and camera are live" },
+    { "after": "The screen rests when you do", "picture": "standby.webp", "alt": "Standby: a large clock, the weather and the next meetings" }
+  ],
+  "1.2.0": [
+    { "after": "Themes", "picture": "loop-themes.webp", "alt": "The page of shortcuts in one theme after the other" },
+    { "after": "Shortcuts that do something", "picture": "loop-commands.webp", "alt": "A tap on Publish runs a command, and the phone says when it is done" }
+  ],
+  "1.1.0": [{ "after": "`./dekko settings`", "picture": "settings.webp", "alt": "The settings page: shortcuts with their icons on the left, a preview of the phone on the right" }],
+  "1.0.0": [{ "after": "First public version", "picture": "hero.webp", "alt": "Three phones show Dekko's pages: Music, Standby and Shortcuts" }]
+}
