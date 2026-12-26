@@ -3,6 +3,11 @@ name: Website
 on:
   push:
     branches: [main]
+  # the number on the star buttons: somebody gave one, and every three hours, because nothing tells when one is taken back
+  watch:
+    types: [started]
+  schedule:
+    - cron: "23 */3 * * *"
   workflow_dispatch:
 
 permissions:
@@ -37,5 +42,6 @@ jobs:
       - id: publish
         uses: actions/deploy-pages@v5
       - name: Tell search engines, if the texts changed
+        if: github.event_name == 'push'
         run: git diff --quiet HEAD^ -- site CHANGELOG.md || python3 tools/indexnow.py build/site
         continue-on-error: true

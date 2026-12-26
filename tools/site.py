@@ -197,7 +197,7 @@ def write(out, where, body, title, description, share="media/social-preview.png"
     """`where` is the address, such as /guides/standby/. `extra`: styles, fonts and pictures that only this page has, loaded before its first picture. `colour`: what a phone's browser paints around the page."""
     first = "".join(early(name) for name in extra)
     active = {key: ' aria-current="page"' if where.startswith(f"/{key}/") else "" for key in ("features", "phones", "guides", "blog", "questions", "about", "try")}
-    parts = {"title": html.escape(title), "description": html.escape(description), "address": HOME + where, "share": f"{HOME}/{share}", "share_wide": "1200" if "/share/" in share else "1280", "share_high": "630" if "/share/" in share else "640", "kind": kind, "colour": colour, "class": look, "modules": first + modules(body + scripts), "data": facts(*data), "body": body, "foot": fill("foot", {}), "scripts": scripts, **{"on_" + key: value for key, value in active.items()}}
+    parts = {"title": html.escape(title), "description": html.escape(description), "address": HOME + where, "share": f"{HOME}/{share}", "share_wide": "1200" if "/share/" in share else "1280", "share_high": "630" if "/share/" in share else "640", "kind": kind, "colour": colour, "class": look, "modules": first + modules(body + scripts), "data": facts(*data), "body": body, "foot": fill("foot", {}), "stars": stars(), "scripts": scripts, **{"on_" + key: value for key, value in active.items()}}
     path = out / where.strip("/") / "index.html" if not where.endswith(".html") else out / where.strip("/")
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(fill("frame", parts), encoding="utf-8")
@@ -210,9 +210,10 @@ def changed(*names):
 
 
 def stars():
-    """How many stars the repository has, for the button. No visitor asks GitHub for it: .github/workflows/site.yml does, once, before it builds. Everywhere else it is the number that was last written down."""
+    """How many stars the repository has, for the buttons. No visitor asks GitHub for it: .github/workflows/site.yml does, before it builds, and it builds again when somebody gives one. Everywhere else it is the number that was last written down."""
     told = os.environ.get("DEKKO_STARS", "").strip()
-    return told if told.isdecimal() else (SITE / "stars.txt").read_text(encoding="utf-8").strip()
+    number = int(told if told.isdecimal() else (SITE / "stars.txt").read_text(encoding="utf-8"))
+    return str(number) if number < 1000 else f"{number // 100 / 10:g}k"
 
 
 def share_picture(name):
