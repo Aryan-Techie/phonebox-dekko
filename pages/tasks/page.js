@@ -249,6 +249,74 @@ pressable($('tasks'), '.task', {
   hold: (node) => openMenu(Number(node.dataset.n)),
 });
 
+// ---- the bar between the lists: drag it, or tap it twice for halves
+
+const LEAST = 28, NEAR = 4;      // percent: what each list keeps, and how close to the middle a finger has to let go for halves
+const bar = $('split');
+let part = null, held = null, gliding = 0, tapped = 0, keptAt = -1e9;      // part: what Today gets in percent, once somebody chose
+
+function give(percent) {
+  part = percent;
+  $('tasks').style.setProperty('--today', percent + 'fr');
+  $('tasks').style.setProperty('--rest', 100 - percent + 'fr');
+}
+
+/** By hand and not by a transition: browsers of 2020 cannot move from one set of columns to another. */
+function glide(to) {
+  const from = part, start = performance.now();
+  cancelAnimationFrame(gliding);
+  if (from == null || from === to || !visible) return give(to);
+  const step = () => {
+    const t = Math.min(1, (performance.now() - start) / 260);
+    give(t < 1 ? from + (to - from) * (1 - (1 - t) ** 3) : to);
+    if (t < 1) gliding = requestAnimationFrame(step);
+  };
+  step();
+}
+
+function keep(percent) {
+  glide(percent);
+  keptAt = performance.now();
+  run('task-split', percent);
+}
+
+bar.addEventListener('pointerdown', (event) => {
+  if (held) return;
+  const upright = stands(), place = (at) => (upright ? at.clientY : at.clientX);
+  held = { id: event.pointerId, upright, place, at: place(event), moved: false };
+  bar.setPointerCapture(event.pointerId);
+  bar.classList.add('held');
+});
+
+bar.addEventListener('pointermove', (event) => {
+  if (!held || event.pointerId !== held.id) return;
+  const way = held.place(event) - held.at;
+  if (!held.moved) {
+    if (Math.abs(way) < 6) return;
+    cancelAnimationFrame(gliding);      // and not before: a tap leaves the lists on their way
+    const [today, inbox] = ['today', 'inbox'].map((id) => $(id).getBoundingClientRect()).map((box) => (held.upright ? box.height : box.width));
+    Object.assign(held, { moved: true, room: today + inbox, from: today / (today + inbox) * 100 });
+  }
+  give(clamp(held.from + way / held.room * 100, LEAST, 100 - LEAST));
+});
+
+function letGo(event) {
+  if (!held || event.pointerId !== held.id) return;
+  const { moved } = held, now = performance.now(), twice = now - tapped < 350;
+  held = null;
+  bar.classList.remove('held');
+  tapped = moved || twice || event.type !== 'pointerup' ? -1e9 : now;
+  if (moved) keep(Math.abs(part - 50) < NEAR ? 50 : Math.round(part));
+  else if (twice && event.type === 'pointerup') keep(50);
+}
+bar.addEventListener('pointerup', letGo);
+bar.addEventListener('pointercancel', letGo);
+
+onPush('tasks-split', (percent) => {
+  if (held || performance.now() - keptAt < 2500) return;      // it only says what the finger just did
+  if (percent >= LEAST && percent <= 100 - LEAST) glide(percent);
+});
+
 // ---- pull a list down to sync now
 
 document.querySelectorAll('.pane').forEach((pane) => {

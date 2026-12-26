@@ -62,6 +62,15 @@ class Sync(unittest.TestCase):
         self.assertEqual([file.read_text() for file in sorted((self.home / "state/taps").iterdir())], ["done 7", "next-week 12", "sync"])
         self.assertTrue(all(file.suffix == ".tap" for file in (self.home / "state/taps").iterdir()))
 
+    def test_the_width_of_the_lists_is_kept_wherever_the_tasks_are_from(self):
+        for source in ({"from": "todoist"}, {"from": "notes", "notes": str(self.home / "nowhere")}, {"from": "reminders", "lists": []}):
+            (self.home / "config.json").write_text(json.dumps({"phonebox": self.box.address, "tasks": source}))
+            for asked, kept in (("62", 62), ("28", 28), ("9", 28), ("99", 72)):
+                self.run_tool("split", asked)
+                self.assertEqual(self.box.pushed["dekko-tasks-split"]["data"], kept)
+        self.assertNotIn("dekko-tasks", self.box.pushed, "nothing is read or asked for it")
+        self.assertFalse((self.home / "state/taps").exists())
+
     def test_the_phone_gets_no_ids_and_no_token(self):
         shown = json.dumps(self.run_tool("sync"))
         self.assertNotIn("secret-token", shown)

@@ -242,6 +242,49 @@ test('the other half works: a task is done there, and a list keeps the finger th
   await deck.close();
 });
 
+/** A real finger, at px of the whole screen. Safari's engine takes none from a test, so there it is a mouse. */
+async function finger(tab, from, to, ms = 400) {
+  if (process.env.DEKKO_ENGINE === 'webkit') {
+    await tab.mouse.move(...from);
+    await tab.mouse.down();
+    await tab.mouse.move(...to, { steps: 10 });
+    return tab.mouse.up();
+  }
+  const cdp = await tab.context().newCDPSession(tab), send = (type, touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
+  await send('touchStart', [{ x: from[0], y: from[1] }]);
+  for (let i = 1; i <= 10; i++) {
+    await tab.waitForTimeout(ms / 10);
+    await send('touchMove', [{ x: from[0] + (to[0] - from[0]) * i / 10, y: from[1] + (to[1] - from[1]) * i / 10 }]);
+  }
+  await send('touchEnd', []);
+}
+
+test('the bar between the lists works in the other half, and turns nothing', async () => {
+  for (const [width, height, way] of [[1024, 768, [0, -140]], [768, 1024, [-140, 0]]]) {
+    const deck = await open('shortcuts', width, height), { frame, tab } = deck;
+    await isBeside(deck, 'music');
+    await flick((await besideOf(deck)).frame, 120);
+    await isBeside(deck, 'tasks');
+    await tab.waitForTimeout(500);
+    const tasks = (await besideOf(deck)).frame;
+    await tasks.locator('.task').first().waitFor();
+    const box = await tasks.locator('#split').boundingBox(), x = box.x + box.width / 2, y = box.y + box.height / 2;
+    for (const ms of [400, 90]) {      // slowly, and as quick as a finger that turns pages
+      const before = (await tab.evaluate(() => window.demo.runs)).length, now = await tasks.locator('#split').boundingBox();
+      const [left, top] = ms === 90 ? [now.x + now.width / 2, now.y + now.height / 2] : [x, y], back = ms === 90 ? -1.6 : 1;
+      await finger(tab, [left, top], [left + way[0] * back, top + way[1] * back], ms);
+      await until(async () => (await tab.evaluate(() => window.demo.runs)).length > before, 'the size is kept');
+      assert.match((await tab.evaluate(() => window.demo.runs)).pop(), /^dekko-task-split \d\d$/);
+      await tab.waitForTimeout(500);
+      await isBeside(deck, 'tasks');
+      assert.equal(await tab.evaluate(() => window.demo.page), 'shortcuts');
+      assert.equal(await frame.evaluate(() => document.getElementById('desk').style.transform), 'none', 'Controls stays away');
+    }
+    assert.deepEqual(deck.errors, []);
+    await deck.close();
+  }
+});
+
 test('a phone has one page', async () => {
   const phone = await open('music', 844, 390);
   assert.equal(await besideOf(phone), null);

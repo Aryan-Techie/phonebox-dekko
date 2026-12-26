@@ -8,6 +8,7 @@ Apple's Reminders, Dekko Reminders (mac/reminders) does both, and this only hand
   done N      open N      complete a task, or show it where it is from
   today N     tomorrow N  weekend N  next-week N  no-date N     move it; its time and repeat rule stay
   p1 N        ... p4 N    set its priority
+  split N     Today gets N percent of the page. PhoneBox keeps that, as it keeps the lists
 
 The phone knows tasks by a number. Which task that is stays in a file on this computer, and so does the token.
 The installer copies this file and notes.py into place, so they use nothing but Python itself.
@@ -356,12 +357,12 @@ def is_ours(info):
     return True
 
 
-def push(value):
+def push(value, key="tasks"):
     address = json.loads((HOME / "config.json").read_text(encoding="utf-8"))["phonebox"]
     with DIRECT.open(address + "/api/info", timeout=5) as answer:
         if not is_ours(json.loads(whole(answer, 5))):
             raise RuntimeError("the PhoneBox that answers belongs to somebody else who is signed in")
-    request = urllib.request.Request(address + "/api/push/dekko-tasks", data=packed(value), headers={"Content-Type": "application/json"})
+    request = urllib.request.Request(address + "/api/push/dekko-" + key, data=packed(value), headers={"Content-Type": "application/json"})
     DIRECT.open(request, timeout=5).close()
 
 
@@ -439,8 +440,10 @@ def watch():
 def main(words):
     if words == ["watch"]:
         watch()
-    elif words != ["sync"] and not (len(words) == 2 and words[1].isdigit() and re.fullmatch("done|open|today|tomorrow|weekend|next-week|no-date|p[1-4]", words[0])):
+    elif words != ["sync"] and not (len(words) == 2 and words[1].isdigit() and re.fullmatch("split|done|open|today|tomorrow|weekend|next-week|no-date|p[1-4]", words[0])):
         sys.exit(__doc__)
+    elif words[0] == "split":
+        push(min(72, max(28, int(words[1]))), "tasks-split")
     elif settings().get("from") == "reminders":
         hand_over(words)
     elif words == ["sync"]:

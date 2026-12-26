@@ -1,4 +1,10 @@
-#tasks { height: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap); padding: var(--gap); }
+/* --today and --rest are what each list gets, once somebody moved the bar (page.js). minmax(0, …): no text, however long, makes its list wider */
+#tasks { height: 100%; display: grid; grid-template-columns: minmax(0, var(--today, 1fr)) var(--gap) minmax(0, var(--rest, 1fr)); padding: var(--gap); }
+
+/* the bar lies in the gap, and a finger may miss it by a little */
+#split { position: relative; z-index: 5; align-self: center; display: grid; place-items: center; height: 4.6rem; margin: 0 -.3rem; touch-action: none; cursor: col-resize; }
+#split i { width: .12rem; height: 1.3rem; border-radius: .1rem; background: var(--text-3); transition: transform .2s var(--glide), background .2s; }
+#split.held i { background: var(--text); transform: scale(1.3); }
 
 .pane { display: flex; flex-direction: column; }
 /* the fade at the bottom is a plain cover: a mask makes a page stutter while it slides in */
@@ -7,8 +13,11 @@
 .pane header { flex: none; display: flex; align-items: center; padding: .38rem .44rem .14rem; }
 .pane h1 { font-size: .58rem; font-weight: 800; letter-spacing: -.025em; line-height: 1; }
 .pane header p { margin-top: .06rem; font-size: .28rem; font-weight: 500; color: var(--text-3); }
+.pane .title { flex: 1; min-width: 0; }
+.pane .title > * { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.pane .title h1 { margin-bottom: -.12rem; padding-bottom: .12rem; }      /* room for a y */
 .pane .lead { flex: none; margin-right: .18rem; font-size: .56rem; }
-.pane .count { margin-left: auto; font-size: .58rem; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.pane .count { margin-left: .14rem; font-size: .58rem; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 #today .lead, #today .count { color: var(--yellow); }
 #inbox .lead, #inbox .count { color: var(--blue); }
 
@@ -51,17 +60,17 @@
 .ticked .tick .glyph, .moving .tick .glyph { opacity: 1; transform: none; }
 
 .words { flex: 1; min-width: 0; }
-.words h2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: .42rem; font-weight: 500; line-height: 1.25; letter-spacing: -.01em; transition: color .25s; }
+.words h2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; font-size: .42rem; font-weight: 500; line-height: 1.25; letter-spacing: -.01em; transition: color .25s; }
 .ticked h2, .moving h2 { color: var(--text-3); }
 .words p { margin-top: .04rem; font-size: .29rem; color: var(--text-3); }
 .facts { display: flex; flex-wrap: wrap; align-items: center; font-size: .29rem; font-weight: 500; color: var(--text-2); }
-.facts > * { display: flex; align-items: center; margin: .07rem .18rem 0 0; }
+.facts > * { min-width: 0; overflow-wrap: anywhere; display: flex; align-items: center; margin: .07rem .18rem 0 0; }
 .facts .glyph { font-size: .28rem; margin-right: .06rem; }
 .facts .again { margin: 0 0 0 .07rem; }
 .facts .late { color: var(--red); }
 .facts .now { color: var(--green); }
 .facts .move { color: var(--orange); }
-.facts i { width: .13rem; height: .13rem; margin-right: .07rem; border-radius: 50%; }
+.facts i { flex: none; width: .13rem; height: .13rem; margin-right: .07rem; border-radius: 50%; }
 
 /* hold a task */
 #menu { position: fixed; left: 0; right: 0; top: 0; bottom: 0; z-index: 40; display: grid; place-items: center; background: rgba(0, 0, 0, .64); opacity: 0; visibility: hidden; transition: opacity .2s, visibility 0s .2s; touch-action: none; }
@@ -87,7 +96,9 @@
 
 /* a screen that stands: Today above Inbox */
 @media (orientation: portrait) {
-  #tasks { grid-template-columns: 1fr; grid-template-rows: 1.3fr 1fr; }
+  #tasks { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, var(--today, 1.3fr)) var(--gap) minmax(0, var(--rest, 1fr)); }
+  #split { align-self: auto; justify-self: center; width: 4.6rem; height: auto; margin: -.3rem 0; cursor: row-resize; }
+  #split i { width: 1.3rem; height: .12rem; }
   #sheet { width: 92vw; }
   #days { grid-auto-flow: row; grid-template-columns: repeat(3, 1fr); }
   #actions { grid-auto-flow: row; grid-template-columns: repeat(4, 1fr); }

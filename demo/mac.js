@@ -172,6 +172,7 @@ const mac = {
     }
     if (id.startsWith('close-')) this.running.delete(id.slice(6));
     if (/^(open|close)-/.test(id)) return setTimeout(() => this.push('running', [...this.running]), 250);
+    if (id === 'task-split') return this.push('tasks-split', value);
     if (id.startsWith('task-') && id !== 'task-open') return setTimeout(() => this.changeTask(id.slice(5), task), 500);
     switch (id) {
       case 'volume': this.volume = value; this.muted = false; break;
