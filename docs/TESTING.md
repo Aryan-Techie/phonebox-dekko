@@ -41,6 +41,8 @@ Yours is missing? [Say how it went](https://github.com/Aryan-Techie/phonebox-dek
 
 ## Tried by hand
 
+Version 1.13.1, a session in one of several VS Code windows. On a Mac with VS Code 1.151 and three windows, each with a session in its terminal, one of them in a folder two levels below the one the window shows, and the Finder in front: four taps, and the right window came to the front each time. With 1.13.0 it was one of four. No new window opened. Not tried: Cursor and other editors made from VS Code, windows with several folders outside our own tests, and VS Code on Windows and Linux.
+
 Version 1.13.0, the window of an AI session. On a Mac with two copies of Ghostty open and the Finder in front: three taps on two sessions, and the right window came to the front each time. In a herdr of its own the right pane was chosen, both where herdr knows the program as an agent and where it does not. On the Linux laptop, with Hyprland, foot and tmux: four taps on three sessions, two of them in different windows of one tmux. Each time Dekko asked for the right window, and tmux turned to the right pane. The laptop was locked, so no window could come to the front there; Dekko asks for it as it does for an app. Not tried: iTerm, Terminal's tabs, and Windows with a real agent.
 
 Version 1.11.2, load while nobody touches anything, in percent of one processor core. The pages were measured for 14 seconds each in Chromium on a Mac with an M4, so an old phone needs far more; what counts is before and after. The helper was measured for 45 seconds against a stand-in for PhoneBox:
