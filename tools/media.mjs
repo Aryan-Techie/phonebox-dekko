@@ -600,6 +600,44 @@ function overview() {
   if (Math.abs(planned - length) > .5) throw new Error(`The overview should be ${planned.toFixed(1)} s long.`);
 }
 
+// ---- the tiles of the README: a line, what it means, and the bare screen under it, moving. Two in a row at a computer, one on a phone.
+
+// a number is the second a loop starts at, so that its first picture already shows what it is about
+const TILES = {
+  apps: ['Your apps, one tap away', 'Tap opens or hides one. Hold quits it.'],
+  lyrics: ['Your song, with the lyrics', 'Tap a line and it plays from there.'],
+  agents: ['The agent that waits for you', 'Claude Code, Codex and others. One tap, and its window is in front.'],
+  tasks: ['What is left for today', 'Todoist, Apple Reminders, Obsidian or a text file.'],
+  volume: ['The volume under your thumb', 'With sound output, Do Not Disturb, recording and lock.'],
+  live: ['A light when an app listens', 'Red for the microphone or camera. One tap mutes it everywhere.'],
+  standby: ['A clock when you lock', 'With your next meetings, and a button to join.', 1.7],
+  commands: ['Buttons for your commands', 'Publish a site, start a server, turn the lights on.', 4],
+};
+
+async function tile(browser, name) {
+  const [line, meaning, first = 0] = TILES[name], [width, height, side, top] = [820, 536, 30, 156], wide = width - 2 * side, high = Math.round(wide * 720 / 1560 / 2) * 2;
+  const face = `@font-face{font-family:W;font-weight:400 900;font-stretch:75% 125%;src:url(${uri(ROOT + 'site/anek-wide.woff2', 'font/woff2')})}`;
+  const shell = (inside, more = '') => `<!doctype html><meta charset="utf-8"><style>${font()}${face}body{background:none;font-family:W}</style><div style="position:absolute;inset:0;${more}">${inside}</div>`;
+  const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1 }), tab = await context.newPage();
+  const shoot = async (html, to, clip) => { writeFileSync(`${WORK}tile.html`, html); await tab.goto(pathToFileURL(`${WORK}tile.html`).href); await tab.evaluate(() => document.fonts.ready); await tab.waitForTimeout(150); await tab.screenshot({ path: to, omitBackground: true, clip }); };
+  const still = name === 'live' ? `<img style="position:absolute;left:${side}px;top:${top}px;width:${wide}px;height:${high}px;border-radius:26px" src="${uri(OUT + 'live.webp', 'image/webp')}">` : '';
+  await shoot(shell(`<b style="position:absolute;left:${side + 6}px;top:34px;font-size:43px;line-height:1;font-weight:680;font-stretch:104%;letter-spacing:-.022em;white-space:nowrap">${line}</b><span style="position:absolute;left:${side + 7}px;top:93px;font-size:24px;line-height:1.2;color:#b4b1aa;white-space:nowrap">${meaning}</span>${still}`, 'background:#1a1a1d;border-radius:40px'), `${WORK}tile-${name}.png`);
+  if (still) tool('cwebp', '-quiet', '-metadata', 'none', '-q', 84, `${WORK}tile-${name}.png`, '-o', `${OUT}tile-${name}.webp`);
+  else {
+    await shoot(shell('', `background:#fff;border-radius:26px;width:${wide}px;height:${high}px`), `${WORK}tile-mask.png`, { x: 0, y: 0, width: wide, height: high });
+    const folder = `${WORK}tile-${name}/`, pace = 15;
+    rmSync(folder, { recursive: true, force: true });
+    mkdirSync(folder);
+    ffmpeg('-i', `${WORK}${name}.mkv`, '-loop', 1, '-framerate', pace, '-i', `${WORK}tile-${name}.png`, '-loop', 1, '-framerate', pace, '-i', `${WORK}tile-mask.png`, '-filter_complex',
+      `[0:v]crop=1560:720:180:108,fps=${pace},scale=${wide}:${high}:flags=lanczos,format=rgba[s];[2:v]alphaextract[m];[s][m]alphamerge=shortest=1[r];[1:v][r]overlay=${side}:${top}:shortest=1:format=auto,format=rgba`, `${folder}%04d.png`);
+    const pictures = readdirSync(folder).sort().map((file) => folder + file);
+    pictures.push(...pictures.splice(0, Math.round(first * pace)));
+    tool('img2webp', '-loop', 0, '-kmin', 30, '-kmax', 45, '-d', Math.round(1000 / pace), '-lossy', '-exact', '-q', 74, '-m', 4, ...pictures, '-o', `${OUT}tile-${name}.webp`);
+    rmSync(folder, { recursive: true });
+  }
+  await context.close();
+}
+
 // ---- all of it, a few at a time
 
 async function each(names, width, work) {
@@ -640,4 +678,11 @@ if (wants(['desk']).length) {
   loop('desk', 'alive', 'scale=1280:-2:flags=lanczos', 68);
 }
 if (wants(['overview']).length) overview();
+// "tiles" makes all of them from the films as they are; a film that was made anew brings its tile along
+const tiled = Object.keys(TILES).filter((name) => !asked.length || ['tiles', 'tile-' + name, name].some((one) => asked.includes(one)));
+if (tiled.length) {
+  const own = await openBrowser({ flat: true });
+  await each(tiled, 1, (name) => tile(own, name));
+  await own.close();
+}
 if (stutters.length) throw new Error(`Close what keeps this Mac busy and film these again, they stutter: ${stutters.join(', ')}`);
