@@ -32,17 +32,28 @@ function send(frame, kind) {
 }
 mac.onChange = (kind) => frames.forEach((frame) => send(frame, kind));
 
+/** On a phone only the page that is seen is drawn. The others lie beside the screen, and a phone that shows a website with this in it would draw them all. */
+let resting = 0;
+function rest(ms) {
+  if (!matchMedia('(pointer: coarse)').matches) return;
+  clearTimeout(resting);
+  resting = setTimeout(() => frames.forEach((frame, i) => { frame.style.visibility = i === current ? 'visible' : 'hidden'; }), ms);
+}
+rest(0);
+
 function show(name, direction) {
   const to = names.indexOf(name);
   if (to < 0 || to === current) return;
   const side = direction || (to > current ? 1 : -1), from = frames[current], next = frames[to];
   frames.forEach((frame) => { frame.style.transition = 'none'; });
+  from.style.visibility = next.style.visibility = 'visible';
   next.style.transform = 'translateX(' + side * 100 + '%)';
   void next.offsetWidth;
   from.style.transition = next.style.transition = SLIDE;
   from.style.transform = 'translateX(' + -side * 100 + '%)';
   next.style.transform = 'none';
   current = to;
+  rest(450);
 }
 mac.openPage = (id) => show(id.replace('dekko-', ''));
 
