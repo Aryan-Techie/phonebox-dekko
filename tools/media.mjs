@@ -137,6 +137,18 @@ const SCENES = {
     await d.touch(page, '.task[data-n="1"] .tick');
     await d.rest(5900);
   } },
+  split: { page: 'tasks', line: 'Give one list more room', async play(d) {
+    const page = await d.frame('tasks');
+    await d.rest(700);
+    for (const way of [128, -262]) {
+      const [x, y] = await d.middle(page, '#split');
+      await d.slide([x, y + 20], [x + way, y + 24], 900, (t) => t * t * (3 - 2 * t));
+      await d.rest(900);
+    }
+    await d.touch(page, '#split', 60);
+    await d.touch(page, '#split', 60);
+    await d.rest(1300);
+  } },
   popup: { page: 'music', line: 'Know when your AI session is done', async play(d) {
     await d.rest(500);
     await d.mac('finishSession');
@@ -176,6 +188,8 @@ const OVERVIEW = [['title', 2.4], ['desk', 6.4], ['apps', 5], ['layers', 7], ['l
 function slowClock([epoch, offset, slow]) {
   const Real = Date, now = () => Math.round(epoch + offset + (Real.now() - epoch) / slow);
   Date = class extends Real { constructor(...args) { super(...(args.length ? args : [now()])); } static now() { return now(); } };
+  const since = performance.now.bind(performance);
+  performance.now = () => since() / slow;
   for (const name of ['setTimeout', 'setInterval']) {
     const real = window[name];
     window[name] = (fn, ms = 0, ...args) => real(fn, ms * slow, ...args);
@@ -225,8 +239,8 @@ async function record(browser, name) {
       await finger(null, null, false);
     },
     /** In the screen's own px. Starts slow and lets go in full movement, as a thumb does. */
-    async slide(from, to, ms = 240) {
-      const place = (t) => [0, 1].map((k) => origin[k] + from[k] + (to[k] - from[k]) * t * t * (2.2 - 1.2 * t));
+    async slide(from, to, ms = 240, way = (t) => t * t * (2.2 - 1.2 * t)) {
+      const place = (t) => [0, 1].map((k) => origin[k] + from[k] + (to[k] - from[k]) * way(t));
       await finger(...place(0), true);
       await wait(100);
       await input('touchStart', ...place(0));

@@ -30,7 +30,7 @@ This is a good answer if a list is all you want. Think of the screen, though: a 
 
 ## With a panel that knows your computer
 
-Dekko shows two lists. On the left is what is due today, and above it what is late. On the right is your Inbox. Each task has the colour of its project, its labels, its priority and a sign if it repeats.
+Dekko shows two lists. On the left is what is due today, and above it what is late. On the right is your Inbox. Drag the bar between them if one needs more room. Each task has the colour of its project, its labels, its priority and a sign if it repeats.
 
 - **Tap the circle** to complete it. You have six seconds to change your mind
 - **Tap the text** to open it in Todoist on the computer
