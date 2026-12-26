@@ -305,3 +305,19 @@ dd { margin: 8px 0 34px; }
 .full, .full body { overflow: hidden; overscroll-behavior: none; }
 @media (hover: none) and (pointer: coarse) { .try .scan { display: none; } .try .hold { display: block; } }
 @media (max-width: 899px) { .try .scan { margin-top: 0; } .try .scan .lead { max-width: 20em; } #code { width: min(38vw, 220px); } }
+
+/* ---- what a finger has to hit is at least 44 pixels high */
+@media (pointer: coarse) {
+  .name { min-height: 44px; }
+  #head :is(.button, .more) { min-height: 44px; padding-block: 15px 11px; }
+  #foot nav a { padding: 10px 0 8px; }
+  .reads a { padding-block: 13px 10px; }
+  .contents { gap: 0; } .contents a { padding: 13px 0 10px; }
+  .acts > a:not(.button, .key) { padding: 11px 0 8px; }
+  .maker li { padding: 0; } .maker li a { display: inline-block; padding: 11px 0 8px; }
+  .names { gap: 0 30px; } .names a { display: inline-block; padding: 9px 0 6px; }
+  .write :is(#marks, #today) button, #fits button { min-height: 44px; padding-block: 15px 11px; }
+  :is(th, td) > a:only-child { display: inline-block; padding-block: 12px 9px; }
+  .write form :is(input, select), .write .years select { min-height: 46px; }
+  #paint button { width: 44px; height: 44px; }
+}
