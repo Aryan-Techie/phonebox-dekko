@@ -1,4 +1,6 @@
-// Which tabs belong to a site, and which app a program belongs to. Built together with the helper's own files by tests/python/test_mac.py.
+// Which tabs belong to a site, which app a program belongs to, which window of VS Code shows a folder, and what a player is. Built together with the helper's own files by tests/python/test_mac.py.
+import Foundation
+
 let cases: [(address: String, match: String?, tab: String, fits: Bool)] = [
     ("https://github.com", nil, "https://github.com/", true),
     ("https://github.com", nil, "https://github.com/someone/project?tab=1#top", true),
@@ -32,3 +34,38 @@ let programs: [(path: String, name: String?)] = [
     ("", nil),
 ]
 for (path, name) in programs where Live.appName(path) != name { fail("\(path): should be \(name ?? "nobody")") }
+
+// ---- which window of VS Code: the deepest folder around the place, and never one that has no window
+let folder = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("dekko-\(getpid())")
+try FileManager.default.createDirectory(at: folder.appendingPathComponent("two"), withIntermediateDirectories: true)
+try Data("""
+    {   // as VS Code writes it, with what a hand adds
+        "folders": [ { "path": "two" }, { "path": "/work/three" }, ],
+    }
+    """.utf8).write(to: folder.appendingPathComponent("both.code-workspace"))
+let several = folder.appendingPathComponent("both.code-workspace")
+let windows: [[String: Any]] = [
+    ["folder": "file:///work/one"], ["folder": "file:///work/one/packages/My%20app"], ["folder": "vscode-remote://ssh-remote%2Bbox/work/four"], ["backupPath": "/x"],
+    ["workspaceIdentifier": ["id": "1", "configURIPath": several.absoluteString]],
+]
+let places: [(place: String, opens: String?)] = [
+    ("/work/one", "/work/one"), ("/work/one/src/deep", "/work/one"), ("/Work/One", "/work/one"),
+    ("/work/one/packages/My app/src", "/work/one/packages/My app"),
+    ("/work/one-more", nil), ("/work", nil), ("/work/four", nil), ("/", nil),
+    (folder.appendingPathComponent("two/src").path, several.path), ("/work/three", several.path), (folder.path, nil),
+]
+for (place, opens) in places where Editors.nearest(to: place, windows) != opens { fail("\(place): should open \(opens ?? "nothing"), not \(Editors.nearest(to: place, windows) ?? "nothing")") }
+try FileManager.default.removeItem(at: folder)
+for (words, place) in [(["Code"], nil), (["Code", "--user-data-dir", "/a b"], "/a b"), (["Code", "--user-data-dir=/c", "x"], "/c")] as [([String], String?)] where Editors.dataFolder(words) != place {
+    fail("\(words): should be \(place ?? "nothing")")
+}
+
+// ---- players: what the settings say comes first
+let players: [(names: [String], chosen: Bool?, films: Bool)] = [
+    (["desktop", "Nuvio"], true, true), (["Plex HTPC"], nil, true), (["plexamp", "Plexamp"], nil, false), (["desktop", "TIDAL"], nil, false),
+    (["client", "Talks"], false, false), (["Both"], true, false), (["TV"], nil, true),
+]
+for (names, chosen, films) in players {
+    if Players.chosen(names, always: ["nuvio", "both"], ignore: ["talks", "Both"]) != chosen { fail("\(names): should be \(String(describing: chosen))") }
+    if Players.areForFilms(names) != films { fail("\(names): should \(films ? "" : "not ")be for films") }
+}

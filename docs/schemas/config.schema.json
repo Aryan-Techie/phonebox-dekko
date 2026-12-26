@@ -333,6 +333,14 @@
           },
           "default": [],
           "description": "Players whose films or talks are not music, by the name of the app. The phone does not go to Music for them."
+        },
+        "always": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "description": "Players that open the Music page whatever they play, by the name of the app, also those that Dekko takes for players of films."
         }
       }
     },

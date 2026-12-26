@@ -61,9 +61,9 @@ class MacTools(unittest.TestCase, RunsCommands):
                 raise AssertionError(f"{program.name}:\n{output}")
         cls.helper = jobs[0][0]
 
-    def test_which_tabs_belong_to_a_site_and_which_app_listens(self):
+    def test_which_tab_app_window_and_player(self):
         program = self.folder / "sites"
-        sources = [*(ROOT / "mac/shared").glob("*.swift"), ROOT / "mac/helper/Apps.swift", ROOT / "mac/helper/Sites.swift", ROOT / "mac/helper/Sound.swift", ROOT / "mac/helper/Live.swift", ROOT / "tests/mac/main.swift"]
+        sources = [*(ROOT / "mac/shared").glob("*.swift"), *(path for path in (ROOT / "mac/helper").glob("*.swift") if path.name != "main.swift"), ROOT / "tests/mac/main.swift"]
         subprocess.run(["swiftc", "-swift-version", "5", "-Onone", "-o", str(program), *map(str, sources)], check=True, capture_output=True)
         done = subprocess.run([str(program)], capture_output=True, text=True, timeout=20)
         self.assertEqual(done.returncode, 0, done.stderr)
@@ -211,6 +211,33 @@ class MacTools(unittest.TestCase, RunsCommands):
         finally:
             watcher.terminate()
             watcher.communicate()
+
+    def test_a_player_by_its_real_name(self):
+        """PhoneBox says "desktop" of an app with the bundle id made-up.nuvio.desktop. macOS knows what it is called."""
+        app = self.home / "Nuvio.app/Contents"
+        (app / "MacOS").mkdir(parents=True)
+        (app / "Info.plist").write_text("""<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>made-up.nuvio.desktop</string>
+            <key>CFBundleName</key><string>Nuvio</string><key>CFBundleExecutable</key><string>player</string><key>CFBundlePackageType</key><string>APPL</string><key>LSUIElement</key><true/></dict></plist>""")
+        (self.home / "player.swift").write_text("import AppKit\nNSApplication.shared.run()\n")
+        subprocess.run(["swiftc", "-Onone", "-o", str(app / "MacOS/player"), str(self.home / "player.swift")], check=True, capture_output=True)
+        player = subprocess.Popen([str(app / "MacOS/player")])
+        self.addCleanup(player.wait)
+        self.addCleanup(player.kill)
+        self.box.phones = [{"id": "p", "lastSeen": time.time() * 1000 + 60000}]
+        self.box.state = {"media": {"app": "desktop", "title": "A long film", "artist": "", "playing": True, "durMs": 1000}}
+        time.sleep(1)      # until macOS knows of it
+        chosen = json.loads((self.home / "config.json").read_text())
+        for always, opens in (([], False), (["nuvio"], True)):
+            chosen["music"]["always"] = always
+            (self.home / "config.json").write_text(json.dumps(chosen))
+            self.box.pushed.pop("dekko-music", None)
+            watcher = subprocess.Popen([str(self.helper), "watch"], env=self.env, stderr=subprocess.DEVNULL)
+            try:
+                self.assertTrue(until(lambda: self.pushed("music") is not None, 14))
+                self.assertIs(self.pushed("music"), opens, always)
+            finally:
+                watcher.kill()
+                watcher.wait()
 
     def test_a_muted_microphone_that_is_not_there_is_remembered(self):
         kept = self.state / "muted-microphones.json"

@@ -44,7 +44,7 @@ DEFAULTS = {
         "screenshotFolder": "~/Desktop",
         "focusShortcut": None,
     },
-    "music": {"lyrics": True, "openPage": True, "coverSearch": None, "ignore": []},
+    "music": {"lyrics": True, "openPage": True, "coverSearch": None, "ignore": [], "always": []},
     "standby": {"onLock": True, "whenAway": 10, "darkAfter": 30, "quotes": "built-in"},
     "tablet": {"beside": "auto"},
     "live": {"show": True, "ignore": []},
@@ -98,7 +98,8 @@ def check(raw):
     for key, minutes in (("whenAway", away), ("darkAfter", dark)):
         _need(0 <= minutes <= 600, f"standby.{key}", "must be 0 (never) to 600 minutes")
     _need(not away or not dark or dark > away, "standby.darkAfter", f"must be more than standby.whenAway, which is {away}, or 0 for never")
-    _need(_is_names(config["music"]["ignore"]), "music.ignore", "must be a list of names")
+    for key in ("ignore", "always"):
+        _need(_is_names(config["music"][key]), f"music.{key}", "must be a list of names")
     country = config["music"]["coverSearch"]
     _need(country is None or re.fullmatch(r"[A-Z]{2}", country), "music.coverSearch", 'must be null or a country code such as "US"')
     _need(config["tablet"]["beside"] in BESIDE, "tablet.beside", "must be " + " or ".join(f'"{name}"' for name in BESIDE))

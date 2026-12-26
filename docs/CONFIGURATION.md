@@ -106,6 +106,7 @@ The drawings of the pages themselves work too: `speaker` `muted` `moon` `capture
 | `music.openPage` | `true` | Go to Music when music starts |
 | `music.coverSearch` | `null` | A country code such as `"US"` looks covers up in Apple's song search. `null` uses the picture the player gives |
 | `music.ignore` | `[]` | Players that show films or talks, by the name of the app, for example `["Nuvio"]`. The phone does not go to Music for them |
+| `music.always` | `[]` | The opposite: players that open the Music page whatever they play, also those that Dekko takes for players of films |
 
 ## AI agents
 

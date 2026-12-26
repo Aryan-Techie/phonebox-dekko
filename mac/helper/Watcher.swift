@@ -102,21 +102,21 @@ final class Watcher {
 
     private static let musicSites = ["music.youtube.com", "open.spotify.com", "soundcloud.com", "music.apple.com", "music.amazon.", "jiosaavn.com",
                                      "gaana.com", "deezer.com", "tidal.com", "bandcamp.com"]
-    private static let videoApps = ["quicktime player", "vlc", "iina", "infuse", "tv", "photos", "safari", "firefox", "arc", "zen", "orion",
-                                    "nuvio", "stremio", "plex", "jellyfin", "kodi", "mpv", "elmedia player", "movist pro"]
     private var song = "", songIsMusic = false
 
     /// The Music page opens for music, not for any video. In a browser the address of the playing tab decides.
     private func isMusic(app: String, title: String) -> Bool {
-        let name = app.lowercased()
-        if (config.music.ignore ?? []).contains(where: { $0.lowercased() == name }) { return false }
+        let name = app.lowercased(), own = Players.running(as: app), names = [app] + own.compactMap(\.localizedName)
+        if let chosen = Players.chosen(names, always: config.music.always ?? [], ignore: config.music.ignore ?? []) { return chosen }
         if let browser = browsers.first(where: { $0.key.lowercased() == name || $0.key.lowercased().hasPrefix(name + " ") || $0.key.lowercased().hasSuffix(" " + name) })?.value {
             let address = browser.address(ofTabNamed: title) ?? ""
             return Watcher.musicSites.contains { address.contains($0) }
         }
-        if Watcher.videoApps.contains(name) { return false }
+        if Players.areForFilms(names) { return false }
         // most players of films say in their Info.plist that they are one
-        return Apps.find(app).flatMap(Bundle.init(url:))?.infoDictionary?["LSApplicationCategoryType"] as? String != "public.app-category.video"
+        return !(own.compactMap(\.bundleURL) + [Apps.find(app)].compactMap { $0 }).contains {
+            Bundle(url: $0)?.infoDictionary?["LSApplicationCategoryType"] as? String == "public.app-category.video"
+        }
     }
 
     private func checkSong() {

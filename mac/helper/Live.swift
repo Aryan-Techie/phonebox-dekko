@@ -42,6 +42,13 @@ enum Live {
         return Set(names).sorted()
     }
 
+    /// Where the programs are that make a sound right now.
+    static func playing() -> [String] {
+        guard #available(macOS 14.2, *) else { return [] }
+        return Sound.objects(kAudioHardwarePropertyProcessObjectList).filter { Sound.read($0, kAudioProcessPropertyIsRunningOutput, UInt32(0)) == 1 }
+            .compactMap { Sound.read($0, kAudioProcessPropertyPID, pid_t(0)).map(path) }
+    }
+
     private static func path(of pid: pid_t) -> String {
         var text = [CChar](repeating: 0, count: 4 * Int(MAXPATHLEN))
         return proc_pidpath(pid, &text, UInt32(text.count)) > 0 ? String(cString: text) : ""

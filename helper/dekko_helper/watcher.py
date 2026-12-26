@@ -152,6 +152,8 @@ class Watcher:
     def is_music(self, app, title):
         """The Music page opens for music, not for any video. In a browser the window that shows the song decides."""
         name = app.lower()
+        if name in map(str.lower, self.config["music"]["always"]):
+            return True
         if any(player in name for player in VIDEO_PLAYERS) or name in map(str.lower, self.config["music"]["ignore"]):
             return False
         if not any(browser in name for browser in BROWSERS):
