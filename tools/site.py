@@ -11,6 +11,7 @@ It also writes the demo as it is now, the pictures that are shown, a sitemap, a 
 python3 tools/site.py [FOLDER]"""
 import html
 import json
+import os
 import re
 import shutil
 import struct
@@ -208,6 +209,12 @@ def changed(*names):
     return told.stdout.strip()
 
 
+def stars():
+    """How many stars the repository has, for the button. No visitor asks GitHub for it: .github/workflows/site.yml does, once, before it builds. Everywhere else it is the number that was last written down."""
+    told = os.environ.get("DEKKO_STARS", "").strip()
+    return told if told.isdecimal() else (SITE / "stars.txt").read_text(encoding="utf-8").strip()
+
+
 def share_picture(name):
     """The picture that goes with a link to a page, if one was made for it (tools/share.mjs)."""
     return f"media/share/{name}.jpg" if (MEDIA / "share" / (name + ".jpg")).exists() else "media/social-preview.png"
@@ -271,6 +278,19 @@ DESKS = {"keys": ("side", "#fff", 0, .74), "controls": ("side", "#8fb4ff", .3, .
          "tasks": ("clock", "#ffb84a", .45, .74), "agents": ("clock", "#ff9f0a", .45, .74), "standby": ("clock", "#5b74ff", .5, .3), "theme": ("clock", "#7aa2f7", .7, .74), "off": ("side", "#fff", 0, .5)}
 
 
+def keys():
+    """The apps of the working phone as keys that lie on the page, for the front page."""
+    own = json.loads((ROOT / "tools/pictures.json").read_text(encoding="utf-8"))["shortcuts"]
+    rocket = re.search(r"rocket: '(.+?)'", (ROOT / "pages/shared/glyphs.js").read_text(encoding="utf-8"))[1]
+    out = []
+    for name in (one["name"] for one in own["grid"] + own["dock"]):
+        tile = name.lower().replace(" ", "-")
+        face = f'<img src="/tiles/{tile}.webp" width="168" height="168" alt="">' if (SITE / "tiles" / f"{tile}.webp").exists() else f'<svg viewBox="0 0 24 24" aria-hidden="true">{rocket}</svg>'
+        out.append(f'<button type="button" data-app="{name}" aria-pressed="false">{face}<span>{name}</span></button>')
+    half = (len(out) + 1) // 2
+    return "<div>" + "".join(out[:half]) + "</div>\n    <div>" + "".join(out[half:]) + "</div>"
+
+
 def desk(name, live=False):
     """The real phone on its desk, for the opening of a page. With `live` the panel works in it (site/live.js)."""
     scene, light, much, lamp = DESKS[name]
@@ -283,7 +303,7 @@ def build(out):
     from phones import index, phone_pages      # beside this file
 
     shutil.rmtree(out, ignore_errors=True)
-    shutil.copytree(SITE, out, ignore=shutil.ignore_patterns("pages", "parts", "guides", "blog", "phones.json", "tiles", ".DS_Store"))
+    shutil.copytree(SITE, out, ignore=shutil.ignore_patterns("pages", "parts", "guides", "blog", "phones.json", "stars.txt", ".DS_Store"))
     all_ = texts("guides") + texts("blog")
     phones = json.loads((SITE / "phones.json").read_text(encoding="utf-8"))
     for path in sorted((SITE / "pages").glob("*.html")):
@@ -291,7 +311,7 @@ def build(out):
         name = path.stem
         body = body.replace("<!-- changelog -->", news((ROOT / "CHANGELOG.md").read_text(encoding="utf-8")))
         body = body.replace("<!-- privacy -->", markdown((ROOT / "docs/PRIVACY.md").read_text(encoding="utf-8").split("\n", 1)[1], CODE + "docs/"))
-        body = body.replace("<!-- phones -->", index(phones))
+        body = body.replace("<!-- phones -->", index(phones)).replace("<!-- how many phones -->", str(len(phones))).replace("<!-- stars -->", stars()).replace("<!-- keys -->", keys() if name == "index" else "")
         body = re.sub(r"<!-- desk (\w+)( live)? -->", lambda found: desk(found[1], bool(found[2])), body)
         for kind in KINDS:
             body = body.replace(f"<!-- {kind} -->", listed(kind, all_))

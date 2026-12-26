@@ -1,0 +1,211 @@
+/* The front page. The paper is white, and all colour comes from the screen of the phone: the first field has the colour of what the phone shows
+   (front.js), and the pieces of the panel lie on the page without a phone around them. tools/front.py makes the pictures. */
+.land { --ground: #fff; --ink: #111110; --soft: #5a5a57; --mist: #ededee; --night: #20285a; --lit: #ffb84a; --gap: clamp(104px, 11vw, 200px); color-scheme: light; font-size: clamp(20px, 1.12vw, 27px); line-height: 1.44; }
+html:has(.land) { background: #fff; scroll-padding-top: 84px; }
+html:has(.land:not(.ready)) { scroll-behavior: auto; }      /* who comes to /#install is there at once */
+.land :is(h1, h2) { font-family: Wide, Wide Stand-in, sans-serif; font-weight: 760; font-stretch: 100%; letter-spacing: -.038em; }
+.land h2 { font-size: clamp(39px, 5.3vw, 92px); line-height: .96; }
+.land h3 { font-size: clamp(27px, 2.3vw, 38px); }
+.land main p { text-wrap: pretty; }
+.land :is(picture, img) { display: block; }
+.land main img { max-width: 100%; height: auto; }
+.land section { position: relative; }
+.whole { white-space: nowrap; }
+.land .why { font-size: clamp(17px, .95vw, 22px); line-height: 1.4; color: var(--soft); }
+.land .at-hand { display: none !important; }
+.land h2 span { white-space: nowrap; }
+
+/* ---- buttons, and the head that stays */
+.land :is(.button, main button) { display: inline-flex; align-items: center; justify-content: center; gap: 9px; padding: 18px 25px 14px; border-radius: 15px; box-shadow: none; background: var(--mist); color: #111110; font-size: 19px; translate: none; transition: background .2s, scale .15s; }
+.land :is(.button, main button):active { scale: .97; }
+.land .ink { background: #111110; color: #fff; }
+.land .ink:hover { background: #33322f; }
+.land .paper { background: #fff; color: #111110; }
+.land .paper:hover { background: #fffc; }
+.land .button b { margin: -4px 0 -4px 5px; padding: 4px 0 4px 14px; border-left: 1.5px solid color-mix(in srgb, currentColor 28%, transparent); font-weight: 500; font-variant-numeric: tabular-nums; }
+.star { flex: none; width: 20px; height: 20px; margin-top: -4px; background: var(--amber); clip-path: polygon(50% 2%, 64.5% 33%, 98% 37.5%, 73.5% 61%, 80% 95%, 50% 78.5%, 20% 95%, 26.5% 61%, 2% 37.5%, 35.5% 33%); }
+.paper .star { background: #111110; }
+
+.land #head { padding-block: 14px; transition: background .25s, box-shadow .25s; }
+.land #head::before { content: none; }
+.land.past #head { background: #fff; box-shadow: 0 1px 0 #1111101a; }
+.land #head nav a[href^="https://github"] { display: inline-flex; align-items: center; gap: 7px; }
+.land #head nav a[href^="https://github"]::before { content: ""; width: 17px; height: 17px; margin-top: -4px; background: currentColor; clip-path: polygon(50% 2%, 64.5% 33%, 98% 37.5%, 73.5% 61%, 80% 95%, 50% 78.5%, 20% 95%, 26.5% 61%, 2% 37.5%, 35.5% 33%); }
+.land #head .button { background: #111110; color: #fff; }
+
+/* ---- the first field */
+.land #top { --p: clamp(600px, min(58vw, 89svh), 1240px); padding-top: clamp(96px, 13svh, 150px); overflow: hidden; background: var(--lit); text-align: center; transition: background-color .7s; }
+.land h1 { font-size: min(8.3vw, 13.8svh, 168px); line-height: .88; }
+.land h1 span { display: block; }
+.land #top .lead { margin: min(3.2svh, 28px) auto 0; max-width: 31em; padding: 0 var(--side); font-size: clamp(20px, 1.6vw, 27px); line-height: 1.3; text-wrap: balance !important; }
+.land :is(#top, #end) .acts { justify-content: center; gap: 12px; padding: 0 var(--side); }
+/* the photo, 1448 by 1086 of its own pixels. The cable goes on to the left of it. Its pictures are "lazy", because a browser that looks ahead
+   takes the wide ones on a phone, too, before it knows how wide it is */
+:is(#set, .night) { position: relative; z-index: 0; width: var(--p); aspect-ratio: 1448 / 1086; }
+#set { margin: calc(var(--p) * -.095) auto calc(var(--p) * -.01); text-align: left; pointer-events: none; }
+:is(#set, .night) img { position: absolute; top: 0; left: 0; width: 100%; max-width: none !important; }
+.stand-photo { left: calc(var(--p) * -1.03591) !important; width: calc(var(--p) * 2.03591) !important; }
+#set #phone { position: absolute; left: 0; top: 0; width: 780px; height: 360px; transform-origin: 0 0; background: #000; visibility: hidden; }
+.ready #set #phone { visibility: visible; pointer-events: auto; }
+#set #phone iframe { display: block; width: 100%; height: 100%; border: 0; background: #000; }
+#pick { position: absolute; right: var(--side); bottom: calc(var(--p) * .2); display: grid; justify-items: end; gap: 2px; }
+.land #pick button { min-height: 44px; padding: 11px 18px 8px; border-radius: 12px; background: none; font-size: 21px; font-weight: 560; }
+.land #pick button:hover { background: #1111101a; }
+.land #pick button[aria-pressed="true"] { background: #111110; color: #fff; }
+
+/* ---- the apps, as keys that lie on the page */
+#apps { margin-top: var(--gap); text-align: center; }
+#apps > p { max-width: 33em; margin: 24px auto 0; padding: 0 var(--side); }
+.keys { --k: min(7.9vw, 140px); display: grid; gap: calc(var(--k) * .3); margin-top: clamp(40px, 4.6vw, 80px); }
+.keys > div { display: flex; justify-content: center; gap: calc(var(--k) * .42); }
+.land .keys button { flex: none; display: block; width: var(--k); padding: 0; background: none; border-radius: calc(var(--k) * .225); font-size: clamp(13px, 1.1vw, 17px); font-weight: 480; line-height: 1.2; white-space: nowrap; }
+.keys :is(img, svg) { display: block; width: var(--k); height: var(--k); border-radius: 22.5%; box-shadow: 0 0 0 1px #1111100d, 0 calc(var(--k) * .02) calc(var(--k) * .03) #1111101f, 0 calc(var(--k) * .12) calc(var(--k) * .2) calc(var(--k) * -.06) #11111047; transition: scale .18s cubic-bezier(.2, 1.4, .4, 1); }
+.keys svg { padding: 21%; background: linear-gradient(#5d5ce6, #403da8); fill: none; stroke: #fff; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.land .keys button:active { scale: none; } .keys button:active :is(img, svg) { scale: .9; }
+.keys span { display: block; margin-top: 11px; }
+.keys button::after { content: ""; display: block; width: 7px; height: 7px; margin: 5px auto 0; border-radius: 50%; background: #111110; scale: 0; transition: scale .2s; }
+.keys button[aria-pressed="true"]::after { scale: 1; }
+
+/* ---- the song: as wide as the window, for the colours of a cover are its background */
+#music { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: clamp(26px, 3.2vw, 54px) 5vw; margin-top: var(--gap); padding: 0 var(--side); }
+#music picture { grid-column: 1 / -1; margin: 0 calc(var(--side) * -.55); }
+#music img { width: 100%; border-radius: clamp(22px, 2.6vw, 44px); }
+#music p { padding-top: .3em; }
+
+/* ---- the agents: night outside, somebody still works */
+#agents { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto auto auto; gap: clamp(12px, 1.5vw, 24px); margin-top: var(--gap); padding: clamp(80px, 9vw, 150px) var(--side); background: #000; color: #fff; }
+#agents .say { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; margin-bottom: clamp(30px, 4vw, 64px); }
+#agents h2 { max-width: 8em; }
+#agents .say p { align-self: end; color: #c9c9c6; }
+#agents .say p { max-width: 30em; } #agents .list { grid-row: 2 / 4; width: 100%; } #agents .ring { width: 100%; }
+
+/* ---- the tasks: the list, and over it the menu that a held task opens */
+#tasks { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 40px 6vw; align-items: center; margin-top: var(--gap); padding: 0 var(--side); }
+.lists { display: grid; grid-template-columns: repeat(12, 1fr); }
+.lists img { grid-row: 1; width: 100%; }
+.lists img:first-child { grid-column: 1 / 9; }
+.lists img:last-child { grid-column: 3 / 13; align-self: end; margin-bottom: 7%; border-radius: 5.2% / 18%; box-shadow: 0 0 0 1px #ffffff1a, 0 26px 50px -14px #000000a6; }
+:is(#tasks, #phones, #clock) .say p { margin-top: 24px; max-width: 27em; }
+
+/* ---- red, as the light on the phone. The strip itself hangs in a piece of its screen */
+#live { display: grid; justify-items: center; margin-top: var(--gap); padding: clamp(76px, 8.5vw, 140px) var(--side) 0; background: #d70015; color: #fff; text-align: center; transition: background-color .45s; }
+#live h2 { font-size: clamp(46px, 9.6vw, 176px); line-height: .9; }
+#live p { max-width: 32em; margin-top: 28px; }
+#live .acts { margin-top: 30px !important; }
+#live .paper { min-width: 9em; }
+.edge { width: min(100%, 1060px); margin-top: clamp(48px, 5vw, 84px); border-radius: clamp(20px, 2.4vw, 38px) clamp(20px, 2.4vw, 38px) 0 0; overflow: hidden; background: #000; }
+.edge img { width: 100%; }
+#live.off { background: #3b3b3a; }
+
+/* ---- the controls: the page of the phone in its single tiles */
+#controls { padding: var(--gap) var(--side); background: var(--mist); }
+#controls .say { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 24px 5vw; align-items: end; margin-bottom: clamp(40px, 5vw, 84px); }
+#controls :is(picture, picture img) { width: 100%; }
+
+#themes { margin-top: 0; padding-top: var(--gap); text-align: center; }
+#themes p { max-width: 31em; margin: 24px auto clamp(40px, 4.6vw, 76px); padding: 0 var(--side); }
+#themes :is(picture, picture img) { width: 100%; }
+
+/* ---- the clock, and the way to the tour */
+#clock { --p: 60vw; display: grid; align-items: center; overflow: hidden; min-height: calc(var(--p) * .8); justify-items: end; padding: 80px var(--side); background: var(--night); color: #fff; }
+#clock .say { position: relative; z-index: 2; width: 32vw; }
+#clock h2 { font-size: clamp(39px, 4.9vw, 84px); }
+#clock .why { max-width: 21em; margin-top: 16px; color: #c3c8ec; }
+#clock .acts { margin-top: 30px !important; }
+#clock .night { position: absolute; left: 2vw; top: 50%; translate: 0 -53%; }
+.night .stand-photo { filter: brightness(.62); }
+
+/* ---- which phone */
+#phones { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 50px 5vw; align-items: center; margin-top: var(--gap); padding: 0 var(--side); }
+#phones form { display: flex; gap: 8px; max-width: 480px; margin: 28px 0 18px; padding: 7px; border-radius: 20px; background: var(--mist); }
+#phones input { flex: 1; min-width: 0; padding: 4px 6px 0 16px; border: 0; background: none; color: inherit; font: 480 20px/1 Anek, Stand-in, sans-serif; outline: 0; -webkit-appearance: none; appearance: none; }
+#phones form:focus-within { outline: 3px solid #111110; outline-offset: 2px; }
+#phones input::placeholder { color: #5a5a57; opacity: 1; }
+.land #phones form button { flex: none; padding: 15px 19px 11px; border-radius: 14px; font-size: 18px; }
+#phones figure { margin: 0; } #phones figure img { width: 100%; border-radius: clamp(16px, 1.8vw, 28px); }
+.land figcaption { margin-top: 16px; font-size: 17px; color: var(--soft); }
+
+.land #said { margin: var(--gap) 0 0; padding: 0 var(--side); text-align: center; }
+.land #said blockquote { margin: 0; } .land #said p { max-width: 21em; margin: 0 auto; font-size: clamp(28px, 3.7vw, 62px); line-height: 1.08; font-weight: 520; letter-spacing: -.022em; text-wrap: balance; }
+.land #said p::before { content: "“"; margin-left: -.42em; } .land #said p::after { content: "”"; }
+.land #said figcaption { margin-top: 16px; font-size: 19px; } .land #said figcaption a { display: inline-block; padding: 12px 0 8px; }
+
+/* ---- two steps */
+#install { margin-top: var(--gap); padding: var(--gap) var(--side); background: var(--mist); }
+#install ol { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(16px, 1.6vw, 24px); margin: clamp(36px, 4.4vw, 72px) 0 0; padding: 0; list-style: none; counter-reset: step; }
+#install li { counter-increment: step; padding: clamp(24px, 2.7vw, 44px); border-radius: clamp(22px, 2.2vw, 36px); background: #fff; }
+#install h3 { display: flex; align-items: baseline; gap: .5em; }
+#install h3::before { content: counter(step); flex: none; display: grid; place-items: center; width: 1.45em; height: 1.45em; padding-top: .2em; border-radius: 50%; background: #111110; color: #fff; font-size: .8em; letter-spacing: 0; }
+#install li p { margin-top: 16px; } #install > .why { margin-top: 22px; }
+#install li :is(.why, #starred) { font-size: 17px; line-height: 1.42; } #starred:empty { display: none; }
+#install p > code { overflow-wrap: anywhere; }
+.systems { display: inline-flex; gap: 2px; margin-top: 18px; padding: 4px; border-radius: 14px; background: var(--mist); }
+.land .systems button { min-height: 44px; padding: 12px 17px 8px; border-radius: 10px; background: none; font-size: 17px; }
+.land .systems button[aria-pressed="true"] { background: #fff; box-shadow: 0 1px 3px #11111033; }
+#install .line { display: flex; align-items: center; gap: 8px; padding: 7px 7px 7px 18px; border-radius: 16px; background: #111110; color: #fff; }
+#install .line code { flex: 1; min-width: 0; overflow-x: auto; padding: 13px 0; font-size: 16px; white-space: nowrap; scrollbar-width: none; user-select: all; -webkit-user-select: all; }
+.land .line button { flex: none; min-width: 5.4em; padding: 15px 16px 11px; border-radius: 11px; background: var(--amber); font-size: 17px; }
+#install figure { margin: clamp(16px, 1.6vw, 24px) 0 0; padding: clamp(24px, 2.7vw, 44px) clamp(24px, 2.7vw, 44px) 0; border-radius: clamp(22px, 2.2vw, 36px); background: #fff; display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 8fr); gap: 30px 4vw; overflow: hidden; }
+#install figcaption { order: -1; margin: 0; font-size: 20px; color: inherit; }
+#install figure img { width: 100%; aspect-ratio: 1800 / 960; object-fit: cover; object-position: 0 0; border-radius: 14px 14px 0 0; }
+
+#ask { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 34px 5vw; padding: var(--gap) var(--side); }
+.land summary { display: flex; justify-content: space-between; gap: 20px; padding: 20px 0 15px; font-size: clamp(21px, 1.7vw, 27px); font-weight: 560; letter-spacing: -.015em; line-height: 1.15; cursor: pointer; list-style: none; }
+.land summary::-webkit-details-marker { display: none; }
+.land summary::after { content: ""; flex: none; width: 15px; height: 15px; margin-top: 3px; background: linear-gradient(currentColor, currentColor) center / 100% 2.5px no-repeat, linear-gradient(currentColor, currentColor) center / 2.5px 100% no-repeat; transition: rotate .25s; }
+.land [open] > summary::after { rotate: 45deg; }
+.land details { border-bottom: 1.5px solid #1111101f; } .land details:first-child summary { padding-top: 6px; }
+.land details p { max-width: 36em; padding-bottom: 24px; } #ask > div > p { margin-top: 24px; }
+
+#end { padding: clamp(100px, 12vw, 190px) var(--side); background: var(--amber); text-align: center; }
+#end h2 { max-width: 9em; margin: 0 auto; font-size: clamp(46px, 7.4vw, 136px); line-height: .9; }
+#end > p:not(.acts) { margin-top: 26px; font-size: clamp(20px, 1.6vw, 27px); }
+#end .acts { margin-top: 32px !important; }
+.land #foot { --ink: #f1eee6; color: #f1eee6; }
+
+.land #note { position: fixed; z-index: 30; inset: auto 0 22px; margin: 0 auto; width: fit-content; max-width: min(92vw, 560px); padding: 13px 20px 10px; border-radius: 14px; background: #111110; color: #fff; font-size: 17px; line-height: 1.3; opacity: 0; translate: 0 16px; transition: opacity .25s, translate .35s cubic-bezier(.2, .9, .25, 1); pointer-events: none; }
+.land #note.told { opacity: 1; translate: 0 0; }
+
+/* ---- not wide enough for the choices beside the phone */
+@media (max-width: 1100px) {
+  #pick { position: relative; right: auto; bottom: auto; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; padding: 0 var(--side) 34px; margin-top: -10px; }
+  .land #pick button { font-size: 18px; padding-inline: 15px; }
+}
+@media (max-width: 860px) { .land #head nav a[href^="https://github"] { display: none; } }
+
+/* ---- a phone, or as narrow as one */
+@media (max-width: 899px) {
+  .land { font-size: 19px; --gap: 108px; }
+  #music, #tasks, #phones, #ask, #install ol, #agents, #agents .say, #controls .say, #install figure { grid-template-columns: minmax(0, 1fr); }
+  #agents { grid-template-rows: none; } #agents .list { grid-row: auto; } #agents h2 { max-width: none; } #agents .say { gap: 22px; }
+  #music picture { margin: 0 -10px; } #music { gap: 22px; } #music p { padding: 0; }
+  #tasks .say, #phones .say { order: -1; }
+  .lists img:first-child { grid-column: 1 / 12; } .lists img:last-child { grid-column: 1 / 13; margin: 0 0 6% 5%; width: 95%; }
+  #clock { --p: min(112vw, 760px); display: block; justify-items: normal; min-height: 0; padding: 90px var(--side) 0; }
+  #clock .say { width: auto; } #clock .night { position: relative; left: auto; top: auto; translate: none; margin: calc(var(--p) * -.05) 0 calc(var(--p) * .02) calc((100vw - var(--p)) / 2 - var(--side)); }
+  #install figure { padding-top: 26px; } #install figure img { aspect-ratio: 1000 / 900; }
+}
+@media (max-width: 700px) {
+  .land #top { --p: 118vw; padding-top: 86px; }
+  .land h1 { font-size: min(12.6vw, 74px); line-height: .9; }
+  .land #top .lead { margin-top: 16px; font-size: 20px; }
+  #set { margin: -11vw 0 0 -12vw; }
+  /* here the photo ends where the cable does: 40 of its pixels to the left */
+  .stand-photo { left: calc(var(--p) * -.02762) !important; width: calc(var(--p) * 1.02762) !important; }
+  .keys { --k: min(15.4vw, 84px); grid-template-columns: repeat(5, auto); justify-content: space-between; gap: 10px 0; padding: 0 var(--side); }      /* five in a row, as on the phone */
+  .keys > div { display: contents; } .keys span { position: absolute; clip-path: inset(50%); }
+  #clock .night { margin-left: calc(-12vw - var(--side)); } #clock { --p: 118vw; }
+  #live h2 { font-size: 14.6vw; }
+  .land .button { padding-inline: 20px; }
+}
+/* what a thumb is there for: the star first, and the link for the computer. A line for a terminal is of no use on a phone */
+@media (pointer: coarse) and (max-width: 940px) {
+  .land .at-desk, #install :is(.systems, [data-for]) { display: none !important; }
+  .land p.at-hand { display: block !important; } .land .acts.at-hand { display: flex !important; } .land a.at-hand { display: inline-flex !important; }
+  .land #top .acts { gap: 9px; margin-top: 20px !important; }
+  .land #top .why { max-width: 24em; margin: 14px auto 0; padding: 0 var(--side); color: #111110; }
+  .land #head nav a[href^="https://github"] { display: inline-flex; min-height: 44px; padding: 14px 15px 10px; border-radius: 12px; background: #111110; color: #fff; font-size: 0; font-weight: 600; }
+  .land #head nav a[href^="https://github"]::after { content: "Star"; font-size: 18px; } .land #head nav a[href^="https://github"]::before { background: var(--amber); }
+  .land #head .button { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .land *, .land *::after { transition: none !important; } html:has(.land) { scroll-behavior: auto; } }

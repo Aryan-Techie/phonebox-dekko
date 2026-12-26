@@ -1,121 +1,142 @@
 title: Dekko: turn an old phone into a touch panel for your computer
 description: Dekko puts the iPhone, iPad or Android phone from your drawer beside your keyboard: apps, music, tasks, a clock and a light for the microphone. Free, open source, for Mac, Windows and Linux. Try it on this page.
-class: front dark
-extra: home.css desk/side-room.webp desk/side-phone.webp desk/screen.webp
+class: land
+colour: #ffb84a
+extra: front.css
+scripts: <script src="/sound.js"></script><script type="module" src="/front.js"></script>
 ---
-<script>document.body.classList.add('js');</script>
 <main id="story">
-<div id="stage">
-  <div id="rooms" aria-hidden="true"></div>
-  <div id="tint" aria-hidden="true"></div>
-  <div id="wall">
-    <h1 class="sign">Your old phone <span>has a new job.</span></h1>
-    <div id="words" aria-hidden="true"></div>
+<section id="top">
+  <h1>Your old phone <span>has a new job.</span></h1>
+  <p class="lead">Dekko turns it into a touch panel for your Mac, Windows or Linux computer. Free and open source.</p>
+  <p class="acts at-desk"><a class="button ink" href="#install">Install Dekko</a> <a class="button paper" href="https://github.com/Aryan-Techie/phonebox-dekko"><i class="star"></i>Star on GitHub <b><!-- stars --></b></a></p>
+  <p class="acts at-hand"><a class="button ink" href="https://github.com/Aryan-Techie/phonebox-dekko"><i class="star"></i>Star on GitHub <b><!-- stars --></b></a> <a class="button paper carry" href="mailto:?subject=Dekko&amp;body=https%3A%2F%2Fgithub.com%2FAryan-Techie%2Fphonebox-dekko%23install">Send me the link</a></p>
+  <p class="why at-hand">You install it at your computer. A star keeps it in your list until then.</p>
+
+  <div id="set">
+    <picture><source media="(max-width: 700px)" srcset="/front/stand-hand.webp"><img class="stand-photo" src="/front/stand.webp" loading="lazy" alt=""></picture>
+    <div id="phone"><iframe id="demo" title="Dekko on a phone, working"></iframe><div id="glass"></div></div>
+    <picture><source media="(max-width: 700px)" srcset="/front/keys-hand.webp"><img class="body" src="/front/keys.webp" loading="lazy" fetchpriority="high" alt="An old Android phone on a round metal stand, with a cable. Its screen shows app icons in three rows, and dots under those that are open"></picture>
   </div>
-  <div id="shine" aria-hidden="true"></div>
-  <div id="dusk" aria-hidden="true"></div>
-  <div id="phone"><iframe id="demo" title="Dekko on a phone, working. This page is its computer"></iframe><i id="sheen" aria-hidden="true"></i><div id="glass"></div></div>
-  <div id="bodies" aria-hidden="true"></div>
-  <div id="grain" aria-hidden="true"></div>
-</div>
+  <div id="pick" role="group" aria-label="What the phone shows" hidden>
+    <button type="button" data-show="apps" aria-pressed="true">Apps</button>
+    <button type="button" data-show="music" aria-pressed="false">Music</button>
+    <button type="button" data-show="tasks" aria-pressed="false">Tasks</button>
+    <button type="button" data-show="agents" aria-pressed="false">AI agents</button>
+    <button type="button" data-show="live" aria-pressed="false">Mic light</button>
+    <button type="button" data-show="controls" aria-pressed="false">Controls</button>
+    <button type="button" data-show="clock" aria-pressed="false">Clock</button>
+  </div>
+</section>
+
+<section id="apps">
+  <h2>Every app, one tap away.</h2>
+  <p>Your apps and websites, with the icons you know. Tap one and it opens on your computer. Hold it to quit. A key can run a command of yours, too.</p>
+  <div class="keys">
+    <!-- keys -->
+  </div>
+</section>
+
+<section id="music">
+  <picture><source media="(max-width: 700px)" srcset="/front/music-hand.webp" width="936" height="1536"><img src="/front/music.webp" width="2262" height="1044" loading="lazy" alt="The Music page: the cover of a song, a sunset, with its controls, and the lyrics with the line that is sung in white"></picture>
+  <h2>The song, <span>its cover,</span> <span>its words.</span></h2>
+  <p>Whatever plays on your computer shows up here: Spotify, Apple Music, a tab in the browser. The lyrics keep time. Tap a line and the song jumps there.</p>
+</section>
+
+<section id="agents">
+  <div class="say"><h2>See which agent needs you.</h2>
+  <p>Claude Code, Codex and others in one list, the one with a question on top. Tap it and its window comes to the front. The rings show how much of your five hours and your week is used.</p></div>
+  <img class="list" src="/front/sessions.webp" width="1190" height="887" loading="lazy" alt="A list named Needs you. One session asks whether it may change 3 files, two are working, one has finished">
+  <img class="ring" src="/front/claude.webp" width="1107" height="390" loading="lazy" alt="Claude: 34 percent of five hours used, 52 percent of the week. On pace">
+  <img class="ring" src="/front/codex.webp" width="1107" height="390" loading="lazy" alt="Codex: 12 percent of five hours used, 81 percent of the week. Full in one day and five hours">
+</section>
+
+<section id="tasks">
+  <div class="lists"><img src="/front/today.webp" width="1102" height="1231" loading="lazy" alt="The list Today with six tasks, one of them overdue"><img src="/front/task-menu.webp" width="2059" height="593" loading="lazy" alt="The menu of a task: today, tomorrow, weekend, next week, no date, a priority, complete, open"></div>
+  <div class="say"><h2>Tick it here. <span>It is done there.</span></h2>
+  <p>Today’s tasks from Todoist, Apple’s Reminders, Obsidian or a plain text file. Hold one to move it to tomorrow.</p></div>
+</section>
+
+<section id="live">
+  <h2>Meet can hear you.</h2>
+  <p>A red light names the app that uses your microphone or camera, on every page of the phone. One tap mutes the microphone for all apps at once.</p>
+  <p class="acts"><button type="button" class="paper" id="mute" aria-pressed="false" hidden>Mute</button></p>
+  <div class="edge"><img src="/front/live.webp" width="1650" height="450" loading="lazy" alt="The upper edge of the screen. A red strip says: Microphone and camera are live. Meet, tap to mute"><img src="/front/live-off.webp" width="1650" height="450" loading="lazy" alt="" hidden></div>
+</section>
+
+<section id="controls">
+  <div class="say"><h2>All the switches, none of the menus.</h2>
+  <p>Swipe down for volume, sound output, Do Not Disturb, screenshots, screen recording, lock and sleep. Battery, processor, memory and storage are there as well.</p></div>
+  <picture><source media="(max-width: 700px)" srcset="/front/controls-hand.webp" width="886" height="1630"><img src="/front/controls.webp" width="2352" height="1050" loading="lazy" alt="The controls as separate tiles: a volume slider at 42 percent, three sound outputs, four rings, and buttons for Do Not Disturb, Screenshot, Stop recording, Lock, Screens off and Sleep"></picture>
+</section>
+
+<section id="themes">
+  <h2>In your colours.</h2>
+  <p>Plain black, eight themes, or a few colours of your own. On Omarchy the phone changes when your desktop does.</p>
+  <picture><source media="(max-width: 700px)" srcset="/front/themes-hand.webp" width="936" height="1366"><img src="/front/themes.webp" width="2030" height="936" loading="lazy" alt="One page of icons in five themes, side by side: black, Tokyo Night, Latte, Gruvbox and Rosé Pine"></picture>
+</section>
+
+<section id="clock">
+  <div class="say"><h2>Lock the computer, get a clock.</h2>
+  <p>With the weather and your next meetings, and a button to join them. Later it goes nearly dark, so that nothing burns into an old screen.</p>
+  <p class="acts"><a class="button paper" href="/tour/">Take the tour</a></p>
+  <p class="why">The same phone on its desk, page by page. Tap it, play a song.</p></div>
+  <div class="night"><picture><source media="(max-width: 700px)" srcset="/front/stand-hand.webp"><img class="stand-photo" src="/front/stand.webp" loading="lazy" alt=""></picture>
+  <picture><source media="(max-width: 700px)" srcset="/front/clock-hand.webp"><img class="body" src="/front/clock.webp" loading="lazy" alt="The phone shows the time, 10:09, the weather, a quote and the next meetings"></picture></div>
+</section>
+
+<section id="phones">
+  <div class="say"><h2>Yours will probably do.</h2>
+  <p>Android 5 or later, an iPhone 6s, an iPad Air 2, or anything newer. An iPhone or iPad needs no app, only its browser.</p>
+  <form role="search" action="/phones/"><input type="search" name="q" aria-label="The name of your phone" placeholder="Which phone is it?" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go"><button type="submit" class="ink">Look it up</button></form>
+  <p class="why">We know the size and the screen of <!-- how many phones --> old ones. You can also <a href="/try/">try Dekko on yours</a> right now, with nothing to install.</p></div>
+  <figure><img src="/front/tablet.webp" width="1500" height="1125" loading="lazy" alt="The screen of a tablet: the song that plays on the left half, today’s tasks and the inbox on the right"><figcaption>A tablet has room for two pages at once.</figcaption></figure>
+</section>
+
+<figure id="said">
+  <blockquote><p>I just set it up on a 7-inch Samsung Galaxy Tab A <span class="whole">(SM-T285)</span> that had been lying around, and it’s now a control panel for my M1 Pro MacBook.</p></blockquote>
+  <figcaption><a href="https://www.reddit.com/r/MacOS/comments/1ytve7e/comment/19upo2cfghatg/">hello_humen on Reddit</a></figcaption>
+</figure>
+
+<section id="install">
+  <h2>Two steps, and it is yours.</h2>
+  <p class="why at-hand">Both happen at your computer. <a class="carry" href="mailto:?subject=Dekko&amp;body=https%3A%2F%2Fgithub.com%2FAryan-Techie%2Fphonebox-dekko%23install">Send yourself the link</a>, or <a href="https://github.com/Aryan-Techie/phonebox-dekko">star it</a> and find it there.</p>
+  <ol>
+    <li><h3>Install PhoneBox</h3>
+      <p>It connects the phone to your computer, and Dekko is an add-on for it. It is free and open source, by Ersin Koç. An Android phone gets its app, too.</p>
+      <p class="acts"><a class="button ink" href="https://github.com/ersinkoc/phonebox/releases">Get PhoneBox</a></p>
+      <p class="why">Take it from GitHub only. Its makers warn of a website that uses the name.</p></li>
+    <li><h3>Add Dekko with one line</h3>
+      <p class="at-hand">You paste it into a terminal on your computer, or let Homebrew do it. The line is <a href="https://github.com/Aryan-Techie/phonebox-dekko#install">on its GitHub page</a>, ready to copy.</p>
+      <div class="systems" role="group" aria-label="Your computer" hidden><button type="button" data-system="mac" aria-pressed="true">Mac</button><button type="button" data-system="windows" aria-pressed="false">Windows</button><button type="button" data-system="linux" aria-pressed="false">Linux</button></div>
+      <div data-for="mac linux"><p>Paste it into a terminal:</p>
+        <p class="line"><code tabindex="0">curl -fsSL https://raw.githubusercontent.com/Aryan-Techie/phonebox-dekko/main/install.sh | bash</code><button type="button" hidden>Copy</button></p>
+        <p class="why">Or with Homebrew: <code>brew install aryan-techie/tap/dekko</code>, then <code>dekko settings</code>. You can <a href="https://github.com/Aryan-Techie/phonebox-dekko/blob/main/install.sh">read the script</a> first.</p></div>
+      <div data-for="windows"><p>Paste it into PowerShell. It needs no administrator:</p>
+        <p class="line"><code tabindex="0">irm https://raw.githubusercontent.com/Aryan-Techie/phonebox-dekko/main/install.ps1 | iex</code><button type="button" hidden>Copy</button></p>
+        <p class="why">Windows is new and looks for people who try it. <a href="/guides/windows/">How it goes there</a>. You can <a href="https://github.com/Aryan-Techie/phonebox-dekko/blob/main/install.ps1">read the script</a> first.</p></div>
+      <p id="starred" role="status"></p></li>
+  </ol>
+  <figure><img src="/front/settings.webp" width="1800" height="1125" loading="lazy" alt="The settings page: shortcuts with their icons on the left, a preview of the phone on the right"><figcaption>Then this page opens in your browser. Pick your apps, press Apply, and they are on the phone. An iPhone or iPad joins here, with a code.</figcaption></figure>
+</section>
+
+<section id="ask">
+  <h2>Before you dig it out</h2>
+  <div>
+    <details><summary>What does it cost?</summary><p>Nothing. There is no paid version and no account. The code is open under the MIT licence.</p></details>
+    <details><summary>What leaves my home?</summary><p>One thing as it comes: when you open the lyrics, the artist, title and length of the song go to lrclib.net. PhoneBox asks for the weather of the place you set. Todoist and calendars are off until you turn them on. Nobody counts you. <a href="/privacy/">Every request in one table</a></p></details>
+    <details><summary>Is an old phone without updates safe?</summary><p>Treat it with care. Sign out of your accounts on it, keep it in your own network and do not browse with it. Dekko needs no account on the phone. <a href="/guides/without-updates/">More about old phones and updates</a></p></details>
+    <details><summary>What does my computer need?</summary><p>macOS 14 or later, Windows 11 or 10 from version 1809, or a Linux desktop with systemd. A Mac also wants Apple’s command line tools, and <code>brew install nowplaying-cli</code> for the music. On GNOME and KDE it opens apps, but cannot show which are running. <a href="https://github.com/Aryan-Techie/phonebox-dekko/blob/main/docs/SETUP.md">The setup guide</a></p></details>
+    <details><summary>What has not been tried yet?</summary><p>A real iPad, Windows together with a real phone, and Linux on more than one laptop. <a href="https://github.com/Aryan-Techie/phonebox-dekko/blob/main/docs/TESTING.md">All that was tested, and what was not</a></p></details>
+    <details><summary>How do I get rid of it?</summary><p>Type <code>dekko uninstall</code>. PhoneBox is then as it was before.</p></details>
+    <p><a href="/questions/">All questions</a></p>
+  </div>
+</section>
+
+<section id="end">
+  <h2>A star helps you find it again.</h2>
+  <p>And it helps the next person with a phone in a drawer.</p>
+  <p class="acts"><a class="button ink" href="https://github.com/Aryan-Techie/phonebox-dekko"><i class="star"></i>Star on GitHub <b><!-- stars --></b></a> <a class="button paper at-desk" href="#install">Install Dekko</a><a class="button paper at-hand carry" href="mailto:?subject=Dekko&amp;body=https%3A%2F%2Fgithub.com%2FAryan-Techie%2Fphonebox-dekko%23install">Send me the link</a></p>
+</section>
 <p id="note" role="status"></p>
-
-  <section data-act="top" id="top"><div class="sheet"><div class="copy">
-    <p class="lead">Dekko turns the phone in your drawer, iPhone or Android, into a touch panel for your Mac, Windows or Linux computer.</p>
-    <p class="acts"><a class="key amber" href="#install"><span>Install Dekko</span></a> <a class="key" href="#phones"><span>Will my phone work?</span></a></p>
-    <p class="small">Free and open source. The phone is live: tap it, or <a href="/try/">try it on your own</a>.</p>
-  </div></div></section>
-
-  <section data-act="shortcuts" class="right"><i class="mark" id="shortcuts"></i><div class="sheet"><div class="copy">
-    <h2>Tap it there. It opens here.</h2>
-    <p>Your apps, websites and commands, with their own icons. A dot shows what is running. Hold a tile to quit it.</p>
-    <p class="acts"><button type="button" class="key" id="do-open"><span>Open Figma</span></button> <button type="button" class="key" id="do-run"><span>Run a command</span></button></p>
-  </div></div></section>
-
-  <section data-act="music"><i class="mark" id="music"></i><div class="sheet"><div class="copy">
-    <h2>The song, not the tab it hides in.</h2>
-    <p>The cover, a page in its colours, and lyrics in time. The sound here is real, and so is the volume.</p>
-    <p class="acts"><button type="button" class="key" id="do-play"><span>Play the song</span></button> <button type="button" class="key" id="do-next"><span>Next</span></button></p>
-    <label class="fader"><span>Volume</span><input type="range" id="volume" min="0" max="100" value="42"></label>
-  </div></div></section>
-
-  <section data-act="tasks" class="right"><i class="mark" id="tasks"></i><div class="sheet"><div class="copy">
-    <h2>Tick it off. It is off the list.</h2>
-    <p>Your tasks from Todoist, Apple’s Reminders, Obsidian or a plain text file. Hold one to move it to tomorrow.</p>
-    <p class="acts"><button type="button" class="key" id="do-tick"><span>Tick one off</span></button></p>
-  </div></div></section>
-
-  <section data-act="agents" class="right"><i class="mark" id="agents"></i><div class="sheet"><div class="copy">
-    <h2>Two are working. One waits for you.</h2>
-    <p>Claude Code, Codex and other AI agents in one list, the one with a question on top. Tap it, and its window is in front of you. Beside it: how much of your five hours and your week is used.</p>
-    <p class="acts"><button type="button" class="key" id="do-answer"><span>Show its window</span></button></p>
-  </div></div></section>
-
-  <section data-act="live"><i class="mark" id="live"></i><div class="sheet"><div class="copy">
-    <h2>Know when somebody can hear you.</h2>
-    <p>A red light names the app that uses your microphone or camera. One tap mutes it for every app at once.</p>
-    <p class="acts"><button type="button" class="key lamp" id="do-mute" aria-pressed="false"><span><i></i><b>Mute</b></span></button></p>
-  </div></div></section>
-
-  <section data-act="themes" class="right"><i class="mark" id="themes"></i><div class="sheet"><div class="copy">
-    <h2>It wears your colours.</h2>
-    <p>Plain black, eight themes, or colours of your own. On Omarchy the phone changes when your desktop does.</p>
-    <p class="acts" id="dots" role="group" aria-label="Themes"></p>
-  </div></div></section>
-
-  <section data-act="standby"><i class="mark" id="standby"></i><div class="sheet"><div class="copy">
-    <h2>You leave. It keeps the time.</h2>
-    <p>Lock the computer and the phone shows the clock, the weather and your next meetings. Later it goes dim, so that nothing burns into an old screen.</p>
-    <p class="acts"><button type="button" class="key" id="do-lock"><span>Unlock</span></button></p>
-  </div></div></section>
-
-  <section data-act="phones" class="right"><i class="mark" id="phones"></i><i class="mark" id="upright"></i><div class="sheet"><div class="copy">
-    <h2>There is one in your drawer.</h2>
-    <p>Android 5 or later will do, and so will an iPhone 6s, an iPad Air 2 or anything newer. An iPhone or iPad needs no app, only its browser. It works lying and standing.</p>
-    <form id="finder" role="search" action="/phones/"><input type="search" name="q" aria-label="The name of your phone" placeholder="Which phone is it?" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go"></form>
-    <p id="fits" role="status"><a href="/phones/">See all phones</a></p>
-  </div></div></section>
-
-  <div id="after">
-  <section id="install">
-    <h2>Put it to work.</h2>
-    <ol class="steps">
-      <li><h3>Get PhoneBox</h3><p>Install <a href="https://github.com/ersinkoc/phonebox/releases">PhoneBox</a> on your computer, and its app on an Android phone. It is the open source desk panel that Dekko runs on. Take it from GitHub only: its makers warn of a website that uses the name.</p></li>
-      <li><h3>Paste one line</h3>
-        <div class="systems" role="group" aria-label="Your computer"><button type="button" data-system="mac" aria-pressed="true">Mac</button><button type="button" data-system="windows" aria-pressed="false">Windows</button><button type="button" data-system="linux" aria-pressed="false">Linux</button></div>
-        <div class="command" data-for="mac linux"><code id="line" tabindex="0">curl -fsSL https://raw.githubusercontent.com/Aryan-Techie/phonebox-dekko/main/install.sh | bash</code><button id="copy" class="key amber" type="button"><span>Copy</span></button></div>
-        <div class="command" data-for="windows"><code tabindex="0">irm https://raw.githubusercontent.com/Aryan-Techie/phonebox-dekko/main/install.ps1 | iex</code><button class="key amber" type="button"><span>Copy</span></button></div>
-        <button id="carry" class="key amber" type="button"><span>Send it to my computer</span></button>
-        <p class="on-hand">Or <a href="https://github.com/Aryan-Techie/phonebox-dekko">star it on GitHub</a>, and it waits in your list there.</p>
-        <p id="starred" role="status"></p>
-        <p data-for="mac linux">It goes into a terminal. <a href="https://github.com/Aryan-Techie/phonebox-dekko/blob/main/install.sh">Read the script first</a>, if you like to know what you run. Or use Homebrew: <code>brew install aryan-techie/tap/dekko</code>, then <code>dekko settings</code>.</p>
-        <p data-for="windows">It goes into PowerShell and needs no administrator. <a href="https://github.com/Aryan-Techie/phonebox-dekko/blob/main/install.ps1">Read the script first</a>, or <a href="/guides/windows/">see how it goes on Windows</a>.</p></li>
-      <li><h3>Pick your apps</h3><p>A page opens in your browser. Choose apps and websites, drag them into order and press Apply. An iPhone or iPad joins there with a code.</p></li>
-    </ol>
-  </section>
-  <figure id="said">
-    <blockquote><p>I just set it up on a 7-inch Samsung Galaxy Tab A (SM-T285) that had been lying around, and it’s now a control panel for my M1 Pro MacBook.</p>
-      <p>Tap to open and hold to stop feels really natural, and running my own commands from a button is my favourite part.</p></blockquote>
-    <figcaption><a href="https://www.reddit.com/r/MacOS/comments/1ytve7e/comment/19upo2cfghatg/">hello_humen on Reddit</a>, who then asked for a page with the AI agents. It is in version 1.13.</figcaption>
-  </figure>
-  <section id="fine">
-    <div id="privacy"><h2>It tells nobody.</h2><p>No account, no server, nobody counting. The phone talks to your computer over a cable or your own Wi-Fi, and what does go out is written down to the last request. <a href="/privacy/">Read every request</a></p></div>
-    <div><h2>It works for nothing.</h2><p>Free and open source, made by one person in India. Everything it can do is in the box. <a href="/features/">See all it does</a></p></div>
-    <div id="read"><h2>Before you dig it out.</h2><ul class="reads">
-      <li><a href="/guides/old-iphone/">How an old iPhone gets on your desk</a></li>
-      <li><a href="/guides/plugged-in/">Can a phone stay plugged in all day?</a></li>
-      <li><a href="/guides/stream-deck/">An old phone instead of a Stream Deck</a></li>
-      <li><a href="/guides/without-updates/">Is a phone without updates still safe?</a></li>
-      <li><a href="/guides/">All guides</a> and <a href="/blog/">the blog</a></li>
-    </ul></div>
-  </section>
-  </div>
-
-  <section data-act="end" id="end"><div class="sheet"><div class="copy">
-    <h2>Have a dekko.</h2>
-    <p>That is English for a quick look. It comes from the Hindi word <b lang="hi">देखो</b>, dekho, which every mother in India has shouted across a room.</p>
-    <p class="acts"><a class="key amber" href="#install"><span>Install Dekko</span></a> <a class="key" href="https://github.com/Aryan-Techie/phonebox-dekko"><span>Star it on GitHub</span></a></p>
-  </div></div></section>
 </main>
-<script src="/sound.js"></script>
-<script type="module" src="/home.js"></script>

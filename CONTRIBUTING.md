@@ -40,7 +40,7 @@ One change per pull request, with a test when it fixes a bug. Say what you ran, 
 python3 tools/site.py build/site && python3 -m http.server -d build/site 8000
 ```
 
-Pages are in `site/pages`, guides and posts are Markdown in `site/guides` and `site/blog`. No library and no build step but that one. The phone is a photo: `site/desk` has the rooms and the phone cut out of them, `places.js` says where its screen is, `screen.js` lays the panel on it, and `home.js` is the front page. A push to `main` publishes it.
+Pages are in `site/pages`, guides and posts are Markdown in `site/guides` and `site/blog`. No library and no build step but that one. The phone is a photo: `site/desk` has the rooms and the phone cut out of them, `places.js` says where its screen is, `screen.js` lays the panel on it, and `home.js` is the tour. The front page is `front.js` and `front.css`; `node tools/front.mjs` and then `uv run --with numpy --with opencv-python-headless python tools/front.py` make its pictures. The number of stars on it is asked for once, when the site is built. A push to `main` publishes it.
 
 ## Pictures
 
