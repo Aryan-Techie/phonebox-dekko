@@ -1,22 +1,35 @@
+<p align="center"><img src="docs/media/logo.png" width="76" alt=""></p>
+
+<h1 align="center">Dekko</h1>
+
+<p align="center"><b>Your old phone has a new job: a touch panel for your Mac, Windows or Linux PC.</b></p>
+
+<p align="center">
+<a href="https://github.com/Aryan-Techie/phonebox-dekko/stargazers"><img src="https://img.shields.io/github/stars/Aryan-Techie/phonebox-dekko?style=flat&labelColor=2c2c2e&color=ffb648" alt="Stars on GitHub"></a>
+<a href="CHANGELOG.md"><img src="https://img.shields.io/github/v/release/Aryan-Techie/phonebox-dekko?label=&color=ffb648" alt="The newest version"></a>
+<a href="https://github.com/Aryan-Techie/phonebox-dekko/actions/workflows/test.yml"><img src="https://img.shields.io/github/actions/workflow/status/Aryan-Techie/phonebox-dekko/test.yml?branch=main&label=tests&labelColor=2c2c2e&color=ffb648" alt="Tests on Mac, Windows and Linux"></a>
+<a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-ffb648?labelColor=2c2c2e" alt="MIT license"></a>
+</p>
+
+<p align="center"><a href="#repository-container-header"><picture>
+<source media="(max-width: 767px)" srcset="docs/media/star-phone.svg">
+<img src="docs/media/star.svg" width="290" alt="Star it for later. Goes up to the star button">
+</picture></a></p>
+
+<p align="center"><i>Part of the <a href="https://aroice.in">AROICE</a> family of tools.</i></p>
+
+<p align="center">
+<a href="https://dekko.aroice.in/"><b>Try it</b></a> ·
+<a href="docs/media/overview.mp4">Watch</a> ·
+<a href="#install">Install</a> ·
+<a href="CONTRIBUTING.md">Contributing</a> ·
+<a href="docs/PRIVACY.md">Privacy</a>
+</p>
+
 <p align="center"><picture>
 <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/hero.webp">
 <img src="docs/media/loop-desk.webp" width="860" alt="An old Android phone on a small desk stand. It shows app icons and a dock, then the song that is playing, then a clock with the next meetings">
 </picture></p>
-
-<h1 align="center">Dekko</h1>
-
-<p align="center"><b>Your old phone has a new job.</b><br>
-The iPhone, iPad or Android phone in your drawer becomes a touch panel beside your keyboard: apps, tasks, music, controls. For Mac, Windows and Linux.</p>
-
-<p align="center"><a href="#repository-container-header"><img src="docs/media/star.svg" width="280" alt="Star it for later: goes up to the star button"></a><br>
-<sub>On your phone right now? The star brings you back here at your computer.</sub></p>
-
-<p align="center">
-<a href="https://dekko.aroice.in/"><b>Try it in your browser</b></a> ·
-<a href="docs/media/overview.mp4">Watch the one minute tour</a> ·
-<a href="#install">Install</a> ·
-<a href="docs/PRIVACY.md">Privacy</a>
-</p>
 
 > “I just set it up on a 7-inch Samsung Galaxy Tab A (SM-T285) that had been lying around, and it's now a control panel for my M1 Pro MacBook. [...] Tap to open and hold to stop feels really natural, and running my own commands from a button is my favourite part.”
 > <br>[hello_humen on Reddit](https://www.reddit.com/r/MacOS/comments/1ytve7e/comment/19upo2cfghatg/), about a tablet with Android 7
