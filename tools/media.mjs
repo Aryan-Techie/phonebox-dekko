@@ -447,6 +447,11 @@ async function settings(browser) {
     await tab.locator('#grid .tile', { hasText: 'Notion' }).click();
     await tab.waitForTimeout(1500);
     await tab.screenshot({ path: WORK + 'settings.png' });
+    const music = tab.locator('#parts > *', { has: tab.getByText('Always music') });
+    await tab.getByLabel('Always music').fill('Nuvio'); await tab.keyboard.press('Tab'); await tab.waitForTimeout(400);
+    const bare = await tab.addStyleTag({ content: 'header { visibility: hidden; }' });      // it stays at the top and would lie over the first lines
+    await music.screenshot({ path: WORK + 'settings-music.png' });
+    await bare.evaluate((style) => style.remove());
     await tab.click('#picture');
     await tab.waitForTimeout(1500);
     writeFileSync(WORK + 'picture.png', Buffer.from((await tab.evaluate(() => document.getElementById('panel').toDataURL('image/png'))).split(',')[1], 'base64'));
@@ -456,6 +461,7 @@ async function settings(browser) {
     rmSync(home, { recursive: true, force: true });
   }
   webp('settings');
+  webp('settings-music');
   webp('picture');
 }
 
