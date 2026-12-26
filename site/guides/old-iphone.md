@@ -66,4 +66,4 @@ Everything else is the same: the lyrics, the red light for the microphone, the c
 
 ## Tell us about yours
 
-The pages were built and tested with Safari’s own engine, down to the one in iOS 15.4, and paired with a real PhoneBox. A real iPhone has not stood on our desk yet, but [a reader paired one](https://www.reddit.com/r/MacOS/comments/1ytve7e/comment/19upv9yejs0lh/): the pages, swiping between them and the Agents page worked. If you try yours, [say how it went](https://github.com/Aryan-Techie/phonebox-dekko/issues/new?template=it-works.yml), good or bad.
+The pages were built and tested with Safari’s own engine, down to the one in iOS 15.4, and paired with a real PhoneBox. A real iPhone has not stood on our desk yet, but [a reader paired an iPhone 15](https://www.reddit.com/r/MacOS/comments/1ytve7e/comment/19upyxd8lrvgl/) with iOS 27: the pages, swiping between them and the Agents page worked. If you try yours, [say how it went](https://github.com/Aryan-Techie/phonebox-dekko/issues/new?template=it-works.yml), good or bad.
