@@ -31,7 +31,7 @@ Dekko says only what was tried. This is the state of version 1.11.2.
 
 ## Tried by hand
 
-Version 1.11.2, load while nobody touches anything, 45 seconds each, in percent of one processor core. The pages were measured in Chromium on a Mac with an M-series chip, so an old phone needs far more; what counts is before and after:
+Version 1.11.2, load while nobody touches anything, in percent of one processor core. The pages were measured for 14 seconds each in Chromium on a Mac with an M4, so an old phone needs far more; what counts is before and after. The helper was measured for 45 seconds against a stand-in for PhoneBox:
 
 | | 1.11.1 | 1.11.2 |
 |---|---|---|
