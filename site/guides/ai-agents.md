@@ -51,6 +51,12 @@ A percentage alone does not say much. 80 percent on the last day is fine, 80 per
 
 You choose whether the rings fill up or empty, and what is left out: one account, one agent, or the week.
 
+## On a tablet
+
+An old tablet shows two pages at once, so your apps stay where they are. In the settings, under *On a tablet*, choose Agents as what stands beside them.
+
+![A tablet's screen. On the left rows of app icons, on the right the list of sessions over the rings of the limits](tablet-agents.webp)
+
 ## How to switch it on
 
 1. [Install Dekko](/#install), if you do not have it. An old Android phone, an iPhone or an iPad will do. [Look yours up](/phones/)
