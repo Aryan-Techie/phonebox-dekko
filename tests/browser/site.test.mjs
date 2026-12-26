@@ -149,6 +149,87 @@ describe('The website', { concurrency: 3 }, () => {
     await context.close();
   });
 
+  it('leaves the picture alone while a finger scrolls, and lays nothing over it that a phone has to mix again', async () => {
+    const { tab, scene, end } = await visit('/', HAND);
+    await scene('music');
+    await rest(tab);
+    await tab.waitForTimeout(1500);      // the light in the room has come on
+    const { still, across } = await tab.evaluate(async () => {
+      let written = 0;
+      const watch = new MutationObserver((list) => { written += list.length; }), stage = document.getElementById('stage'), act = document.querySelector('[data-act="music"]'), top = act.offsetTop, frames = async (n) => { while (n--) await new Promise(requestAnimationFrame); };
+      watch.observe(stage, { attributes: true, childList: true, subtree: true });
+      for (let y = 8; y < act.offsetHeight * .3; y += 12) { scrollTo({ top: top + y, behavior: 'instant' }); await frames(1); }
+      const still = written;
+      scrollTo({ top: document.querySelector('[data-act="tasks"]').offsetTop + 8, behavior: 'instant' });
+      while (!written) await frames(1);
+      return { still, across: written };
+    });
+    assert.equal(still, 0, 'within one act only the text moves');
+    assert.ok(across > 0, 'the next act changes the picture, so the count above counts');
+    for (const name of ['top', 'music', 'live', 'phones']) {
+      await scene(name);
+      assert.deepEqual(await tab.evaluate(() => [...document.querySelectorAll('body > *, #stage, #stage *')].filter((node) => {
+        const box = node.getBoundingClientRect(), look = getComputedStyle(node);
+        return box.width * box.height > innerWidth * innerHeight * .3 && look.visibility === 'visible' && look.display !== 'none'
+          && (look.mixBlendMode !== 'normal' || look.filter !== 'none' || (look.backdropFilter || 'none') !== 'none' || (look.maskImage || 'none') !== 'none' || look.backgroundAttachment.includes('fixed'));
+      }).map((node) => node.id || node.className || node.localName)), [], name);
+    }
+    await end();
+  });
+
+  it('scrolls under a finger that lands on the phone, and stands still while the address bar folds away', async () => {
+    const { tab, end } = await visit('/', HAND);
+    await rest(tab);
+    const touch = await tab.context().newCDPSession(tab), [x, y] = await onGlass(tab, 390, 250), sent = [];
+    for (let i = 0; i < 10; i++) { sent.push(touch.send('Input.dispatchTouchEvent', { type: i ? 'touchMove' : 'touchStart', touchPoints: [{ x, y: y - i * 24 }] })); await tab.waitForTimeout(16); }
+    await Promise.all([...sent, touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })]);
+    await tab.waitForFunction(() => scrollY > 150);
+    await tab.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+    const place = () => tab.evaluate(() => { const box = document.getElementById('phone').getBoundingClientRect(); return [box.x, box.y, box.width].map(Math.round); });
+    await tab.setViewportSize({ width: 390, height: 788 });      // with the bar: this is what 100svh is, always
+    await rest(tab);
+    const small = await place();
+    await touch.send('Emulation.setSmallViewportHeightDifferenceOverride', { difference: 56 });
+    await tab.setViewportSize({ width: 390, height: 844 });      // and without it
+    await rest(tab);
+    assert.equal(await tab.evaluate(() => innerHeight), 844);
+    assert.deepEqual(await place(), small);
+    await end();
+  });
+
+  it('gives a finger 44 pixels for everything it can press', async () => {
+    for (const page of ['/', '/overview/', '/features/', '/guides/stream-deck/', '/phones/', '/cv/']) {
+      const { tab, end } = await visit(page, HAND);
+      assert.deepEqual(await tab.evaluate(() => [...document.querySelectorAll('a, button, input, select, summary')].filter((node) => {
+        const box = node.getBoundingClientRect(), inText = node.localName === 'a' && getComputedStyle(node).display === 'inline' && node.closest('p, li, dd');
+        return box.width && !inText && Math.round(box.height) < 44;
+      }).map((node) => `${node.textContent.trim().slice(0, 20) || node.id} ${Math.round(node.getBoundingClientRect().height)}`)), [], page);
+      await end();
+    }
+  });
+
+  it('has a short page, too: one phone at a time, nothing that jumps, and little to load', async () => {
+    const context = await browser.newContext(HAND), tab = await context.newPage(), asked = new Map();
+    await context.addInitScript(() => { window.jumped = 0; new PerformanceObserver((list) => { for (const one of list.getEntries()) window.jumped += one.value; }).observe({ type: 'layout-shift', buffered: true }); });
+    tab.on('response', async (response) => { asked.set(new URL(response.url()).pathname, gzipSync(await response.body().catch(() => '')).length); });
+    await tab.goto(site.address + '/overview/');
+    await tab.waitForTimeout(600);
+    const weight = [...asked.values()].reduce((sum, size) => sum + size, 0) / 1024;
+    assert.ok(weight < 260, `${Math.round(weight)} KB`);
+    assert.equal(await tab.locator('iframe').count(), 0);
+    const seen = await tab.evaluate(async () => {
+      let most = 0;
+      for (let y = 0; y < document.documentElement.scrollHeight; y += 200) {
+        scrollTo({ top: y, behavior: 'instant' }); await new Promise((done) => setTimeout(done, 40));
+        most = Math.max(most, [...document.querySelectorAll('.morning img, .evening img')].filter((node) => { const box = node.getBoundingClientRect(); return box.bottom > 0 && box.top < innerHeight; }).length);
+      }
+      return most;
+    });
+    assert.equal(seen, 1);
+    assert.ok(await tab.evaluate(() => window.jumped) < .01);
+    await context.close();
+  });
+
   it('gives a phone no command to copy, but a way to take the page to the computer', async () => {
     const { tab, scene, end } = await visit('/', HAND);
     await tab.evaluate(() => { navigator.share = async (what) => { window.shared = what; }; });
