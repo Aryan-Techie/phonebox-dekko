@@ -248,6 +248,13 @@ Dekko never updates itself. It takes only releases that are signed with its key,
 - **Tell us how it went** on [your phone and your computer](https://github.com/Aryan-Techie/phonebox-dekko/issues), also when it went well. [What was never tried](docs/TESTING.md#not-tested-yet) is a list, and every line on it is a chance to be the first
 - **Show it.** `dekko settings` makes a picture of your panel without the names of your apps
 
+<a href="https://www.star-history.com/?repos=Aryan-Techie%2Fphonebox-dekko&type=date&legend=top-left">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=Aryan-Techie/phonebox-dekko&type=date&theme=dark&legend=top-left">
+    <img src="https://api.star-history.com/chart?repos=Aryan-Techie/phonebox-dekko&type=date&legend=top-left" width="620" alt="A chart of Dekko's stars on GitHub over time">
+  </picture>
+</a>
+
 ## Credits
 
 - [PhoneBox](https://github.com/ersinkoc/phonebox) by Ersin Koç and contributors makes all of this possible. The demo contains its widget bridge, under the [MIT licence](demo/prelude-LICENSE.txt).
