@@ -200,7 +200,9 @@ function change() {
   Promise.all([dark, Promise.race([look(wanted).ready, new Promise((done) => setTimeout(done, 900))])]).then(() => {
     if (wanted !== now) return;      // another act was reached meanwhile, and brings the light back itself
     arrive(); put();
-    requestAnimationFrame(() => { if (wanted === now) stage.classList.remove('dark'); });
+    let left = 5;      // a browser holds pictures back while something fades over what is not painted yet: paint in the dark, then the light
+    const light = () => { if (wanted === now) { if (left--) requestAnimationFrame(light); else stage.classList.remove('dark'); } };
+    light();
   });
 }
 /** Everything of an act where it belongs. */
@@ -268,7 +270,7 @@ function usual() {
 // ---- the phone that works
 let demo, mac;
 const say = (text) => { note.textContent = ''; note.textContent = text; note.classList.add('told'); clearTimeout(say.timer); say.timer = setTimeout(() => note.classList.remove('told'), 4200); };
-const turn = (page) => { mac.go(page); demo.show(page); };
+const turn = (page) => { mac.go(page); demo.show(page, 0, stage.classList.contains('dark')); };
 const label = (id, text) => { const node = $(id).querySelector('b') || $(id).firstElementChild; if (node.textContent !== text) node.textContent = text; };
 /** The act that is reached tells the phone what to show. */
 function arrive() {

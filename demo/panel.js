@@ -41,7 +41,8 @@ function rest(ms) {
 }
 rest(0);
 
-function show(name, direction) {
+/** `still`: at once, where nobody sees it slide. */
+function show(name, direction, still) {
   const to = names.indexOf(name);
   if (to < 0 || to === current) return;
   const side = direction || (to > current ? 1 : -1), from = frames[current], next = frames[to];
@@ -49,7 +50,7 @@ function show(name, direction) {
   from.style.visibility = next.style.visibility = 'visible';
   next.style.transform = 'translateX(' + side * 100 + '%)';
   void next.offsetWidth;
-  from.style.transition = next.style.transition = SLIDE;
+  if (!still) from.style.transition = next.style.transition = SLIDE;
   from.style.transform = 'translateX(' + -side * 100 + '%)';
   next.style.transform = 'none';
   current = to;

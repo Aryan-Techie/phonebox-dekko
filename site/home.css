@@ -149,6 +149,7 @@ h1.sign.gone { opacity: 0; transition: none; }      /* it is dark then: a slow o
   #wall { will-change: auto; }
   #grain { display: none; }
   #stage::after { content: ""; position: absolute; inset: 0; background: #050506; opacity: 0; visibility: hidden; transition: opacity .34s ease-out, visibility 0s .34s; }
+  #stage.dark :is(#tint, #shine, #dusk) { transition: none; }
   #stage.dark::after { opacity: .98; visibility: visible; transition: opacity .18s ease-in; }
   .js .sheet { visibility: hidden; transition: opacity .2s, visibility 0s .2s; }
   .js .sheet.now, .js:not(.placed) #top .sheet { opacity: 1; visibility: visible; transition: opacity .3s; }
