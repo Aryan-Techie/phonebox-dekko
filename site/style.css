@@ -34,20 +34,35 @@ button:active, .button:active { translate: 0 4px; box-shadow: inset 0 1px 0 #fff
 .skip { position: fixed; z-index: 99; left: 12px; top: -80px; padding: 12px 18px; background: #000; color: #fff; }
 .skip:focus { top: 12px; }
 
-#head::before { content: ""; position: absolute; z-index: -1; inset: 0 0 -34px; background: linear-gradient(var(--ground) 45%, transparent); pointer-events: none; }
-#head { position: fixed; z-index: 20; inset: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 18px var(--side) 0; }
+/* one line for everything in it. Anek sits high in its line, so the text gets 4 pixels from above */
+#head { position: fixed; z-index: 20; inset: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 20px; height: 72px; padding: 0 var(--side); }
+#head::before { content: ""; position: absolute; z-index: -1; inset: 0 0 -18px; background: linear-gradient(var(--ground) 45%, transparent); pointer-events: none; }
 @supports (animation-timeline: scroll()) { .inner #head::before { animation: shade linear both; animation-timeline: scroll(); animation-range: 0 45svh; } @keyframes shade { from, 40% { opacity: 0; } } }      /* the photo reaches the top, text does not */
 .name { display: flex; align-items: center; gap: 10px; font-size: 27px; text-decoration: none; }
 .name img { display: block; margin-top: -5px; }
 #head nav { display: flex; align-items: center; gap: clamp(14px, 2vw, 30px); font-weight: 540; font-size: 18px; }
-#head nav a { text-decoration: none; white-space: nowrap; }
-#head nav a:not(.button):hover { text-decoration: underline; text-decoration-thickness: 2px; }
-#head .button { padding: 12px 17px 8px; box-shadow: none; background: var(--ink); } #head .more { padding: 12px 18px 9px; box-shadow: none; }
-#head .more { display: none; background: none; color: inherit; }
-#menu { position: fixed; inset: 8px 8px auto; width: auto; margin: 0; padding: 22px 24px 18px; border: 0; border-radius: 24px; background: #000; color: #fff; }
-#menu a { display: block; padding: 7px 0; font: 620 38px/1 Anek; font-stretch: 84%; letter-spacing: -.03em; text-decoration: none; }
+#head :is(.name, nav > *, .more) { height: 42px; padding: 4px 0 0; line-height: 1; }
+#head nav > * { display: inline-flex; align-items: center; text-decoration: none; white-space: nowrap; }
+#head nav a:not(.button, .stars):hover { text-decoration: underline; text-decoration-thickness: 2px; }
+#head :is(.button, .stars) { padding-inline: 16px; border-radius: 12px; font-size: 18px; font-weight: 600; }
+#head .button { margin-left: -10px; box-shadow: none; background: var(--ink); }
+#head .stars { gap: 8px; padding-inline: 13px 14px; background: color-mix(in srgb, currentColor 13%, transparent); transition: background .2s; }
+#head .stars:hover { background: color-mix(in srgb, currentColor 22%, transparent); }
+#head .stars b { padding-left: 9px; border-left: 1.5px solid color-mix(in srgb, currentColor 32%, transparent); font-weight: 540; font-variant-numeric: tabular-nums; }
+.star { flex: none; width: 18px; height: 18px; margin-top: -4px; background: #ffb84a; clip-path: polygon(50% 2%, 64.5% 33%, 98% 37.5%, 73.5% 61%, 80% 95%, 50% 78.5%, 20% 95%, 26.5% 61%, 2% 37.5%, 35.5% 33%); }
+#head .more { box-shadow: none; background: none; color: inherit; font-size: 18px; }
+#head nav .more { display: none; }
+#menu { position: fixed; inset: 0 0 auto; width: auto; max-width: none; margin: 0; padding: 0 var(--side) 26px; border: 0; border-radius: 0 0 26px 26px; background: #000; color: #fff; }
+#menu p { display: flex; align-items: center; justify-content: space-between; height: 72px; margin-bottom: 6px; }
+#menu > a { display: block; padding: 9px 0 5px; font: 620 36px/1 Anek; font-stretch: 84%; letter-spacing: -.03em; text-decoration: none; }
+#menu > a[aria-current] { color: #ffb84a; }
 #menu::backdrop { background: #0006; }
-@media (max-width: 860px) { #head nav a:not(.button) { display: none; } #head .more { display: block; } #head nav { gap: 2px; } }
+@media (max-width: 960px) {
+  #head nav { gap: 2px; } #head nav > a:not(.stars) { display: none; } #head nav .more { display: inline-flex; }
+  #head :is(.name, .stars, .more) { height: 44px; } #head .more { margin-right: -14px; padding-inline: 14px; }
+}
+
+@media (max-width: 359px) { #head .stars span { display: none; } }      /* the star and the number say it */
 
 #foot { position: relative; z-index: 3; padding: 60px var(--side) 44px; background: #000; }
 #foot nav { display: flex; flex-wrap: wrap; gap: 36px clamp(40px, 9vw, 150px); }
@@ -309,7 +324,7 @@ dd { margin: 8px 0 34px; }
 /* ---- what a finger has to hit is at least 44 pixels high */
 @media (pointer: coarse) {
   .name { min-height: 44px; }
-  #head :is(.button, .more) { min-height: 44px; padding-block: 15px 11px; }
+  #head :is(.name, nav > *) { height: 44px; }
   #foot nav a { padding: 10px 0 8px; }
   .reads a { padding-block: 13px 10px; }
   .contents { gap: 0; } .contents a { padding: 13px 0 10px; }

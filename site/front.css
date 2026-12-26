@@ -23,15 +23,15 @@ html:has(.land:not(.ready)) { scroll-behavior: auto; }      /* who comes to /#in
 .land .paper { background: #fff; color: #111110; }
 .land .paper:hover { background: #fffc; }
 .land .button b { margin: -4px 0 -4px 5px; padding: 4px 0 4px 14px; border-left: 1.5px solid color-mix(in srgb, currentColor 28%, transparent); font-weight: 500; font-variant-numeric: tabular-nums; }
-.star { flex: none; width: 20px; height: 20px; margin-top: -4px; background: var(--amber); clip-path: polygon(50% 2%, 64.5% 33%, 98% 37.5%, 73.5% 61%, 80% 95%, 50% 78.5%, 20% 95%, 26.5% 61%, 2% 37.5%, 35.5% 33%); }
+.button .star { width: 20px; height: 20px; }
 .paper .star { background: #111110; }
 
-.land #head { padding-block: 14px; transition: background .25s, box-shadow .25s; }
+/* the bar is a piece of the field below it, and has its colour. After the field it is paper */
+.land #head { background: var(--lit); transition: background-color .7s; }
 .land #head::before { content: none; }
-.land.past #head { background: #fff; box-shadow: 0 1px 0 #1111101a; }
-.land #head nav a[href^="https://github"] { display: inline-flex; align-items: center; gap: 7px; }
-.land #head nav a[href^="https://github"]::before { content: ""; width: 17px; height: 17px; margin-top: -4px; background: currentColor; clip-path: polygon(50% 2%, 64.5% 33%, 98% 37.5%, 73.5% 61%, 80% 95%, 50% 78.5%, 20% 95%, 26.5% 61%, 2% 37.5%, 35.5% 33%); }
+.land.past #head { background: #fff; box-shadow: 0 1px 0 #1111101a; transition: background-color .2s; }
 .land #head .button { background: #111110; color: #fff; }
+.land #head nav .star { background: #111110; }
 
 /* ---- the first field */
 .land #top { --p: clamp(600px, min(58vw, 89svh), 1240px); padding-top: clamp(96px, 13svh, 150px); overflow: hidden; background: var(--lit); text-align: center; transition: background-color .7s; }
@@ -171,7 +171,6 @@ html:has(.land:not(.ready)) { scroll-behavior: auto; }      /* who comes to /#in
   #pick { position: relative; right: auto; bottom: auto; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; padding: 0 var(--side) 34px; margin-top: -10px; }
   .land #pick button { font-size: 18px; padding-inline: 15px; }
 }
-@media (max-width: 860px) { .land #head nav a[href^="https://github"] { display: none; } }
 
 /* ---- a phone, or as narrow as one */
 @media (max-width: 899px) {
@@ -204,8 +203,6 @@ html:has(.land:not(.ready)) { scroll-behavior: auto; }      /* who comes to /#in
   .land p.at-hand { display: block !important; } .land .acts.at-hand { display: flex !important; } .land a.at-hand { display: inline-flex !important; }
   .land #top .acts { gap: 9px; margin-top: 20px !important; }
   .land #top .why { max-width: 24em; margin: 14px auto 0; padding: 0 var(--side); color: #111110; }
-  .land #head nav a[href^="https://github"] { display: inline-flex; min-height: 44px; padding: 14px 15px 10px; border-radius: 12px; background: #111110; color: #fff; font-size: 0; font-weight: 600; }
-  .land #head nav a[href^="https://github"]::after { content: "Star"; font-size: 18px; } .land #head nav a[href^="https://github"]::before { background: var(--amber); }
-  .land #head .button { display: none; }
 }
+@media (max-width: 960px) { .land #head .stars { background: #111110; color: #fff; } .land #head nav .star { background: var(--amber); } }
 @media (prefers-reduced-motion: reduce) { .land *, .land *::after { transition: none !important; } html:has(.land) { scroll-behavior: auto; } }

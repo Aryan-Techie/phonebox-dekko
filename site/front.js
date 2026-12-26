@@ -38,7 +38,7 @@ function show(name) {
   SHOW[now][2]?.();
   now = name;
   SHOW[name][1]();
-  top.style.setProperty('--lit', SHOW[name][0]);
+  body.style.setProperty('--lit', SHOW[name][0]);      // the field, and the bar over it
   if (!body.classList.contains('past')) colour.content = SHOW[name][0];
   for (const button of buttons) button.setAttribute('aria-pressed', button.dataset.show === name);
 }

@@ -52,7 +52,7 @@ describe('The website', { concurrency: 3 }, () => {
   const sign = (tab, text) => tab.waitForFunction((wanted) => [...document.querySelectorAll('.sign')].some((node) => node.textContent.trim() === wanted && getComputedStyle(node).visibility === 'visible' && !node.classList.contains('down')), text);
 
   describe('has a front page', () => {
-    const show = (tab, name) => tab.locator(`[data-show="${name}"]`).click(), field = (tab) => tab.evaluate(() => document.getElementById('top').style.getPropertyValue('--lit'));
+    const show = (tab, name) => tab.locator(`[data-show="${name}"]`).click(), field = (tab) => tab.evaluate(() => document.body.style.getPropertyValue('--lit'));
 
     it('that shows on the phone what one picks, on a field in its colour', async () => {
       const { tab, until, demo, end } = await visit('/');
@@ -104,6 +104,29 @@ describe('The website', { concurrency: 3 }, () => {
         assert.deepEqual(await tab.evaluate(() => [...document.images].filter((node) => node.complete && !node.naturalWidth && !node.hidden).map((node) => node.src)), []);
         await end();
       }
+    });
+
+    it('with a bar that nothing runs into, on every width', async () => {
+      const told = readFileSync(new URL('../../site/stars.txt', import.meta.url), 'utf8').trim();
+      await Promise.all([[1440, 900], [1024, 768], [961, 700], [900, 700], [390, 760], [320, 640]].map(async ([width, height]) => {
+        const { tab, end } = await visit('/', { viewport: { width, height } });
+        const bar = () => tab.evaluate(() => {
+          const shown = [...document.querySelectorAll('#head > .name, #head nav > *')].filter((n) => n.offsetWidth).map((n) => n.getBoundingClientRect());
+          return { apart: shown.every((r, i) => !i || r.left >= shown[i - 1].right), right: Math.max(...shown.map((r) => r.right)), middles: shown.map((r) => r.top + r.height / 2), ground: getComputedStyle(document.getElementById('head')).backgroundColor, field: getComputedStyle(document.getElementById('top')).backgroundColor };
+        });
+        const { apart, right, middles, ground, field } = await bar();
+        assert.ok(apart && right <= width, `${width}: everything has its place`);
+        assert.ok(Math.max(...middles) - Math.min(...middles) < 1, `${width}: on one line`);
+        assert.equal(ground, field, `${width}: in the colour of the field, so that the headline goes under it`);
+        for (const number of await tab.locator('.stars b, .acts b').allTextContents()) assert.equal(number, told);
+        if (await tab.locator('#head nav .more').isVisible()) {
+          await tab.locator('#head nav .more').click();
+          await tab.locator('#menu').getByRole('link', { name: 'Guides' }).waitFor();
+          await tab.locator('#menu .more').click();
+          await tab.locator('#menu').waitFor({ state: 'hidden' });
+        }
+        await end();
+      }));
     });
 
     it('that offers a computer the line, and a phone the star and the link', async () => {
