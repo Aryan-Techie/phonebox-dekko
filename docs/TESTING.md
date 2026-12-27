@@ -1,6 +1,6 @@
 # What was tested
 
-Dekko says only what was tried. This is the state of version 1.16.0.
+Dekko says only what was tried. This is the state of version 1.16.1.
 
 ## Tested by the test suite
 
@@ -34,7 +34,8 @@ Dekko says only what was tried. This is the state of version 1.16.0.
 
 | Who | On what | What they said |
 |---|---|---|
-| [hello_humen](https://www.reddit.com/r/MacOS/comments/1ytve7e/comment/19upo2cfghatg/) | Samsung Galaxy Tab A 7" (SM-T285) with Android 7.1.2 (LineageOS 14.1), 1.5 GB of memory and WebView 91, on an M1 Pro MacBook with macOS 26 and PhoneBox 0.13, over the cable and Wi-Fi | Opening apps and sites, commands of their own, Controls with the volume, Standby, and Music with pause and play all worked, lying and standing. 100 to 120 MB of memory, almost no load when idle, no crash in one evening. PhoneBox's graphics were set to *Safe*, for the old Mali chip. Not tried: the skip buttons, and a full day |
+| [hello_humen](https://www.reddit.com/r/MacOS/comments/1ytve7e/comment/19upo2cfghatg/) | Samsung Galaxy Tab A 7" (SM-T285) with Android 7.1.2 (LineageOS 14.1), 1.5 GB of memory and WebView 91, on an M1 Pro MacBook with macOS 26 and PhoneBox 0.13, over the cable and Wi-Fi | Opening apps and sites, commands of their own, Controls with the volume, Standby, and Music with pause and play all worked, lying and standing. 100 to 120 MB of memory, almost no load when idle, no crash in one evening. PhoneBox's graphics were set to *Safe*, for the old Mali chip. Not tried on that evening: the skip buttons, and a full day |
+| [hello_humen](https://www.reddit.com/r/MacOS/comments/1ytve7e/comment/19uqtpof9ecqp/) | The same tablet in daily use, with OpenCode beside Claude Code, before Dekko 1.16.1 | OpenCode's sessions are on Agents, and the limits of Claude, OpenCode Go and GitHub Copilot fit on the 7 inches together. The skip buttons work. The battery died overnight; once charged and switched on, the tablet connected by itself. What they missed became 1.16.1 |
 | [hello_humen](https://www.reddit.com/r/MacOS/comments/1ytve7e/comment/19upyxd8lrvgl/) | An iPhone 15 with iOS 27.2.1, in Safari over Wi-Fi, with Dekko 1.13.0 and 1.13.1 and the same Mac | Pairing and swiping between pages worked. Shortcuts, Music and Agents were looked through, and Agents [showed both sessions of Claude Code](https://www.reddit.com/r/MacOS/comments/1ytve7e/comment/19upv9yejs0lh/) with the right state, project and time. The very bottom of PhoneBox's own pages is behind Safari's toolbar |
 | [hello_humen](https://www.reddit.com/r/MacOS/comments/1ytve7e/comment/19upyxd8lrvgl/) | Dekko 1.13.1, two windows of VS Code with a session of Claude Code in each, and Nuvio | A tap on a session brought up the right window every time. With Nuvio in *Always music* it opens the Music page |
 | [hello_humen](https://www.reddit.com/r/MacOS/comments/1ytve7e/comment/19uq0bm1abhtv/) | PhoneBox 0.13.1 on the Mac and on the tablet, with Dekko 1.13.1 | Runs fine so far |

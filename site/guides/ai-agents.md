@@ -38,7 +38,7 @@ What it cannot do: a notification is usually gone after a few seconds. If you we
 Dekko's Agents page keeps all of them in sight on a phone you no longer use:
 
 - **Who waits for you is on top**, with the question and for how long
-- Then who failed, who works and on what, and who is done. What has been quiet for longer rests at the bottom
+- Then who failed, who works and on what, and who is done. What has been quiet for longer rests at the bottom, or leaves the page after as many minutes as you like
 - **A tap shows its window.** If it runs in [tmux](https://github.com/tmux/tmux) or [herdr](https://herdr.dev), the right pane, too
 - **A hold shows the details:** the model, the last step, and how full its context is
 - On every other page a small pill says *needs you*, and you swipe it away or tap it

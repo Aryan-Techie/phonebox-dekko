@@ -50,6 +50,7 @@ class Config(unittest.TestCase):
         for key, value in {"match": 5, "browser": 7, "icon": 5, "glyph": ["x"]}.items():
             self.refused({"shortcuts": {"grid": [{"name": "A", "url": "https://example.com", key: value}]}}, f"grid[0].{key} must be a text")
         self.refused({"standby": {"whenAway": -1}}, "standby.whenAway must be 0 (never) to 600")
+        self.refused({"agents": {"clear": 601}}, "agents.clear must be 0 (never) to 600")
         self.refused({"standby": {"whenAway": 40}}, "standby.darkAfter must be more than standby.whenAway, which is 40")
         self.refused({"live": {"ignore": "dictation"}}, "live.ignore must be a list")
         self.refused({"font": "a'); @import url("}, "font")

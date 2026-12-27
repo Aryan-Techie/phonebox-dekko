@@ -139,7 +139,7 @@ def build_pages(config, apps, font=None, head=""):
         "shortcuts": {**shared, **apps, "beside": beside, "standbyOnLock": config["standby"]["onLock"], "standbyWhenAway": bool(config["standby"]["whenAway"])},
         "tasks": {**shared, "source": tasks_source(config["tasks"])},
         "music": {**shared, "beside": "tasks" if beside and with_tasks else None, "lyrics": config["music"]["lyrics"]},
-        "agents": {**shared, **{key: config["agents"][key] for key in ("show", "count", "hide")}},
+        "agents": {**shared, **{key: config["agents"][key] for key in ("show", "count", "clear", "hide")}},
         "controls": {**shared, "hiddenControls": hidden_controls(config)},
         "standby": {**shared, "meetings": config["meetings"]["enabled"], "quotes": quotes(config)},
     }

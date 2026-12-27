@@ -84,7 +84,7 @@ test('shows a tablet, and what is beside the shortcuts there', async () => {
   assert.equal(await tab.locator('#tablet').getAttribute('aria-pressed'), 'false');
 });
 
-test('branches beside the AI sessions can be turned off, and are not offered when no sessions are shown', async () => {
+test('branches beside the AI sessions can be turned off and finished ones can leave, which is not offered when no sessions are shown', async () => {
   await tab.getByLabel('Agents page').check();
   const branch = tab.getByLabel('Git branch');
   assert.equal(await branch.inputValue(), 'auto');
@@ -93,10 +93,15 @@ test('branches beside the AI sessions can be turned off, and are not offered whe
     await tab.getByText('macOS asks once whether').waitFor();
   }
   await branch.selectOption('never');
+  const leave = tab.getByLabel('Finished sessions leave after');
+  assert.equal(await leave.inputValue(), '0');
+  await leave.fill('5');
+  await leave.blur();
   await apply();
-  assert.deepEqual(read().agents, { enabled: true, branch: 'never' });
+  assert.deepEqual(read().agents, { enabled: true, branch: 'never', clear: 5 });
   await tab.getByLabel('It shows').selectOption('limits');
   await branch.waitFor({ state: 'detached' });
+  assert.equal(await leave.count(), 0);
   await tab.getByLabel('It shows').selectOption('both');
   await branch.waitFor();
   await tab.getByLabel('Agents page').uncheck();

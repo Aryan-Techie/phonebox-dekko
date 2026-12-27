@@ -10,6 +10,7 @@ const hidden = (CONFIG.hide || []).map((name) => name.toLowerCase());
 const isHidden = (...names) => names.some((name) => name && hidden.includes(String(name).toLowerCase()));
 const sessionsCard = $('sessions'), list = sessionsCard.querySelector('.list'), limitsBox = $('limits');
 let sessions = null, accounts = null;
+let listed = [];      // the sessions on the page: all but those that have left
 
 // ---- times
 
@@ -46,6 +47,9 @@ function stateOf(session) {
   return answered && macNow() - session.since < NEWS ? 'done' : 'rests';
 }
 
+/** What has ended leaves after `agents.clear` minutes, if that is set. A question, work and a fresh error never do. */
+const hasLeft = ({ session, state }) => CONFIG.clear && (state === 'done' || state === 'rests') && macNow() - session.since > CONFIG.clear * 60e3;
+
 const sinceOf = (session, state) => (state === 'works' && session.turnStartedAt) || session.since;
 
 /** What it does right now, in a few words: [the state, more]. */
@@ -64,7 +68,7 @@ const BADGES = { waits: 'alert', failed: 'cross', done: 'check' };
 const moreOf = (session) => [session.model, session.contextPercent ? Math.round(session.contextPercent) + '% of its context used' : ''].filter(Boolean).join(', ');
 
 /** Its project, unless that is its name already, and the branch: what tells two sessions in two checkouts apart. */
-const whereOf = (session) => [projectOf(session) !== sessionName(session) && projectOf(session), branchOf(session, sessions)];
+const whereOf = (session) => [projectOf(session) !== sessionName(session) && projectOf(session), branchOf(session, listed)];
 const branchNode = (branch) => (branch ? el('i', { class: 'clip branch' }, glyph('branch'), branch) : null);
 
 function sessionNode({ session, state, last }, few) {
@@ -90,8 +94,7 @@ function glide(before) {
   }
 }
 
-function drawSessions() {
-  const rows = sessions.map((session) => ({ session, state: stateOf(session) }));
+function drawSessions(rows) {
   const early = (row) => sinceOf(row.session, row.state) || 0;
   // who waits longest is first, but a question from this morning comes before one from yesterday; what works keeps its place; what ended last is first
   const old = (row) => row.state === 'waits' && macNow() - early(row) > 8 * HOUR;
@@ -182,14 +185,19 @@ function drawLimits(shown) {
 // ---- both
 
 function draw() {
-  const some = CONFIG.show !== 'limits' && sessions ? sessions.length : 0, shown = CONFIG.show !== 'sessions' && accounts ? shownAccounts() : [];
+  const rows = CONFIG.show === 'limits' ? [] : (sessions || []).map((session) => ({ session, state: stateOf(session) })).filter((row) => !hasLeft(row));
+  const some = rows.length, shown = CONFIG.show !== 'sessions' && accounts ? shownAccounts() : [];
+  listed = rows.map((row) => row.session);
   const page = $('agents').classList;
   page.toggle('no-sessions', !some);
   page.toggle('no-limits', !shown.length);
   page.toggle('one-side', !some || !shown.length);
   // empty is only what the computer has said, never what it has not said yet
   document.body.classList.toggle('empty', !some && !shown.length && (sessions || accounts) !== null);
-  if (some) drawSessions();
+  const [title, words] = sessions && sessions.length ? ['All quiet', 'A session comes back when it works again or needs you.'] : ['No agents yet', 'Start Claude Code or Codex on the computer, and it shows up here.'];
+  setText($('nothing').querySelector('h1'), title);
+  setText($('nothing').querySelector('p'), words);
+  if (some) drawSessions(rows);
   if (shown.length) drawLimits(shown);
 }
 

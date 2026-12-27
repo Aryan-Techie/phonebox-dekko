@@ -4,19 +4,19 @@ import { buildDemo, openBrowser, until, withDeck } from './deck.mjs';
 
 const MINUTE = 60e3, HOUR = 60 * MINUTE, WEEK = 7 * 24 * 3600;
 
+/** What PhoneBox would send. Times are in minutes from now. */
+const send = (deck, { sessions, accounts }) => deck.tab.evaluate(([some, others, MINUTE]) => {
+  const { mac } = window.demo, time = (minutes) => minutes === undefined ? undefined : Date.now() + minutes * MINUTE;
+  if (some) { mac.data.work = { sessions: some.map((item) => ({ tool: 'claude', ...item, since: time(item.since), startedAt: time(item.startedAt ?? -600), turnStartedAt: time(item.turnStartedAt) })) }; mac.onChange('work'); }
+  if (others) { mac.data.quotas = { providers: others.map((item) => ({ updatedAt: Date.now(), ...item, limits: item.limits.map((limit) => ({ ...limit, resetsAt: time(limit.resetsAt) ?? null })) })) }; mac.onChange('quotas'); }
+}, [sessions, accounts, MINUTE]);
+const names = (page) => page.locator('.agent h2 > span').allInnerTexts();
+
 describe('Agents', { concurrency: 3 }, () => {
   let browser;
   before(async () => { buildDemo('agents'); browser = await openBrowser(); });
   after(() => browser.close());
   const at = (test, options = {}) => () => withDeck(browser, { page: 'agents', time: '2026-09-15T10:09:00', ...options }, async (deck) => test(deck, await deck.frame(options.page || 'agents')));
-
-  /** What PhoneBox would send. Times are in minutes from now. */
-  const send = (deck, { sessions, accounts }) => deck.tab.evaluate(([some, others, MINUTE]) => {
-    const { mac } = window.demo, time = (minutes) => minutes === undefined ? undefined : Date.now() + minutes * MINUTE;
-    if (some) { mac.data.work = { sessions: some.map((item) => ({ tool: 'claude', ...item, since: time(item.since), startedAt: time(item.startedAt ?? -600), turnStartedAt: time(item.turnStartedAt) })) }; mac.onChange('work'); }
-    if (others) { mac.data.quotas = { providers: others.map((item) => ({ updatedAt: Date.now(), ...item, limits: item.limits.map((limit) => ({ ...limit, resetsAt: time(limit.resetsAt) ?? null })) })) }; mac.onChange('quotas'); }
-  }, [sessions, accounts, MINUTE]);
-  const names = (page) => page.locator('.agent h2 > span').allInnerTexts();
 
   it('says first who waits for you, then what works, is done and rests', at(async (deck, page) => {
     assert.deepEqual(await names(page), ['recipe-site', 'garden-planner', 'tide-clock', 'letter-to-the-council', 'photo-index']);
@@ -119,6 +119,16 @@ describe('Agents', { concurrency: 3 }, () => {
     assert.equal(await page.locator('img').count(), 0);
   }));
 
+  it('a name that is only an id gives way to the project', at(async (deck, page) => {
+    const open = (id, name, more) => ({ id: 'opencode:' + id, tool: 'opencode', name, project: 'tide-clock', status: 'busy', since: -3, ...more });
+    await send(deck, { sessions: [open('ses_4b1f2Z8AhR', '2Z8AhR'), open('ses_4b1fQm31xT', 'Fix the tides', { title: 'Fix the tides', since: -2 }), { id: 'claude:77-tides', name: 'tides', project: 'garden', status: 'busy', since: -1 }] });
+    await until(async () => (await names(page)).length === 3, 'the sessions');
+    assert.deepEqual(await names(page), ['tide-clock', 'Fix the tides', 'tides'], 'a name somebody chose stays');
+    await deck.press(page, '[data-id="opencode:ses_4b1f2Z8AhR"]', 700);
+    await until(() => page.locator('#about.show').count(), 'the card');
+    assert.match((await page.locator('#sheet').innerText()).replace(/\s+/g, ' '), /^tide-clock .*Session 2Z8AhR/, 'two of one project can still be told apart');
+  }));
+
   it('two checkouts of one project can be told apart', at(async (deck, page) => {
     const rows = async () => (await page.locator('.agent .words').allInnerTexts()).map((text) => text.replace(/\s+/g, ' ').trim());
     const places = (found) => deck.tab.evaluate((found) => window.demo.mac.push('checkouts', found), found);
@@ -173,3 +183,32 @@ describe('Agents', { concurrency: 3 }, () => {
     assert.deepEqual(await deck.state('runs'), ['dekko-session 501']);
   }, { page: 'shortcuts' }));
 });
+
+const SOME = [['asks', 'waiting', -400], ['works', 'busy', -50], ['fresh', 'idle', -3], ['over', 'idle', -8], ['old', 'idle', -90], ['broke', 'failed', -8], ['server', 'shell', -300]].map(([name, status, since]) => ({ id: name, name, status, since }));
+for (const [clear, expected] of [[0, 'asks,broke,works,fresh,over,old,server'], [5, 'asks,broke,works,fresh'], [60, 'asks,broke,works,fresh,over']]) {
+  describe(`Finished sessions leave after ${clear} minutes`, () => {
+    let browser;
+    before(async () => { buildDemo('agents-clear-' + clear, { agents: { clear } }); browser = await openBrowser(); });
+    after(() => browser.close());
+    const at = (test) => () => withDeck(browser, { page: 'agents', time: '2026-09-15T10:09:00' }, async (deck) => test(deck, await deck.frame('agents')));
+
+    it('and what waits, works or has just failed stays', at(async (deck, page) => {
+      await send(deck, { sessions: SOME });
+      await until(async () => (await names(page)).join() === expected, expected);
+      if (clear === 5) assert.equal(await page.locator('#sessions header p').innerText(), '1 waiting, 1 working, 1 done', 'nobody counts what is not there');
+    }));
+
+    if (clear === 5) it('when all have left the limits have the page, and one that works again is back', at(async (deck, page) => {
+      const old = SOME.find(({ name }) => name === 'old');
+      await send(deck, { sessions: [old] });
+      await until(() => page.locator('#agents.no-sessions').count(), 'the limits alone');
+      await send(deck, { accounts: [] });
+      await until(() => page.locator('#nothing').isVisible(), 'the hint');
+      assert.match(await page.locator('#nothing').innerText(), /All quiet/, 'there are agents, they only rest');
+      await send(deck, { sessions: [{ ...old, status: 'busy', since: 0 }] });
+      await until(async () => (await names(page)).join() === 'old', 'it is back');
+      await send(deck, { sessions: [] });
+      await until(async () => /No agents yet/.test(await page.locator('#nothing').innerText()), 'the first hint again');
+    }));
+  });
+}

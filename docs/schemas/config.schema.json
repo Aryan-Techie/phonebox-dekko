@@ -175,6 +175,13 @@
           "default": "auto",
           "description": "The Git branch a session works on. \"auto\": on a Mac not for projects in Documents, Desktop, Downloads or on another disk, because macOS asks before anything reads those. \"always\": there too."
         },
+        "clear": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 600,
+          "default": 0,
+          "description": "Minutes after which a finished session leaves the page. It comes back when it works again. 0: never."
+        },
         "hide": {
           "type": "array",
           "items": {

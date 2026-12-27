@@ -1,5 +1,5 @@
 // Opens the demo in an installed Chromium browser with a throwaway profile, and drives it with real touch events.
-import { existsSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { chromium, webkit } from 'playwright-core';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -15,10 +15,18 @@ const BROWSERS = [
   '/usr/bin/chromium',
 ].filter(Boolean);
 
-/** Builds the demo from the sources as they are now. Test files run side by side, so each builds its own. */
-export function buildDemo(name) {
+/** Builds the demo from the sources as they are now. Test files run side by side, so each builds its own. `changes`: settings that
+ *  differ from the demo's own, one group at a time. */
+export function buildDemo(name, changes) {
   demoFile = ROOT + `build/demo-${name}.html`;
-  execFileSync('python3', [ROOT + 'dekko', 'demo', '--build-only', '--out', demoFile], { stdio: 'pipe' });
+  const own = changes ? ['--config', ROOT + `build/demo-${name}.json`] : [];
+  if (changes) {
+    const config = JSON.parse(readFileSync(ROOT + 'demo/config.json', 'utf8'));
+    for (const [group, values] of Object.entries(changes)) config[group] = { ...config[group], ...values };
+    mkdirSync(ROOT + 'build', { recursive: true });
+    writeFileSync(own[1], JSON.stringify(config));
+  }
+  execFileSync('python3', [ROOT + 'dekko', 'demo', '--build-only', '--out', demoFile, ...own], { stdio: 'pipe' });
 }
 
 /** The demo with the shortcuts of tools/pictures.json and the icons of this Mac. */

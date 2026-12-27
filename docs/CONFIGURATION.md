@@ -116,11 +116,14 @@ The drawings of the pages themselves work too: `speaker` `muted` `moon` `capture
 | `agents.show` | `"both"` | `"sessions"`: who waits, works or is done. `"limits"`: what is left of your five hours and your week. `"both"`: one beside the other |
 | `agents.count` | `"used"` | A ring fills with what you have used. `"left"`: it empties to what is left |
 | `agents.branch` | `"auto"` | The Git branch a session works on, see below. `"always"`: on a Mac also for projects in Documents, Desktop, Downloads or on another disk. `"never"`: no branches |
+| `agents.clear` | `0` | Minutes after which a finished session leaves the page, up to 600. It comes back when it works again. What waits for you stays, and an error stays for at least a quarter of an hour. `0`: sessions stay for as long as PhoneBox lists them, which is up to three hours for OpenCode, also after you close it |
 | `agents.hide` | `[]` | What to leave out, by the names on the page: an agent or an account (`"Codex"`), or one kind of limit (`"Week"`) |
 
 PhoneBox finds the sessions and reads the limits, on your computer: Claude Code, Codex, Cursor, OpenCode, Antigravity and more. The limits of Claude and Codex are always there. Those of other providers are, while one of PhoneBox's own pages shows them.
 
 A tap shows a session's window. That works when the session was started in a window on this computer. For tmux and [herdr](https://herdr.dev) Dekko asks them for the pane and shows the terminal that has them open. Sessions that PhoneBox knows no process of, which is most of Codex, open their details instead.
+
+OpenCode's sessions have the name of their project, because PhoneBox keeps the titles to itself: OpenCode makes those from what you wrote. To see them, switch on *Show OpenCode session titles* in PhoneBox: Settings, General.
 
 Beside a session stand its project and its branch, so two checkouts of one project can be told apart. A worktree has the name of the repository it belongs to, whatever its folder is called. `main`, `master` and `trunk` are left out unless two sessions work on the same project. Hold a session for the branch in any case, and for its folder.
 

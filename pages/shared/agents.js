@@ -26,7 +26,9 @@ let checkouts = {};
 if (CONFIG.branches) onPush('checkouts', (found) => { checkouts = found || {}; });
 const checkoutOf = (session) => checkouts[session.pid] || {};
 const projectOf = (session) => checkoutOf(session).repo || session.project;
-const sessionName = (session) => session.title || (session.name !== session.project && session.name) || projectOf(session) || 'Session';
+/** While PhoneBox keeps the titles of OpenCode's sessions to itself, it calls them by the last six characters of their id. */
+const isIdOnly = ({ id, name }) => id !== name && String(id).slice(-6) === name;
+const sessionName = (session) => session.title || (session.name !== session.project && !isIdOnly(session) && session.name) || projectOf(session) || 'Session';
 
 /** The branch, when it tells something: "main" does only where another session works on the same project. */
 function branchOf(session, all) {
@@ -41,6 +43,7 @@ const sessionFacts = (session) => [
   ['Branch', checkoutOf(session).branch],
   ['Folder', (checkoutOf(session).folder || '').replace(/^.*(?=.{43}$)/, '…')],      // its end says more than its start
   ['Agent', agentName(session.tool)],
+  ['Session', !session.title && isIdOnly(session) ? session.name : ''],      // tells two in one project apart
   ['Model', session.model],
   ['Last step', session.lastTool || session.activity],
   ['Tokens', session.totalTokens ? Number(session.totalTokens).toLocaleString('en-US') : ''],

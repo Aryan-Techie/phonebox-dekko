@@ -39,12 +39,30 @@ const twice = async (deck) => {
   });
   await deck.wait(700);
 };
+/** OpenCode beside Claude Code, as PhoneBox sends it while it keeps the titles to itself, and three limits. */
+const withOpenCode = async (deck) => {
+  await deck.tab.evaluate(() => {
+    const { mac } = window.demo, minute = 60e3, hour = 60 * minute, now = Date.now();
+    const open = (id, project, status, since, model) => ({ id: 'opencode:ses_4b1f' + id, tool: 'opencode', name: id, project, status, since: now - since * minute, startedAt: now - 70 * minute, model });
+    mac.data.work = { sessions: [open('2Z8AhR', 'tide-clock', 'busy', 3, 'glm-5'), open('Qm31xT', 'photo-index', 'idle', 2, 'glm-5'),
+      { id: 'claude:1', pid: 1, tool: 'claude', name: 'recipe-site', project: 'recipe-site', status: 'waiting', waitingFor: 'May it change 3 files?', since: now - 2 * minute, startedAt: now - 90 * minute }] };
+    const limit = (label, percent, hours, left) => ({ label, percent, windowSec: hours * 3600, resetsAt: now + left * hour, severity: 'normal' });
+    mac.data.quotas = { providers: [{ id: 'claude', name: 'Claude', plan: 'Max', updatedAt: now, limits: [limit('5-hour session', 34, 5, 2.6), limit('Weekly', 52, 168, 76)] },
+      { id: 'opencodego', name: 'OpenCode Go', updatedAt: now, limits: [limit('5-hour', 18, 5, 3.2), limit('Weekly', 41, 168, 90)] },
+      { id: 'copilot', name: 'Copilot', plan: 'Pro', updatedAt: now, limits: [limit('Monthly', 27, 720, 310)] }] };
+    mac.push('checkouts', {});
+    mac.onChange('work');
+    mac.onChange('quotas');
+  });
+  await deck.wait(700);
+};
 const STILLS = {
   shortcuts: ['shortcuts'],
   tasks: ['tasks'],
   music: ['music'],
   agents: ['agents'],
   'agents-branch': ['agents', twice],
+  'agents-opencode': ['agents', withOpenCode],
   'tablet-agents': ['shortcuts', beside(1), [1024, 768, 2]],
   controls: ['shortcuts', layer('controls')],
   standby: ['shortcuts', async (deck) => { await deck.mac('run', 'play'); await layer('standby')(deck); }],
@@ -476,6 +494,9 @@ async function settings(browser) {
     await tab.getByLabel('Always music').fill('Nuvio'); await tab.keyboard.press('Tab'); await tab.waitForTimeout(400);
     const bare = await tab.addStyleTag({ content: 'header { visibility: hidden; }' });      // it stays at the top and would lie over the first lines
     await music.screenshot({ path: WORK + 'settings-music.png' });
+    await tab.getByLabel('Agents page').check();
+    await tab.getByLabel('Finished sessions leave after').fill('15'); await tab.getByLabel('Finished sessions leave after').blur(); await tab.waitForTimeout(400);
+    await tab.locator('#parts > *', { has: tab.getByLabel('Agents page') }).screenshot({ path: WORK + 'settings-agents.png' });
     await bare.evaluate((style) => style.remove());
     await tab.click('#picture');
     await tab.waitForTimeout(1500);
@@ -487,6 +508,7 @@ async function settings(browser) {
   }
   webp('settings');
   webp('settings-music');
+  webp('settings-agents');
   webp('picture');
 }
 

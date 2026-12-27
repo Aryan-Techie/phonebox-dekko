@@ -1,4 +1,8 @@
 {
+  "1.16.1": [
+    { "after": "Agents: finished sessions can leave", "picture": "settings-agents.webp", "alt": "The AI agents part of the settings, with 15 minutes in Finished sessions leave after" },
+    { "after": "Agents: OpenCode's sessions have the name", "picture": "agents-opencode.webp", "alt": "OpenCode's sessions tide-clock and photo-index beside one of Claude Code, and the limits of Claude, OpenCode Go and Copilot" }
+  ],
   "1.16.0": [
     { "after": "GNOME: dots for what runs", "picture": "gnome.webp", "alt": "The apps of a GNOME desktop on the phone: Files, Firefox, Text Editor, Console and others. Dots mark those that run" }
   ],

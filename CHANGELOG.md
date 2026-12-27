@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.16.1 (2026-12-27)
+
+Two wishes from hello_humen, who has the Agents page beside them with OpenCode, Claude Code and Copilot:
+
+- **Agents: finished sessions can leave the page.** *Finished sessions leave after* in `dekko settings`, in minutes. OpenCode's stayed for up to three hours, also after you closed them. One that works again comes back, what waits for you never leaves, and an error stays for at least a quarter of an hour. Without the setting all is as before
+- **Agents: OpenCode's sessions have the name of their project** instead of the end of an id, such as "2Z8AhR". Hold one to see the id. With *Show OpenCode session titles* on in PhoneBox, their titles are there as before
+
 ## 1.16.0 (2026-12-27)
 
 - **GNOME: dots for what runs, and a tap brings it to the front.** As on KDE, Hyprland and Sway: a second tap brings back what was there before, a hold closes the app, and a tap on an AI session shows its window. GNOME tells other programs nothing about windows, so this needs its extension [Window Calls](https://extensions.gnome.org/extension/4724/window-calls/). `dekko install` gives you the line that lets GNOME ask you for it, and it works at once, without signing out. Without the extension Dekko opens apps there, as before
