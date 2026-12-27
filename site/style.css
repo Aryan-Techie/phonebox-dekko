@@ -230,8 +230,8 @@ html:has(.light) { background: #fff; }
 .sheet > p { max-width: 36em; }
 .sheet > * + h2 { margin-top: 110px; }
 .sheet .wide-picture { margin-top: 34px; }
-.compare td, .compare th { width: 19%; }
-.compare :is(td, th):first-child { width: 24%; }
+.compare td, .compare th { width: 16%; }
+.compare :is(td, th):first-child { width: 20%; }
 .compare.two :is(td, th) { width: 33%; }
 @media (max-width: 899px) {
   .tour { --w: min(118vw, 80svh, 860px); }      /* the phone stays above, the text goes by under it */
@@ -241,7 +241,7 @@ html:has(.light) { background: #fff; }
   .tour section, .tour header { width: auto; margin-right: var(--side); padding: 5svh 0; }
   .tour h1 { width: auto; font-size: clamp(40px, 11.6vw, 84px); }
   .tour section { scroll-margin-top: calc(var(--w) * .456 + 80px); }
-  .compare:not(.two) { min-width: 760px; }
+  .compare:not(.two) { min-width: 880px; }
 }
 
 /* ---- a CV for a phone: a form, and the paper under a lamp */
