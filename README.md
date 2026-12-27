@@ -97,7 +97,7 @@ No account, no server, no statistics. One thing leaves your home out of the box:
 - **PhoneBox 0.13 only.** Dekko refuses versions it was not tested with.
 - **Windows is new.** It was tried in a virtual machine and in GitHub's tests, not yet on a desk with a phone.
 - **Linux** was tried on one laptop with Omarchy, and with KDE and GNOME by themselves. On GNOME the dots need [a small extension](docs/SETUP.md#gnome).
-- **An iPhone or iPad** comes in through Safari, over Wi-Fi. An iPhone 15 works. Nobody has told us about an iPad yet.
+- **An iPhone or iPad** comes in through Safari, over Wi-Fi. Readers use it on an iPhone 15 and an iPad Pro.
 - **Firefox** opens websites, but no program can ask it for its tabs.
 
 [All limits and common questions](docs/QUESTIONS.md) · [What was tested, and what was not](docs/TESTING.md)

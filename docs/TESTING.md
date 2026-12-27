@@ -40,6 +40,7 @@ Dekko says only what was tried. This is the state of version 1.18.0.
 | [hello_humen](https://www.reddit.com/r/MacOS/comments/1ytve7e/comment/19upyxd8lrvgl/) | Dekko 1.13.1, two windows of VS Code with a session of Claude Code in each, and Nuvio | A tap on a session brought up the right window every time. With Nuvio in *Always music* it opens the Music page |
 | [hello_humen](https://www.reddit.com/r/MacOS/comments/1ytve7e/comment/19uq0bm1abhtv/) | PhoneBox 0.13.1 on the Mac and on the tablet, with Dekko 1.13.1 | Runs fine so far |
 | [charkwu](https://www.threads.com/@charkwu/post/DhcACNAl7Bz) | A Sony Xperia Z3 from 2014, on a computer with Debian 13 and KDE, before Dekko 1.14.0 | The page with the apps [is on the photo](https://www.threads.com/@charkwu/post/DhcACNAl7Bz). Telegram had no picture there, which 1.14.0 put right |
+| A reader on Reddit | An iPad Pro 11-inch (M5), on a computer with Windows 11 | Got it working and likes it. When Spotify is opened, it flickers for about two seconds and then works. We found no cause in Dekko, and it is not cleared up yet |
 
 Yours is missing? [Say how it went](https://github.com/Aryan-Techie/phonebox-dekko/issues), also when it went well.
 
@@ -171,7 +172,7 @@ Sway 1.12, on a screen that exists only in memory: hearing of windows, to the fr
 - **On a real phone:** the Tasks page, meetings, screen recording, lock, screens off and sleep, and Standby while the Mac is locked.
 - **Reading calendars**, which needs a person to give permission.
 - **A WebView as old as Chromium 80.** A test looks for features it lacks, but no such phone was used.
-- **A real iPad, and an iPhone on our own desk.** One reader [paired an iPhone](#tried-by-others). Their pages, and the two halves of a tablet, were tried on a computer in those sizes, also in PhoneBox's own panel. What only Apple's devices have was built from Apple's documents and WebKit's source: the notch, the page on the Home Screen, the certificate that is not kept there.
+- **An iPhone or iPad on our own desk.** Readers [use an iPhone 15 and an iPad Pro](#tried-by-others). Their pages, and the two halves of a tablet, were tried on a computer in those sizes, also in PhoneBox's own panel. What only Apple's devices have was built from Apple's documents and WebKit's source: the notch, the page on the Home Screen, the certificate that is not kept there.
 - Pairing from a Mac's own PhoneBox, where macOS may ask whether it may accept connections.
 - Firefox as a panel, Intel Macs, and macOS versions other than 27.
 
