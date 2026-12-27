@@ -1,4 +1,4 @@
-// Which tabs belong to a site, which app a program belongs to, which window of VS Code shows a folder, and what a player is. Built together with the helper's own files by tests/python/test_mac.py.
+// Which tabs belong to a site, which app a program belongs to, which window of VS Code shows a folder, which branch a folder is on, and what a player is. Built together with the helper's own files by tests/python/test_mac.py.
 import Foundation
 
 let cases: [(address: String, match: String?, tab: String, fits: Bool)] = [
@@ -59,6 +59,38 @@ try FileManager.default.removeItem(at: folder)
 for (words, place) in [(["Code"], nil), (["Code", "--user-data-dir", "/a b"], "/a b"), (["Code", "--user-data-dir=/c", "x"], "/c")] as [([String], String?)] where Editors.dataFolder(words) != place {
     fail("\(words): should be \(place ?? "nothing")")
 }
+
+// ---- the repository and branch of a folder, from what Git keeps there
+let me = URL(fileURLWithPath: NSTemporaryDirectory()).resolvingSymlinksInPath().appendingPathComponent("dekko-home-\(getpid())")
+let commit = String(repeating: "0123456789", count: 4)
+for (file, text) in [
+    ".git/HEAD": "ref: refs/heads/settings\n",      // all of the home folder is a repository of settings
+    "code/site/.git/HEAD": "ref: refs/heads/feature/new-search\n", "code/site/.git/worktrees/oak/HEAD": "ref: refs/heads/oak\n", "code/site/.git/worktrees/oak/commondir": "../..\n",
+    "oak-1/.git": "gitdir: \(me.path)/code/site/.git/worktrees/oak\n", "code/site/part/.git": "gitdir: ../.git/modules/part\n", "code/site/.git/modules/part/HEAD": commit + "\n",
+    "bare.git/HEAD": "ref: refs/heads/main\n", "bare.git/worktrees/two/HEAD": "ref: refs/heads/two\n", "bare.git/worktrees/two/commondir": "../..\n", "two/.git": "gitdir: ../bare.git/worktrees/two\n",
+    "tables/.git/HEAD": "ref: refs/heads/.invalid\n", "empty/.git/HEAD": "", "plain/notes.txt": "x",
+    "Documents/book/.git/HEAD": "ref: refs/heads/draft\n", "Documents/book/.git/worktrees/far/HEAD": "ref: refs/heads/far\n", "Documents/book/.git/worktrees/far/commondir": "../..\n", "far/.git": "gitdir: \(me.path)/Documents/book/.git/worktrees/far\n",
+] {
+    let place = me.appendingPathComponent(file)
+    try FileManager.default.createDirectory(at: place.deletingLastPathComponent(), withIntermediateDirectories: true)
+    try Data(text.utf8).write(to: place)
+}
+try FileManager.default.createSymbolicLink(at: me.appendingPathComponent("linked"), withDestinationURL: me.appendingPathComponent("Documents/book"))
+try FileManager.default.createDirectory(at: me.appendingPathComponent("code/site/src/deep"), withIntermediateDirectories: true)
+let checkouts: [(place: String, everywhere: Bool, repo: String?, branch: String?)] = [
+    ("code/site", false, "site", "feature/new-search"), ("code/site/src/deep", false, "site", "feature/new-search"), ("oak-1", false, "site", "oak"),
+    ("code/site/part", false, "part", "0123456"), ("two", false, "bare", "two"), ("tables", false, "tables", nil), ("empty", false, nil, nil), ("plain", false, nil, nil),
+    ("Documents/book", false, nil, nil), ("Documents/book", true, "book", "draft"), ("far", false, nil, nil), ("far", true, "book", "far"), ("linked", false, nil, nil), ("gone", false, nil, nil),
+]
+for (place, everywhere, repo, branch) in checkouts {
+    let found = Checkouts.about(me.path + "/" + place, home: me.path, everywhere: everywhere)
+    if found["repo"] != repo || found["branch"] != branch || found["folder"] != "~/" + place { fail("\(place): should be \(repo ?? "-") and \(branch ?? "-"), not \(found)") }
+}
+if Checkouts.about("/", home: me.path, everywhere: false) != ["folder": "/"] || Checkouts.about(me.path, home: me.path, everywhere: true) != ["folder": me.path] { fail("the home folder is no project") }
+let reader = Checkouts.Reader(home: "/Users/me", everywhere: false)
+for (path, may) in [("/Users/me/code/.git", true), ("/Users/me/Documents", false), ("/Users/me/documents/x/.git", false), ("/Users/me/Documents-old/.git", true), ("/Volumes/disk/x/.git", false), ("/Users/me/Library/Mobile Documents/x", false)]
+where reader.mayRead(path) != may { fail("\(path): should \(may ? "" : "not ")be read") }
+try FileManager.default.removeItem(at: me)
 
 // ---- players: what the settings say comes first
 let players: [(names: [String], chosen: Bool?, films: Bool)] = [

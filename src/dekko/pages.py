@@ -5,6 +5,7 @@ shared runtime and the page's own code. There is no build step beyond that, so w
 source.
 """
 import json
+import re
 from pathlib import Path
 
 from .computer import computer
@@ -70,7 +71,9 @@ def themes():
 
 
 def read(name):
-    return (PAGES_DIR / name).read_text(encoding="utf-8")
+    """Scripts without the lines that only explain them: PhoneBox keeps every page in its settings, and saves those often."""
+    text = (PAGES_DIR / name).read_text(encoding="utf-8")
+    return re.sub(r"^[ \t]*(//.*|/\*\*([^*]|\*(?!/))*\*/)\n", "", text, flags=re.M) if name.endswith(".js") else text
 
 
 def font_css(google_font):
@@ -126,6 +129,7 @@ def build_pages(config, apps, font=None, head=""):
         "tasks": config["tasks"]["enabled"],
         "agents": config["agents"]["enabled"],
         "sessionPopups": config["popups"]["sessions"],
+        "branches": config["agents"]["enabled"] and config["agents"]["branch"] != "never",
         "computer": computer.NAME,
         "theme": theme(config["theme"]),
     }

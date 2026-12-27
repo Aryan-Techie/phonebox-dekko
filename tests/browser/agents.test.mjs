@@ -16,7 +16,7 @@ describe('Agents', { concurrency: 3 }, () => {
     if (some) { mac.data.work = { sessions: some.map((item) => ({ tool: 'claude', ...item, since: time(item.since), startedAt: time(item.startedAt ?? -600), turnStartedAt: time(item.turnStartedAt) })) }; mac.onChange('work'); }
     if (others) { mac.data.quotas = { providers: others.map((item) => ({ updatedAt: Date.now(), ...item, limits: item.limits.map((limit) => ({ ...limit, resetsAt: time(limit.resetsAt) ?? null })) })) }; mac.onChange('quotas'); }
   }, [sessions, accounts, MINUTE]);
-  const names = (page) => page.locator('.agent h2').allInnerTexts();
+  const names = (page) => page.locator('.agent h2 > span').allInnerTexts();
 
   it('says first who waits for you, then what works, is done and rests', at(async (deck, page) => {
     assert.deepEqual(await names(page), ['recipe-site', 'garden-planner', 'tide-clock', 'letter-to-the-council', 'photo-index']);
@@ -119,6 +119,39 @@ describe('Agents', { concurrency: 3 }, () => {
     assert.equal(await page.locator('img').count(), 0);
   }));
 
+  it('two checkouts of one project can be told apart', at(async (deck, page) => {
+    const rows = async () => (await page.locator('.agent .words').allInnerTexts()).map((text) => text.replace(/\s+/g, ' ').trim());
+    const places = (found) => deck.tab.evaluate((found) => window.demo.mac.push('checkouts', found), found);
+    const wait = (pid, project, more) => ({ id: 's' + pid, pid, name: project, project, status: 'waiting', waitingFor: 'Yes?', since: -pid, ...more });
+    await send(deck, { sessions: [wait(1, 'site'), wait(2, 'bold-oak-a3f2'), wait(3, 'src', { title: 'Watering plan' }), wait(4, 'elsewhere')] });
+    await places({ 1: { repo: 'site', branch: 'main', folder: '~/code/site' }, 2: { repo: 'site', branch: 'new-search', folder: '~/a/rather/long/way/down/to/.claude/worktrees/bold-oak-a3f2' }, 3: { repo: 'garden', branch: 'main' } });
+    await until(async () => (await rows())[2]?.startsWith('site new-search'), 'the branch');
+    assert.deepEqual(await rows(), ['elsewhere Needs youYes?', 'Watering plan Needs youYes? garden', 'site new-search Needs youYes?', 'site main Needs youYes?']);      // the dot between is drawn
+    await deck.press(page, '[data-id="s2"]', 700);
+    await until(() => page.locator('#about.show').count(), 'the card');
+    assert.match((await page.locator('#sheet').innerText()).replace(/\s+/g, ' '), /Project site Branch new-search Folder ….*\.claude\/worktrees\/bold-oak-a3f2 /);
+    await deck.wait(400);
+    await deck.tap(8, 8);
+    await places({ 1: { repo: 'site', branch: 'main' }, 2: { repo: 'other', branch: 'master' } });
+    await until(async () => !(await page.locator('.branch').count()), 'alone, "main" tells nothing');
+    const bad = '<img src=x onerror="document.title=1">';
+    await places({ 1: { repo: bad, branch: bad, folder: bad } });
+    await until(async () => (await rows()).some((text) => text.startsWith(bad + ' ' + bad)), 'only text');
+    assert.equal(await page.locator('img').count(), 0);
+  }));
+
+  it('everything there is to know fits a small phone', at(async (deck, page) => {
+    await send(deck, { sessions: [{ id: 'a', pid: 1, name: 'site', project: 'site', title: 'Fix the form', status: 'waiting', waitingFor: 'Yes?', since: -2, lastTool: 'Edit', model: 'Opus', totalTokens: 5e6, contextPercent: 40 }] });
+    await deck.tab.evaluate(() => window.demo.mac.push('checkouts', { 1: { repo: 'site', branch: 'main', folder: '~/site' } }));
+    await until(async () => (await names(page)).length === 1, 'the session');
+    await deck.press(page, '.agent', 700);
+    await until(() => page.locator('#about.show').count(), 'the card');
+    await deck.wait(400);
+    assert.equal(await page.locator('#sheet .fact').count(), 11);
+    const sheet = await page.locator('#sheet').boundingBox(), whole = await page.locator('#about').boundingBox();
+    assert.ok(sheet.y >= whole.y && sheet.y + sheet.height <= whole.y + whole.height, JSON.stringify([sheet, whole]));
+  }));
+
   it('its rings rest while nobody looks', at(async (deck, page) => {
     const turning = () => page.evaluate(() => document.getAnimations().filter((motion) => motion.animationName === 'turn' && motion.playState === 'running').length);
     assert.equal(await turning(), 2);
@@ -127,10 +160,10 @@ describe('Agents', { concurrency: 3 }, () => {
   }));
 
   it('a pill on the other pages says who waits, and shows its window', at(async (deck, page) => {
-    const waits = () => deck.tab.evaluate(() => { const { mac } = window.demo, now = Date.now(); Object.assign(mac.data.work.sessions[0], { status: 'waiting', waitingFor: 'May it delete a branch?', since: now }); mac.onChange('work'); });
+    const waits = () => deck.tab.evaluate(() => { const { mac } = window.demo, now = Date.now(); Object.assign(mac.data.work.sessions[0], { status: 'waiting', waitingFor: 'May it delete a branch?', since: now }); mac.push('checkouts', { 501: { repo: 'garden-planner', branch: 'beds' } }); mac.onChange('work'); });
     await waits();
     await until(() => page.locator('#popup.open').count(), 'the pill');
-    assert.match(await page.locator('#popup').innerText(), /garden-planner needs you[\s\S]*May it delete a branch\?/);
+    assert.match(await page.locator('#popup').innerText(), /garden-planner needs you[\s\S]*May it delete a branch\? · beds · Claude Code/);
     await deck.wait(400);
     await deck.press(page, '#popup');
     await until(() => page.locator('#popup.card-view').count(), 'the card');

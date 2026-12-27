@@ -28,6 +28,7 @@ struct Config: Decodable {
     struct Standby: Decodable { let onLock: Bool, whenAway: Int, darkAfter: Int }
     struct Live: Decodable { let show: Bool, ignore: [String] }
     struct Tasks: Decodable { let lists: [String] }
+    struct Agents: Decodable { let enabled: Bool, show: String, branch: String? }
     struct Recorder: Decodable { let enabled: Bool, folder: String, microphone: Bool }
     struct Meetings: Decodable {
         struct Group: Decodable { let name: String, include: [String] }
@@ -35,7 +36,7 @@ struct Config: Decodable {
         let enabled: Bool, calendars: [Group], minutesBefore: Int, links: [Link]
     }
     let phonebox: String, clock: String, browsers: [String]
-    let shortcuts: Shortcuts, tasks: Tasks, controls: Controls, music: Music, standby: Standby, live: Live, recorder: Recorder, meetings: Meetings
+    let shortcuts: Shortcuts, tasks: Tasks, controls: Controls, music: Music, standby: Standby, live: Live, recorder: Recorder, meetings: Meetings, agents: Agents?
 
     var items: [Item] { shortcuts.grid + shortcuts.dock }
 

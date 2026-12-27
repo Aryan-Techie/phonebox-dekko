@@ -77,7 +77,7 @@ The cover, a background in its colours, and lyrics in time with the song. Tap a 
 
 <img src="media/loop-agents.webp" width="620" alt="A list of AI sessions. One needs an answer and is on top, two work, one is done. Beside it rings show how much of the five hours and the week is used. A tap on the first one, and its window comes up">
 
-Claude Code, Codex and the others, at a glance: which one waits for you, which work and on what, which are done. Tap one and its window comes to the front, in tmux and herdr with the right pane. The rings are your limits. The white mark is the time that has passed, so you see whether the week will last. Optional. [Settings](CONFIGURATION.md#ai-agents)
+Claude Code, Codex and the others, at a glance: which one waits for you, which work and on what, which are done. The branch stands beside the project, so two checkouts of one project are not mixed up. Tap one and its window comes to the front, in tmux and herdr with the right pane. The rings are your limits. The white mark is the time that has passed, so you see whether the week will last. Optional. [Settings](CONFIGURATION.md#ai-agents)
 
 ## Popups
 

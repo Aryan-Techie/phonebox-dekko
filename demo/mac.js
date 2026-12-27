@@ -91,6 +91,7 @@ const mac = {
     this.push('live', this.live);
     this.push('away', false);
     this.push('recording', { on: false });
+    this.push('checkouts', { 501: { repo: 'garden-planner', branch: 'main', folder: '~/code/garden-planner' }, 503: { repo: 'recipe-site', branch: 'new-search', folder: '~/code/recipe-site' }, 504: { repo: 'tide-clock', branch: 'moon-phase', folder: '~/code/tide-clock' } });
     this.push('tasks', this.tasks);
     const event = (n, calendar, colour, title, start, minutes, join) => ({ n, calendar, colour, title, start, end: start + minutes * MINUTE, allDay: false, join });
     const morning = new Date(); morning.setDate(morning.getDate() + 1); morning.setHours(9, 30, 0, 0);

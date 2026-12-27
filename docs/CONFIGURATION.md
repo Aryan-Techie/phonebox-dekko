@@ -69,7 +69,7 @@ Put a picture with the shortcut's name into `~/.config/dekko/icons`, such as `Gi
 
 macOSicons is a good place to look, above all for sites: thousands of icons in the shape macOS uses, made by its community. They belong to the people who made them and are [free for personal use](https://macosicons.com/terms). That is why Dekko does not ship any or fetch them for you, and why you should ask the maker before you publish pictures or a copy of your deck with them. Dekko has nothing to do with macOSicons.
 
-**Drawings:** `message` `chat` `mail` `globe` `terminal` `code` `notes` `calendar` `tasks` `music` `photos` `folder` `pen` `book` `sliders` `cloud` `chart` `camera` `home` `heart` `pin` `bag` `game` `feather` `bolt` `rocket` `timer` `server`
+**Drawings:** `message` `chat` `mail` `globe` `terminal` `code` `branch` `notes` `calendar` `tasks` `music` `photos` `folder` `pen` `book` `sliders` `cloud` `chart` `camera` `home` `heart` `pin` `bag` `game` `feather` `bolt` `rocket` `timer` `server`
 
 The drawings of the pages themselves work too: `speaker` `muted` `moon` `capture` `record` `lock` `screens` `power` `laptop` `headphones` `monitor` `star` `inbox` `check` `arrow` `repeat` `flag` `today` `sun` `sofa` `nextweek` `nodate` `done` `open` `refresh` `cross` `play` `pause` `previous` `next` `lyrics` `bell` `spark` `video` `clock` `alert`
 
@@ -115,11 +115,16 @@ The drawings of the pages themselves work too: `speaker` `muted` `moon` `capture
 | `agents.enabled` | `false` | The Agents page, to the right of Music |
 | `agents.show` | `"both"` | `"sessions"`: who waits, works or is done. `"limits"`: what is left of your five hours and your week. `"both"`: one beside the other |
 | `agents.count` | `"used"` | A ring fills with what you have used. `"left"`: it empties to what is left |
+| `agents.branch` | `"auto"` | The Git branch a session works on, see below. `"always"`: on a Mac also for projects in Documents, Desktop, Downloads or on another disk. `"never"`: no branches |
 | `agents.hide` | `[]` | What to leave out, by the names on the page: an agent or an account (`"Codex"`), or one kind of limit (`"Week"`) |
 
 PhoneBox finds the sessions and reads the limits, on your computer: Claude Code, Codex, Cursor, OpenCode, Antigravity and more. The limits of Claude and Codex are always there. Those of other providers are, while one of PhoneBox's own pages shows them.
 
 A tap shows a session's window. That works when the session was started in a window on this computer. For tmux and [herdr](https://herdr.dev) Dekko asks them for the pane and shows the terminal that has them open. Sessions that PhoneBox knows no process of, which is most of Codex, open their details instead.
+
+Beside a session stand its project and its branch, so two checkouts of one project can be told apart. A worktree has the name of the repository it belongs to, whatever its folder is called. `main`, `master` and `trunk` are left out unless two sessions work on the same project. Hold a session for the branch in any case, and for its folder.
+
+macOS asks you before a program reads Documents, Desktop, Downloads or another disk. That question should not come out of nowhere, so projects there have no branch until you set `"always"`. macOS then asks once whether `dekko-mac` may read them, and maybe again after an update of Dekko. Windows tells no program which folder another one works in, so there are no branches there.
 
 To allow or deny on the phone what an agent asks, switch that on in PhoneBox: Settings, General, *Claude Code permission prompts*. It is PhoneBox's own, and works with Dekko's pages as with any other.
 

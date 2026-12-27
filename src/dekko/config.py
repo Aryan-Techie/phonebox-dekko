@@ -35,7 +35,7 @@ DEFAULTS = {
     "browsers": ["Google Chrome"],
     "shortcuts": {"grid": [], "dock": []},
     "tasks": {"enabled": False, "from": "todoist", "notes": None, "lists": []},
-    "agents": {"enabled": False, "show": "both", "count": "used", "hide": []},
+    "agents": {"enabled": False, "show": "both", "count": "used", "branch": "auto", "hide": []},
     "meetings": {"enabled": False, "calendars": [], "minutesBefore": 2, "links": []},
     "recorder": {"enabled": False, "folder": "~/Movies", "microphone": True},
     "controls": {
@@ -91,6 +91,7 @@ def check(raw):
     _need(not notes or Path(notes).expanduser() not in (Path.home(), Path(Path.home().anchor)), "tasks.notes", "must be the folder of your notes, not everything you have")
     _need(config["agents"]["show"] in ("both", "sessions", "limits"), "agents.show", 'must be "both", "sessions" or "limits"')
     _need(config["agents"]["count"] in ("used", "left"), "agents.count", 'must be "used" or "left"')
+    _need(config["agents"]["branch"] in ("auto", "always", "never"), "agents.branch", 'must be "auto", "always" or "never"')
     _need(_is_names(config["agents"]["hide"]), "agents.hide", "must be a list of names")
     _need(0 <= config["meetings"]["minutesBefore"] <= 30, "meetings.minutesBefore", "must be 0 to 30")
     _need(_is_names(config["live"]["ignore"]), "live.ignore", "must be a list of names")

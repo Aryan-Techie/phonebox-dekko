@@ -127,7 +127,7 @@ if (CONFIG.sessionPopups && PAGE !== 'agents') panel.on('work', (work) => {
     showPopup({
       kind: 'session', badge: waits ? 'alert' : 'done',
       title: sessionName(session) + (waits ? ' needs you' : ' finished'),
-      text: [...words, agentName(session.tool)].filter(Boolean).join(' · '),
+      text: [...words, branchOf(session, work.sessions), agentName(session.tool)].filter(Boolean).join(' · '),
       details: [[waits ? 'Waits since' : 'Finished', clockTime(macNow())], ...sessionFacts(session)],
       session: session.pid,
     });

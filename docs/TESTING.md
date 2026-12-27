@@ -1,6 +1,6 @@
 # What was tested
 
-Dekko says only what was tried. This is the state of version 1.13.1.
+Dekko says only what was tried. This is the state of version 1.14.0.
 
 ## Tested by the test suite
 
@@ -42,6 +42,8 @@ Dekko says only what was tried. This is the state of version 1.13.1.
 Yours is missing? [Say how it went](https://github.com/Aryan-Techie/phonebox-dekko/issues), also when it went well.
 
 ## Tried by hand
+
+Version 1.14.0, the branch of a session. On the Linux laptop, with one program running in a checkout and one in a worktree of it: the right repository and the right branch for both, although the worktree's folder has another name. The Mac's helper is asked the same by the test suite, with real worktrees. The pictures of apps were compared with KDE's icon theme from Debian 13: of 527 names, three had led to a picture that is not the app's own, Telegram's among them, and now none does. On the laptop no app lost its picture. Not tried by us: a whole KDE desktop, and agents in several worktrees with a phone beside them.
 
 Version 1.13.1, a session in one of several VS Code windows. On a Mac with VS Code 1.151 and three windows, each with a session in its terminal, one of them in a folder two levels below the one the window shows, and the Finder in front: four taps, and the right window came to the front each time. With 1.13.0 it was one of four. No new window opened. Not tried: Cursor and other editors made from VS Code, windows with several folders outside our own tests, and VS Code on Windows and Linux.
 

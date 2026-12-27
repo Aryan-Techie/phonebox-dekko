@@ -19,11 +19,27 @@ const AGENTS = {      // name, colour, drawing
 const agentLook = (id) => AGENTS[String(id || '').split('@')[0]] || [null, 'var(--indigo)', 'terminal'];
 const agentName = (tool) => agentLook(tool)[0] || String(tool || '');
 const isWorking = (status) => status === 'busy' || status === 'shell';
-const sessionName = (session) => session.title || session.name || session.project || 'Session';
+
+// ---- where a session works. PhoneBox knows the last folder only, the helper adds the repository and its branch.
+
+let checkouts = {};
+if (CONFIG.branches) onPush('checkouts', (found) => { checkouts = found || {}; });
+const checkoutOf = (session) => checkouts[session.pid] || {};
+const projectOf = (session) => checkoutOf(session).repo || session.project;
+const sessionName = (session) => session.title || (session.name !== session.project && session.name) || projectOf(session) || 'Session';
+
+/** The branch, when it tells something: "main" does only where another session works on the same project. */
+function branchOf(session, all) {
+  const { repo, branch } = checkoutOf(session);
+  const plain = ['main', 'master', 'trunk'].includes(branch) && !all.some((other) => other !== session && checkoutOf(other).repo === repo);
+  return plain ? '' : branch;
+}
 
 /** What there is to know about a session, as rows. Empty ones are left out where they are shown. */
 const sessionFacts = (session) => [
-  ['Project', session.project],
+  ['Project', projectOf(session)],
+  ['Branch', checkoutOf(session).branch],
+  ['Folder', (checkoutOf(session).folder || '').replace(/^.*(?=.{43}$)/, '…')],      // its end says more than its start
   ['Agent', agentName(session.tool)],
   ['Model', session.model],
   ['Last step', session.lastTool || session.activity],

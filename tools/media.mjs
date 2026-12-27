@@ -27,11 +27,24 @@ const beside = (step) => async (deck) => {
   for (const one of frame.childFrames()) if ((await (await one.frameElement()).getAttribute('title')) === 'music beside') await one.evaluate((way) => parent.postMessage({ dekko: 'side', step: way }, '*'), step);
   await deck.wait(700);
 };
+/** The same project open two times, and both sessions wait. */
+const twice = async (deck) => {
+  await deck.tab.evaluate(() => {
+    const { mac } = window.demo, minute = 60e3, now = Date.now();
+    const session = (pid, title, status, since, more) => ({ id: 'two:' + pid, pid, tool: 'claude', name: title, title, project: 'recipe-site', status, since: now - since * minute, startedAt: now - 90 * minute, ...more });
+    mac.data.work = { sessions: [session(1, 'Checkout form on phones', 'waiting', 2, { waitingFor: 'May it change 3 files?' }), session(2, 'Search that forgives typos', 'waiting', 5, { waitingFor: 'Which database should it use?' }),
+      session(3, 'Watering plan for August', 'busy', 1, { lastTool: 'Reading plan.md' })] };
+    mac.push('checkouts', { 1: { repo: 'recipe-site', branch: 'main', folder: '~/code/recipe-site' }, 2: { repo: 'recipe-site', branch: 'new-search', folder: '~/code/recipe-search' }, 3: { repo: 'garden-planner', branch: 'main', folder: '~/code/garden' } });
+    mac.onChange('work');
+  });
+  await deck.wait(700);
+};
 const STILLS = {
   shortcuts: ['shortcuts'],
   tasks: ['tasks'],
   music: ['music'],
   agents: ['agents'],
+  'agents-branch': ['agents', twice],
   'tablet-agents': ['shortcuts', beside(1), [1024, 768, 2]],
   controls: ['shortcuts', layer('controls')],
   standby: ['shortcuts', async (deck) => { await deck.mac('run', 'play'); await layer('standby')(deck); }],

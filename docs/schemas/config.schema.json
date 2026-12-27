@@ -166,6 +166,15 @@
           "default": "used",
           "description": "Whether a ring fills with what you have used or empties to what is left."
         },
+        "branch": {
+          "enum": [
+            "auto",
+            "always",
+            "never"
+          ],
+          "default": "auto",
+          "description": "The Git branch a session works on. \"auto\": on a Mac not for projects in Documents, Desktop, Downloads or on another disk, because macOS asks before anything reads those. \"always\": there too."
+        },
         "hide": {
           "type": "array",
           "items": {

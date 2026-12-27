@@ -8,7 +8,7 @@ to nothing.
 import threading
 import time
 
-from . import covers, meetings, part
+from . import checkouts, covers, meetings, part
 from .common import Agent, Config, is_ours, log
 
 apps, commands, ears, live, pictures, sound, system, theme = map(part, ("apps", "commands", "ears", "live", "pictures", "sound", "system", "theme"))
@@ -32,6 +32,7 @@ class Watcher:
         self.song, self.song_is_music, self.cover_for, self.cover = "", False, "", None
         self.theme_stamp, self.recording = "", None
         self.live, self.playing = {}, False
+        self.checkouts, self.reads_checkouts = None, False
         standby = self.config["standby"]
         self.waits = {key: minutes * 60 for key, minutes in (("away", standby["whenAway"]), ("dark", standby["darkAfter"])) if minutes}
         self.ears = ears.Ears(self)
@@ -60,6 +61,7 @@ class Watcher:
         self.send_away()
         self.send_quiet()
         self.send_meetings()
+        self.read_checkouts()
 
     def send_outputs(self):
         try:
@@ -114,6 +116,22 @@ class Watcher:
             self.send("meetings", found[0])
             if found[1]:
                 self.agent.push("notify", found[1])
+
+    def read_checkouts(self):
+        """PhoneBox tells the pages everything about an AI session but which branch it works on. A disk far away may take its
+        time, so everything else goes on."""
+        agents = self.config["agents"]
+        if self.reads_checkouts or not agents["enabled"] or agents["show"] == "limits" or agents["branch"] == "never":
+            return
+        self.reads_checkouts = True
+
+        def load():
+            try:
+                found = checkouts.every(self.agent)
+                self.checkouts = self.checkouts if found is None else found      # the next round sends it
+            finally:
+                self.reads_checkouts = False
+        threading.Thread(target=load, daemon=True).start()
 
     def send_live(self, listeners=True):
         """Where the sound server says when an app starts to record, only the camera is looked at in between."""
@@ -252,6 +270,10 @@ class Watcher:
                 self.send_live(listeners=False)
                 self.send_away()
                 self.send_recording()
+                if self.checkouts is not None:
+                    self.send("checkouts", self.checkouts)
+                if self.ticks % 3 == 0 or self.ticks % 5 == 0:      # the fifth is the only one that comes here while nobody is there
+                    self.read_checkouts()
                 if self.meetings and self.ticks % 10 == 0:
                     self.send_meetings()
         elif not self.phone_online:

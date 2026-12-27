@@ -83,6 +83,10 @@ PhoneBox ends whatever it started after 20 seconds. So a tap starts a second hel
 
 The phone sends the number of a session's process, and the helper takes only one that PhoneBox lists at that moment. It goes from that process to the one that started it, and on, until one of them has a window. tmux and herdr keep sessions in a server that belongs to no window, but leave a pane's number in the environment of what runs in it. So the helper asks them to show that pane, and goes on from the program that shows it. VS Code and the editors made from it have all windows in one program. On a Mac the helper reads which folders they show, from the editor's `storage.json`, and has the editor open the one the session works in: that window comes to the front, and no new one opens, because only folders with a window are taken. On Windows and Linux the folder's name in a window's title decides. On Windows it stops at the Explorer, which starts most programs and shows none of them.
 
+## The branch of a session
+
+PhoneBox gives only the last part of a session's folder. So the helper asks the system in which folder the session's process works, and goes up from there to the first `.git`. In a worktree that is a file which says where the rest is: from there it gets the name of the repository all worktrees share, and each one's own branch. It reads the files itself (`Checkouts.swift`, `checkouts.py`), because starting `git` for each session every few seconds would cost more, and Git can run programs a repository names. It is pushed as `checkouts`, by the number of the process, and only while the Agents page is on.
+
 ## The watcher
 
 On a Mac it waits for macOS to say that an app opened, the lock changed or a sound device came. Only a few things have to be asked for: tabs every 4 s and only while that browser is in front, the song from PhoneBox and the microphone and camera every 2 s. With nobody at the Mac and the phone for two minutes it slows down to one look every 10 s. With no phone connected it only asks for the phone, every 10 s, on every system, and neither Todoist nor your calendars are read.

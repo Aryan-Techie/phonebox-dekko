@@ -169,6 +169,31 @@ class MacTools(unittest.TestCase, RunsCommands):
             finally:
                 os.kill(process, signal.SIGKILL)
 
+    def test_the_branch_of_a_session(self):
+        chosen = json.loads((self.home / "config.json").read_text())
+        chosen["agents"]["enabled"] = True
+        (self.home / "config.json").write_text(json.dumps(chosen))
+        site = self.home / "site"
+        for place, head in ((site / ".git", "main"), (site / ".git/worktrees/oak", "new-search")):
+            place.mkdir(parents=True)
+            (place / "HEAD").write_text(f"ref: refs/heads/{head}\n")
+        (site / ".git/worktrees/oak/commondir").write_text("../..\n")
+        (self.home / "oak").mkdir()
+        (self.home / "oak/.git").write_text(f"gitdir: {site}/.git/worktrees/oak\n")
+        sessions = [subprocess.Popen(["/bin/sleep", "30"], cwd=place) for place in (site, self.home / "oak")]
+        self.box.sessions = [{"id": "far away"}, *({"id": str(one.pid), "pid": one.pid} for one in sessions)]
+        self.box.phones = [{"id": "p", "lastSeen": time.time() * 1000 + 60000}]
+        watcher = subprocess.Popen([str(self.helper), "watch"], env=self.env, stderr=subprocess.PIPE, text=True)
+        try:
+            self.assertTrue(until(lambda: self.pushed("checkouts")), self.box.pushed)
+            self.assertEqual([(found["repo"], found["branch"]) for found in map(self.pushed("checkouts").get, (str(one.pid) for one in sessions))], [("site", "main"), ("site", "new-search")])
+            (site / ".git/HEAD").write_text("ref: refs/heads/fix\n")
+            self.assertTrue(until(lambda: self.pushed("checkouts")[str(sessions[0].pid)]["branch"] == "fix", 15), "it follows")
+        finally:
+            for one in (watcher, *sessions):
+                one.terminate()
+                one.communicate()
+
     def test_tells_the_phone_of_somebody_else_nothing(self):
         self.box.phones = [{"id": "p", "lastSeen": time.time() * 1000 + 60000}]
         self.box.config_path = "/etc/hosts"      # not a file of the one who runs this

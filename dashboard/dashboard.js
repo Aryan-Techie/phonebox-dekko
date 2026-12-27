@@ -301,7 +301,7 @@ function flick(path, name, hint, then) {
 const text = (path, label, hint, more = {}) => field(label, el('input', { value: get(path) ?? '', ...more, onchange: (event) => set(path, event.target.value.trim() || (more.empty === undefined ? null : more.empty)) }), hint);
 const minutes = (path, label, hint, most) => field(label, el('input', { type: 'number', min: '0', max: String(most), value: String(get(path)), onchange: (event) => set(path, Number(event.target.value)) }), hint);
 const list = (path, label, hint) => field(label, el('input', { value: get(path).join(', '), onchange: (event) => set(path, event.target.value.split(',').map((part) => part.trim()).filter(Boolean)) }), hint);
-const choice = (path, label, options, then) => field(label, el('select', { onchange: (event) => { set(path, event.target.value); then?.(); } }, ...options.map(([value, name]) => el('option', { value, selected: get(path) === value }, name))));
+const choice = (path, label, options, then, hint) => field(label, el('select', { onchange: (event) => { set(path, event.target.value); then?.(); } }, ...options.map(([value, name]) => el('option', { value, selected: get(path) === value }, name))), hint);
 const section = (name, ...children) => fill(el('section', {}), el('h2', {}, name), ...children);
 
 function token() {
@@ -320,6 +320,11 @@ function whereNotes() {
 }
 
 const lists = () => list('tasks.lists', 'Only these lists', 'Their names in Reminders, with commas between them. Empty shows all. macOS asks for your reminders once, after you press Apply. Nothing leaves this Mac but the texts for your phone.');
+
+/** macOS asks before anything reads these folders, and that question must not come out of nowhere. Windows tells nobody which folder a program works in. */
+const branch = () => (state.linux ? choice('agents.branch', 'Git branch', [['auto', 'Shown'], ['never', 'Not shown']])
+  : choice('agents.branch', 'Git branch', [['auto', 'Shown'], ['always', 'Shown, also for projects in Documents'], ['never', 'Not shown']], drawParts,
+    { auto: 'Not for projects in Documents, Desktop, Downloads or on another disk: macOS would ask you first', always: 'macOS asks once whether dekko-mac may read these folders, and maybe again after an update' }[get('agents.branch')]));
 
 function calendars() {
   const groups = get('meetings.calendars').map((group) => ({ ...group }));
@@ -371,8 +376,9 @@ function drawParts() {
     section('AI agents',
       flick('agents.enabled', 'Agents page', 'Which session of Claude Code, Codex and others waits for you, works or is done. A tap shows its window', drawParts),
       ...on('agents.enabled',
-        choice('agents.show', 'It shows', [['both', 'Sessions and limits'], ['sessions', 'Sessions'], ['limits', 'Limits']]),
+        choice('agents.show', 'It shows', [['both', 'Sessions and limits'], ['sessions', 'Sessions'], ['limits', 'Limits']], drawParts),
         choice('agents.count', 'The rings show', [['used', 'What you have used'], ['left', 'What is left']]),
+        ...(get('agents.show') === 'limits' || state.computer === 'PC' ? [] : [branch()]),
         list('agents.hide', 'Leave out', 'Agents, accounts or limits by their names, with commas between them, such as Codex or Week'))),
     section('Meetings',
       flick('meetings.enabled', 'Meetings', 'On Standby, with a popup before one starts. ' + (state.linux ? 'From the calendars in PhoneBox’s settings' : 'macOS asks for your calendars once'), drawParts),

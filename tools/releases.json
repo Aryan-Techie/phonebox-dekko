@@ -1,4 +1,7 @@
 {
+  "1.14.0": [
+    { "after": "Agents: the project and its Git branch", "picture": "agents-branch.webp", "alt": "Two sessions work on recipe-site and both wait. Under one stands main, under the other new-search" }
+  ],
   "1.13.1": [
     { "after": "With several windows of VS Code", "picture": "loop-agents.webp", "alt": "A tap on the session that waits, on the phone. It goes back to work, and the next one finishes" },
     { "after": "New: `music.always`", "picture": "settings-music.webp", "at": "2b7e07b75d07b6996da6880b0e98292aff249bba", "alt": "The Music part of the settings, with Nuvio written into Always music" }

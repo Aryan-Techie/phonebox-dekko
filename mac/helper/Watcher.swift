@@ -28,6 +28,8 @@ final class Watcher {
     private var lastTap = Date()
     private var live = Live.Now(), playing = false
     private var ticks = 0
+    private let disk = DispatchQueue(label: "dekko.disk", qos: .utility)   // .git only: a disk far away may take its time
+    private var readsCheckouts = false
 
     init(_ config: Config) {
         self.config = config
@@ -55,6 +57,7 @@ final class Watcher {
         checkSong()
         checkLive()
         checkAway()
+        checkCheckouts()
         readTabs(of: Array(browsers.keys))
         sendRunning()
     }
@@ -170,6 +173,21 @@ final class Watcher {
         send("live", live.value)
     }
 
+    // MARK: AI sessions
+
+    /// PhoneBox tells the pages everything about a session but which branch it works on.
+    private func checkCheckouts() {
+        guard let agents = config.agents, agents.enabled, agents.show != "limits", agents.branch != "never", !readsCheckouts else { return }
+        readsCheckouts = true
+        disk.async { [agent] in
+            let found = Checkouts.every(agent, everywhere: agents.branch == "always")
+            DispatchQueue.main.async {
+                self.readsCheckouts = false
+                if let found { self.send("checkouts", found) }
+            }
+        }
+    }
+
     // MARK: is anybody there
 
     /// Seconds since somebody touched the Mac, or something on the phone that the Mac heard of.
@@ -208,6 +226,7 @@ final class Watcher {
         guard !idle || ticks % 5 == 0 else { return }
         checkSong()
         if ticks % 2 == 0 { lookAtBrowser() }
+        if ticks % 3 == 0 || ticks % 5 == 0 { checkCheckouts() }   // the fifth is the only one that comes here while nobody is there
     }
 
     // MARK: waiting

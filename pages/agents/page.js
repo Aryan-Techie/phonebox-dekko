@@ -63,13 +63,19 @@ const BADGES = { waits: 'alert', failed: 'cross', done: 'check' };
 /** What a session thinks with and how full its memory is, where there is room for that. */
 const moreOf = (session) => [session.model, session.contextPercent ? Math.round(session.contextPercent) + '% of its context used' : ''].filter(Boolean).join(', ');
 
+/** Its project, unless that is its name already, and the branch: what tells two sessions in two checkouts apart. */
+const whereOf = (session) => [projectOf(session) !== sessionName(session) && projectOf(session), branchOf(session, sessions)];
+const branchNode = (branch) => (branch ? el('i', { class: 'clip branch' }, glyph('branch'), branch) : null);
+
 function sessionNode({ session, state, last }, few) {
+  const [project, branch] = whereOf(session);
   const [now, more] = doing(session, state), [, colour, mark] = agentLook(session.tool), holder = document.createElement('template');
   holder.innerHTML = TURN;
   return el('div', { class: 'agent ' + state + (last ? ' last' : ''), 'data-id': session.id, style: { '--tint': colour } },
     el('div', { class: 'mark' }, holder.content.firstChild, glyph(mark), BADGES[state] ? el('div', { class: 'badge' }, glyph(BADGES[state])) : null),
-    el('div', { class: 'words' }, el('h2', { class: 'clip' }, sessionName(session)),
-      el('p', { class: 'clip' }, el('b', {}, now), more ? el('span', {}, more) : null, session.project && session.project !== sessionName(session) ? el('span', {}, session.project) : null),
+    el('div', { class: 'words' }, el('h2', {}, el('span', { class: 'clip' }, sessionName(session)), project ? null : branchNode(branch)),
+      el('p', { class: 'clip' }, el('b', {}, now), more ? el('span', {}, more) : null),
+      project ? el('p', { class: 'where' }, el('i', { class: 'clip' }, project), branchNode(branch)) : null,
       few && moreOf(session) ? el('p', { class: 'clip more' }, moreOf(session)) : null),
     el('time', {}));
 }
@@ -103,7 +109,7 @@ function drawSessions() {
 
   const few = rows.length <= 3, before = new Map([...list.querySelectorAll('.agent')].map((node) => [node.dataset.id, node.offsetTop]));
   list.classList.toggle('few', few);
-  render(list, rows.map(({ session, state, last }) => [session.id, state, last, sessionName(session), session.project, session.tool, doing(session, state), few && moreOf(session)]), () => {
+  render(list, rows.map(({ session, state, last }) => [session.id, state, last, sessionName(session), whereOf(session), session.tool, doing(session, state), few && moreOf(session)]), () => {
     const nodes = rows.map((row) => sessionNode(row, few)), resting = rows.findIndex((row) => row.state === 'rests');
     if (resting > 0) nodes.splice(resting, 0, el('div', { class: 'group' }, 'Resting'));
     return nodes;
@@ -188,6 +194,7 @@ function draw() {
 }
 
 panel.on('work', (work) => { sessions = ((work && work.sessions) || []).filter((session) => session && !isHidden(session.tool, agentName(session.tool))); draw(); });
+if (CONFIG.branches) onPush('checkouts', () => { if (sessions) draw(); });
 panel.on('quotas', (quotas) => { accounts = (quotas && quotas.providers) || []; draw(); });
 whileVisible(15e3, draw);
 onVisible((on) => { document.body.classList.toggle('seen', on); if (!on) closeAbout(); });
@@ -207,9 +214,11 @@ let told = null;
 function openAbout(session) {
   const state = stateOf(session), facts = [[doing(session, state)[0], sinceText(macNow() - sinceOf(session, state))], ...(session.waitingFor ? [['Waits for', session.waitingFor]] : []),
     ...sessionFacts(session), ['Open since', session.startedAt ? whenText(session.startedAt) : '']];
+  const known = facts.filter(([, value]) => value);
   told = session;
   $('sheet').textContent = '';
-  $('sheet').append(el('h2', { class: 'clip' }, sessionName(session)), ...facts.filter(([, value]) => value).map(([name, value]) => el('div', { class: 'fact' }, el('span', {}, name), el('span', { class: 'clip' }, value))),
+  $('sheet').classList.toggle('full', known.length > 8);
+  $('sheet').append(el('h2', { class: 'clip' }, sessionName(session)), ...known.map(([name, value]) => el('div', { class: 'fact' }, el('span', {}, name), el('span', { class: 'clip' }, value))),
     ...(session.pid ? [el('div', { class: 'show-window' }, glyph('open'), 'Show its window')] : []));
   $('about').classList.add('show');
 }

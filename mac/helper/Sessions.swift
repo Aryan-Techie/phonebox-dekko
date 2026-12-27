@@ -149,7 +149,7 @@ enum Sessions {
     }
 
     /// The folder it works in.
-    private static func folder(_ process: pid_t) -> String? {
+    static func folder(_ process: pid_t) -> String? {
         var about = proc_vnodepathinfo()
         let size = Int32(MemoryLayout<proc_vnodepathinfo>.size)
         guard proc_pidinfo(process, PROC_PIDVNODEPATHINFO, 0, &about, size) == size else { return nil }

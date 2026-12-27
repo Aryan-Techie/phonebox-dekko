@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.14.0 (2026-12-27)
+
+- **Agents: the project and its Git branch beside every session.** Asked for by stivy73 on Reddit: with two checkouts of one project open, "Claude needs you" twice does not say which. A worktree has the name of the repository it belongs to. `main` and `master` are left out unless two sessions work on the same project. The pill says the branch too, and holding a session shows its folder. On a Mac and on Linux; Windows tells no program which folder another one works in
+- On a Mac, projects in Documents, Desktop, Downloads or on another disk have no branch until you choose so under *Git branch* in `dekko settings`: macOS would ask you first, and that question should not come out of nowhere. *Not shown* turns branches off
+- **Linux: the app's own picture, not its sign in the panel.** KDE's theme has both under one name for Telegram, and the sign is dark: on the phone there was a name and nothing above it. Seen on a photo of Dekko on a phone from 2014
+
 ## 1.13.1 (2026-12-27)
 
 What hello_humen found on the first day with the Agents page:

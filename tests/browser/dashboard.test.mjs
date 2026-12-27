@@ -84,6 +84,24 @@ test('shows a tablet, and what is beside the shortcuts there', async () => {
   assert.equal(await tab.locator('#tablet').getAttribute('aria-pressed'), 'false');
 });
 
+test('branches beside the AI sessions can be turned off, and are not offered when no sessions are shown', async () => {
+  await tab.getByLabel('Agents page').check();
+  const branch = tab.getByLabel('Git branch');
+  assert.equal(await branch.inputValue(), 'auto');
+  if (process.platform === 'darwin') {
+    await branch.selectOption('always');
+    await tab.getByText('macOS asks once whether').waitFor();
+  }
+  await branch.selectOption('never');
+  await apply();
+  assert.deepEqual(read().agents, { enabled: true, branch: 'never' });
+  await tab.getByLabel('It shows').selectOption('limits');
+  await branch.waitFor({ state: 'detached' });
+  await tab.getByLabel('It shows').selectOption('both');
+  await branch.waitFor();
+  await tab.getByLabel('Agents page').uncheck();
+});
+
 test('tasks can come from notes, and the vault Obsidian knows is offered', async () => {
   await tab.getByLabel('Tasks page').check();
   await tab.getByLabel('Your tasks are in').selectOption('My notes');
