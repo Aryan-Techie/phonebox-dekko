@@ -208,6 +208,18 @@ test('a new command is asked for, not refused, and the keyboard stays where it w
   await tab.click('#undo');
 });
 
+test('the wallpaper can be switched off, where the phone can have one', async () => {
+  const wallpaper = tab.getByLabel('Wallpaper');
+  if (process.platform !== 'linux') return assert.equal(await wallpaper.count(), 0);
+  assert.ok(await wallpaper.isChecked());
+  await wallpaper.uncheck();
+  await tab.locator('.theme', { hasText: 'Nord' }).click();
+  assert.equal(await wallpaper.count(), 0, 'with Nord there is none');
+  await tab.locator('.theme', { hasText: 'Your desktop' }).click();
+  assert.equal(await wallpaper.isChecked(), false);
+  await tab.click('#undo');
+});
+
 test('an iPhone gets an address and a code, and the page says when it was used', async () => {
   assert.equal(await tab.textContent('#connected'), 'PhoneBox does not answer.');
   assert.ok(await tab.isDisabled('#pair'));

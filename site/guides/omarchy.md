@@ -16,6 +16,8 @@ next: stream-deck-linux now-playing microphone
 - **Your music, volume, tasks and meetings** are there as on a Mac, with a light that says which app uses the microphone.
 - **It rests when you do.** When Hyprland says you are away, the phone becomes a clock.
 
+![An Omarchy desktop goes through five themes, and the phone below it changes with each](loop-omarchy.webp "One change of theme in Omarchy, and the phone turns with it. Recorded on Omarchy 4.6 with the phone’s page below")
+
 It also has [a small widget for the bar](https://github.com/AROICE-HQ/omarchy-dekko) that shows whether the phone is there.
 
 ## Install it

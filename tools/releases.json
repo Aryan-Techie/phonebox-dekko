@@ -1,4 +1,8 @@
 {
+  "1.17.0": [
+    { "after": "Linux: the phone wears your wallpaper", "picture": "omarchy-themes.webp", "alt": "Four times an Omarchy desktop with the phone below it, in Gruvbox, Rosé Pine, Everforest and Kanagawa. The phone shows the same wallpaper, dimmed, and the same colours" },
+    { "after": "Linux: a new theme is on the phone at once", "picture": "loop-omarchy.webp", "alt": "The desktop goes through five themes, and the phone turns with it" }
+  ],
   "1.16.1": [
     { "after": "Agents: finished sessions can leave", "picture": "settings-agents.webp", "alt": "The AI agents part of the settings, with 15 minutes in Finished sessions leave after" },
     { "after": "Agents: OpenCode's sessions have the name", "picture": "agents-opencode.webp", "alt": "OpenCode's sessions tide-clock and photo-index beside one of Claude Code, and the limits of Claude, OpenCode Go and Copilot" }

@@ -29,6 +29,8 @@ A tile can run a command of yours, a shortcut from Apple's Shortcuts app, or ope
 
 Black by default. Or Tokyo Night, Catppuccin, Gruvbox, Nord, Rosé Pine, Everforest, Kanagawa, Latte, or a few colours of your own. On Linux the phone wears your desktop's theme and your wallpaper, dimmed so that every word stays easy to read: change them in Omarchy, and the phone changes at the same moment. pywal's colours work as well. On Windows it follows light, dark and your accent colour.
 
+<img src="media/loop-omarchy.webp" width="620" alt="An Omarchy desktop goes through five themes, and the phone below it takes the colours and the wallpaper of each at the same moment">
+
 ## Controls
 
 <img src="media/loop-layers.webp" width="620" alt="Swiping down shows the controls, swiping up shows Standby">
