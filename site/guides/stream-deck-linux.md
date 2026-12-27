@@ -62,7 +62,7 @@ The first four give you a grid that you fill yourself, and that is right if you 
 |---|---|---|
 | Hyprland, and with it [Omarchy](/guides/omarchy/) | Yes | Yes |
 | Sway | Yes | Yes |
-| KDE Plasma 5.27 and 6 | Yes | Yes |
+| [KDE Plasma](/guides/kde-plasma/) 5.27 and 6 | Yes | Yes |
 | i3, niri | Yes | Made, but nobody has tried it yet |
 | GNOME and others | Yes | No, they let no other program do it |
 

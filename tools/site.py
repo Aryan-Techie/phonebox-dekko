@@ -115,13 +115,15 @@ def markdown(text, base=CODE):
         elif line.startswith("> "):
             out.append(f"<blockquote><p>{words(' '.join(each[2:] for each in take(lambda each: each.startswith('>'))), base)}</p></blockquote>")
         elif re.match(r"- |\d+\. ", line):
+            first = re.match(r"\d+", line)      # a list goes on after a command between its steps
+            start = f' start="{first[0]}"' if first and first[0] != "1" else ""
             kind, items = ("ul", r"- ") if line.startswith("- ") else ("ol", r"\d+\. "), []
             for each in take(lambda each: re.match(kind[1], each) or each.startswith("  ")):
                 if re.match(kind[1], each):
                     items.append([re.sub(kind[1], "", each, count=1)])
                 else:
                     items[-1].append(each.strip())
-            out.append(f"<{kind[0]}>" + "".join(f"<li>{words(' '.join(item), base)}</li>" for item in items) + f"</{kind[0]}>")
+            out.append(f"<{kind[0]}{start}>" + "".join(f"<li>{words(' '.join(item), base)}</li>" for item in items) + f"</{kind[0]}>")
         elif shown := re.match(r'!\[([^\]]*)\]\(([^ )]+)(?: "([^"]+)")?\)$', line):
             lines.pop(0)
             out.append(picture(shown[2], shown[1], words(shown[3] or "", base)))
