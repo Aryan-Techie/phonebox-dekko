@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.15.0 (2026-12-27)
+
+- **KDE: dots for what runs, and a tap brings it to the front.** As on Hyprland and Sway: a second tap brings back what was there before, a hold closes the app, and a tap on an AI session shows its window. For Plasma 6 and 5.27, with nothing to install. Until now Dekko could only open apps there
+
 ## 1.14.0 (2026-12-27)
 
 - **Agents: the project and its Git branch beside every session.** Asked for by stivy73 on Reddit: with two checkouts of one project open, "Claude needs you" twice does not say which. A worktree has the name of the repository it belongs to. `main` and `master` are left out unless two sessions work on the same project. The pill says the branch too, and holding a session shows its folder. On a Mac and on Linux; Windows tells no program which folder another one works in

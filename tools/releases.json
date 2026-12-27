@@ -1,4 +1,7 @@
 {
+  "1.15.0": [
+    { "after": "KDE: dots for what runs", "picture": "kde.webp", "alt": "The apps of a KDE desktop on the phone: Firefox, Dolphin, Kate, Konsole and others. Dots mark those that run" }
+  ],
   "1.14.0": [
     { "after": "Agents: the project and its Git branch", "picture": "agents-branch.webp", "alt": "Two sessions work on recipe-site and both wait. Under one stands main, under the other new-search" }
   ],

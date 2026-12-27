@@ -28,5 +28,9 @@
       { "name": "Todoist", "url": "https://app.todoist.com", "glyph": "tasks" },
       { "name": "Calendar", "app": "Calendar" }
     ]
+  },
+  "kde": {
+    "grid": ["Firefox", "Dolphin", "Kate", "Konsole", "Okular", "Krita", "Kdenlive", "GIMP", "Gwenview", "Elisa"],
+    "dock": ["Thunderbird", "KCalc", "VLC", "System", "KWrite"]
   }
 }

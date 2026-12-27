@@ -441,6 +441,18 @@ async function notes(browser) {
   }
 }
 
+/** The apps of a KDE desktop, with the icons Dekko draws there. */
+async function kde(browser) {
+  buildPictures('--kde');
+  const deck = await openDeck(browser, { page: 'shortcuts', width: 780, height: 360, scale: 3, time: TIME });
+  await deck.tab.evaluate(() => window.demo.mac.push('running', ['firefox', 'konsole', 'kate', 'elisa', 'thunderbird']));
+  await deck.wait(700);
+  await deck.tab.screenshot({ path: WORK + 'kde.png' });
+  await deck.close();
+  buildPictures();
+  webp('kde');
+}
+
 /** The settings page, with a home folder of its own. The preview on it has the same apps as the other pictures. */
 async function settings(browser) {
   const home = mkdtempSync(tmpdir() + '/dekko-'), folder = home + '/.config/dekko/', state = home + '/.local/share/dekko/state/';
@@ -670,6 +682,7 @@ await each(wants(Object.keys(CARDS)), 2, (name) => card(browser, name));
 if (wants(['devices']).length) webp('devices');
 if (wants(['turn']).length) await turn(browser);
 if (wants(['notes']).length) await notes(browser);
+if (wants(['kde']).length) await kde(browser);
 await each(wants(Object.keys(MIXES)), 1, (name) => mix(browser, name));
 await browser.close();
 // a browser of its own per film, and only two at once: more would stutter
