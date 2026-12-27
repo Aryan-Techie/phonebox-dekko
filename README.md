@@ -9,6 +9,7 @@
 <a href="CHANGELOG.md"><img src="https://img.shields.io/github/v/release/Aryan-Techie/phonebox-dekko?label=&color=ffb648" alt="The newest version"></a>
 <a href="https://github.com/Aryan-Techie/phonebox-dekko/actions/workflows/test.yml"><img src="https://img.shields.io/github/actions/workflow/status/Aryan-Techie/phonebox-dekko/test.yml?branch=main&label=tests&labelColor=2c2c2e&color=ffb648" alt="Tests on Mac, Windows and Linux"></a>
 <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-ffb648?labelColor=2c2c2e" alt="MIT license"></a>
+<a href="https://github.com/sponsors/Aryan-Techie"><img src="https://img.shields.io/badge/sponsor-%E2%99%A5-ffb648?labelColor=2c2c2e" alt="Sponsor my work"></a>
 </p>
 
 <p align="center"><a href="#repository-container-header"><picture>
