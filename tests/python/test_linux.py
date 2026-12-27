@@ -24,7 +24,8 @@ from dekko import icons, linux
 
 sys.path.insert(0, str(ROOT / "helper"))
 from dekko_helper import covers, meetings  # noqa: E402
-from dekko_helper.linux import apps, idle, live, pictures, sound, system, theme  # noqa: E402
+from dekko_helper.linux import apps, bus, idle, live, pictures, sound, system, theme  # noqa: E402
+from kwin import FakeKWin  # noqa: E402
 
 TOOLS = ("pactl", "makoctl", "loginctl", "systemd-run", "xdg-open", "editor", "chromium", "xdg-settings", "gsettings", "xdg-terminal-exec", "foot", "hyprlock", "playerctl")
 SINKS = [
@@ -77,7 +78,7 @@ class Linux(Home):
         self.state.write_text(json.dumps({**now, **values}))
 
     def env(self, **more):
-        env = super().env(DEKKO_TEST_STATE=str(self.state), XDG_RUNTIME_DIR=str(self.runtime), XDG_DATA_DIRS=str(self.path / "none"), XDG_CURRENT_DESKTOP="Hyprland", **more)
+        env = super().env(DEKKO_TEST_STATE=str(self.state), XDG_RUNTIME_DIR=str(self.runtime), DBUS_SESSION_BUS_ADDRESS=f"unix:path={self.runtime}/bus", XDG_DATA_DIRS=str(self.path / "none"), XDG_CURRENT_DESKTOP="Hyprland", **more)
         return {**env, "PATH": f"{ROOT}/tests/fakes/bin:{self.bin}"}      # nothing else: on a real desktop its own tools would lock the screen
 
     def helper(self, *words):
@@ -172,6 +173,56 @@ class Install(OnLinux):
             app.name = name
         with mock.patch.object(linux.apps, "everything", return_value=there), mock.patch.object(linux.apps, "browser", return_value=None), mock.patch.object(linux.apps, "output", return_value=None):
             self.assertEqual([item["name"] for item in linux.first_config()["shortcuts"]["grid"]], ["mpv", "GIMP", "Steam", "Calculator", "LocalSend"])
+
+
+class OnKDE(OnLinux):
+    def setUp(self):
+        super().setUp()
+        self.computer = self.installed()
+        self.screen = FakeKWin(self.computer.runtime)
+        self.addCleanup(self.screen.close)
+        self.screen.windows = [["{1}", "org.kde.konsole", "~"], ["{2}", "org.example.editor", "Letter"], ["{3}", "chrome-example.com__reader-Default", "Reader"]]
+
+    def test_a_tap_shows_the_window_and_a_second_one_what_was_there_before(self):
+        self.assertEqual(self.computer.helper("open", "editor"), 0, self.computer.said)
+        self.assertEqual(self.screen.asked, ["show {2}"])
+        self.computer.helper("open", "editor")
+        self.assertEqual(self.screen.asked, ["show {2}", "show {1}"])
+        self.assertNotIn("editor --new", self.computer.called())
+        self.computer.helper("close", "reader")
+        self.assertEqual([window[0] for window in self.screen.windows], ["{1}", "{2}"])
+        self.computer.helper("open", "reader")
+        self.assertTrue(self.computer.ran("chromium --app=https://example.com/reader"), self.computer.said)
+        self.assertEqual((self.screen.scripts, [file.name for file in self.computer.runtime.glob("*.js")]), ({}, []), "nothing stays behind")
+
+    def test_a_small_window_is_not_what_was_there_before(self):
+        self.screen.windows.insert(0, self.screen.windows.pop(1))
+        self.screen.small.add("{1}")
+        self.computer.helper("open", "editor")
+        self.assertEqual(self.screen.asked, ["show {3}"])
+
+    def test_the_dots_follow(self):
+        self.box.phones = [{"id": "p", "lastSeen": time.time() * 1000 + 60000}]
+        watcher = subprocess.Popen([str(self.computer.share / "bin/dekko-linux"), "watch"], env=self.computer.env(), stderr=subprocess.PIPE, text=True)
+        try:
+            self.assertTrue(until(lambda: self.pushed("running") == ["editor", "reader"]), self.pushed("running"))
+            del self.screen.windows[2]
+            self.screen.changed()
+            self.assertTrue(until(lambda: self.pushed("running") == ["editor"]), self.pushed("running"))
+            self.assertTrue(until(lambda: self.screen.answers), "the window manager is not left waiting")
+            before, self.screen.windows = self.screen.windows, []
+            self.screen.changed(sender=":1.66")      # another program on the bus has no say
+            time.sleep(.5)
+            self.assertEqual(self.pushed("running"), ["editor"])
+            self.screen.windows = before
+        finally:
+            watcher.terminate()
+            watcher.communicate()
+
+    def test_a_desktop_that_tells_nothing(self):
+        self.screen.runs = False      # GNOME has a bus, too
+        self.assertEqual(self.computer.helper("open", "editor"), 0, self.computer.said)
+        self.assertTrue(self.computer.ran("editor --new"))
 
 
 class Taps(OnLinux):
@@ -481,6 +532,31 @@ class Parts(unittest.TestCase):
             self.assertEqual(system.recorder("a.mp4", True, None), ["wf-recorder", "-a", "-f", "a.mp4"])
             self.write("bin/gpu-screen-recorder", "").chmod(0o755)
             self.assertEqual(system.recorder("a.mp4", False, None)[:3], ["gpu-screen-recorder", "-w", "screen"])
+
+    def test_messages_on_the_bus(self):
+        sent = bus.pack(bus.CALL, 7, {bus.PATH: "/dekko", bus.MEMBER: "changed", bus.ANSWERS: 3}, ["Ä letter", ""])
+        for size in range(len(sent)):
+            self.assertEqual(bus.unpack(sent[:size]), (None, sent[:size]), size)
+        message, rest = bus.unpack(sent + b"more")
+        self.assertEqual((message.kind, message.serial, message.values, rest), (bus.CALL, 7, ["Ä letter", ""], b"more"))
+        self.assertEqual(message.fields, {bus.PATH: "/dekko", bus.MEMBER: "changed", bus.ANSWERS: 3, bus.SIGNATURE: "ss"})
+        body = b"\0\0\0\1\0\0\0\2\0\0\0\3one\0"      # from a computer that writes numbers the other way round, with a yes in front
+        fields = b"\x08\x01g\x00\x03bus\x00"
+        self.assertEqual(bus.unpack(b"B\2\1\1" + len(body).to_bytes(4, "big") + b"\0\0\0\5" + len(fields).to_bytes(4, "big") + fields + b"\0" * (-len(fields) % 8) + body)[0].values, [True, 2, "one"])
+        for wrong in (b"x" * 40, b"l\1\0\1" + b"\xff" * 40, b"l\1\0\1" + b"\0" * 4 + b"\1\0\0\0" + b"\x08\0\0\0" + b"\1\1v\0" + b"\0" * 8):
+            with self.assertRaises(ConnectionError):
+                bus.unpack(wrong)
+
+    def test_where_the_bus_is(self):
+        link = socket.socket(socket.AF_UNIX)
+        link.bind(str(self.path / "a bus"))
+        link.listen()
+        self.addCleanup(link.close)
+        for address in (f"unix:path={self.path}/a%20bus", f"tcp:host=x,port=1;unix:path=/none;unix:guid=1,path={self.path}/a%20bus,x=1"):
+            bus.Bus._connect(address).close()
+        for address in ("", "unix:path=/none", "tcp:host=x,port=1"):
+            with self.assertRaises(OSError):
+                bus.Bus._connect(address)
 
     def test_the_picture_of_an_app_and_not_its_sign_in_the_panel(self):
         for file in ("breeze/status/24/chat.svg", "breeze/status/22/chat.svg", "breeze/apps/24@2x/chat.svg", "breeze/apps/48/chat.svg", "breeze/status/24/mail.svg",

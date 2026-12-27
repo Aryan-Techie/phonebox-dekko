@@ -36,7 +36,7 @@ class Ears:
         self.selector.register(taps, selectors.EVENT_READ, self.on_tap)
         self.look()
         self.listen_to_sound()
-        return "" if self.desktop else "No window manager Dekko can talk to yet: Hyprland, Sway, i3 or niri"
+        return "" if self.desktop else "No window manager Dekko can talk to yet: Hyprland, Sway, i3, niri or KDE's"
 
     def wait(self, seconds):
         for key, _ in self.selector.select(seconds):

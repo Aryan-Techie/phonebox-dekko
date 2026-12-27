@@ -1,6 +1,6 @@
 """Windows: which there are, which is in front, showing and closing one.
 
-There is no common way on Linux, so each window manager has its own few lines: Hyprland, Sway and i3, niri. On any other
+There is no common way on Linux, so each window manager has its own few lines: Hyprland, Sway and i3, niri, KDE. On any other
 desktop Dekko opens apps, but does not know which run (`find` returns None).
 """
 import json
@@ -9,6 +9,7 @@ import socket
 import struct
 from collections import namedtuple
 
+from .bus import BUS, MEMBER, SENDER, Bus
 from .programs import RUNTIME
 
 # `order` counts from the window used last (0) back to the one not used for longest. `front`: it has the keyboard now.
@@ -215,9 +216,93 @@ class Niri:
         return b"Window" in data
 
 
+class KWin:
+    """KDE. It answers no questions about windows, but runs small scripts inside itself, and those see and do everything."""
+    PLACE = ("org.kde.KWin", "/Scripting", "org.kde.kwin.Scripting")
+    # Plasma 6 and, behind the ??, Plasma 5. stackingOrder has the window on top last, which is the one used last
+    TELL = """const tell = (what, answered) => {
+  const front = workspace.activeWindow ?? workspace.activeClient, all = [...(workspace.stackingOrder ?? workspace.clientList())].filter((one) => (one.normalWindow || one.dialog) && !one.skipTaskbar && !one.deleted);
+  const windows = all.map((one) => ({ id: String(one.internalId), kind: String(one.resourceClass || one.desktopFileName || ''), title: String(one.caption), process: one.pid, front: one === front, small: one.minimized }));
+  callDBus(TO, '/dekko', 'in.aroice.Dekko', what, JSON.stringify({ windows, screen: (workspace.activeScreen || {}).name || null }), answered ?? (() => {}));
+};
+"""
+    # it stays, says when a window came, went or got the keyboard, and is quiet for good once nobody answers any more
+    STAY = """let unanswered = 0;
+const changes = ['windowAdded', 'windowRemoved', 'windowActivated', 'clientAdded', 'clientRemoved', 'clientActivated'].map((name) => workspace[name]).filter(Boolean);
+const changed = () => {
+  if (unanswered++ > 5) return changes.forEach((change) => change.disconnect(changed));
+  tell('changed', () => { unanswered = 0; });
+};
+changes.forEach((change) => change.connect(changed));
+"""
+    DO = """const one = (workspace.stackingOrder ?? workspace.clientList()).find((one) => String(one.internalId) === ID);
+if (one) WHAT;
+"""
+
+    def __init__(self):
+        self.bus, self.ear, self.seen = Bus(), None, None
+        try:
+            self.kwin = self.bus.call(BUS, "/org/freedesktop/DBus", BUS, "GetNameOwner", self.PLACE[0])[0]
+        except OSError:
+            self.bus.close()
+            raise
+
+    def _run(self, bus, name, code, stays=False):
+        """KWin reads a script from a file, so that is where it goes until it has run."""
+        file = RUNTIME / f"{name}.js"
+        file.write_text(code, encoding="utf-8")
+        bus.call(*self.PLACE, "unloadScript", name)
+        bus.call(*self.PLACE, "loadScript", str(file), name)
+        bus.call(*self.PLACE, "start")
+        said = bus.hear("ready", self.kwin)[0]
+        file.unlink(missing_ok=True)
+        if not stays:
+            bus.call(*self.PLACE, "unloadScript", name)
+        return json.loads(said)
+
+    def _ask(self, more=""):
+        return self._run(self.bus, f"dekko-{os.getpid()}", f"const TO = {json.dumps(self.bus.name)};\n{self.TELL}{more}tell('ready');\n")
+
+    @staticmethod
+    def _windows(seen):
+        """From the one used last. What was made small lies behind everything else, wherever it was before."""
+        found = sorted(reversed(seen["windows"]), key=lambda item: (not item["front"], bool(item["small"])))
+        return [Window(item["id"], item["kind"], item["title"], order, item["front"], item["process"]) for order, item in enumerate(found)]
+
+    def windows(self):
+        return self._windows(self.seen or self._ask())      # to whoever listens it has been told already
+
+    def show(self, window):
+        key = "workspace.activeWindow === undefined ? workspace.activeClient = one : workspace.activeWindow = one"
+        self._ask(self.DO.replace("ID", json.dumps(window.id)).replace("WHAT", key))
+
+    def close(self, window):
+        self._ask(self.DO.replace("ID", json.dumps(window.id)).replace("WHAT", "one.closeWindow()"))
+
+    def is_locked(self):
+        return None
+
+    def is_dark(self):
+        return False
+
+    def screen(self):
+        return self._ask()["screen"]
+
+    def listen(self):
+        self.ear = Bus()
+        self.seen = self._run(self.ear, "dekko-watcher", f"const TO = {json.dumps(self.ear.name)};\n{self.TELL}{self.STAY}tell('ready');\n", stays=True)
+        return self.ear.link
+
+    def is_change(self, data):
+        said = [message.values for message in self.ear.take(data) if message.fields.get(MEMBER) == "changed" and message.fields.get(SENDER) == self.kwin]
+        if said:
+            self.seen = json.loads(said[-1][0])
+        return bool(said)
+
+
 def find():
     """The window manager that runs now, or None when it is one Dekko cannot talk to."""
-    for kind in (Hyprland, Sway, Niri):
+    for kind in (Hyprland, Sway, Niri, KWin):
         try:
             return kind()
         except (OSError, ValueError):
