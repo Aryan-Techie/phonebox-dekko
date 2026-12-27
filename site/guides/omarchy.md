@@ -37,6 +37,6 @@ It needs `python3`, `git`, `pactl` and `systemd`, which Omarchy has. For music i
 
 ## Other desktops
 
-Sway works the same. On GNOME and KDE the phone opens apps but cannot say which are running, because those desktops do not tell. [What works where](/features/#desktops)
+Sway and KDE Plasma work the same. On GNOME the phone opens apps but cannot say which are running, because that desktop does not tell. [What works where](/features/#desktops)
 
 It was tried on one laptop with Omarchy. If something is odd on yours, [say so](https://github.com/Aryan-Techie/phonebox-dekko/issues): that is how the light for the microphone and the resting screen came to be.

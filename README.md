@@ -93,7 +93,7 @@ No account, no server, no statistics. One thing leaves your home out of the box:
 
 - **PhoneBox 0.13 only.** Dekko refuses versions it was not tested with.
 - **Windows is new.** It was tried in a virtual machine and in GitHub's tests, not yet on a desk with a phone.
-- **Linux** was tried on one laptop with Omarchy. GNOME and KDE open apps, but cannot say which are running.
+- **Linux** was tried on one laptop with Omarchy, and with KDE's window manager by itself. On GNOME it opens apps, but cannot say which are running.
 - **An iPhone or iPad** comes in through Safari, over Wi-Fi. An iPhone 15 works. Nobody has told us about an iPad yet.
 - **Firefox** opens websites, but no program can ask it for its tabs.
 

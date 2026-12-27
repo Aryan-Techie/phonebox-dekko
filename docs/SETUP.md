@@ -59,7 +59,7 @@ Keep the folder, or what Homebrew installed: you need it to change, update or un
 |---|---|---|---|
 | **Needs** | macOS 14 or later (15 for screen recording) and Apple's command line tools: `xcode-select --install` | Windows 11, or 10 from version 1809 on (1903 for screen recording). No administrator | systemd, Python 3.9 or later, and `pactl` |
 | **For Music** | `brew install nowplaying-cli` | Nothing | `playerctl` |
-| **Desktops** |  |  | All of it: Hyprland (so [Omarchy](https://omarchy.org) too) and Sway. Made for i3 and niri as well, but not tried there yet. GNOME, KDE and others open apps, but cannot say which are running |
+| **Desktops** |  |  | All of it: Hyprland (so [Omarchy](https://omarchy.org) too) and Sway, and KDE Plasma 5.27 and 6. Made for i3 and niri as well, but not tried there yet. GNOME and others open apps, but cannot say which are running |
 | **Websites as shortcuts** | Safari, or a Chromium browser: Chrome, Brave, Edge, Helium, Vivaldi and others | A Chromium browser, such as Edge | A Chromium browser |
 
 ## An iPhone, an iPad, or anything with a browser
@@ -155,8 +155,9 @@ Dekko runs as a systemd user service and uses what your desktop has. `./dekko in
 |---|---|---|
 | Hyprland, and with it Omarchy | yes | yes |
 | Sway | yes | yes |
+| KDE Plasma 5.27 and 6 | yes | yes |
 | i3, niri | yes | made, not tried yet |
-| GNOME, KDE and others | yes | no: they let no other program ask or do this |
+| GNOME and others | yes | no: they let no other program ask or do this |
 
 **Websites** open in a window of their own with a Chromium browser. Firefox opens a tab, which Dekko cannot find again.
 
