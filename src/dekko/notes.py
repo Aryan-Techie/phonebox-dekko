@@ -24,7 +24,8 @@ AWAY_ON_WINDOWS = 0x401000  # the same with OneDrive
 DATE = r"(\d{4}-\d\d-\d\d)"
 BOX = re.compile(r"^((?:\s*>)*)(\s*)((?:[-*+]|\d+[.)])\s+)\[([ /])\]\s+(\S.*?)\s*$")
 HEADING = re.compile(r"^#{1,6}\s+(.+?)\s*#*$")
-FENCE = re.compile(r"^\s*(```|~~~)")
+QUOTE = re.compile(r"(?:\s*>)*")
+FENCE = re.compile(r"\s*(`{3,}(?=[^`]*$)|~{3,})(.*)")      # with more of ` after it, it is code within a line
 BLOCK = re.compile(r"\s+\^[A-Za-z0-9-]+$")
 TAGS = re.compile(r"((?:\s+|^)#[^\s#]+)+\s*$")
 
@@ -291,10 +292,14 @@ class Notes:
             if is_text:
                 task = plain_text(line)
             else:
-                mark = FENCE.match(line)
-                if mark:
-                    fence = None if fence == mark[1] else fence or mark[1]
-                if fence or mark:
+                quote = QUOTE.match(line)
+                mark, deep = FENCE.match(line, quote.end()), quote[0].count(">")
+                if fence and deep >= fence[0]:      # a quote that ends also ends the block in it
+                    if mark and deep == fence[0] and mark[1].startswith(fence[1]) and not mark[2].strip():
+                        fence = None
+                    continue
+                fence = (deep, mark[1]) if mark else None
+                if fence:
                     continue
                 title, box = HEADING.match(line), BOX.match(line)
                 heading = clean(title[1]) if title else heading
