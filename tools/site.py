@@ -268,6 +268,7 @@ def feed(all_):
 
 
 WEBSITE = {"@type": "WebSite", "@id": HOME + "/#website", "name": "Dekko", "url": HOME + "/", "inLanguage": "en", "publisher": STUDIO}
+FILM = {"@type": "VideoObject", "name": "What is Dekko?", "description": "One minute about the phone in your drawer, and what it does beside your keyboard: apps, music, a light for the microphone, AI agents and tasks.", "thumbnailUrl": HOME + "/front/film.webp", "uploadDate": "2026-12-27T20:00:00+05:30", "duration": "PT1M", "contentUrl": HOME + "/media/film.mp4", "about": {"@id": HOME + "/#app"}}
 APP = {"@type": "SoftwareApplication", "@id": HOME + "/#app", "name": "Dekko", "applicationCategory": "UtilitiesApplication", "operatingSystem": "macOS 14 or later, Windows 10 or later, Linux, with a phone or tablet that has Android 5, iOS 15.4 or later", "softwareVersion": VERSION, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "license": "https://opensource.org/license/mit", "url": HOME + "/", "downloadUrl": HOME + "/#install", "codeRepository": REPOSITORY, "releaseNotes": HOME + "/news/", "image": HOME + "/media/social-preview.png", "description": "Turns an old iPhone, iPad or Android phone into a touch panel for a Mac, a Windows PC or a Linux computer: apps, music, tasks, meetings and a clock, beside the keyboard.", "author": MAKER, "publisher": STUDIO}
 
 
@@ -317,7 +318,7 @@ def build(out):
         for kind in KINDS:
             body = body.replace(f"<!-- {kind} -->", listed(kind, all_))
         where = {"index": "/", "404": "/404.html"}.get(name, f"/{name}/")
-        data = [WEBSITE, APP] if name == "index" else [APP] if name == "features" else [questions(body)] if name == "questions" else []
+        data = [WEBSITE, APP, FILM] if name == "index" else [APP] if name == "features" else [questions(body)] if name == "questions" else []
         if name not in ("index", "404"):
             data.append(crumbs((top.get("name", top["title"]), where)))
         write(out, where, body, top["title"], top["description"], share_picture(name), "website", data, top.get("class", "inner"), top.get("scripts", ""), top.get("extra", "").split(), top.get("colour", "#0b0b0b"))

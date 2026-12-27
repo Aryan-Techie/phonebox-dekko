@@ -29,6 +29,17 @@ scripts: <script src="/sound.js"></script><script type="module" src="/front.js">
   </div>
 </section>
 
+<section id="film">
+  <h2>What is Dekko? <span>In one minute.</span></h2>
+  <div class="reel">
+    <video id="reel" controls playsinline preload="none" width="1920" height="1080" aria-label="The film: what Dekko is, in one minute">
+      <source media="(max-width: 700px)" src="/media/film-tall.mp4" type="video/mp4"><source src="/media/film.mp4" type="video/mp4">
+      <track kind="captions" src="/film.vtt" srclang="en" label="English">
+    </video>
+    <button type="button" id="play" hidden><picture><source media="(max-width: 700px)" srcset="/front/film-hand.webp" width="1080" height="1920"><img src="/front/film.webp" width="1920" height="1080" loading="lazy" alt=""></picture><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15L19.5 12z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Play the film</span></button>
+  </div>
+</section>
+
 <section id="apps">
   <h2>Every app, one tap away.</h2>
   <p>Your apps and websites, with the icons you know. Tap one and it opens on your computer. Hold it to quit. A key can run a command of yours, too.</p>
