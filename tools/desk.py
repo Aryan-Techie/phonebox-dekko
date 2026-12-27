@@ -110,7 +110,7 @@ def write(name, picture, quality, wide=0):
 
 
 # what the phone shows on the other pages of the website, and in which photo it does
-SHOWN = {"keys": "side", "controls": "side", "music": "desk", "lyrics": "desk", "live": "desk", "tasks": "clock", "agents": "clock", "standby": "clock", "theme": "clock"}
+SHOWN = {"keys": "side", "standby": "clock"}      # tools/overview.py puts them into its film
 
 
 def shown(name, scene, body, places):

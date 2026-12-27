@@ -12,7 +12,7 @@
 @font-face { font-family: Dekho; src: url(anek-dekho.woff2) format("woff2"); font-weight: 400 900; font-display: swap; unicode-range: U+900-97F; }
 @font-face { font-family: Wide Stand-in; src: local("Arial Black"), local("Arial Bold"), local("Arial-BoldMT"), local("Roboto Black"), local("Liberation Sans Bold"); size-adjust: 84%; ascent-override: 130%; descent-override: 60%; line-gap-override: 0%; }
 
-:root { color-scheme: dark; --amber: #ffb84a; --red: #ff5a4d; --ink: #f1eee6; --ground: #0b0b0b; --cap: #dcdad3; --foot: #8b8982; --side: max(22px, 4.5vw); --soft: color-mix(in srgb, var(--ink) 66%, transparent); }
+:root { color-scheme: dark; --amber: #ffb84a; --mist: #1b1b1a; --red: #ff5a4d; --ink: #f1eee6; --ground: #0b0b0b; --cap: #dcdad3; --foot: #8b8982; --side: max(22px, 4.5vw); --soft: color-mix(in srgb, var(--ink) 66%, transparent); }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html { scroll-behavior: smooth; overflow-x: clip; background: var(--ground); -webkit-text-size-adjust: 100%; }
@@ -64,7 +64,7 @@ button:active, .button:active { translate: 0 4px; box-shadow: inset 0 1px 0 #fff
 
 @media (max-width: 359px) { #head .stars span { display: none; } }      /* the star and the number say it */
 
-#foot { position: relative; z-index: 3; padding: 60px var(--side) 44px; background: #000; }
+#foot { position: relative; z-index: 3; padding: 60px var(--side) 44px; background: #000; color: #f1eee6; }
 #foot nav { display: flex; flex-wrap: wrap; gap: 36px clamp(40px, 9vw, 150px); }
 #foot nav a { display: block; padding: 5px 0 3px; text-decoration: none; }
 #foot nav a:hover { text-decoration: underline; }
@@ -79,35 +79,26 @@ button:active, .button:active { translate: 0 4px; box-shadow: inset 0 1px 0 #fff
 .reads a:hover { text-decoration-color: currentColor; text-decoration-thickness: 2px; }
 .reads li + li { border-top: 1.5px solid color-mix(in srgb, var(--ink) 16%, transparent); }
 
-/* ---- every page but the first: the heading on the wall, beside it the phone with the screen that the page is about, then the text on the table */
+/* ---- every page but the first: a field of colour with the heading, beside it the phone that shows what the page is about, then the text on paper */
 .inner { font-size: 20px; line-height: 1.46; }
 .inner h2 { font-size: clamp(32px, 3.5vw, 54px); line-height: .96; }
-.opening { --wide: min(50vw, 92svh, 1180px); position: relative; isolation: isolate; display: flex; flex-direction: column; justify-content: center; min-height: min(94svh, 1040px); padding: clamp(104px, 15svh, 170px) var(--side) 80px; overflow: hidden; }
+.opening { --w: min(61vw, 118svh, 1500px); position: relative; display: flex; flex-direction: column; justify-content: center; min-height: min(82svh, 900px); padding: clamp(104px, 14svh, 160px) var(--side) clamp(40px, 7svh, 76px); overflow: hidden; overflow: clip; background: var(--lit); }
 .inner h1 { font-family: Wide, Wide Stand-in, sans-serif; font-weight: 780; font-stretch: 96%; letter-spacing: -.035em; line-height: .9; }
-.opening h1 { position: relative; z-index: 3; width: 44vw; font-size: clamp(44px, min(6.9vw, 13svh), 150px); }
-.opening h1.long { font-size: clamp(40px, min(5.3vw, 10svh), 112px); }
+.opening h1 { position: relative; z-index: 3; width: 42vw; font-size: clamp(40px, min(6.2vw, 12svh), 140px); }
+.opening h1.long { font-size: clamp(36px, min(4.6vw, 9svh), 104px); }
 .opening .lead { margin-top: min(4svh, 34px); max-width: min(38vw, 27em); font-size: clamp(19px, 1.55vw, 26px); line-height: 1.34; text-wrap: pretty; }
 .opening .acts { margin-top: 28px !important; }
 .opening :is(.lead, .acts, form) { position: relative; z-index: 3; }
-.opening::after { content: ""; position: absolute; z-index: 2; inset: auto 0 0; height: 150px; background: linear-gradient(#0b0b0b00, var(--ground)); pointer-events: none; }
 
-/* the photo. Its measures are parts of --wide, the width of the phone. They come from places.js */
-.stand { position: absolute; right: 2.5vw; top: calc(55% - var(--wide) * .25); width: var(--wide); height: calc(var(--wide) * .5); pointer-events: none; }      /* no translate here: it would tie the layers together, and the heading could not lie over the cable */
-.stand > * { position: absolute; display: block; max-width: none; }
-.side { --rw: 2.6666; --rh: 2.0342; --rx: 1.4114; --ry: 1.0742; --pw: 1.2551; --ph: .6106; --px: .7695; --py: .2638; --room: url(desk/side-room.webp); }
-.desk { --rw: 2.3128; --rh: 2.0189; --rx: 1.2022; --ry: 1.0319; --pw: 1.1012; --ph: .5831; --px: .6297; --py: .2572; --room: url(desk/desk-room.webp); }
-.clock { --rw: 2.4607; --rh: 2.1472; --rx: 1.2293; --ry: 1.1249; --pw: 1.0865; --ph: .6780; --px: .6204; --py: .2811; --room: url(desk/clock-room.webp); }
-.stand .room { z-index: 0; left: calc(50% - var(--wide) * var(--rx)); top: calc(50% - var(--wide) * var(--ry)); width: calc(var(--wide) * var(--rw)); height: calc(var(--wide) * var(--rh)); background: var(--room) 0 0 / 100% 100%; opacity: var(--lamp, .74); -webkit-mask-image: linear-gradient(90deg, #0000, #000 30%); mask-image: linear-gradient(90deg, #0000, #000 30%); transition: opacity .6s; }
-.stand :is(.tint, .shine) { z-index: 0; left: 50%; top: 50%; width: calc(var(--wide) * 4); height: calc(var(--wide) * 4); translate: -50% -50%; background-color: var(--light, #fff); transition: background-color .6s, opacity .6s; }
-.stand .tint { mix-blend-mode: color; opacity: calc(var(--much, 0) * .95); -webkit-mask-image: radial-gradient(circle, #000, #000c 18%, #0003 38%, #0000 60%); mask-image: radial-gradient(circle, #000, #000c 18%, #0003 38%, #0000 60%); }
-.stand .shine { mix-blend-mode: screen; opacity: calc(var(--much, 0) * .5); -webkit-mask-image: radial-gradient(circle, #000 5%, #0000 24%); mask-image: radial-gradient(circle, #000 5%, #0000 24%); }
-.stand .body { z-index: 2; left: calc(50% - var(--wide) * var(--px)); top: calc(50% - var(--wide) * var(--py)); width: calc(var(--wide) * var(--pw)); height: calc(var(--wide) * var(--ph)); }
+/* the phone: a picture of 1536 by 700 of its own pixels (tools/front.py), and its cable, which goes on to the right */
+.stand { position: absolute; right: calc(6.5vw - var(--w) * .127); top: calc(50% + 34px); translate: 0 -50%; width: var(--w); aspect-ratio: 1536 / 700; pointer-events: none; }
+.stand img { position: absolute; inset: 0; display: block; width: 100%; max-width: none; }
+.stand .wire { position: absolute; left: calc(100% - 1px); top: 37.571%; width: 50vw; height: 6%; background: url(front/wire.webp) 0 0 / 100% 100%; }
 
 /* the phone that works, where the page has one */
-.stand #phone { z-index: 2; left: 0; top: 0; width: 780px; height: 360px; transform-origin: 0 0; background: #000; visibility: hidden; }
+.stand #phone { position: absolute; left: 0; top: 0; width: 805px; height: 360px; transform-origin: 0 0; border-radius: 19px; overflow: hidden; background: #000; visibility: hidden; }
 .ready .stand #phone { visibility: visible; pointer-events: auto; }
 .stand #phone iframe { display: block; width: 100%; height: 100%; border: 0; background: #000; }
-#sheen { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(200deg, #60688030, #46486014 55%, #4648601c); }
 #glass { position: absolute; inset: -6px; cursor: pointer; touch-action: pan-y pinch-zoom; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 main > .sheet { padding: clamp(40px, 9svh, 100px) var(--side); }
 .read { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 41rem) minmax(0, .62fr); column-gap: 5vw; padding: clamp(40px, 9svh, 100px) var(--side); }
@@ -126,7 +117,7 @@ article li::marker { font-weight: 620; }
 article figure { margin: 1.8em 0; }
 article figure img { display: block; width: 100%; height: auto; border-radius: 18px; }
 figcaption { margin-top: 10px; font-size: 16px; line-height: 1.35; color: var(--soft); }
-article pre { overflow-x: auto; padding: 18px 20px 16px; border-radius: 14px; background: #1b1b1a; box-shadow: inset 0 2px 6px #000a, 0 1px 0 #ffffff1c; }
+article pre { overflow-x: auto; padding: 18px 20px 16px; border-radius: 14px; background: var(--mist); }
 article :not(pre) > code, dd code, .sheet p code { overflow-wrap: anywhere; padding: .1em .38em; border-radius: 6px; background: color-mix(in srgb, var(--ink) 9%, transparent); }
 article blockquote { margin-inline: 0; font-size: 1.35em; line-height: 1.24; font-weight: 520; letter-spacing: -.012em; }
 .word { font: 800 clamp(90px, 13vw, 190px)/1.12 Dekho, sans-serif; }
@@ -154,12 +145,11 @@ dt { font-size: 25px; font-weight: 600; font-stretch: 92%; letter-spacing: -.015
 dd { margin: 8px 0 34px; }
 @media (max-width: 899px) {
   .inner { font-size: 18px; }
-  .opening { --wide: min(96vw, 52svh, 640px); display: block; min-height: 0; padding: 88px var(--side) 34px; }
+  .opening { --w: min(124vw, 86svh, 900px); display: block; min-height: 0; padding: 98px var(--side) 34px; }
   .opening h1, .opening h1.long { width: auto; font-size: clamp(38px, 11.6vw, 84px); line-height: .92; }
   .opening h1.long { font-size: clamp(34px, 9.6vw, 72px); }
-  .stand { position: relative; right: auto; top: auto; margin: calc(var(--wide) * .12) auto calc(var(--wide) * .24); left: 0; }
-  .opening .lead { max-width: 30em; margin-top: 0; }
-  .opening::after { z-index: 1; height: 62%; background: linear-gradient(#0b0b0b00, var(--ground) 62%); }
+  .stand { position: relative; right: auto; top: auto; translate: none; margin: 26px 0 26px calc(50vw - var(--side) - var(--w) * .502); }
+  .opening .lead { max-width: 30em; margin-top: 0; } .opening form ~ .lead, .opening form + * { margin-top: 18px; }
   .read { display: block; }
   .contents { position: static; max-width: none; margin-bottom: 44px; font-size: 18px; }
   .titles a, .asked { grid-template-columns: minmax(0, 1fr); }
@@ -167,33 +157,34 @@ dd { margin: 8px 0 34px; }
   .asked + .asked { margin-top: 50px; }
 }
 
-/* under a finger: a phone draws all that lies on top of each other anew while the page moves, so the light on the wall is mixed
-   into a second picture of the room, once. On a computer it is two layers over the first, blended and masked, each four times as wide as the phone */
-@media (pointer: coarse) {
-  .side { --room: url(desk/side-room-small.webp); } .desk { --room: url(desk/desk-room-small.webp); } .clock { --room: url(desk/clock-room-small.webp); }
-  .stand :is(.tint, .shine) { display: none; }
-  @supports (color: color-mix(in srgb, red 50%, blue)) {
-    .stand .tint { --at: circle at calc(var(--wide) * var(--rx)) calc(var(--wide) * var(--ry)); display: block; left: calc(50% - var(--wide) * var(--rx)); top: calc(50% - var(--wide) * var(--ry)); width: calc(var(--wide) * var(--rw)); height: calc(var(--wide) * var(--rh)); translate: none;
-      background: linear-gradient(rgb(11 11 11 / calc(1 - var(--lamp, .74))) 0 0), radial-gradient(var(--at), color-mix(in srgb, var(--light) 50%, transparent) 20%, transparent calc(var(--wide) * .95)), radial-gradient(var(--at), var(--light), color-mix(in srgb, var(--light) 72%, transparent) calc(var(--wide) * .7), color-mix(in srgb, var(--light) 8%, transparent) calc(var(--wide) * 1.5)), var(--room) 0 0 / 100% 100%;
-      background-blend-mode: normal, screen, color, normal; mix-blend-mode: normal; -webkit-mask-image: none; mask-image: none; opacity: var(--much, 0); transition: opacity .4s; }
-  }
-}
-@media (pointer: coarse) and (max-width: 899px) { .stand .room { -webkit-mask-image: none; mask-image: none; } }      /* its soft end is outside the window there */
-
 /* a phone on its side: the photo beside the heading again, as on a computer */
 @media (max-width: 960px) and (max-height: 520px) and (min-aspect-ratio: 21/20) {
-  .inner:not(.write) .opening { --wide: min(46vw, 92svh); display: flex; min-height: 100svh; padding: 66px var(--side) 20px; }
+  .inner:not(.write) .opening { --w: min(60vw, 118svh); display: flex; min-height: 100svh; padding: 66px var(--side) 20px; }
   .inner:not(.write) .opening h1 { width: 46vw; font-size: clamp(28px, min(6.2vw, 12svh), 56px); }
   .inner:not(.write) .opening .lead { max-width: 45vw; margin-top: 12px; font-size: 16px; }
-  .opening .stand { position: absolute; left: auto; right: 2.5vw; top: calc(55% - var(--wide) * .25); margin: 0; }
+  .opening .stand { position: absolute; right: calc(6.5vw - var(--w) * .127); top: calc(50% + 24px); translate: 0 -50%; margin: 0; }
   .inner:not(.write) .opening .acts { max-width: 42vw; gap: 10px 14px; margin-top: 14px !important; }
   .inner:not(.write) .opening .acts .button { padding: 12px 16px 8px; font-size: 16px; }
-  .tour .stand .room { -webkit-mask-image: linear-gradient(90deg, #0000, #000 30% 70%, #0000); mask-image: linear-gradient(90deg, #0000, #000 30% 70%, #0000); }
 }
 
+/* ---- paper: all pages but the CV and the tour. The bar is a piece of the field below it, and keeps its colour */
+.light { --ground: #fff; --ink: #111110; --soft: #5a5a57; --mist: #f0f0ef; color-scheme: light; }
+html:has(.light) { background: #fff; }
+.light #head { background: var(--lit); transition: background-color .7s; }
+.light #head::before { content: none; }
+.light #head .button { color: #fff; }
+.light #head nav .star { background: #111110; }
+.light :is(.button, main button) { padding: 17px 23px 13px; border-radius: 14px; box-shadow: none; background: var(--mist); color: #111110; translate: none; transition: background .2s, scale .15s; }
+.light :is(.button, main button):hover { background: #e2e2e0; }
+.light :is(.button, main button):active { scale: .97; }
+.light .button.amber { background: #111110; color: #fff; }
+.light .button.amber:hover { background: #33322f; }
+.light :is(.opening, .tour) .button:not(.amber) { background: #fff; }
+.light :is(.opening, .tour) { --soft: #111110c4; }
+
 /* ---- the phones */
-#find input { display: block; width: min(100%, 32vw); min-width: min(100%, 300px); height: 62px; margin-top: 28px; padding: 5px 20px 0; border: 0; border-radius: 13px; background: #00000080; color: var(--ink); font: 480 24px/1 Anek, Stand-in, sans-serif; box-shadow: inset 0 2px 7px #000c, 0 1px 0 #ffffff2e; -webkit-appearance: none; appearance: none; outline-offset: 3px; }
-#find input::placeholder { color: #a5a29a; opacity: 1; }
+#find input { display: block; width: min(100%, 32vw); min-width: min(100%, 300px); height: 62px; margin-top: 28px; padding: 5px 20px 0; border: 0; border-radius: 15px; background: #fff; color: #111110; font: 480 24px/1 Anek, Stand-in, sans-serif; -webkit-appearance: none; appearance: none; outline-offset: 3px; }
+#find input::placeholder { color: #6b6a66; opacity: 1; }
 #find input::-webkit-search-cancel-button, #finder input::-webkit-search-cancel-button { display: none; }
 #told a { display: inline-block; margin: 0 14px 6px 0; }
 #fits { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; }
@@ -215,10 +206,9 @@ dd { margin: 8px 0 34px; }
 .asked .table, .asked table { max-width: 42rem; }
 
 /* ---- features: the phone stays beside the text and shows what it is about */
-.tour { --wide: min(50vw, 92svh, 1180px); position: relative; }
+.tour { --w: min(61vw, 118svh, 1500px); position: relative; background: var(--lit); transition: background-color .7s; }
 .tour .beside { position: absolute; inset: 0; }
 .tour #stage { position: sticky; top: 0; height: 100svh; isolation: isolate; overflow: hidden; overflow: clip; }
-.tour #stage::after { content: ""; position: absolute; z-index: 1; inset: 0; background: linear-gradient(90deg, #0b0b0be6 8%, #0b0b0ba6 34%, #0b0b0b00 56%); pointer-events: none; }
 .tour section, .tour header { position: relative; z-index: 3; width: min(38vw, 640px); margin-left: var(--side); padding: 11svh 0; pointer-events: none; }
 .tour :is(section, header) > * { pointer-events: auto; }
 .tour section { scroll-margin-top: 4svh; }
@@ -244,14 +234,13 @@ dd { margin: 8px 0 34px; }
 .compare :is(td, th):first-child { width: 24%; }
 .compare.two :is(td, th) { width: 33%; }
 @media (max-width: 899px) {
-  .tour { --wide: min(94vw, 40svh * 1.8, 640px); }      /* the phone stays above, the text goes by under it */
+  .tour { --w: min(118vw, 80svh, 860px); }      /* the phone stays above, the text goes by under it */
   .tour .beside { position: sticky; z-index: 4; inset: 0 0 auto; pointer-events: none; }
-  .tour #stage { position: relative; height: calc(var(--wide) * .72 + 62px); }
-  .tour #stage::after { inset: auto 0 0; height: 70px; background: linear-gradient(#0b0b0b00, var(--ground)); z-index: 1; }
-  .tour .stand { position: absolute; left: calc(50% - var(--wide) * .5); top: calc(100% - var(--wide) * .62); margin: 0; }
+  .tour #stage { position: relative; height: calc(var(--w) * .456 + 92px); background: var(--lit); transition: background-color .7s; }
+  .tour .stand { position: absolute; left: calc(50% - var(--w) * .502); top: 84px; margin: 0; }
   .tour section, .tour header { width: auto; margin-right: var(--side); padding: 5svh 0; }
   .tour h1 { width: auto; font-size: clamp(40px, 11.6vw, 84px); }
-  .tour section { scroll-margin-top: calc(var(--wide) * .72 + 50px); }
+  .tour section { scroll-margin-top: calc(var(--w) * .456 + 80px); }
   .compare:not(.two) { min-width: 760px; }
 }
 
@@ -310,7 +299,7 @@ dd { margin: 8px 0 34px; }
 .try .scan { position: relative; z-index: 3; display: flex; align-items: center; gap: clamp(20px, 2vw, 34px); margin-top: min(5svh, 44px); }
 .try .scan .lead { margin: 0; max-width: min(21vw, 19em); }
 .try .scan b { font-weight: 640; white-space: nowrap; }
-#code { flex: none; width: min(17vw, 34svh, 270px); border-radius: 16px; background: linear-gradient(#f4f1e9, #dcdad3); fill: #121211; shape-rendering: crispEdges; box-shadow: inset 0 1px 0 #fff, 0 5px 0 #8b8982, 0 22px 34px -10px #000c; }
+#code { flex: none; width: min(17vw, 34svh, 270px); border-radius: 16px; background: #fff; fill: #111110; shape-rendering: crispEdges; }
 #panel { position: fixed; z-index: 90; inset: 0; background: #000; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }      /* the padding is only read, by try.js */
 #panel[hidden] { display: none; }
 #panel iframe { position: absolute; inset: 0; display: block; width: 100%; height: 100%; border: 0; opacity: 0; transition: opacity .35s; }

@@ -6,7 +6,7 @@ answer: If you want keys that click, buy a Stream Deck. If you want keys that op
 date: 2026-12-25
 updated: 2026-12-26
 order: 4
-desk: keys
+shows: keys
 next: now-playing plugged-in second-monitor
 ---
 ## What you would pay

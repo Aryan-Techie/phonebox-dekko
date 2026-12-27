@@ -17,11 +17,11 @@ const asked = process.argv.slice(2), wanted = asked.length && asked[0] !== 'all'
 const SCREENS = { 'dekko-1-9': 'tablet-music', 'old-ipad': 'tablet-shortcuts' };
 
 const LOOK = `
-  #head nav, #head::before, .opening :is(.lead, .acts, .aside, form), .copy, #note, .tour section, .tour .lead, .opening::after { display: none !important; }
+  #head nav, #head::before, .opening :is(.lead, .acts, .aside, form), .copy, #note, .tour .lead { display: none !important; } .tour section { visibility: hidden; }
   html { overflow: hidden; } ::-webkit-scrollbar { display: none; } * { transition: none !important; }
-  #head { padding: 34px 48px !important; } .name { font-size: 34px !important; } .name img { width: 50px; height: 50px; }
-  .opening { height: 630px !important; min-height: 0 !important; padding: 44px 48px 0 !important; } .stand { top: calc(53% - var(--wide) * .25) !important; }
-  .opening h1, .tour h1 { width: auto !important; max-width: 505px !important; font-size: var(--big, 88px) !important; line-height: .92 !important; }
+  #head { height: 118px !important; padding: 0 48px !important; } .name { font-size: 34px !important; } .name img { width: 50px; height: 50px; }
+  .opening { --w: 770px !important; height: 630px !important; min-height: 0 !important; padding: 44px 48px 0 !important; } .stand { top: 52% !important; right: -38px !important; } .tour { --w: 770px !important; }
+  .opening h1, .tour h1 { width: auto !important; max-width: 480px !important; font-size: var(--big, 88px) !important; line-height: .92 !important; }
   h1.sign { top: 106px !important; font-size: 102px !important; }
   .land #top { height: 100vh; padding: 0 !important; } .land #top :is(.lead, .acts, .why), #pick, .land::after { display: none !important; }
   .land h1 { position: absolute; z-index: 2; left: 0; top: 50px; width: 100%; font-size: 76px !important; } .land h1 span { display: inline !important; }
@@ -44,7 +44,7 @@ async function take(browser, address, file = '') {
   if (SCREENS[name]) await tab.evaluate(async (screen) => {
     const picture = new Image();
     picture.src = `/media/${screen}.webp`;
-    picture.style.cssText = 'position:absolute;z-index:4;right:-60px;top:70px;width:680px;border-radius:26px;box-shadow:0 0 0 1px #ffffff26, 0 40px 90px #000c';
+    picture.style.cssText = 'position:absolute;z-index:4;right:-60px;top:70px;width:680px;border-radius:26px;box-shadow:0 34px 60px -24px #0007';
     await picture.decode();
     document.querySelector('.stand').style.visibility = 'hidden';
     document.querySelector('.opening').append(picture);
@@ -52,7 +52,7 @@ async function take(browser, address, file = '') {
   await tab.evaluate(async () => {
     const title = document.querySelector('h1');
     let big = 108;
-    do { title.style.setProperty('--big', `${big}px`); big -= 3; } while (big > 46 && (title.offsetHeight > 330 || title.scrollWidth > 506));
+    do { title.style.setProperty('--big', `${big}px`); big -= 3; } while (big > 46 && (title.offsetHeight > 330 || title.scrollWidth > 481));
     await document.fonts.ready;
     window.dispatchEvent(new Event('resize'));
   });

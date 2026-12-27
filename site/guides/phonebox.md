@@ -6,7 +6,7 @@ short: The only real download, the warnings you will see, and cable or Wi-Fi, st
 answer: Download PhoneBox only from its page on GitHub. It has no other website, and a copy with another address has spread malware. Install it on the computer, connect an Android phone by cable or Wi-Fi, and pick a page. It is free, open source and needs no account.
 date: 2026-12-26
 order: 2
-desk: keys
+shows: keys
 next: phonebox-mac what-to-do stream-deck
 ---
 ## What it is

@@ -6,7 +6,7 @@ short: Somebody put Dekko on a tablet from 2016 and asked for one more page. Her
 answer: Since version 1.13 Dekko has a page for AI agents such as Claude Code and Codex. It lists the sessions on your computer with the one that waits for you on top, a tap shows its window, and rings show how much of your five hour and weekly limits is used and whether the rest will last.
 date: 2026-12-26
 order: 11
-desk: agents
+shows: agents
 next: dekko-1-9 ninety-one-phones what-a-big-post-does
 ---
 On the second day of Christmas somebody called hello_humen [wrote to us on Reddit](https://www.reddit.com/r/MacOS/comments/1ytve7e/comment/19upo2cfghatg/). They had taken a seven inch Samsung tablet with 1.5 GB of memory, which had been lying around, and put Dekko on it. It ran. It was the first Android tablet we know of that did.

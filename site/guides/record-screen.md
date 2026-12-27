@@ -6,7 +6,7 @@ short: What Windows, a Mac and Linux already have, the switch most people miss, 
 answer: On Windows 11, press Win + Shift + R, choose an area, and unmute the speaker and the microphone in the bar before you start. On a Mac, press Shift + Command + 5 and choose Include System Audio under Options, which is there from macOS 27 on. On Linux it depends on the desktop. All three are free and already there.
 date: 2026-12-25
 order: 4
-desk: controls
+shows: controls
 next: microphone windows stream-deck
 ---
 ## On Windows

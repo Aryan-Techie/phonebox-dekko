@@ -4,7 +4,7 @@ short: Where a Mac, Windows and Linux tell you, and how to have a light for it o
 answer: On a Mac, open Control Center: the app is named at the top, beside an orange dot for the microphone or a green one for the camera. On Windows, rest the pointer on the small microphone beside the clock. On Linux, look at the recording tab of your sound settings. Or have the name on your desk, in red.
 date: 2026-12-25
 order: 10
-desk: live
+shows: live
 next: on-air-light without-updates stream-deck
 ---
 ## On a Mac

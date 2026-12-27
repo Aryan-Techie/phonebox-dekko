@@ -6,7 +6,7 @@ short: One line in PowerShell, no administrator. It has only seen a virtual mach
 answer: What people asked most about Dekko was one word: Windows? From today the answer is yes. It has your apps, your music, your tasks and your colours. What it has not had yet is a real desk, and that is where you come in.
 date: 2026-12-25
 order: 6
-desk: keys
+shows: keys
 next: dekko-1-4 dekko-1-3 made-of-phones
 ---
 ## One line

@@ -6,7 +6,7 @@ let mac = null, demo = null, now = null, waiting = 0, themes = 0;
 
 /** The pages do not hear it while they still load, so the phone is told, too. */
 function turn(page) { mac.go(page); demo.show(page); }
-const LIGHT = { live: ['#ff1d12', 1], music: ['#ff7a45', .85, .8], controls: ['#8fb4ff', .3], standby: ['#5b74ff', .5, .3], tasks: ['#ffb84a', .45], agents: ['#ff9f0a', .45], popups: ['#ffb84a', .3], commands: ['#22bfae', .5] };
+const LIGHT = { live: '#ff5d50', music: '#ff8a5c', controls: '#c9ced6', standby: '#9fb0ff', tasks: '#8fd3a4', agents: '#c4b1f5', popups: '#f2a7b5', commands: '#86cdbf' };
 const SHOW = {
   top() { turn('shortcuts'); },
   shortcuts() { turn('shortcuts'); },
@@ -22,7 +22,7 @@ const SHOW = {
   themes() {
     const all = Object.values(demo.themes);
     let i = 0;
-    const next = () => { const one = all[i++ % all.length]; mac.push('theme', one); shine(one.accent, .7); };
+    const next = () => { const one = all[i++ % all.length]; mac.push('theme', one); shine(`color-mix(in srgb, ${one.accent} 72%, #fff)`); };
     turn('shortcuts');
     next();
     themes = setInterval(next, 1700);
@@ -38,7 +38,7 @@ function show(name) {
   if (!mac || name === now) return;
   TIDY[now]?.();
   now = name;
-  shine(...(LIGHT[name] || ['#fff']));
+  shine(LIGHT[name] || '#ffb84a');
   SHOW[name]?.();
 }
 function follow() {

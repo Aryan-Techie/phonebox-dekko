@@ -6,7 +6,7 @@ short: A light for the microphone and the camera, a screen that rests when you d
 answer: The phone beside your keyboard now lights up red when an app listens or watches, and says which. When you leave, it rests. Both came from people who tried it.
 date: 2026-12-25
 order: 3
-desk: live
+shows: live
 next: made-of-phones ninety-one-phones
 ---
 ## A light you cannot miss

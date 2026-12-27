@@ -6,7 +6,7 @@ short: What is next, how soon, and a button to join, on the menu bar, on e-ink, 
 answer: On a Mac, start with MeetingBar. It is free and puts the next meeting into the menu bar. If you want it in sight without looking at the computer, an old phone can be a clock with your next meetings and a button to join. An e-ink screen looks calmer, but it only shows.
 date: 2026-12-26
 order: 9
-desk: standby
+shows: standby
 next: standby on-air-light todoist
 ---
 ## Three ways

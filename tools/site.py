@@ -196,6 +196,8 @@ def early(name):
 def write(out, where, body, title, description, share="media/social-preview.png", kind="website", data=(), look="", scripts="", extra=(), colour="#0b0b0b"):
     """`where` is the address, such as /guides/standby/. `extra`: styles, fonts and pictures that only this page has, loaded before its first picture. `colour`: what a phone's browser paints around the page."""
     first = "".join(early(name) for name in extra)
+    if lit := re.search(r'data-lit="(#\w+)"', body):      # the page has a field of colour, and the bar over it, too
+        look, colour = f'{look} light" style="--lit:{lit[1]}', lit[1]
     active = {key: ' aria-current="page"' if where.startswith(f"/{key}/") else "" for key in ("features", "phones", "guides", "blog", "questions", "about", "try")}
     parts = {"title": html.escape(title), "description": html.escape(description), "address": HOME + where, "share": f"{HOME}/{share}", "share_wide": "1200" if "/share/" in share else "1280", "share_high": "630" if "/share/" in share else "640", "kind": kind, "colour": colour, "class": look, "modules": first + modules(body + scripts), "data": facts(*data), "body": body, "foot": fill("foot", {}), "stars": stars(), "scripts": scripts, **{"on_" + key: value for key, value in active.items()}}
     path = out / where.strip("/") / "index.html" if not where.endswith(".html") else out / where.strip("/")
@@ -249,7 +251,7 @@ def article(out, one, others):
     data = [{"@type": "BlogPosting" if one["kind"] == "blog" else "Article", "headline": one["title"], "description": one["description"], "datePublished": one["date"], "dateModified": changed, "author": MAKER, "publisher": STUDIO, "mainEntityOfPage": HOME + one["where"], "image": f'{HOME}/{share_picture(one["id"])}'}, crumbs((KINDS[one["kind"]], f'/{one["kind"]}/'), (one["title"], one["where"]))]
     if "<dt>" in body:
         data.append(questions(body))
-    text = fill("article", {"heading": html.escape(one.get("heading", one["title"])), "answer": words(one["answer"], base="/guides/"), "body": body, "contents": contents, "after": after, "line": line, "desk": desk(one.get("desk", "keys")), "long": ' class="long"' if len(one.get("heading", one["title"])) > 30 else "", "more": f'/{one["kind"]}/', "more_name": f'All {"posts" if one["kind"] == "blog" else "guides"}'})
+    text = fill("article", {"heading": html.escape(one.get("heading", one["title"])), "answer": words(one["answer"], base="/guides/"), "body": body, "contents": contents, "after": after, "line": line, "stand": stand(one.get("shows", "keys")), "long": ' class="long"' if len(one.get("heading", one["title"])) > 30 else "", "more": f'/{one["kind"]}/', "more_name": f'All {"posts" if one["kind"] == "blog" else "guides"}'})
     write(out, one["where"], text, one.get("tab", one["title"]), one["description"], share_picture(one["id"]), "article", data, "inner")
 
 
@@ -274,9 +276,7 @@ def working_phone(out):
     out.write_text(demo.render(chosen, icons.pictures(chosen, folder=SITE / "tiles")), encoding="utf-8")
 
 
-# what the phone shows on a page: in which photo it does (tools/desk.py), the light that falls on the wall, how much of it, and how bright the lamp is
-DESKS = {"keys": ("side", "#fff", 0, .74), "controls": ("side", "#8fb4ff", .3, .7), "music": ("desk", "#ff7a45", .85, .8), "lyrics": ("desk", "#2fa796", .75, .8), "live": ("desk", "#ff1d12", 1, .74),
-         "tasks": ("clock", "#ffb84a", .45, .74), "agents": ("clock", "#ff9f0a", .45, .74), "standby": ("clock", "#5b74ff", .5, .3), "theme": ("clock", "#7aa2f7", .7, .74), "off": ("side", "#fff", 0, .5)}
+STANDS = {"keys": "#ffb84a", "controls": "#c9ced6", "music": "#ff8a5c", "lyrics": "#86cdbf", "live": "#ff5d50", "tasks": "#8fd3a4", "agents": "#c4b1f5", "standby": "#9fb0ff", "theme": "#f2a7b5", "off": "#d8d6cf"}      # what the phone shows at the opening of a page, and the colour of the field around it
 
 
 def keys():
@@ -292,12 +292,10 @@ def keys():
     return "<div>" + "".join(out[:half]) + "</div>\n    <div>" + "".join(out[half:]) + "</div>"
 
 
-def desk(name, live=False):
-    """The real phone on its desk, for the opening of a page. With `live` the panel works in it (site/live.js)."""
-    scene, light, much, lamp = DESKS[name]
-    picture = f"{scene}-phone" if name == "off" else f"at-{name}"
-    panel = '<div id="phone"><iframe id="demo" title="Dekko on a phone, working"></iframe><i id="sheen"></i><div id="glass"></div></div>' if live else ""
-    return f'<div class="stand {scene}" data-scene="{scene}" style="--light:{light};--much:{much};--lamp:{lamp}"><i class="room"></i><i class="tint"></i><i class="shine"></i>{panel}<img class="body" src="/desk/{picture}.webp" alt="" fetchpriority="high"></div>'
+def stand(name, live=False):
+    """The phone on its stand, for the opening of a page (tools/front.py makes the pictures). With `live` the panel works in it (site/live.js)."""
+    panel = '<div id="phone"><iframe id="demo" title="Dekko on a phone, working"></iframe><div id="glass"></div></div>' if live else ""
+    return f'<div class="stand" data-lit="{STANDS[name]}"><i class="wire"></i><picture><source media="(max-width: 899px)" srcset="/stand/{name}-hand.webp"><img src="/stand/{name}.webp" alt="" loading="lazy" fetchpriority="high"></picture>{panel}</div>'
 
 
 def build(out):
@@ -313,7 +311,7 @@ def build(out):
         body = body.replace("<!-- changelog -->", news((ROOT / "CHANGELOG.md").read_text(encoding="utf-8")))
         body = body.replace("<!-- privacy -->", markdown((ROOT / "docs/PRIVACY.md").read_text(encoding="utf-8").split("\n", 1)[1], CODE + "docs/"))
         body = body.replace("<!-- phones -->", index(phones)).replace("<!-- how many phones -->", str(len(phones))).replace("<!-- stars -->", stars()).replace("<!-- keys -->", keys() if name == "index" else "")
-        body = re.sub(r"<!-- desk (\w+)( live)? -->", lambda found: desk(found[1], bool(found[2])), body)
+        body = re.sub(r"<!-- stand (\w+)( live)? -->", lambda found: stand(found[1], bool(found[2])), body)
         for kind in KINDS:
             body = body.replace(f"<!-- {kind} -->", listed(kind, all_))
         where = {"index": "/", "404": "/404.html"}.get(name, f"/{name}/")
@@ -324,7 +322,7 @@ def build(out):
     for one in all_:
         article(out, one, all_)
     (out / "phones.js").write_text("export default " + json.dumps(phones, ensure_ascii=False, separators=(",", ":")) + ";\n", encoding="utf-8")
-    phone_pages(out, phones, write, fill, crumbs, share_picture, desk)
+    phone_pages(out, phones, write, fill, crumbs, share_picture, stand)
     working_phone(out / "demo.html")
 
     pages = sorted("/" + str(path.parent.relative_to(out)).strip(".") for path in out.rglob("index.html"))

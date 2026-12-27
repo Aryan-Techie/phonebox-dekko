@@ -6,7 +6,7 @@ short: Four ways to put today’s tasks beside your keyboard, and which of them 
 answer: The simplest way costs nothing: put Todoist’s own widget on the old phone in your drawer and keep its screen on. If the phone should do more than show a list, use a panel that also has your apps, your music and a clock. An e-ink screen is the calmest one, but it only shows.
 date: 2026-12-26
 order: 8
-desk: tasks
+shows: tasks
 next: reminders obsidian next-meeting
 ---
 ## Four ways

@@ -64,10 +64,12 @@ def cut():
     return out[TOP:END].astype(np.float32)
 
 
-def lit(phone, name):
+def lit(phone, name, mirrored=False):
     """The phone with a page of the panel on its screen, twice as large as the photo, for the letters."""
     big = cv2.resize(phone, None, fx=2, fy=2, interpolation=cv2.INTER_CUBIC)
-    left, top, right, bottom = [2 * each for each in (SCREEN[0], SCREEN[1] - TOP, SCREEN[2], SCREEN[3] - TOP)]
+    wide = phone.shape[1]
+    left, right = (wide - SCREEN[2], wide - SCREEN[0]) if mirrored else (SCREEN[0], SCREEN[2])
+    left, top, right, bottom = [2 * each for each in (left, SCREEN[1] - TOP, right, SCREEN[3] - TOP)]
     page = cv2.resize(cv2.imread(str(PARTS / f"{name}.png")).astype(np.float32), (right - left, bottom - top), interpolation=cv2.INTER_AREA)
     mask = np.zeros((bottom - top, right - left), np.uint8)
     cv2.rectangle(mask, (ROUND * 2, 0), (right - left - ROUND * 2, bottom - top), 255, -1)
@@ -102,12 +104,21 @@ def piece(picture, box, inside=None):
 
 def main():
     OUT.mkdir(exist_ok=True)
+    (OUT / "../stand").mkdir(exist_ok=True)
     phone = cut()
+    cv2.imwrite(str(PARTS / "body.png"), np.clip(phone + .5, 0, 255).astype(np.uint8))      # for tools/studio.mjs
     for name in ("apps", "clock"):
         whole = lit(phone, name)
         write(name, whole, 84, 2300)
         write(name + "-hand", whole, 80, 1100)
     write("wire", phone[WIRE[0] - TOP:WIRE[1] - TOP, 2:10], 90)
+
+    # the other pages have their words on the left, so there the cable leaves to the right: the same phone, mirrored, but not its screen
+    turned = phone[:, ::-1]
+    for name, shown in (("keys", "apps"), ("standby", "clock"), ("off", None), *((each, f"stand-{each}") for each in ("music", "lyrics", "tasks", "agents", "live", "controls", "theme"))):
+        whole = lit(turned, shown, mirrored=True) if shown else turned
+        write(f"../stand/{name}", whole, 84, 1900 if shown else 0)
+        write(f"../stand/{name}-hand", whole, 80, 1000)
 
     shot = lambda name: cv2.imread(str(PARTS / f"{name}.png")).astype(np.float32)      # noqa: E731
     boxes = json.loads((PARTS / "pieces.json").read_text(encoding="utf-8"))

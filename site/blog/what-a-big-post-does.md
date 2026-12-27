@@ -4,7 +4,7 @@ short: One post about an old phone went around on Threads. This is what of it ar
 answer: Three days ago a short post about the old phone beside our keyboard went around on Threads. It was seen 161,738 times. Of every hundred people who saw it, one or two looked at the project. Of every hundred who looked, about five gave it a star. That is more than it sounds.
 date: 2026-12-26
 order: 1
-desk: keys
+shows: keys
 next: one-real-phone dekko-1-3 ninety-one-phones
 ---
 ## From a feed to a drawer

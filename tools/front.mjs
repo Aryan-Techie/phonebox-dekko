@@ -14,6 +14,14 @@ const theme = (name) => `${go('shortcuts')} mac.push('theme', demo.themes['${nam
 const PIECES = {
   apps: [STUDIO, 2.6, go('shortcuts')],      // as wide as the screen in the studio photo
   clock: [STUDIO, 2.6, 'mac.lock(true);'],
+  // the openings of the other pages
+  'stand-music': [STUDIO, 2.6, go('music') + 'mac.position = 47000; mac.run("play");'],
+  'stand-lyrics': [STUDIO, 2.6, go('music') + song],
+  'stand-tasks': [STUDIO, 2.6, go('tasks')],
+  'stand-agents': [STUDIO, 2.6, go('agents')],
+  'stand-live': [STUDIO, 2.6, go('shortcuts') + 'mac.call(true);'],
+  'stand-controls': [STUDIO, 2.6, go('shortcuts') + 'mac.go("controls");'],
+  'stand-theme': [STUDIO, 2.6, theme('tokyo-night')],
   music: [LYING, 2.9, go('music') + song],
   'music-hand': [[390, 640], 2.4, go('music') + song],
   sessions: [[390, 606], 3.2, go('agents'), 'agents', '#sessions'],

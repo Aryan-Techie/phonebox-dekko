@@ -6,7 +6,7 @@ short: Two good programs for the real one, and what an old phone can do on Hyprl
 answer: Elgato offers its program for Windows and macOS only, but you do not need it. With a Stream Deck, take OpenDeck for its many plugins or StreamController for pages that follow the window. Without one, an old phone does it: Tacto for a grid of keys, Dekko for your apps, music and tasks.
 date: 2026-12-26
 order: 6
-desk: keys
+shows: keys
 next: stream-deck omarchy now-playing
 ---
 ## With a Stream Deck

@@ -6,7 +6,7 @@ short: One tap films the screen with its sound and your voice. The last thing Wi
 answer: Since version 1.11 the Record button works on Windows. One tap on the phone films the screen you work on, with the computer’s sound and your voice, and the next one saves it as an .mp4 in Videos. It needs Windows 11, or 10 from version 1903 on, and no other program.
 date: 2026-12-25
 order: 10
-desk: controls
+shows: controls
 next: dekko-1-10 dekko-1-8
 ---
 When Dekko came to Windows, one line in the list said what was missing: recording the screen. That line is gone.

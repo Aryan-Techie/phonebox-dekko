@@ -6,7 +6,7 @@ short: What is new, then your yes, then a signed release. And a way back.
 answer: Dekko never changes itself. From version 1.10 on, `dekko update` first shows what is new and waits for your yes. It takes only releases signed with Dekko’s key, and `dekko rollback` brings the version before back.
 date: 2026-12-25
 order: 9
-desk: controls
+shows: controls
 next: one-real-phone dekko-1-9
 ---
 A panel that starts your apps should not turn into something else overnight. So this version is about how a new one gets in.

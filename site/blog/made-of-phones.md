@@ -4,7 +4,7 @@ short: One mesh, one table, and the maths of falling dominoes. How the first web
 answer: The first big version of this website was made of old phones. They queued, they became a wall of keys, a sea, a clock. It was one page, one canvas and no library. [Today there is one phone](/blog/one-real-phone/), and this is how the 48 worked.
 date: 2026-12-25
 order: 2
-desk: theme
+shows: theme
 next: one-real-phone ninety-one-phones
 ---
 ## The idea

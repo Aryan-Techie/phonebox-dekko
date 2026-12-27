@@ -6,7 +6,7 @@ short: Bring yours back with new software, or give its job to a phone that you a
 answer: If you still have one, keep it: volunteers wrote new software that brings it back. If you have none, do not buy one for the desk. An old phone shows the cover, the lyrics and the buttons too, and only the knob is missing.
 date: 2026-12-26
 order: 8
-desk: music
+shows: music
 next: now-playing standby stream-deck
 ---
 ## What happened to it

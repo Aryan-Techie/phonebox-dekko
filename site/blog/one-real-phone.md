@@ -4,12 +4,14 @@ short: The last website drew 48 phones for something that needs one. This one is
 answer: The last version of this website drew 48 old phones. They stood in line, fell like dominoes and made a clock. It was fun, and it was wrong: it looked as if you needed a crowd. You need one phone. So now there is one, and it is real.
 date: 2026-12-25
 order: 7
-desk: keys
+shows: keys
 next: made-of-phones dekko-1-8
 ---
 ## A photo that you can tap
 
-The phone on these pages is the old Oppo that Dekko was made on, on its stand, with its cable, in front of its keyboard. The desk was tidied up in the pictures afterwards, its screen was left empty, and the wall and the table go on past the edge of the photo.
+*Since 27 December the other pages have plain studio pictures. The photo this is about is on [the tour](/tour/).*
+
+The phone on that page is the old Oppo that Dekko was made on, on its stand, with its cable, in front of its keyboard. The desk was tidied up in the pictures afterwards, its screen was left empty, and the wall and the table go on past the edge of the photo.
 
 Its screen is not a picture. It is the same panel that runs on a real phone, in a frame that is laid on the four corners of the glass. Four corners are enough: they say how far the phone is turned, and from them follows one matrix of nine numbers that moves every point of a flat page to its place in the photo. The browser does the rest with a line of CSS.
 

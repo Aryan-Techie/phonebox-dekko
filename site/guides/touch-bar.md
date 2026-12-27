@@ -5,7 +5,7 @@ short: Five ways to have those keys back, from the one that is already on your i
 answer: With an iPad you have it already, because Sidecar can show Apple's own Touch Bar. With a newer iPhone, take BetterTouchTool. With an old Android phone or an old iPhone, Dekko puts apps, music and volume beside your keyboard for free, but its keys do not change with the app in front.
 date: 2026-12-26
 order: 5
-desk: controls
+shows: controls
 next: stream-deck old-ipad old-iphone
 ---
 ## What it was

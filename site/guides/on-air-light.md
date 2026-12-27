@@ -5,7 +5,7 @@ short: Four ways to have a light for calls that nobody has to switch, and what e
 answer: Decide first who should see it. For the people around you, take a USB light or a lamp. For yourself, take an old phone on the desk, which also mutes you. And check what the light follows, because some follow your status in Teams and not the microphone itself.
 date: 2026-12-26
 order: 10
-desk: live
+shows: live
 next: microphone stream-deck power
 ---
 ## What should it follow?

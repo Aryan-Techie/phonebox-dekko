@@ -6,7 +6,7 @@ short: iPhones from the 6s, iPads from the Air 2, with nothing to install on the
 answer: Until now you needed an old Android phone for this. From today an iPhone 6s from 2015 will do, or an iPad Air 2, or the browser of whatever else lies in your drawer. There is nothing to install on it. And it may stand up.
 date: 2026-12-25
 order: 4
-desk: music
+shows: music
 next: dekko-1-3 made-of-phones ninety-one-phones
 ---
 ## Scan, type, done

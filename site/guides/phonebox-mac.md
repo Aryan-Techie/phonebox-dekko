@@ -6,7 +6,7 @@ short: Past the warning, through the permissions, and an honest list of what onl
 answer: Drag PhoneBox from the .dmg to Applications and open it once. macOS blocks it, because it is not notarized by Apple. Allow it in System Settings, Privacy and Security, Open Anyway. It then lives in the menu bar, without a window, and its settings open in your browser.
 date: 2026-12-26
 order: 3
-desk: keys
+shows: keys
 next: phonebox old-iphone reminders
 ---
 ## Which way to install it

@@ -6,7 +6,7 @@ short: Your shortcuts on one half, and music, tasks or the clock on the other.
 answer: Until now a tablet showed the same single page as a phone, only larger. From version 1.9 on it shows two: your shortcuts, and beside them your music, your tasks or the clock. Phones stay as they are.
 date: 2026-12-25
 order: 8
-desk: tasks
+shows: tasks
 next: one-real-phone dekko-1-8
 ---
 ![The screen of a tablet: the song that plays on the left half, today’s tasks and the inbox on the right](tablet-music.webp "Music, with your tasks beside it")

@@ -6,7 +6,7 @@ short: A second screen if it is from 2018 or a Pro. A touch panel back to the iP
 answer: From 2018 on, and every iPad Pro, it can be a second display with Apple’s own Sidecar. Older ones, back to the iPad Air 2, make a fine touch panel in Safari: large keys for your apps on one half, and music, tasks or a clock on the other.
 date: 2026-12-25
 order: 3
-desk: music
+shows: music
 next: old-iphone second-monitor plugged-in
 ---
 ## Look yours up

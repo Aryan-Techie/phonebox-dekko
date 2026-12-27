@@ -5,7 +5,7 @@ short: One of them has asked a question ten minutes ago. How to notice, and how 
 answer: For one session, switch on a notification in Claude Code itself. For your limits in the menu bar, take CodexBar. If you run several agents at once, a screen of its own is worth it: Dekko lists them on an old phone, puts the one that waits for you on top, and a tap shows its window.
 date: 2026-12-26
 order: 2
-desk: agents
+shows: agents
 next: omarchy next-meeting second-monitor
 ---
 ## Why they wait unseen
