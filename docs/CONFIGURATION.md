@@ -47,6 +47,7 @@ It is dimmed until every word on the page is easy to read: a dark theme lets les
 { "name": "Publish", "run": "cd ~/Projects/site && make publish", "glyph": "rocket" }
 { "name": "Projects", "path": "~/Projects" }
 { "name": "Focus", "shortcut": "Start Focus Time" }
+{ "name": "Save", "keys": "cmd+s" }
 ```
 
 | In an item | |
@@ -57,13 +58,14 @@ It is dimmed until every word on the page is easy to read: a dark theme lets les
 | `run` | A command in one line, see below |
 | `path` | A file or folder, opened in its usual app |
 | `shortcut` | The name of a shortcut in Apple's Shortcuts app (Mac only). It runs like a command |
+| `keys` | A key combination, or several with commas between them, see below |
 | `match` | A part of an address that means "this site is open", wherever it stands in the address. Left out, every page of the same site at or below the path of `url` counts |
 | `browser` | The browser for this site, if not the first of `browsers` |
 | `icon` | The path of a picture of yours: PNG, JPEG, WebP, ICNS on a Mac, ICO on Windows or SVG on Linux, any size. Mostly easier: the icons folder, below |
 | `glyph` | One of the drawings below, on a coloured tile |
 | `colours` | The tile's two colours, top and bottom: `["#5e5ce6", "#3634a3"]` |
 
-Apps and folders bring their own icon. A site without a picture or `glyph` shows its first letter, a command a bolt.
+Apps and folders bring their own icon. A site without a picture or `glyph` shows its first letter, a command a bolt, keys a keyboard.
 
 ### Commands
 
@@ -74,13 +76,33 @@ A tap runs the command in your own shell (on Windows in `cmd`), in your home fol
 - It goes on when PhoneBox ends or restarts.
 - The phone and PhoneBox know only its name. The command stays in this file, so keep passwords out of it, as you would with any script.
 
+### Keys
+
+A tap presses them in the app you are working in, as if you had done it on the keyboard: `cmd+s`, `ctrl+shift+m`, `f13`. With commas they are pressed one after another, up to 20: `cmd+a, cmd+c`. A tile always presses the same keys, whatever app is in front.
+
+In `dekko settings` you can press them instead of typing them. [`examples/decks/ableton.json`](../examples/decks/ableton.json) is a whole page of them, for Ableton Live.
+
+| | |
+|---|---|
+| Held | `ctrl` `shift` `alt` or `option`, `cmd` or `win` or `super` |
+| Pressed | letters and digits, `f1` to `f24` (on a Mac to `f20`), `enter` `tab` `esc` `space` `backspace` `delete` `insert` `home` `end` `pageup` `pagedown` `up` `down` `left` `right` `printscreen`, `minus` `equals` `comma` `period` `slash` `semicolon` `bracketleft` `bracketright`, `numpad0` to `numpad9`, `numpadadd` `numpadsubtract` `numpadmultiply` `numpaddivide` `numpaddecimal` `numpadenter` |
+| Not on a Mac | `playpause` works only with the Music app there, `nexttrack` `prevtrack` `mute` `volumeup` `volumedown` `numlock` not at all |
+
+PhoneBox does the pressing, so it needs to be allowed to:
+
+- **Mac:** System Settings, Privacy & Security, Accessibility, PhoneBoxAgent: switch it on once. If it is on already and nothing happens, remove it with the minus and add it again.
+- **Linux:** `xdotool` on X11, `wtype` on Hyprland, Sway and the like, `ydotool` on KDE and GNOME with Wayland, which needs [a little setup](https://github.com/ersinkoc/phonebox/blob/main/docs/SETUP.md).
+- **Windows:** nothing. Only a window that runs as administrator does not take them.
+
+Unlike a command, the keys are in PhoneBox's settings too, because PhoneBox is what presses them. So don't put a password into them. The phone knows only the tile's name.
+
 ### Your own icons
 
 Put a picture with the shortcut's name into `~/.config/dekko/icons`, such as `GitHub.png` or `Safari.icns`, and run `./dekko install`. It is cut to its visible edge and resized, so icons from different places sit in one line. It goes before the app's own icon and before a `glyph`; only `icon` goes before it. `./dekko icons` says where each icon comes from, and `./dekko icons --open` opens the folder and [macOSicons](https://macosicons.com).
 
 macOSicons is a good place to look, above all for sites: thousands of icons in the shape macOS uses, made by its community. They belong to the people who made them and are [free for personal use](https://macosicons.com/terms). That is why Dekko does not ship any or fetch them for you, and why you should ask the maker before you publish pictures or a copy of your deck with them. Dekko has nothing to do with macOSicons.
 
-**Drawings:** `message` `chat` `mail` `globe` `terminal` `code` `branch` `notes` `calendar` `tasks` `music` `photos` `folder` `pen` `book` `sliders` `cloud` `chart` `camera` `home` `heart` `pin` `bag` `game` `feather` `bolt` `rocket` `timer` `server`
+**Drawings:** `message` `chat` `mail` `globe` `terminal` `code` `branch` `notes` `calendar` `tasks` `music` `photos` `folder` `pen` `book` `sliders` `cloud` `chart` `camera` `home` `heart` `pin` `bag` `game` `feather` `bolt` `rocket` `timer` `server` `keyboard` `undo` `redo` `save` `copy` `cut` `join`
 
 The drawings of the pages themselves work too: `speaker` `muted` `moon` `capture` `record` `lock` `screens` `power` `laptop` `headphones` `monitor` `star` `inbox` `check` `arrow` `repeat` `flag` `today` `sun` `sofa` `nextweek` `nodate` `done` `open` `refresh` `cross` `play` `pause` `previous` `next` `lyrics` `bell` `spark` `video` `clock` `alert`
 

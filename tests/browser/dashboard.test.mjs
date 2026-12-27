@@ -193,6 +193,26 @@ test('adds a command, and the preview shows how it ends', async () => {
   assert.deepEqual(read().shortcuts.grid.at(-1), { name: 'Publish', run: 'make publish && say "done"' });
 });
 
+test('takes a key combination from the keyboard, or typed', async () => {
+  await tab.click('#add button:has-text("Keys")');
+  await tab.locator('#status', { hasText: 'Press or type its keys' }).waitFor();
+  await tab.getByLabel('Name', { exact: true }).fill('Save all');
+  const field = tab.getByLabel('Keys', { exact: true });
+  for (const [press, wanted] of [['Control+Shift+KeyM', 'ctrl+shift+m'], ['Alt+Digit3', 'alt+3'], ['F8', 'f8'], ['Control+Comma', 'ctrl+comma'], ['Space', 'space'], ['Shift+ArrowUp', 'shift+up']]) {
+    await tab.click('#editor button:has-text("Press them")');
+    await tab.keyboard.press(press);
+    assert.equal(await field.inputValue(), wanted);
+    await tab.locator('#editor button:has-text("Press them")').waitFor();
+  }
+  await field.fill('ctrl+nope');
+  await tab.locator('#status.wrong', { hasText: 'no key Dekko knows' }).waitFor();
+  await field.fill('ctrl+k, ctrl+s');
+  await phone('shortcuts').locator('.app[data-id="save-all"]').waitFor();
+  await tab.locator('#status', { hasText: 'Changed.' }).waitFor();
+  await apply();
+  assert.deepEqual(read().shortcuts.grid.at(-1), { name: 'Save all', keys: 'ctrl+k, ctrl+s' });
+});
+
 test('a new command is asked for, not refused, and the keyboard stays where it was', async () => {
   await tab.click('#add button:has-text("Command")');
   await tab.locator('#status', { hasText: 'Type its command' }).waitFor();

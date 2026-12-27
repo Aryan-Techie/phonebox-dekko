@@ -303,6 +303,18 @@ class OnGnome(OnLinux):
         self.assertEqual(hints("ubuntu:GNOME", self.screen), [])
         self.assertEqual(hints("XFCE", None), [])
 
+    def test_says_what_presses_keys(self):
+        def need(wayland, desktop, *there):
+            with mock.patch.dict(os.environ, {"WAYLAND_DISPLAY": wayland, "XDG_CURRENT_DESKTOP": desktop}), mock.patch.object(linux.shutil, "which", lambda name: name in there or None):
+                return linux.keys_need()
+        self.assertIsNone(need("", "XFCE", "xdotool"))
+        self.assertIsNone(need("wayland-1", "Hyprland", "wtype"))
+        self.assertIsNone(need("wayland-1", "sway", "ydotool"))
+        self.assertIn("with xdotool.", need("", "XFCE", "wtype"))
+        self.assertIn("with wtype or ydotool.", need("wayland-1", "Hyprland", "xdotool"))
+        for desktop in ("ubuntu:GNOME", "KDE"):      # they refuse wtype
+            self.assertIn("with ydotool.", need("wayland-1", desktop, "wtype", "xdotool"))
+
     def test_says_who_is_there(self):
         def ask():
             with mock.patch.dict(os.environ, {"DBUS_SESSION_BUS_ADDRESS": f"unix:path={self.computer.runtime}/bus"}):

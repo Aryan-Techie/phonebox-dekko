@@ -41,6 +41,7 @@ def render(chosen, pictures, songs=(), wallpaper=None):
     inside = source("inside.js").replace("__LINES__", pages.script_json({song["title"]: song["lines"] for song in songs if song.get("lines")}))
     built = pages.build_pages(chosen, pictures, font=(font_face, '"Dekko Demo", sans-serif'), head=f"<script>\n{inside}</script>\n")
     commands = pages.script_json([item["id"] for part in ("grid", "dock") for item in chosen["shortcuts"][part] if "run" in item or "shortcut" in item])
+    presses = pages.script_json([item["id"] for part in ("grid", "dock") for item in chosen["shortcuts"][part] if "keys" in item])
     parts = {
         "__LOGO__": icons.data_uri(LOGO),
         "__CSS__": source("demo.css"),
@@ -49,7 +50,7 @@ def render(chosen, pictures, songs=(), wallpaper=None):
         "__PAGES__": pages.script_json({name: built[name] for name in settings.PAGE_TITLES if name in built}),
         "__SHORTCUTS__": pages.script_json([item["id"] for item in settings.wanted(chosen, built)["shortcuts"]]),
         "__THEMES__": pages.script_json(pages.themes()),
-        "__MAC__": source("mac.js").replace("__COMMANDS__", commands).replace("__UNDATED__", pages.script_json(chosen["tasks"]["from"] != "todoist")).replace("__COVERS__", pages.script_json(covers)).replace("__SONGS__", pages.script_json(list(songs))).replace("__WALLPAPER__", pages.script_json(wallpaper)),
+        "__MAC__": source("mac.js").replace("__COMMANDS__", commands).replace("__KEYS__", presses).replace("__UNDATED__", pages.script_json(chosen["tasks"]["from"] != "todoist")).replace("__COVERS__", pages.script_json(covers)).replace("__SONGS__", pages.script_json(list(songs))).replace("__WALLPAPER__", pages.script_json(wallpaper)),
         "__PANEL__": source("panel.js"),
     }
     # one pass, so that nothing in a user's own names is taken for a place to fill

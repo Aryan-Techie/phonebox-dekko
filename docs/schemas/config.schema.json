@@ -530,6 +530,11 @@
           "required": [
             "shortcut"
           ]
+        },
+        {
+          "required": [
+            "keys"
+          ]
         }
       ],
       "dependentRequired": {
@@ -582,6 +587,13 @@
           "maxLength": 2000,
           "pattern": "^[^\n]*$",
           "description": "The name of a shortcut in Apple's Shortcuts app. Mac only."
+        },
+        "keys": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000,
+          "pattern": "^[^\n]*$",
+          "description": "A key combination such as cmd+s or ctrl+shift+m, pressed in the app in front. Several, one after another, have commas between them. PhoneBox presses them, so they are in its settings too. The names of the keys are in docs/CONFIGURATION.md."
         },
         "match": {
           "type": "string",

@@ -53,6 +53,15 @@ def check(chosen):
     return hints
 
 
+def keys_need():
+    """What has to be there for PhoneBox to press keys. GNOME and KDE don't let wtype."""
+    tools = ["xdotool"]
+    if os.environ.get("WAYLAND_DISPLAY"):
+        tools = ["ydotool"] if {"GNOME", "KDE"} & set(os.environ.get("XDG_CURRENT_DESKTOP", "").split(":")) else ["wtype", "ydotool"]
+    if not any(map(shutil.which, tools)):
+        return f"PhoneBox presses the keys of a tile with {' or '.join(tools)}. How to add it: https://github.com/Aryan-Techie/phonebox-dekko/blob/main/docs/CONFIGURATION.md#keys"
+
+
 def open(what):      # the same word as on the Mac
     """Not waited for: without a desktop that has its own way, xdg-open lasts as long as the browser it starts."""
     try:

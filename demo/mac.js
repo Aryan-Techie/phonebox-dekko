@@ -11,6 +11,7 @@ const SONGS = __SONGS__.concat([   // before these, the songs tools/pictures.py 
 
 const WALLPAPER = __WALLPAPER__;   // of the desktop, in a preview of somebody's own settings
 const COMMANDS = __COMMANDS__;   // shortcuts that run something and come to an end
+const KEYS = __KEYS__;   // shortcuts that press keys: nothing opens, nothing runs
 const UNDATED = __UNDATED__;     // the tasks are from notes or Apple's Reminders: the second list has only those without a day
 
 const day = (offset) => { const d = new Date(); d.setDate(d.getDate() + offset); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
@@ -178,6 +179,7 @@ const mac = {
     const task = this.tasks.today.concat(this.tasks.inbox).find((item) => item.n === value);
     if (id.startsWith('open-')) {
       const name = id.slice(5);
+      if (KEYS.includes(name)) return;
       if (COMMANDS.includes(name) && !this.running.has(name)) setTimeout(() => {
         if (!this.running.delete(name)) return;   // stopped by a hold
         this.push('running', [...this.running]);

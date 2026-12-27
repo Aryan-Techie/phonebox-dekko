@@ -49,6 +49,8 @@ svg { display: block; fill: none; stroke: currentColor; stroke-width: 1.7; strok
 .field { display: grid; grid-template-columns: 190px 1fr; gap: 6px 16px; align-items: center; padding: 9px 0; }
 .field > div { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .field .hint { grid-column: 2; }
+.field .keys { flex-wrap: nowrap; }
+.field .keys button { flex: none; }
 .field:has(.glyphs, textarea) { align-items: start; }
 .glyphs { display: flex; flex-wrap: wrap; gap: 5px; }
 .glyphs button { width: 36px; height: 36px; padding: 8px; }

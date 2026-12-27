@@ -4,6 +4,7 @@ import re
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from . import keys
 from .common import CONFIG_DIR, ME
 from .computer import computer
 from .pages import themes
@@ -22,6 +23,7 @@ KINDS = {
     "url": "must start with https:// or http://",
     "path": 'must be the full path of a file or folder, such as "~/Projects"',
     "run": "must be a command in one line, as you would type it in a terminal",
+    "keys": 'must be a key combination, such as "ctrl+shift+m"',
 }
 if computer.NAME == "Mac":
     KINDS["shortcut"] = "must be the name of a shortcut in Apple's Shortcuts app"
@@ -181,6 +183,11 @@ def _shortcut(item, where, first_browser, taken):
     if kind != "url":
         _need(isinstance(opens, str) and 0 < len(opens.strip()) and len(opens) <= 2000 and "\n" not in opens, f"{where}.{kind}", KINDS[kind])
         _need(kind != "path" or _is_full_path(opens), f"{where}.path", KINDS["path"])
+        if kind == "keys":
+            try:
+                keys.for_phonebox(opens)
+            except ValueError as error:
+                raise ConfigError(f"{where}.keys {error}.") from None
         _need("match" not in item and "browser" not in item, where, '"match" and "browser" belong to a "url"')
         return result
     parts = urlsplit(opens) if isinstance(opens, str) else None

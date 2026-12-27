@@ -5,6 +5,7 @@ the settings document, so the tests can check that everything else stays exactly
 """
 from copy import deepcopy
 
+from . import keys
 from .computer import computer
 
 PREFIX = "dekko-"
@@ -69,6 +70,9 @@ def _shortcut(name, label, starts, value=None):
 def _shortcuts(config):
     tap, task = computer.tap, computer.task
     for item in config["shortcuts"]["grid"] + config["shortcuts"]["dock"]:
+        if item.get("keys"):      # PhoneBox presses them itself, so these it does hold
+            yield _shortcut("open-" + item["id"], "press " + item["name"], ("builtin:keys", keys.for_phonebox(item["keys"])))
+            continue
         yield _shortcut("open-" + item["id"], "open " + item["name"], tap("open " + item["id"]))      # only its id: PhoneBox and the phone never hold what it opens or runs
         yield _shortcut("close-" + item["id"], "close " + item["name"], tap("close " + item["id"]))
 

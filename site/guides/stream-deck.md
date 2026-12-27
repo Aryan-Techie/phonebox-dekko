@@ -34,7 +34,7 @@ Open source are Macro Deck’s desktop part, Companion, Nookdeck, PhoneBox and D
 
 - **You stream or run a show.** Buy the real thing, or take Companion, which is made for studios and stages.
 - **You are on Windows.** Macro Deck and [PhoneBox](/guides/phonebox/) are free and have the longest lists of things they can do. [Dekko runs there too](/guides/windows/), but is new on it.
-- **You want to build your own buttons.** Touch Portal and Macro Deck are workshops. You start with an empty grid and make every key yourself. Nookdeck is a young one, best on a Mac. All three can press key combinations for you, which Dekko cannot.
+- **You want to build your own buttons.** Touch Portal and Macro Deck are workshops. You start with an empty grid and make every key yourself. Nookdeck is a young one, best on a Mac. All three can press key combinations for you. A tile of Dekko can too, but it presses the same one whatever app is in front.
 - **You want it done.** That is what Dekko is for. It reads your apps and their icons when you install it, so the first page is there after a minute. A dot shows what is running, a second tap puts it away, and the same phone shows [the song with its lyrics](/features/#music), your tasks and a clock.
 
 ## What a phone cannot do

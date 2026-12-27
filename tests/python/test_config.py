@@ -1,9 +1,10 @@
 import json
 import unittest
+from unittest import mock
 
 from helpers import CONFIG, ROOT
 
-from dekko import config, icons, pages, settings
+from dekko import config, icons, keys, pages, settings
 
 
 class Config(unittest.TestCase):
@@ -63,6 +64,31 @@ class Config(unittest.TestCase):
         extra = {"dekko-away", "dekko-dark", "dekko-microphone"}
         self.assertLessEqual(extra, names())
         self.assertFalse(extra & names(standby={"whenAway": 0, "darkAfter": 0}, live={"show": False}))
+
+    def test_keys_are_handed_on_as_phonebox_names_them(self):
+        for text, wanted in {"Cmd+Shift+S": "win+shift+s", "ctrl + alt + delete": "ctrl+alt+delete", "⌘+⌥+esc": "win+alt+esc", "f13": "f13", "super+1, Return": "win+1, enter",
+                             "cmd+,": "win+comma", "cmd+,, cmd+w": "win+comma, win+w", "ctrl+-": "ctrl+minus", "numpad3": "numpad3", "cmd+command+c": "win+c"}.items():
+            self.assertEqual(keys.for_phonebox(text), wanted, text)
+        chosen = config.check({**CONFIG, "shortcuts": {"grid": [{"name": "Save", "keys": "ctrl+s"}, {"name": "Notes", "app": "Notes"}]}})
+        ours = {item["id"]: item for item in settings.wanted(chosen, {})["shortcuts"]}
+        self.assertEqual((ours["dekko-open-save"]["cmd"], ours["dekko-open-save"]["args"]), ("builtin:keys", "ctrl+s"))
+        self.assertNotIn("dekko-close-save", ours)      # nothing to close
+        self.assertIn("dekko-close-notes", ours)
+        drawn = icons.pictures(chosen)["grid"]
+        self.assertEqual((drawn[0]["keys"], drawn[0]["glyph"]), (True, "keyboard"))
+        self.assertNotIn("ctrl", json.dumps(drawn))      # the phone gets its name and no more
+        self.assertNotIn("keys", drawn[1])
+
+    def test_refuses_keys_nobody_can_press(self):
+        for text, problem in {"ctrl+foo": "“foo”, which is no key", "ctrl+": "a key is missing", "a+b": "more than one key", "ctrl+s,,": "a key is missing", "f25": "“f25”", "f0": "“f0”",
+                              ", ".join(["a"] * 21): "at most 20"}.items():
+            self.refused({"shortcuts": {"grid": [{"name": "A", "keys": text}]}}, problem)
+        self.refused({"shortcuts": {"grid": [{"name": "A", "keys": ""}]}}, "must be a key combination")
+        with mock.patch.object(keys.computer, "NAME", "Mac"):
+            for text in ("volumeup", "cmd", "f21"):
+                self.assertRaises(ValueError, keys.for_phonebox, text)
+        with mock.patch.object(keys.computer, "NAME", "PC"):
+            self.assertEqual(keys.for_phonebox("volumeup, win, f24"), "volumeup, win, f24")
 
     def test_unknown_glyph(self):
         chosen = config.check({**CONFIG, "shortcuts": {"grid": [{"name": "A", "app": "A", "glyph": "nope"}]}})

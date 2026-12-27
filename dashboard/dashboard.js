@@ -203,6 +203,7 @@ const KINDS = {
   url: { add: 'Website', make: () => ({ name: 'New site', url: 'https://' }), missing: 'Type its address.' },
   run: { add: 'Command', make: () => ({ name: 'New command', run: '' }), missing: 'Type its command.', label: 'Command', placeholder: 'cd ~/Projects/site && make publish',
     hint: () => 'As you would type it in a terminal. A tap runs it, the phone shows a dot until it ends and then a tick or a cross, and a hold stops it. Only its name goes to the phone.' },
+  keys: { add: 'Keys', make: () => ({ name: 'New keys', keys: '' }), missing: 'Press or type its keys.', label: 'Keys', placeholder: 'ctrl+shift+m', hint: () => 'A tap presses them in the app you are working in. For several, one after another, type commas between them.' },
   path: { add: 'File or folder', make: () => ({ name: 'New folder', path: '~/' }), missing: 'Type its path.', label: 'File or folder', placeholder: '~/Projects', hint: () => 'Its full path. ~ is your home folder.' },
   shortcut: { add: 'Apple Shortcut', mac: true, make: () => ({ name: 'New shortcut', shortcut: '' }), missing: 'Type or pick its name.', label: 'Shortcut', placeholder: 'Its name in the Shortcuts app', hint: () => 'A tap runs it, a hold stops it.' },
 };
@@ -218,11 +219,43 @@ function target(item) {
     state.linux ? 'A tap shows its window, or opens it. A hold closes it.' : 'A tap shows its open tab, or opens it. A hold closes that tab.');
   const { label, placeholder, hint } = KINDS[kind];
   const input = el('input', { value: item[kind], placeholder, spellcheck: 'false', autocomplete: 'off', oninput: () => { item[kind] = input.value; changed(); } });
+  if (kind === 'keys') return field(label, el('div', { class: 'keys' }, input, keysFrom(input)), hint());
   if (kind !== 'shortcut') return field(label, input, hint());
   const names = el('datalist', { id: 'apple-shortcuts' });
   input.setAttribute('list', names.id);
   ask('shortcuts').then((answer) => names.replaceChildren(...answer.names.map((value) => el('option', { value }))), () => {});
   return field(label, el('div', {}, input, names), hint());
+}
+
+// ---- keys, taken from the keyboard
+
+const KEY_NAMES = { ' ': 'space', Escape: 'esc', ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
+const KEY_CODES = { Minus: 'minus', Equal: 'equals', Comma: 'comma', Period: 'period', Slash: 'slash', Semicolon: 'semicolon', BracketLeft: 'bracketleft', BracketRight: 'bracketright',
+  NumpadAdd: 'numpadadd', NumpadSubtract: 'numpadsubtract', NumpadMultiply: 'numpadmultiply', NumpadDivide: 'numpaddivide', NumpadDecimal: 'numpaddecimal', NumpadEnter: 'numpadenter' };
+/** The combination of a keydown as config.json has it, or null while only Shift and the like are down. */
+function combination(event) {
+  if (['Shift', 'Control', 'Alt', 'Meta', 'AltGraph'].includes(event.key)) return null;
+  const number = /^(?:Digit|(Numpad))(\d)$/.exec(event.code);
+  const key = KEY_CODES[event.code] || (number && (number[1] ? 'numpad' : '') + number[2]) || KEY_NAMES[event.key]
+    || (/^[a-z]$/i.test(event.key) ? event.key : event.key.length > 1 ? event.key : event.code.replace(/^Key/, ''));      // Alt makes other letters of them
+  const held = [event.ctrlKey && 'ctrl', event.altKey && 'alt', event.shiftKey && 'shift', event.metaKey && (state.computer === 'Mac' ? 'cmd' : 'win')];
+  return [...held.filter(Boolean), key.toLowerCase()].join('+');
+}
+function keysFrom(input) {
+  const button = el('button', { 'aria-pressed': 'false' }, 'Press them');
+  const listen = (on) => { button.setAttribute('aria-pressed', String(on)); button.textContent = on ? 'Press the keys now' : 'Press them'; };
+  button.addEventListener('click', () => listen(true));
+  button.addEventListener('blur', () => listen(false));
+  button.addEventListener('keydown', (event) => {
+    if (button.getAttribute('aria-pressed') !== 'true') return;
+    event.preventDefault();
+    const pressed = combination(event);
+    if (!pressed) return;
+    listen(false);
+    input.value = pressed;
+    input.dispatchEvent(new Event('input'));
+  });
+  return button;
 }
 
 function field(label, control, hint) {

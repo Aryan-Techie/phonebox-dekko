@@ -52,7 +52,7 @@ Pull the cable out and put it back in.
 
 Prices from December 2026.
 
-The first four give you a grid that you fill yourself, and that is right if you want key combinations, scenes or macros. Dekko cannot press key combinations.
+The first four give you a grid that you fill yourself, and that is right if you want key combinations, scenes or macros. A tile of Dekko can press a key combination too, but it always presses the same one.
 
 [Dekko](/features/) starts from the other side. It finds your apps and their icons when you install it, shows the song with its lyrics, your tasks and the volume, and is a clock when you lock. It is open source and sits on top of [PhoneBox](/guides/phonebox/).
 

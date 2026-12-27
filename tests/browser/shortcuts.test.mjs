@@ -1,10 +1,14 @@
 import { after, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildDemo, openBrowser, until, withDeck } from './deck.mjs';
+import { readFileSync } from 'node:fs';
+import { ROOT, buildDemo, openBrowser, until, withDeck } from './deck.mjs';
 
 describe('Shortcuts', { concurrency: 3 }, () => {
   let browser;
-  before(async () => { buildDemo('shortcuts'); browser = await openBrowser(); });
+  before(async () => {
+    buildDemo('shortcuts', { shortcuts: { dock: [...JSON.parse(readFileSync(ROOT + 'demo/config.json', 'utf8')).shortcuts.dock.slice(0, 4), { name: 'Undo', keys: 'ctrl+z', glyph: 'undo' }] } });
+    browser = await openBrowser();
+  });
   after(() => browser.close());
   const at = (options, test) => () => withDeck(browser, { page: 'shortcuts', ...options }, test);
 
@@ -35,6 +39,16 @@ describe('Shortcuts', { concurrency: 3 }, () => {
     await deck.press(page, '.app[data-id="publish"]');
     await deck.press(page, '.app[data-id="publish"]', 700);
     await until(async () => !(await page.locator('.app[data-id="publish"].running').count()), 'the dot goes out');
+  }));
+
+  it('presses the keys of a tile, also when the tap takes longer, and shows no dot', at({}, async (deck) => {
+    const page = await deck.frame('shortcuts');
+    await deck.press(page, '.app[data-id="undo"]');
+    await deck.press(page, '.app[data-id="undo"]', 700);
+    await until(async () => (await deck.state('runs')).length === 2, 'two presses');
+    assert.deepEqual(await deck.state('runs'), ['dekko-open-undo', 'dekko-open-undo']);
+    await deck.wait(400);
+    assert.equal(await page.locator('.app[data-id="undo"]:is(.running, .closing)').count(), 0);
   }));
 
   it('turns pages on a swipe that starts on an icon, and presses nothing', at({}, async (deck) => {

@@ -50,6 +50,6 @@ A phone on its side is not a strip. It is higher, and it lies beside the keyboar
 
 That is [Dekko](/features/), free and open source. It sits on top of [PhoneBox](/guides/phonebox/).
 
-What it does not do: its keys stay the same whatever app is in front, it presses no key combinations, and it has no slider for the brightness of the screen. If those three are what you miss, take one of the others.
+What it does not do: its keys stay the same whatever app is in front, and it has no slider for the brightness of the screen. If those two are what you miss, take one of the others.
 
 [Try it in the browser](/), [look up your phone](/phones/), then [install it](/#install).

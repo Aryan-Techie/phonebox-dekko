@@ -6,7 +6,7 @@ import { execFileSync, spawn } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { pathToFileURL } from 'node:url';
-import { ROOT, buildPictures, openBrowser, openDeck } from '../tests/browser/deck.mjs';
+import { ROOT, buildDemo, buildPictures, openBrowser, openDeck } from '../tests/browser/deck.mjs';
 
 const OUT = ROOT + 'docs/media/', WORK = ROOT + 'build/media/';
 const THEMES = JSON.parse(readFileSync(ROOT + 'pages/shared/themes.json', 'utf8'));
@@ -471,6 +471,17 @@ async function desktop(browser, name, running) {
   webp(name);
 }
 
+/** A page of tiles that press keys. */
+async function keys(browser) {
+  buildDemo('keys', { shortcuts: JSON.parse(readFileSync(ROOT + 'examples/decks/ableton.json', 'utf8')).shortcuts });
+  const deck = await openDeck(browser, { page: 'shortcuts', width: 780, height: 360, scale: 3, time: TIME });
+  await deck.wait(700);
+  await deck.tab.screenshot({ path: `${WORK}keys.png` });
+  await deck.close();
+  buildPictures();
+  webp('keys');
+}
+
 /** The settings page, with a home folder of its own. The preview on it has the same apps as the other pictures. */
 async function settings(browser) {
   const home = mkdtempSync(tmpdir() + '/dekko-'), folder = home + '/.config/dekko/', state = home + '/.local/share/dekko/state/';
@@ -490,6 +501,14 @@ async function settings(browser) {
     await tab.locator('#grid .tile', { hasText: 'Notion' }).click();
     await tab.waitForTimeout(1500);
     await tab.screenshot({ path: WORK + 'settings.png' });
+    await tab.click('#add button:has-text("Keys")');
+    await tab.getByLabel('Name', { exact: true }).fill('Save');
+    await tab.getByLabel('Keys', { exact: true }).fill('cmd+s');
+    await tab.locator('.glyphs button[title="save"]').click(); await tab.waitForTimeout(400);
+    const alone = await tab.addStyleTag({ content: 'header { visibility: hidden; } #editor { padding: 28px !important; }' });
+    await tab.locator('#editor').screenshot({ path: WORK + 'settings-keys.png' });
+    await alone.evaluate((style) => style.remove());
+    await tab.click('#editor button.danger');
     const music = tab.locator('#parts > *', { has: tab.getByText('Always music') });
     await tab.getByLabel('Always music').fill('Nuvio'); await tab.keyboard.press('Tab'); await tab.waitForTimeout(400);
     const bare = await tab.addStyleTag({ content: 'header { visibility: hidden; }' });      // it stays at the top and would lie over the first lines
@@ -508,6 +527,7 @@ async function settings(browser) {
   }
   webp('settings');
   webp('settings-music');
+  webp('settings-keys');
   webp('settings-agents');
   webp('picture');
 }
@@ -704,6 +724,7 @@ await each(wants(Object.keys(CARDS)), 2, (name) => card(browser, name));
 if (wants(['devices']).length) webp('devices');
 if (wants(['turn']).length) await turn(browser);
 if (wants(['notes']).length) await notes(browser);
+if (wants(['keys']).length) await keys(browser);
 if (wants(['kde']).length) await desktop(browser, 'kde', ['firefox', 'konsole', 'kate', 'elisa', 'thunderbird']);
 if (wants(['gnome']).length) await desktop(browser, 'gnome', ['files', 'firefox', 'console', 'papers', 'geary']);
 await each(wants(Object.keys(MIXES)), 1, (name) => mix(browser, name));

@@ -17,8 +17,8 @@ FILE_TYPES = {*PICTURE_TYPES, *computer.ICON_FILES}      # what the helper reads
 MAX_PICTURE = 200 * 1024
 # the drawings made for app tiles, in the order the settings page and docs/CONFIGURATION.md show them
 TILE_GLYPHS = ("message chat mail globe terminal code notes calendar tasks music photos folder pen book sliders cloud chart camera home "
-               "heart pin bag game feather bolt rocket timer server").split()
-USUAL_GLYPHS = {"path": "folder", "run": "bolt", "shortcut": "bolt"}      # for what has no icon of its own
+               "heart pin bag game feather bolt rocket timer server keyboard undo redo save copy cut join").split()
+USUAL_GLYPHS = {"path": "folder", "run": "bolt", "shortcut": "bolt", "keys": "keyboard"}      # for what has no icon of its own
 
 
 def data_uri(path):
@@ -73,7 +73,7 @@ def small(helper, source):
 
 def picture(item, helper=None, say=print, folder=None):
     """What the page needs to draw one shortcut. Without `helper` (the demo) an app gets a drawn tile."""
-    shown = {"id": item["id"], "name": item["name"]}
+    shown = {"id": item["id"], "name": item["name"], **({"keys": True} if item.get("keys") else {})}
     path = Path(item["icon"]).expanduser().absolute() if item["icon"] else own_file(item, folder)
     if path:
         if not path.is_file():

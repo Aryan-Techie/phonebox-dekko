@@ -1,6 +1,6 @@
 # What was tested
 
-Dekko says only what was tried. This is the state of version 1.17.1.
+Dekko says only what was tried. This is the state of version 1.18.0.
 
 ## Tested by the test suite
 
@@ -44,6 +44,8 @@ Dekko says only what was tried. This is the state of version 1.17.1.
 Yours is missing? [Say how it went](https://github.com/Aryan-Techie/phonebox-dekko/issues), also when it went well.
 
 ## Tried by hand
+
+Version 1.18.0, tiles that press keys. In a separate Sway desktop on the Linux laptop, with the real PhoneBox 0.13 and `wtype`, and a terminal that wrote down what it got: Ctrl+Shift+S, then Alt+A and F5 from one tile and in this order, then Ctrl+comma, each exactly as set. Not tried: the press itself on a Mac, on Windows, on X11, on KDE and on GNOME. PhoneBox does it, the same way as for its own keys.
 
 Version 1.17.0, theme and wallpaper. In a separate Omarchy desktop on the Linux laptop, with Omarchy's own bar and its own command to change a theme, and a stand-in for PhoneBox that wrote down when each value came. Five changes in a row: the new colours were there 0.23 to 0.32 seconds before the desktop itself began to turn, the new wallpaper at most 0.3 seconds after that, while the desktop was still turning. A picture of 5120 by 2880 dots takes 0.8 seconds to make small, one of 1920 by 1080 a quarter of a second. How much of a picture the phone shows was measured on screenshots, with white, black and striped pictures behind a dark theme, a light one and Dekko's own. Not tried yet: an old phone in the hand with a wallpaper, and wallpapers of a desktop other than Omarchy.
 

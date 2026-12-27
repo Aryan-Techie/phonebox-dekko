@@ -206,6 +206,16 @@ class Install(unittest.TestCase):
         self.assertEqual(self.box.settings, THEIRS)
         self.assertEqual(home.dekko("install", "--untested"), 0, home.said)
 
+    def test_says_what_keys_need_only_to_who_has_some(self):
+        home = self.home(CONFIG)
+        self.assertEqual(home.dekko("install"), 0, home.said)
+        self.assertNotIn("Accessibility", home.said)
+        home.write_config({**CONFIG, "shortcuts": {"grid": [{"name": "Save", "keys": "cmd+s"}], "dock": []}})
+        self.assertEqual(home.dekko("install"), 0, home.said)
+        self.assertIn("Accessibility", home.said)
+        saved = {item["id"]: item for item in self.box.settings["shortcuts"]}["dekko-open-save"]
+        self.assertEqual((saved["cmd"], saved["args"]), ("builtin:keys", "win+s"))
+
     def test_dry_run_changes_nothing(self):
         home = self.home(CONFIG)
         self.assertEqual(home.dekko("install", "--dry-run"), 0, home.said)

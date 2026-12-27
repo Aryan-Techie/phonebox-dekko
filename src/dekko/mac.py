@@ -44,6 +44,11 @@ def check(chosen):
     return []
 
 
+def keys_need():
+    """What has to be there for PhoneBox to press keys."""
+    return "For the tiles that press keys, macOS needs your yes: switch PhoneBoxAgent on in System Settings, Privacy & Security, Accessibility."
+
+
 def open(what):      # the same word as in the terminal
     subprocess.run(["open", str(what)], check=False)
 

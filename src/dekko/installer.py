@@ -26,6 +26,8 @@ KEEP_BACKUPS = 10
 def install(recommended=False, untested=False, dry_run=False, say=print):
     chosen = config.load()
     hints = computer.check(chosen)
+    if any(item.get("keys") for item in chosen["shortcuts"]["grid"] + chosen["shortcuts"]["dock"]):
+        hints = [*hints, *filter(None, [computer.keys_need()])]
     tasks_from = chosen["tasks"]["from"] if chosen["tasks"]["enabled"] else None
     if tasks_from == "notes" and not Path(chosen["tasks"]["notes"]).expanduser().exists():
         raise InstallError(f"There is no {chosen['tasks']['notes']} for the Tasks page.")

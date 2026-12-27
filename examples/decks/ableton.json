@@ -1,0 +1,23 @@
+{
+  "$comment": "Tiles that press keys, here those of Ableton Live on a Mac. On Windows write ctrl for cmd, and ctrl+y for Redo. They go to the app in front.",
+  "shortcuts": {
+    "grid": [
+      { "name": "Play", "keys": "space", "glyph": "play", "colours": ["#59dccb", "#128f86"] },
+      { "name": "Record", "keys": "f9", "glyph": "record", "colours": ["#ff7a6e", "#e5342b"] },
+      { "name": "Click", "keys": "o", "glyph": "timer", "colours": ["#ffb066", "#ee6a1f"] },
+      { "name": "Loop", "keys": "cmd+l", "glyph": "repeat", "colours": ["#ffb066", "#ee6a1f"] },
+      { "name": "View", "keys": "tab", "glyph": "monitor", "colours": ["#52b6ff", "#1a6ff0"] },
+      { "name": "Quantize", "keys": "cmd+u", "glyph": "target" },
+      { "name": "Duplicate", "keys": "cmd+d", "glyph": "copy" },
+      { "name": "Split", "keys": "cmd+e", "glyph": "cut" },
+      { "name": "Join", "keys": "cmd+j", "glyph": "join" },
+      { "name": "MIDI track", "keys": "cmd+shift+t", "glyph": "music", "colours": ["#52b6ff", "#1a6ff0"] }
+    ],
+    "dock": [
+      { "name": "Undo", "keys": "cmd+z", "glyph": "undo", "colours": ["#a5a5ad", "#63636b"] },
+      { "name": "Redo", "keys": "cmd+shift+z", "glyph": "redo", "colours": ["#a5a5ad", "#63636b"] },
+      { "name": "Save", "keys": "cmd+s", "glyph": "save", "colours": ["#a5a5ad", "#63636b"] },
+      { "name": "Export", "keys": "cmd+shift+r", "glyph": "arrow", "colours": ["#a5a5ad", "#63636b"] }
+    ]
+  }
+}

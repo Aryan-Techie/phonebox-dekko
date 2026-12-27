@@ -88,7 +88,7 @@ class Home:
     both kinds are tested wherever the tests run."""
 
     def __init__(self, box, chosen=None, token=False, computer="Darwin"):
-        self.computer = computer
+        self.computer, self.address = computer, box.address if box else "http://127.0.0.1:9"
         self.folder = tempfile.TemporaryDirectory()
         self.path = Path(self.folder.name).resolve()
         self.log, self.running, self.broken = self.path / "log", self.path / "running", self.path / "broken"
@@ -97,19 +97,23 @@ class Home:
         self.share = self.path / ".local/share/dekko"
         self.agents = self.path / ("Library/LaunchAgents" if computer == "Darwin" else ".config/systemd/user")
         if chosen is not None:
-            self.write_config({"phonebox": box.address, **chosen})
+            self.write_config(chosen)
         if token:
             (self.config.parent / "todoist-token").write_text("secret-token\n")
 
     def write_config(self, value):
         self.config.parent.mkdir(parents=True, exist_ok=True)
-        self.config.write_text(json.dumps(value))
+        self.config.write_text(json.dumps({"phonebox": self.address, **value}))
 
     def env(self, **more):
         return {**more, "HOME": str(self.path), "PATH": f"{ROOT}/tests/fakes/bin:/usr/bin:/bin:/usr/sbin", "PYTHONDONTWRITEBYTECODE": "1",
                "DEKKO_TEST_LOG": str(self.log), "DEKKO_TEST_RUNNING": str(self.running), "DEKKO_TEST_BROKEN": str(self.broken), "DEKKO_COMPUTER": self.computer, "LANG": os.environ.get("LANG", "en_US.UTF-8")}
 
     def dekko(self, *words, input="", **more):
+        if self.config.exists():      # without an address Dekko takes the usual one, and that may be somebody's real PhoneBox
+            address = json.loads(self.config.read_text()).get("phonebox", "")
+            if not address or address.endswith(":8765"):
+                raise AssertionError("a test must not talk to the PhoneBox of this computer")
         done = subprocess.run([sys.executable, str(ROOT / "dekko"), *words], env=self.env(**more), input=input, capture_output=True, text=True, timeout=60)
         self.said = done.stdout + done.stderr
         return done.returncode

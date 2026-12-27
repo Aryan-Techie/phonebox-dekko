@@ -1,8 +1,10 @@
-// Shortcuts: tap an app to open it or bring it forward, tap again to hide it, hold to close it.
+// Shortcuts: tap an app to open it or bring it forward, tap again to hide it, hold to close it. Key combinations have
+// nothing to close: a tap that takes a little longer presses them too.
 // The page knows only an id, a name and a picture for each. What an id opens stays on the Mac.
 
 const { grid, dock } = CONFIG;
 const appNodes = new Map();
+const keys = new Set([...grid, ...dock].filter((app) => app.keys).map((app) => app.id));
 
 function appIcon(app) {
   if (app.icon) return el('div', { class: 'icon', style: { 'background-image': 'url("' + app.icon + '")' } });
@@ -24,6 +26,7 @@ dock.forEach((app) => addApp(app, $('dock')));
 pressable($('deck'), '.app', {
   tap: (node) => run('open-' + node.dataset.id),
   hold(node) {
+    if (keys.has(node.dataset.id)) return run('open-' + node.dataset.id);
     node.classList.add('closing');
     setTimeout(() => node.classList.remove('closing'), 600);
     run('close-' + node.dataset.id);

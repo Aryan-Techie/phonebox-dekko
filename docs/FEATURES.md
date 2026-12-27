@@ -21,7 +21,7 @@ Your apps and websites, with their own icons, read from your computer when you i
 
 <img src="media/loop-commands.webp" width="620" alt="Tapping Publish runs a command. A dot shows while it runs, then a green tick">
 
-A tile can run a command of yours, a shortcut from Apple's Shortcuts app, or open a folder. Publish your site, start your dev server, turn the lights on. You see a dot while it runs and a tick or a cross at the end. Hold to stop it.
+A tile can run a command of yours, a shortcut from Apple's Shortcuts app, open a folder or [press keys](CONFIGURATION.md#keys) in the app you are working in: save, undo, mute the call. Publish your site, start your dev server, turn the lights on. You see a dot while it runs and a tick or a cross at the end. Hold to stop it.
 
 ## Your colours
 

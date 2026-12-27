@@ -54,6 +54,10 @@ def check(chosen):
     return []
 
 
+def keys_need():
+    """Nothing: Windows lets PhoneBox press keys."""
+
+
 def open(what):      # the same word as on the Mac
     os.startfile(str(what))
 
