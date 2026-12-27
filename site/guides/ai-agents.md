@@ -45,6 +45,14 @@ Dekko's Agents page keeps all of them in sight on a phone you no longer use:
 
 The sessions are found by [PhoneBox](/guides/phonebox/), the program Dekko runs on: Claude Code, Codex, Cursor, OpenCode, Antigravity and more. It reads what they write on your computer. No account is needed for that, and nothing about it goes to us: there is no server.
 
+## Two checkouts of one project
+
+"Claude needs you" says little when two windows have the same project open. So the project and its Git branch stand beside every session. A worktree has the name of the repository it belongs to, whatever its folder is called.
+
+![Two sessions work on recipe-site and both wait. Under one stands new-search, under the other main](agents-branch.webp "The same project two times, told apart by the branch")
+
+This works on a Mac and on Linux. If your projects are in Documents, Desktop or Downloads on a Mac, choose it under *Git branch* in the settings, because macOS asks you before a program reads there. Windows does not tell a program which folder another one works in, so there is no branch there.
+
 ## Will the week last?
 
 A percentage alone does not say much. 80 percent on the last day is fine, 80 percent on Tuesday is not. So each ring has **a white mark for the time that has passed**. If the colour is behind the mark, you have room. If it is ahead, the text beside it says when it will be full at this pace.
