@@ -48,7 +48,7 @@ describe('Mac controls and Standby', { concurrency: 3 }, () => {
     await page.evaluate(() => { document.getElementById('ring-cpu').dekkoValue = 99; });      // as if it had been busy
     await until(() => page.locator('#ring-cpu.glide').count(), 'the ring glides');
     await deck.wait(1200);
-    const { moving, values } = await moves(3000);
+    const { moving, values } = await moves(5000);      // the demo's load is a wave, and stands still for up to 4 s where it turns
     assert.ok(values > 1, 'the load changes');
     assert.ok(moving < .3, 'a ring that always moves keeps the phone drawing: ' + moving);
   }));
