@@ -112,6 +112,8 @@ No account, no server, no statistics. One thing leaves your home out of the box:
 
 A star helps other people with a phone in a drawer find it. And [tell us how it went](https://github.com/Aryan-Techie/phonebox-dekko/issues) on your phone and your computer, also when it went well.
 
+Dekko is free. If it has earned its place on your desk and you would like to give something back, you can [sponsor my work on GitHub](https://github.com/sponsors/Aryan-Techie) or [give once](https://razorpay.me/@aroice). Thank you ♥
+
 <a href="https://www.star-history.com/?repos=Aryan-Techie%2Fphonebox-dekko&type=date&legend=top-left">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=Aryan-Techie/phonebox-dekko&type=date&theme=dark&legend=top-left">
