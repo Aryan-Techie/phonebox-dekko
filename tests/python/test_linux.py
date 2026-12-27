@@ -24,7 +24,7 @@ from dekko import icons, linux
 
 sys.path.insert(0, str(ROOT / "helper"))
 from dekko_helper import covers, meetings  # noqa: E402
-from dekko_helper.linux import apps, idle, live, sound, system, theme  # noqa: E402
+from dekko_helper.linux import apps, idle, live, pictures, sound, system, theme  # noqa: E402
 
 TOOLS = ("pactl", "makoctl", "loginctl", "systemd-run", "xdg-open", "editor", "chromium", "xdg-settings", "gsettings", "xdg-terminal-exec", "foot", "hyprlock", "playerctl")
 SINKS = [
@@ -481,6 +481,17 @@ class Parts(unittest.TestCase):
             self.assertEqual(system.recorder("a.mp4", True, None), ["wf-recorder", "-a", "-f", "a.mp4"])
             self.write("bin/gpu-screen-recorder", "").chmod(0o755)
             self.assertEqual(system.recorder("a.mp4", False, None)[:3], ["gpu-screen-recorder", "-w", "screen"])
+
+    def test_the_picture_of_an_app_and_not_its_sign_in_the_panel(self):
+        for file in ("breeze/status/24/chat.svg", "breeze/status/22/chat.svg", "breeze/apps/24@2x/chat.svg", "breeze/apps/48/chat.svg", "breeze/status/24/mail.svg",
+                     "hicolor/128x128/apps/mail.png", "hicolor/scalable/apps/mail.svg", "hicolor/32x32/apps/mail.png", "breeze/status/24/only.svg", "hicolor/16x16/apps/tiny.png",
+                     "breeze/apps/symbolic/line.svg"):
+            self.write("icons/" + file, "")
+        with mock.patch.object(pictures, "_icon_folders", lambda: [self.path / "icons"]), mock.patch.object(pictures, "_theme", lambda: ["breeze", "hicolor"]), \
+                mock.patch.object(apps, "data_folders", list):
+            found = {name: pictures.find_icon(name) for name in ("chat", "mail", "only", "tiny", "line", "none")}
+        self.assertEqual({name: path and str(path.relative_to(self.path / "icons")) for name, path in found.items()}, {
+            "chat": "breeze/apps/48/chat.svg", "mail": "hicolor/scalable/apps/mail.svg", "only": "breeze/status/24/only.svg", "tiny": None, "line": None, "none": None})
 
     def test_a_large_icon_is_left_out_where_nothing_can_make_it_smaller(self):
         def helper(words, **_):

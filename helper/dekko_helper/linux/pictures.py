@@ -54,11 +54,16 @@ def _icon_folders():
 
 
 def _size(path):
-    """The size a file in an icon theme is drawn for. A drawing in lines (SVG) fits any."""
-    if path.suffix == ".svg":
-        return 512
-    sizes = [int(size) for part in path.parts for size in re.findall(r"^(\d+)(?:x\d+)?(?:@\d)?$", part)]
-    return max(sizes, default=48)
+    """The size a file in an icon theme is drawn for, which its folder says: apps/48, 48x48/apps, 24@2x, scalable."""
+    sizes = [int(size) for part in path.parts[-3:-1] for size in re.findall(r"^(\d+)(?:x\d+)?(?:@\dx?)?$", part)]
+    return max(sizes, default=512 if path.suffix == ".svg" else 48)
+
+
+def _drawings(theme, name):
+    """The files a theme has under this name. A small one made of dots is too coarse; one made of lines (SVG) is not."""
+    found = [path for folder in _icon_folders() for pattern in (f"*/*/{name}", f"*/{name}") for ending in (".svg", ".png")
+             for path in (folder / theme).glob(pattern + ending)]
+    return [path for path in found if "symbolic" not in path.parts and (path.suffix == ".svg" or _size(path) >= 48)]
 
 
 def find_icon(name):
@@ -67,12 +72,12 @@ def find_icon(name):
     if name.startswith("/"):
         return Path(name) if os.path.isfile(name) else None
     name = re.sub(r"\.(png|svg|xpm)$", "", name)
-    for theme in _theme():
-        found = [path for folder in _icon_folders() for pattern in (f"*/*/{name}", f"*/{name}") for ending in (".svg", ".png")
-                 for path in (folder / theme).glob(pattern + ending) if "symbolic" not in path.parts]
-        found = [path for path in found if _size(path) >= 48]
-        if found:
-            return min(found, key=lambda path: (abs(_size(path) - 512)))
+    found = [_drawings(theme, name) for theme in _theme()]
+    # under the name of an app, KDE's theme also has a dark sign for the panel (status/24), which cannot be seen on a black page
+    for best in ([[path for path in paths if "apps" in path.parts[-3:-1]] for paths in found], found):
+        paths = next(filter(None, best), None)
+        if paths:
+            return min(paths, key=lambda path: abs(_size(path) - 512))
     for folder in apps.data_folders():
         for ending in (".svg", ".png", ".xpm"):
             path = folder / "pixmaps" / (name + ending)
