@@ -13,6 +13,7 @@ Everything is in `~/.config/dekko/config.json`, on Windows in `%APPDATA%\Dekko\c
 | `locale` | `"en-GB"` | How dates are written, as a language tag |
 | `font` | `null` | `null` uses the phone's own font. The name of a [Google font](https://fonts.google.com), such as `"Inter"`, makes the phone load it from Google |
 | `theme` | `"dekko"`, on Windows and Linux `"desktop"` | The colours of every page, see below |
+| `wallpaper` | `false`, on Linux `true` | With `theme` `"desktop"` on Linux: your wallpaper, dimmed, behind every page but Music. [More](#your-wallpaper) |
 | `browsers` | `["Google Chrome"]`, on Windows and Linux `["default"]` | Your browsers, by the name of the app: Safari and those made from Chromium. The first one opens the sites that name no other. `"default"` is the desktop's own choice (not on a Mac) |
 
 ### Themes
@@ -21,10 +22,20 @@ Everything is in `~/.config/dekko/config.json`, on Windows in `%APPDATA%\Dekko\c
 
 - `"dekko"`: black, with the colours of the pictures in the README
 - `"tokyo-night"` `"catppuccin"` `"gruvbox"` `"nord"` `"rose-pine"` `"everforest"` `"kanagawa"` `"latte"`
-- `"desktop"`, on Linux: the colours of your desktop. The phone changes with it, within a few seconds. Read from [Omarchy](https://omarchy.org)'s current theme, or from `~/.cache/wal/colors.json`, which pywal writes and other tools can. Any other tool can write `~/.config/dekko/theme.json`, an object like the one below. Without any of these it is `"dekko"`. On Windows: light or dark, as your apps are, with your accent colour
+- `"desktop"`, on Linux: the colours of your desktop. The phone changes with it, at once. Read from [Omarchy](https://omarchy.org)'s current theme, or from `~/.cache/wal/colors.json`, which pywal writes and other tools can. Any other tool can write `~/.config/dekko/theme.json`, an object like the one below. Without any of these it is `"dekko"`. On Windows: light or dark, as your apps are, with your accent colour
 - colours of your own: `{ "background": "#1a1b26", "foreground": "#c0caf5" }`. You can add `accent`, `red`, `orange`, `yellow`, `green`, `cyan` and `purple`. The shades between are made from the first two, so light themes work as well
 
 Music keeps the colours of the cover in every theme.
+
+### Your wallpaper
+
+On Linux, with the theme `"desktop"`, your wallpaper lies behind the pages too. Dekko takes it from Omarchy. With any other desktop, make a link to your picture, and the phone follows whenever you change it:
+
+```sh
+ln -sfn ~/Pictures/hills.jpg ~/.config/dekko/wallpaper
+```
+
+It is dimmed until every word on the page is easy to read: a dark theme lets less of a bright picture through, a light theme less of a dark one. From a video the phone gets the first picture, which needs `ffmpeg`. Dekko makes the picture small with ImageMagick or `ffmpeg`; without either there is none. The phone gets it from your computer, and nobody else does. `"wallpaper": false` leaves it out.
 
 ## Shortcuts
 

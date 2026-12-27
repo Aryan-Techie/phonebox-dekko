@@ -5,7 +5,8 @@
 const SIDES = ['tasks', 'music', 'agents', 'standby'].filter((name) => CONFIG.beside && LAYERS.pages[name] && PAGE !== name);      // in the order a finger goes through them
 const QUIET = 60e3;      // ms the player stays after the music has stopped
 // the edge between the halves has no notch and no bar, but an iPhone or iPad tells their sizes to every frame
-const MIDDLE = '@media (orientation: portrait) { :root { --left: 0px !important; } } @media (orientation: landscape) { :root { --top: 0px !important; } }';
+const MIDDLE = '@media (orientation: portrait) { :root { --left: 0px !important; } } @media (orientation: landscape) { :root { --top: 0px !important; } }'
+  + (PAGE === 'music' ? '' : ' .walled body { background: none; } .walled #wall { display: none; }');      // one wallpaper goes through both halves
 
 const calm = SIDES[0] === 'tasks' ? 'tasks' : 'standby';
 const wanted = { music: 'music', tasks: calm, agents: 'agents', clock: 'standby' }[CONFIG.beside];

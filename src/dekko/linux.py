@@ -22,6 +22,7 @@ ICON_FILES = (".svg",)
 DEFAULTS = {
     "browsers": ["default"],
     "theme": "desktop",
+    "wallpaper": True,
     "recorder": {"folder": "~/Videos"},
     "controls": {"screenshotFolder": "~/Pictures", "focusShortcut": "auto" if system.has_quiet() else None},
 }
@@ -29,6 +30,7 @@ SCREENSHOTS = ("system",)
 MAY_ASK = ""
 TASKS_FROM = ("todoist", "notes")
 THEMES = ("desktop",)
+WALLPAPERS = True      # behind the pages, with the desktop's theme
 EXTENSION = "gdbus call --session --dest org.gnome.Shell --object-path /org/gnome/Shell --method org.gnome.Shell.Extensions.InstallRemoteExtension window-calls@domandoman.xyz"
 
 
@@ -91,6 +93,12 @@ def first_config():
 def colours():
     """The desktop's own theme, or None."""
     return theme.read()
+
+
+def wallpaper():
+    """The desktop's wallpaper as the phone gets it, or None."""
+    path, _ = theme.wallpaper()
+    return pictures.wallpaper(path) if path else None
 
 
 def installed_apps():

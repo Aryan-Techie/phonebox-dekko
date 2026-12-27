@@ -29,6 +29,7 @@ DEFAULTS = {}
 SCREENSHOTS = ("system", "macos")      # "macos" is what 1.0 called it
 TASKS_FROM = ("todoist", "notes", "reminders")
 THEMES = ()
+WALLPAPERS = False
 MAY_ASK = "If macOS asks whether PhoneBox may accept connections, allow it."
 
 
@@ -58,6 +59,10 @@ def first_config():
 
 def colours():
     """The desktop's own theme. A Mac has none to offer."""
+
+
+def wallpaper():
+    """Only on Linux."""
 
 
 def apple_shortcuts():

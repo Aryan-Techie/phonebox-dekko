@@ -7,7 +7,8 @@ import subprocess
 import time
 
 from ..common import log
-from . import desktop
+from . import desktop, theme
+from .folders import Folders
 from .idle import watch
 from .programs import RUNTIME, get_ready
 
@@ -25,7 +26,7 @@ def tell_watcher(what=b"tap"):
 
 class Ears:
     def __init__(self, watcher):
-        self.watcher, self.desktop, self.idle, self.sound = watcher, None, None, None
+        self.watcher, self.desktop, self.idle, self.sound, self.folders = watcher, None, None, None, None
         self.looks, self.look_at = 0, 0      # how often a desktop was looked for, and when to look again
         self.selector = selectors.DefaultSelector()
 
@@ -34,6 +35,12 @@ class Ears:
         taps = socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM)
         taps.bind(str(TAPS))
         self.selector.register(taps, selectors.EVENT_READ, self.on_tap)
+        if self.watcher.config["theme"] == "desktop":
+            try:
+                self.folders = Folders()
+                self.selector.register(self.folders, selectors.EVENT_READ, self.on_folder)
+            except (OSError, AttributeError):      # no inotify here
+                self.folders = None      # the look every two seconds has to do
         self.look()
         self.listen_to_sound()
         return "" if self.desktop else "No window manager Dekko can talk to yet: Hyprland, Sway, i3, niri, KDE's, or GNOME's with its extension Window Calls"
@@ -51,6 +58,8 @@ class Ears:
 
     def look(self):
         """At login the watcher may run before the desktop does, and a desktop can end and start again."""
+        if self.folders:
+            self.folders.watch(theme.folders())      # one of them may have come since
         if not self.desktop and time.monotonic() >= self.look_at:
             # Every ten seconds for the first two minutes. Later it is most likely a desktop Dekko cannot talk to
             self.looks += 1
@@ -97,6 +106,11 @@ class Ears:
 
     def on_tap(self, link):
         self.watcher.hear(link.recv(64))
+
+    def on_folder(self, folders):
+        if folders.read():
+            folders.watch(theme.folders())
+            self.watcher.soon("theme", .02)
 
     def on_idle(self, idle):
         try:

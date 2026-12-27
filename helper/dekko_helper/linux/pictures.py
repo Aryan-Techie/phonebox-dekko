@@ -1,14 +1,16 @@
-"""Two pictures: an icon for the Shortcuts page, and the cover of the song that plays.
+"""Three pictures: an icon for the Shortcuts page, the cover of the song that plays, and the desktop's wallpaper.
 
-ImageMagick does both well. Without it, icons are drawn by what desktops have anyway, and a cover is sent as it is when
+ImageMagick does all of them well. Without it, icons are drawn by what desktops have anyway, and a cover is sent as it is when
 it is small enough.
 """
 import base64
+import hashlib
 import os
 import re
 import shutil
 import subprocess
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from . import apps
@@ -129,7 +131,7 @@ def _cut(path, out, size):
 def cover(data):
     """A cover as a square JPEG in a data address, small enough for a push. Video stills lose their sides. What is not one of
     the usual kinds of picture is left alone: ImageMagick would guess, and it also reads kinds that are more like programs."""
-    if not data.startswith((b"\xff\xd8\xff", b"\x89PNG", b"GIF8", b"BM")) and data[8:12] != b"WEBP":
+    if not _is_picture(data):
         return None
     for size, quality in ((600, 80), (520, 75), (440, 70), (360, 65), (240, 60)):
         if magick():
@@ -142,13 +144,64 @@ def cover(data):
         if not small:
             return None
         if len(small) <= MOST_BYTES:
-            kind = "png" if small.startswith(b"\x89PNG") else "jpeg"
-            return f"data:image/{kind};base64,{base64.b64encode(small).decode()}"
+            return _address(small)
     return None
 
 
-def _square(data, size):
-    """The square to cut out, never larger than the picture is."""
-    sides = re.fullmatch(rb"(\d+) (\d+)", (_run([*magick(), "-", "-format", "%w %h", "info:"], data) or b"").strip())
-    side = min(size, *map(int, sides.groups())) if sides else size
-    return f"{side}x{side}"
+def _is_picture(data):
+    return data.startswith((b"\xff\xd8\xff", b"\x89PNG", b"GIF8", b"BM")) or data[8:12] == b"WEBP"
+
+
+def _address(data):
+    kind = "png" if data.startswith(b"\x89PNG") else "webp" if data[8:12] == b"WEBP" else "jpeg"
+    return f"data:image/{kind};base64,{base64.b64encode(data).decode()}"
+
+
+# ---- the wallpaper
+
+FILMS = (".mp4", ".m4v", ".mov", ".webm", ".mkv", ".avi")
+SIDE = 1280      # dots along the longer side: it lies dimmed behind the page
+STEPS = ((78, SIDE), (62, SIDE), (46, SIDE), (46, 960), (38, 640))      # quality and side, the best first
+_made = {}      # the last few: people go back and forth between themes, and a theme puts a new copy of its picture there every time
+
+
+def wallpaper(path):
+    """The desktop's picture in a data address, small enough for a push. Of a film it is the first picture. None when there
+    is nothing here that can make a picture smaller."""
+    data = None
+    if path.suffix.lower() in FILMS:
+        data = first(["ffmpeg"]) and _run(["ffmpeg", "-v", "error", "-i", str(path), "-frames:v", "1", "-f", "image2", "-c:v", "png", "pipe:1"])
+    elif path.stat().st_size < 80_000_000:
+        data = path.read_bytes()
+    if not data or not _is_picture(data):
+        return None
+    name = hashlib.blake2b(data).digest()
+    if name not in _made:
+        small = _smaller(data)
+        if not small:
+            return None
+        while len(_made) >= 12:
+            _made.pop(next(iter(_made)))
+        _made[name] = small
+    return _made[name]
+
+
+def _smaller(data):
+    if magick():
+        small = _run([*magick(), "-define", f"jpeg:size={2 * SIDE}x{2 * SIDE}", "-[0]", "-auto-orient", "-sample", f"{2 * SIDE}x{2 * SIDE}>", "-resize", f"{SIDE}x{SIDE}>", "-strip", "-depth", "8", "ppm:-"], data)
+        shrink = lambda kind, quality, side: _run([*magick(), "ppm:-", "-resize", f"{side}x{side}>", "-quality", str(quality), kind + ":-"], small)      # noqa: E731
+        kinds = ("webp", "jpeg")      # not every ImageMagick writes WebP
+    elif first(["ffmpeg"]):
+        small, kinds = data, ("mjpeg",)
+        shrink = lambda kind, quality, side: _run(["ffmpeg", "-v", "error", "-i", "pipe:0", "-vf", f"scale='min({side},iw)':'min({side},ih)':force_original_aspect_ratio=decrease", "-frames:v", "1",      # noqa: E731
+                                                   "-q:v", str((100 - quality) // 5), "-f", "image2", "-c:v", kind, "pipe:1"], small)
+    else:
+        return None
+    if not small:
+        return None
+    with ThreadPoolExecutor(len(STEPS)) as pool:      # all at once: somebody just changed the desktop and is looking
+        for kind in kinds:
+            for done in pool.map(lambda step: shrink(kind, *step), STEPS):
+                if done and len(done) <= MOST_BYTES:
+                    return _address(done)
+    return None

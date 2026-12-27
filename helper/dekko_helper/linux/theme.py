@@ -1,7 +1,8 @@
-"""The desktop's colours, so that the phone can wear them too.
+"""The desktop's colours and its wallpaper, so that the phone can wear them too.
 
 Read from Omarchy's current theme, or from what pywal and wallust write. Any other tool can write the same small file:
-~/.config/dekko/theme.json with "background", "foreground" and whichever of the other names it has.
+~/.config/dekko/theme.json with "background", "foreground" and whichever of the other names it has. The wallpaper is
+Omarchy's as well, or the picture ~/.config/dekko/wallpaper is or points to.
 """
 import json
 import os
@@ -13,8 +14,12 @@ NAMES = ("background", "foreground", "accent", "red", "orange", "yellow", "green
 TERMINAL = {"red": "color1", "green": "color2", "yellow": "color3", "accent": "color4", "purple": "color5", "cyan": "color6"}
 
 
+def _state():
+    return Path(os.environ.get("XDG_STATE_HOME") or "~/.local/state").expanduser()
+
+
 def _places():
-    state = Path(os.environ.get("XDG_STATE_HOME") or "~/.local/state").expanduser()
+    state = _state()
     config = Path(os.environ.get("XDG_CONFIG_HOME") or "~/.config").expanduser()
     cache = Path(os.environ.get("XDG_CACHE_HOME") or "~/.cache").expanduser()
     return [Path("~/.config/dekko/theme.json").expanduser(), state / "omarchy/current/theme/colors.toml", config / "omarchy/current/theme/colors.toml",
@@ -29,9 +34,27 @@ def _values(path):
     return {**found, **found.get("special", {}), **found.get("colors", {})}
 
 
+def folders():
+    """Where a change can happen. Omarchy puts a new folder in place of the old one, so the one above it counts too."""
+    places = [path.parent for path in _places()]
+    return [*places, *(folder.parent for folder in places if folder.name == "theme")]
+
+
 def stamp():
-    """Changes whenever the theme does. Cheap enough to ask every two seconds."""
-    for path in _places():
+    """Changes whenever the theme does."""
+    return _stamp(_places())
+
+
+def wallpaper():
+    """The file with the wallpaper and a stamp that changes whenever it does, or two times None."""
+    config = Path(os.environ.get("XDG_CONFIG_HOME") or "~/.config").expanduser()
+    places = [Path("~/.config/dekko/wallpaper").expanduser(), _state() / "omarchy/current/background", config / "omarchy/current/background"]
+    now = _stamp(places)
+    return (Path(now[0]).resolve(), now) if now else (None, None)
+
+
+def _stamp(places):
+    for path in places:
         try:
             found = path.stat()
         except OSError:

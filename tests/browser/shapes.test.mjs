@@ -178,6 +178,16 @@ for (const [name, width, height, half] of [['lying', 1024, 768, [512, 0, 512, 76
       await flick(other.frame, -120);
       await icons.tab.waitForTimeout(450);
     }
+    await icons.tab.evaluate(() => { const canvas = document.createElement('canvas'); canvas.getContext('2d').fillRect(0, 0, 300, 150); window.demo.mac.push('wallpaper', canvas.toDataURL('image/png')); });
+    for (const side of ['music', 'agents']) {      // one wallpaper goes through both halves
+      await isBeside(icons, side);
+      const other = await besideOf(icons), shown = () => other.frame.evaluate(() => [document.documentElement.classList.contains('walled') ? getComputedStyle(document.getElementById('wall')).display : 'none', getComputedStyle(document.body).backgroundColor]);
+      if (side === 'agents') await until(async () => (await shown()).join() === 'none,rgba(0, 0, 0, 0)', 'a half that lets it through');
+      if (side === 'music') await flick(other.frame, -120);
+    }
+    await icons.tab.evaluate(() => window.demo.mac.push('wallpaper', false));
+    await isBeside(icons, 'agents');
+    for (const next of ['standby', 'tasks', 'music']) { await flick((await besideOf(icons)).frame, -120); await isBeside(icons, next); await icons.tab.waitForTimeout(450); }
     await isBeside(icons, 'music');      // once round
     const covered = await icons.frame.evaluate(([left, top]) => [...document.querySelectorAll('#deck .icon, #dock')].filter((node) => { const box = node.getBoundingClientRect(); return left ? box.right > left : box.bottom > top; }).length, half);
     assert.equal(covered, 0, 'icons under the other half');

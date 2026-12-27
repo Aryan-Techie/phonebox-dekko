@@ -80,5 +80,5 @@ KINDS.forEach((kind) => panel.on(kind, (value) => {
   latest[kind] = value;
   hosted.forEach((item) => { if (item.told) sendData(item, kind); });
 }));
-onPush('theme', () => hosted.forEach((item) => sendData(item, 'push')));   // also while out of sight, so that none comes in in the wrong colours
+for (const look of ['theme', 'wallpaper']) onPush(look, () => hosted.forEach((item) => sendData(item, 'push')));   // also while out of sight, so that none comes in in the wrong colours
 onVisible(tellVisible);

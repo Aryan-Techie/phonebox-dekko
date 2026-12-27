@@ -53,6 +53,7 @@ PhoneBox keeps the page on screen and its neighbours alive. So:
 - **Controls and Standby** are frames inside Shortcuts, since PhoneBox only knows left and right. `shared/inside.js` hands them the same bridge and tells each one with a real `true` or `false` whether it is on screen, and `layers.js` moves them with the finger.
 - **The other half of a tablet** is made the same way: `shared/beside.js` puts Tasks, Music, Agents or Standby in a frame beside Shortcuts, and Tasks beside Music. A phone builds none of these frames.
 - **Colours** are CSS variables. `theme.js` sets them from a theme's background, foreground and accents and mixes the shades between, so a page names a role (`--card`, `--text-2`) and never a colour.
+- **The wallpaper** is one still picture behind the page, never blurred live. `theme.js` looks at it in 24 by 12 spots and lets as much of it through as leaves every word a contrast of 4.5 to 1, or nine tenths of what the theme itself has if that is less. Cards let a third of it through; what has to cover something uses `--solid`.
 
 ## Values
 
@@ -70,6 +71,7 @@ PhoneBox keeps the page on screen and its neighbours alive. So:
 | `dekko-dnd`, `dekko-recording`, `dekko-lyrics` | How these three are |
 | `dekko-ran` | `{ id, ok }`: a command has ended |
 | `dekko-theme` | The desktop's colours, on Windows and Linux |
+| `dekko-wallpaper` | The desktop's wallpaper, on Linux: at most 1280 pixels wide, under 64 KB |
 | `dekko-notify` | A [popup](CONFIGURATION.md#your-own-popups) |
 | `dekko-go` | `{ to }`: a page, `next` or `previous` |
 
@@ -91,7 +93,7 @@ PhoneBox gives only the last part of a session's folder. So the helper asks the 
 
 On a Mac it waits for macOS to say that an app opened, the lock changed or a sound device came. Only a few things have to be asked for: tabs every 4 s and only while that browser is in front, the song from PhoneBox and the microphone and camera every 2 s. With nobody at the Mac and the phone for two minutes it slows down to one look every 10 s. With no phone connected it only asks for the phone, every 10 s, on every system, and neither Todoist nor your calendars are read.
 
-On Linux it listens to the window manager (Hyprland's, Sway's or niri's socket, or KDE and GNOME, see below) and the sound server, and every 2 s asks PhoneBox for the song and looks whether the screen is locked, the camera is open and the theme is another one. The sound server says when an app starts to record, and the desktop itself says when nobody has touched it for a while (`idle.py`, a few lines of Wayland, or a question to GNOME). On a laptop with Omarchy that takes 0.4 % of one processor core and 27 MB of memory.
+On Linux it listens to the window manager (Hyprland's, Sway's or niri's socket, or KDE and GNOME, see below) and the sound server, and every 2 s asks PhoneBox for the song and looks whether the screen is locked and the camera is open. The kernel says when a file of the theme changes (`folders.py`), so the phone has the new colours before the desktop has finished its own change. The sound server says when an app starts to record, and the desktop itself says when nobody has touched it for a while (`idle.py`, a few lines of Wayland, or a question to GNOME). On a laptop with Omarchy that takes 0.4 % of one processor core and 27 MB of memory.
 
 KDE's window manager answers no questions about windows, but it runs small scripts, and those see and do everything. So Dekko hands it one over the desktop's message bus (`bus.py`, D-Bus as far as it is needed here), and the script calls Dekko back with the list. A tap loads a script, waits for the list and takes the script out again, in about 20 ms. For the watcher one stays, and speaks when a window comes, goes or gets the keyboard. When nobody has answered it six times, it stops listening by itself, so that nothing goes on running after Dekko has left.
 

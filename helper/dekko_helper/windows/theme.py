@@ -12,6 +12,11 @@ def _value(place, name):
         return None
 
 
+def wallpaper():
+    """Not on Windows yet."""
+    return None, None
+
+
 def stamp():
     """Changes whenever the colours do."""
     return _value(CURRENT + r"\Themes\Personalize", "AppsUseLightTheme"), _value(CURRENT + r"\Explorer\Accent", "AccentPalette")

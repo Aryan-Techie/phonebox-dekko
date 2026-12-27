@@ -5,7 +5,7 @@
 /* ---- sessions. The headline is the answer: somebody waits, something works, all is done */
 
 #sessions { display: flex; flex-direction: column; }
-#sessions::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: .8rem; background: linear-gradient(var(--card-clear), var(--card) 75%); pointer-events: none; }
+#sessions::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: .8rem; background: linear-gradient(var(--card-clear), var(--solid) 75%); pointer-events: none; }
 #sessions header { flex: none; display: flex; align-items: center; padding: .38rem .44rem .14rem; color: var(--now, var(--text-3)); }
 #sessions .waits { --now: var(--orange); }
 #sessions .works { --now: var(--blue); }
@@ -39,7 +39,7 @@
 @keyframes turn { to { transform: rotate(360deg); } }
 .waits .turn .whole, .done .turn .whole, .failed .turn .whole { opacity: 1; }
 .waits .turn .part, .done .turn .part, .failed .turn .part, .rests .turn { display: none; }
-.badge { position: absolute; right: -.07rem; bottom: -.07rem; display: grid; place-items: center; width: .36rem; height: .36rem; border: .045rem solid var(--card); border-radius: 50%; background: var(--now); color: #fff; }
+.badge { position: absolute; right: -.07rem; bottom: -.07rem; display: grid; place-items: center; width: .36rem; height: .36rem; border: .045rem solid var(--solid); border-radius: 50%; background: var(--now); color: #fff; }
 .badge .glyph { font-size: .24rem; stroke-width: 4; }
 
 .words { flex: 1; min-width: 0; }
@@ -80,7 +80,7 @@
 /* ---- limits: a card for each account, a ring for each of its windows */
 
 #limits { display: grid; grid-auto-rows: minmax(2.93rem, 1fr); grid-gap: var(--gap); border-radius: var(--radius); }
-.account { display: flex; flex-direction: column; padding: .3rem .4rem .3rem; background: linear-gradient(155deg, var(--glow), var(--card) 62%), var(--card); }
+.account { display: flex; flex-direction: column; padding: .3rem .4rem .3rem; background: linear-gradient(155deg, var(--glow), var(--card-clear) 62%), var(--card); }
 .account header { flex: none; display: flex; align-items: center; min-width: 0; }
 .account header .glyph { flex: none; margin-right: .14rem; font-size: .42rem; color: var(--tint); }
 .account header b { flex: 0 1 auto; font-size: .4rem; font-weight: 700; letter-spacing: -.02em; }
@@ -95,7 +95,7 @@
 .ring .track { opacity: .2; }
 .ring .used { stroke-linecap: round; transition: stroke-dashoffset .8s var(--glide); }
 .ring .pace { stroke: rgb(var(--ink)); stroke-width: 2.6; stroke-linecap: round; }
-.ring .cut { stroke: var(--card); stroke-width: 7; }
+.ring .cut { stroke: var(--solid); stroke-width: 7; }
 .ring b { position: absolute; left: 0; right: 0; top: 0; bottom: 0; display: flex; align-items: center; justify-content: center; font-size: calc(var(--ring) * .3); font-weight: 700; letter-spacing: -.035em; color: var(--text); font-variant-numeric: tabular-nums; }
 .ring small { margin: .1em 0 0 .06em; font-size: .46em; font-weight: 600; letter-spacing: 0; color: var(--text-2); }
 .about { min-width: 0; max-width: 100%; margin-top: .16rem; }

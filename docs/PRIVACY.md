@@ -47,7 +47,7 @@ The logs hold error texts. They do not record what you opened, played or typed.
 - **Meetings:** title, times, the name and colour of the calendar or group, and in the popup the place
 - **Microphone and camera:** whether one is in use, and the name of the app that listens. Never what is said or seen: the light does not open them. The one part that can is the screen recorder, which is off until you turn it on and records only after a tap on *Record*
 - **AI sessions and limits:** PhoneBox finds them on the computer and gives them to every page, whether Dekko's Agents page is on or not: the name and folder of the project, the agent and its model, what it does or waits for, and how much of your limits is used. If the Agents page is on, Dekko adds the name of the repository, the branch and the folder, such as `~/code/garden`; `agents.branch: "never"` leaves them out. PhoneBox asks Claude, Codex and other providers for the limits, with the sign-in you have on the computer
-- **The rest:** sound outputs, the song and its cover, your theme, how a command ended, and PhoneBox's own readings
+- **The rest:** sound outputs, the song and its cover, your theme, on Linux your wallpaper unless `wallpaper` is `false`, how a command ended, and PhoneBox's own readings
 
 It does not get the addresses of your shortcuts, your commands, the links your meetings are joined with, Todoist ids, the paths of your notes, or any token.
 

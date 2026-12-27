@@ -27,7 +27,7 @@ A tile can run a command of yours, a shortcut from Apple's Shortcuts app, or ope
 
 <img src="media/loop-themes.webp" width="620" alt="The page changes from black to Tokyo Night, Gruvbox, Rosé Pine and Latte">
 
-Black by default. Or Tokyo Night, Catppuccin, Gruvbox, Nord, Rosé Pine, Everforest, Kanagawa, Latte, or a few colours of your own. On Linux the phone wears your desktop's theme: change it in Omarchy, and the phone changes too. pywal works as well. On Windows it follows light, dark and your accent colour.
+Black by default. Or Tokyo Night, Catppuccin, Gruvbox, Nord, Rosé Pine, Everforest, Kanagawa, Latte, or a few colours of your own. On Linux the phone wears your desktop's theme and your wallpaper, dimmed so that every word stays easy to read: change them in Omarchy, and the phone changes at the same moment. pywal's colours work as well. On Windows it follows light, dark and your accent colour.
 
 ## Controls
 

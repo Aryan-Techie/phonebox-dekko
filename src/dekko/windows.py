@@ -39,6 +39,7 @@ DEFAULTS = {
 SCREENSHOTS = ("system",)
 TASKS_FROM = ("todoist", "notes")
 THEMES = ("desktop",)
+WALLPAPERS = False
 MAY_ASK = ("If Windows asks whether networks may access PhoneBox, press Allow. After a Cancel it never asks again: then tick PhoneBoxAgent in "
            "Windows Security > Firewall & network protection > Allow an app through firewall.")
 
@@ -93,6 +94,10 @@ def first_config():
 def colours():
     """Windows' own, or None."""
     return theme.read()
+
+
+def wallpaper():
+    """Only on Linux."""
 
 
 def installed_apps():

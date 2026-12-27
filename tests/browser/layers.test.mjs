@@ -265,4 +265,79 @@ describe('Themes', { concurrency: 3 }, () => {
     await until(async () => (await look(shortcuts))[0] === own[0], 'Dekko\'s own colours');
     assert.deepEqual(await look(shortcuts), own);
   }));
+
+  // ---- the desktop's wallpaper
+
+  /** A picture of these colours side by side. */
+  const picture = (page, ...colours) => page.evaluate((all) => {
+    const canvas = document.createElement('canvas'), pen = canvas.getContext('2d');
+    [canvas.width, canvas.height] = [640, 360];
+    all.forEach((colour, i) => { pen.fillStyle = colour; pen.fillRect(i * 640 / all.length, 0, 640 / all.length, 360); });
+    return canvas.toDataURL('image/jpeg', .9);
+  }, colours);
+  const push = (deck, key, value) => deck.tab.evaluate(([name, data]) => window.demo.mac.push(name, data), [key, value]);
+  const strength = (page) => page.evaluate(() => { const shown = document.querySelector('#wall i.on'); return shown ? Number(getComputedStyle(shown).opacity) : 0; });
+  const settled = async (page) => { let last = -1; await until(async () => { const now = await strength(page), same = now === last && now > 0; last = now; return same; }, 'the wallpaper'); };
+
+  /** What a screenshot shows between the words: the contrast of the page's ink, and of the paler one, with every dot of it. */
+  async function contrasts(deck, page, where) {
+    await page.addStyleTag({ content: '#desk, #standby, #tasks { color: transparent !important; } #desk *, #standby *, #tasks * { visibility: hidden !important; } .card, #dock { visibility: visible !important; }' });
+    const box = await page.locator(where).first().boundingBox(), shot = (await deck.tab.screenshot({ clip: { x: box.x + 30, y: box.y + 12, width: box.width - 60, height: box.height - 24 } })).toString('base64');
+    return page.evaluate(async (data) => {
+      const image = new Image();
+      image.src = 'data:image/png;base64,' + data;
+      await image.decode();
+      const canvas = document.createElement('canvas'), pen = canvas.getContext('2d');
+      [canvas.width, canvas.height] = [image.width, image.height];
+      pen.drawImage(image, 0, 0);
+      const dots = pen.getImageData(0, 0, image.width, image.height).data;
+      const glare = (c) => c.reduce((sum, v, i) => { v /= 255; return sum + (v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4) * [.2126, .7152, .0722][i]; }, 0);
+      const probe = document.body.appendChild(document.createElement('b'));
+      const ink = (name) => { probe.style.color = `var(${name})`; const [r, g, b, a = 1] = getComputedStyle(probe).color.match(/[\d.]+/g).map(Number); return { rgb: [r, g, b], a }; };
+      const least = ({ rgb, a }) => {
+        let low = 99;
+        for (let i = 0; i < dots.length; i += 4 * 97) {
+          const under = [dots[i], dots[i + 1], dots[i + 2]], [x, y] = [glare(under), glare(rgb.map((v, k) => v * a + under[k] * (1 - a)))].sort((p, q) => p - q);
+          low = Math.min(low, (y + .05) / (x + .05));
+        }
+        return low;
+      };
+      return [least(ink('--text')), least(ink('--text-2'))];
+    }, shot);
+  }
+
+  for (const [name, theme] of [['dark', { background: '#1a1b26', foreground: '#c0caf5' }], ['light', { background: '#eff1f5', foreground: '#4c4f69' }], ['Dekko\'s own', false]]) {
+    it(`a wallpaper leaves every word easy to read: ${name}`, () => withDeck(browser, { page: 'shortcuts' }, async (deck) => {
+      const page = await deck.frame('shortcuts');
+      await push(deck, 'theme', theme);
+      await deck.tab.waitForTimeout(200);
+      const own = { page: (await contrasts(deck, page, '#deck'))[0], card: (await contrasts(deck, page, '#dock'))[1] }, enough = (contrast) => Math.min(4.5, contrast * .9) - .1;
+      for (const colours of [['#ffffff'], ['#000000'], ['#ffffff', '#000000', '#ff2020', '#20ff20', '#2020ff']]) {
+        await push(deck, 'wallpaper', await picture(page, ...colours));
+        await deck.tab.waitForTimeout(150);
+        await settled(page);
+        assert.ok(await strength(page) >= .14, 'it can be seen');
+        const [text] = await contrasts(deck, page, '#deck'), [, pale] = await contrasts(deck, page, '#dock');
+        assert.ok(text >= enough(own.page), `${colours}: ${text.toFixed(2)} on the page, ${own.page.toFixed(2)} without`);
+        assert.ok(pale >= enough(own.card), `${colours}: ${pale.toFixed(2)} on a card, ${own.card.toFixed(2)} without`);
+      }
+    }));
+  }
+
+  it('a wallpaper is behind every page but Music, comes in while a page is out of sight, and goes again', () => withDeck(browser, { page: 'shortcuts' }, async (deck) => {
+    const shortcuts = await deck.frame('shortcuts'), count = (page) => page.evaluate(() => document.querySelectorAll('#wall i').length);
+    assert.equal(await count(shortcuts), 0);
+    await push(deck, 'wallpaper', await picture(shortcuts, '#204060'));
+    await settled(shortcuts);
+    for (const name of ['tasks', 'standby']) await until(async () => await count(await deck.frame(name)) === 1, name);
+    assert.equal(await (await deck.frame('music')).evaluate(() => document.querySelectorAll('#wall').length), 0);
+    await push(deck, 'wallpaper', await picture(shortcuts, '#602040'));
+    await until(async () => await count(shortcuts) === 1 && await shortcuts.evaluate(() => document.querySelector('#wall i').classList.contains('on')), 'only the new one stays');
+    for (const wrong of ['https://example.com/a.jpg', 'data:image/svg+xml;base64,AAAA', 7, false]) {
+      await push(deck, 'wallpaper', await picture(shortcuts, '#204060'));
+      await until(() => shortcuts.evaluate(() => document.documentElement.classList.contains('walled')), 'a wallpaper');
+      await push(deck, 'wallpaper', wrong);
+      await until(async () => await strength(shortcuts) === 0 && !await shortcuts.evaluate(() => document.documentElement.classList.contains('walled')), `none for ${wrong}`);
+    }
+  }));
 });

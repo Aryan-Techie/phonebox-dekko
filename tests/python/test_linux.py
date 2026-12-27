@@ -1,5 +1,6 @@
 """Dekko for Linux against stand-ins for PhoneBox, Hyprland and the desktop's programs, so it runs on any computer. What
 it does on a real one is in docs/TESTING.md."""
+import base64
 import copy
 import io
 import json
@@ -453,6 +454,12 @@ class Taps(OnLinux):
             self.screen.locked = True
             colours.write_text('background = "#eff1f5"\nforeground = "#4c4f69"\n')
             self.assertTrue(until(lambda: self.pushed("locked") is True and self.pushed("theme")["background"] == "#eff1f5"))
+            if sys.platform == "linux":      # the kernel tells: no look every two seconds is as quick
+                for colour in ("#102030", "#203040", "#304050"):
+                    began = time.monotonic()
+                    colours.write_text(f'background = "{colour}"\nforeground = "#4c4f69"\n')
+                    self.assertTrue(until(lambda: self.pushed("theme")["background"] == colour))      # noqa: B023
+                    self.assertLess(time.monotonic() - began, .8)
             asked = len(self.box.asked)
             time.sleep(3)
             self.assertLess(len(self.box.asked) - asked, 6, "it asks too often")
@@ -587,6 +594,48 @@ class Parts(unittest.TestCase):
         self.write("state/omarchy/current/theme/colors.toml", 'mode = "dark"\nbackground = "#1a1b26"\nforeground = "#a9b1d6"\naccent = "#7aa2f7"\nmagenta = "#ad8ee6"\nred = "javascript:"\n')
         self.assertEqual(theme.read(), {"background": "#1a1b26", "foreground": "#a9b1d6", "accent": "#7aa2f7", "purple": "#ad8ee6"})
         self.assertNotEqual(theme.stamp(), before)
+
+    def test_wallpaper(self):
+        self.assertEqual(theme.wallpaper(), (None, None))
+        link = self.path / "state/omarchy/current/background"
+        for name in ("hills.jpg", "sea.jpg"):
+            picture = self.write(f"pictures/{name}", name)
+            link.parent.mkdir(parents=True, exist_ok=True)
+            link.unlink(missing_ok=True)
+            link.symlink_to(picture)
+            path, stamp = theme.wallpaper()
+            self.assertEqual(path, picture.resolve())
+        link.unlink()
+        link.symlink_to(self.path / "pictures/hills.jpg")
+        self.assertNotEqual(theme.wallpaper()[1], stamp)
+        self.assertIn(link.parent, theme.folders())
+        self.assertIn(link.parent / "theme", theme.folders())
+        own = self.write(".config/dekko/wallpaper", "the one somebody chose for the phone goes first")
+        self.assertEqual(theme.wallpaper()[0], own.resolve())
+
+    def test_wallpaper_is_made_small(self):
+        small, large = b"RIFF1234WEBP", b"RIFF1234WEBP" + bytes(pictures.MOST_BYTES)
+        photo = self.write("photo.jpg", "")
+        photo.write_bytes(b"\xff\xd8\xff" + bytes(100))
+        asked = []
+
+        def run(words, data=None):
+            asked.append(words)
+            if "ppm:-" == words[-1]:
+                return b"P6"
+            return large if words[words.index("-quality") + 1] in ("78", "62") else small + words[words.index("-quality") + 1].encode()
+        with mock.patch.object(pictures, "magick", lambda: ["magick"]), mock.patch.object(pictures, "_run", run), mock.patch.object(pictures, "_made", {}):
+            address = pictures.wallpaper(photo)
+            self.assertEqual(base64.b64decode(address.split("base64,")[1]), small + b"46", "the best one that fits")
+            self.assertTrue(address.startswith("data:image/webp;base64,"))
+            times = len(asked)
+            copy = self.write("copy/photo.jpg", "")
+            copy.write_bytes(photo.read_bytes())
+            self.assertEqual(pictures.wallpaper(copy), address)
+            self.assertEqual(len(asked), times, "made twice, though it is the same picture")
+            self.assertIsNone(pictures.wallpaper(self.write("words.jpg", "not a picture")))
+        with mock.patch.object(pictures, "first", lambda *_: None):
+            self.assertIsNone(pictures.wallpaper(photo), "nothing here can make it small")
 
     def test_calls_in_a_calendar(self):
         feed = ("BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nSUMMARY:Design review\r\nDESCRIPTION:Join here: https://meet.goo\r\n gle.com/abc-defg-hij\\nBring notes\r\nEND:VEVENT\r\n"

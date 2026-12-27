@@ -8,7 +8,7 @@
 
 .pane { display: flex; flex-direction: column; }
 /* the fade at the bottom is a plain cover: a mask makes a page stutter while it slides in */
-.pane::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: .8rem; background: linear-gradient(var(--card-clear), var(--card) 75%); pointer-events: none; }
+.pane::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: .8rem; background: linear-gradient(var(--card-clear), var(--solid) 75%); pointer-events: none; }
 
 .pane header { flex: none; display: flex; align-items: center; padding: .38rem .44rem .14rem; }
 .pane h1 { font-size: .58rem; font-weight: 800; letter-spacing: -.025em; line-height: 1; }

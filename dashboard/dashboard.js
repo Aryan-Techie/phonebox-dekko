@@ -363,7 +363,7 @@ function themes() {
 function drawParts() {
   const on = (path, ...more) => (get(path) ? more : []);
   redraw($('parts'), () => $('parts').replaceChildren(
-    section('Colours', themes()),
+    section('Colours', themes(), state.wallpapers && get('theme') === 'desktop' ? flick('wallpaper', 'Wallpaper', 'Your desktop’s own, dimmed behind every page') : ''),
     section('Tasks', flick('tasks.enabled', 'Tasks page', state.linux ? 'From Todoist, or from your own notes' : 'From Todoist, Apple’s Reminders, or your own notes', drawParts), ...on('tasks.enabled',
       choice('tasks.from', 'Your tasks are in', [['todoist', 'Todoist'], ...(state.linux ? [] : [['reminders', 'Apple’s Reminders']]), ['notes', 'My notes']], () => { if (get('tasks.from') === 'notes' && !get('tasks.notes') && state.vaults[0]) set('tasks.notes', state.vaults[0]); drawParts(); }),
       { notes: whereNotes, reminders: lists, todoist: token }[get('tasks.from')]?.())),

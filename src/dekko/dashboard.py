@@ -50,14 +50,14 @@ class Dashboard:
         apps = computer.installed_apps()
         return {"version": __version__, "config": raw, "defaults": config.DEFAULTS, "stamp": stamp(), "file": installer.tilde(config.CONFIG_FILE), "apps": apps,
                 "glyphs": icons.TILE_GLYPHS, "most": {"grid": config.GRID_MAX, "dock": config.DOCK_MAX},
-                "computer": computer.NAME, "linux": computer.NAME != "Mac", "mayAsk": computer.MAY_ASK, "iconFiles": sorted(icons.FILE_TYPES), "themes": looks(),
+                "computer": computer.NAME, "linux": computer.NAME != "Mac", "mayAsk": computer.MAY_ASK, "iconFiles": sorted(icons.FILE_TYPES), "themes": looks(), "wallpapers": computer.WALLPAPERS,
                 "installed": installer.STATE_FILE.exists(), "token": installer.TOKEN_FILE.exists(), "connected": self._connected(),
                 "vaults": [installer.tilde(Path(vault)) for vault in notes.vaults()]}
 
     def preview(self, asked):
         chosen = config.check(asked["config"])
         pictures = self._pictures(chosen)
-        page = demo.render({**chosen, "theme": computer.colours() or "dekko"} if chosen["theme"] == "desktop" else chosen, pictures)
+        page = demo.render_own(chosen, pictures)
         name = secrets.token_urlsafe(16)
         self.previews = {**dict(list(self.previews.items())[-2:]), name: page}
         return {"page": name, "tasks": chosen["tasks"]["enabled"], "agents": chosen["agents"]["enabled"], "pictures": pictures, "building": not self.ready.is_set()}

@@ -32,6 +32,7 @@ DEFAULTS = {
     "locale": "en-GB",
     "font": None,
     "theme": "dekko",
+    "wallpaper": False,
     "browsers": ["Google Chrome"],
     "shortcuts": {"grid": [], "dock": []},
     "tasks": {"enabled": False, "from": "todoist", "notes": None, "lists": []},

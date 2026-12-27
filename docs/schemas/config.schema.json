@@ -64,6 +64,11 @@
         }
       ]
     },
+    "wallpaper": {
+      "type": "boolean",
+      "default": false,
+      "description": "With the theme \"desktop\" on Linux: the computer's wallpaper, dimmed, behind every page. On there unless you say false."
+    },
     "browsers": {
       "type": "array",
       "minItems": 1,

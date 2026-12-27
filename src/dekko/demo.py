@@ -17,7 +17,7 @@ def build(out=None, file=None):
     out = Path(out or (ROOT / "build" if (ROOT / ".git").exists() else computer.CACHE) / "demo.html")
     if file:      # somebody's own settings, still on an invented computer
         chosen = config.load(file)
-        html = render({**chosen, "theme": computer.colours() or "dekko"} if chosen["theme"] == "desktop" else chosen, icons.pictures(chosen, folder=config.ICONS_DIR))
+        html = render_own(chosen, icons.pictures(chosen, folder=config.ICONS_DIR))
     else:
         chosen = config.check(json.loads(source("config.json")))
         html = render(chosen, icons.pictures(chosen, folder=DEMO_DIR / "icons"))
@@ -26,7 +26,14 @@ def build(out=None, file=None):
     return out
 
 
-def render(chosen, pictures, songs=()):
+def render_own(chosen, pictures):
+    """Somebody's own settings, in the colours and before the wallpaper their desktop has right now."""
+    if chosen["theme"] != "desktop":
+        return render(chosen, pictures)
+    return render({**chosen, "theme": computer.colours() or "dekko"}, pictures, wallpaper=computer.wallpaper() if chosen["wallpaper"] else None)
+
+
+def render(chosen, pictures, songs=(), wallpaper=None):
     """The whole demo as one HTML text, with these settings and icons. The settings page shows it as its preview."""
     roboto = "data:font/woff2;base64," + base64.b64encode((DEMO_DIR / "roboto.woff2").read_bytes()).decode()
     font_face = '@font-face { font-family: "Dekko Demo"; font-weight: 100 900; src: url(dekko:font) format("woff2"); }\n'      # panel.js puts it in
@@ -42,7 +49,7 @@ def render(chosen, pictures, songs=()):
         "__PAGES__": pages.script_json({name: built[name] for name in settings.PAGE_TITLES if name in built}),
         "__SHORTCUTS__": pages.script_json([item["id"] for item in settings.wanted(chosen, built)["shortcuts"]]),
         "__THEMES__": pages.script_json(pages.themes()),
-        "__MAC__": source("mac.js").replace("__COMMANDS__", commands).replace("__UNDATED__", pages.script_json(chosen["tasks"]["from"] != "todoist")).replace("__COVERS__", pages.script_json(covers)).replace("__SONGS__", pages.script_json(list(songs))),
+        "__MAC__": source("mac.js").replace("__COMMANDS__", commands).replace("__UNDATED__", pages.script_json(chosen["tasks"]["from"] != "todoist")).replace("__COVERS__", pages.script_json(covers)).replace("__SONGS__", pages.script_json(list(songs))).replace("__WALLPAPER__", pages.script_json(wallpaper)),
         "__PANEL__": source("panel.js"),
     }
     # one pass, so that nothing in a user's own names is taken for a place to fill

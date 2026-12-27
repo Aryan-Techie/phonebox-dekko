@@ -9,6 +9,7 @@ const SONGS = __SONGS__.concat([   // before these, the songs tools/pictures.py 
   { title: 'Night Bus Home', artist: 'Juniper Statica', album: 'Last Stop, First Light', durMs: 243000, cover: COVERS.bus },
 ]);
 
+const WALLPAPER = __WALLPAPER__;   // of the desktop, in a preview of somebody's own settings
 const COMMANDS = __COMMANDS__;   // shortcuts that run something and come to an end
 const UNDATED = __UNDATED__;     // the tasks are from notes or Apple's Reminders: the second list has only those without a day
 
@@ -91,6 +92,7 @@ const mac = {
     this.push('live', this.live);
     this.push('away', false);
     this.push('recording', { on: false });
+    if (WALLPAPER) this.push('wallpaper', WALLPAPER);
     this.push('checkouts', { 501: { repo: 'garden-planner', branch: 'main', folder: '~/code/garden-planner' }, 503: { repo: 'recipe-site', branch: 'new-search', folder: '~/code/recipe-site' }, 504: { repo: 'tide-clock', branch: 'moon-phase', folder: '~/code/tide-clock' } });
     this.push('tasks', this.tasks);
     const event = (n, calendar, colour, title, start, minutes, join) => ({ n, calendar, colour, title, start, end: start + minutes * MINUTE, allDay: false, join });

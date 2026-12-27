@@ -15,6 +15,7 @@
   --ink: 255, 255, 255;                /* what is drawn on the background, for use in rgba() */
   --bg: #000;
   --card: #1c1c1e;
+  --solid: var(--card);                /* the card's colour where nothing may shine through */
   --card-clear: rgba(28, 28, 30, 0);   /* the card, seen through: where a list fades out */
   --raised: #2c2c2e;
   --pressed: #3a3a3c;
@@ -67,6 +68,11 @@ body {
   font-family: __FONT__;
   -webkit-font-smoothing: antialiased;
 }
+
+/* the desktop's wallpaper (theme.js). It keeps still while a page moves, and is so faint that every word stays easy to read */
+#wall { position: fixed; left: 0; top: 0; z-index: -1; width: 100%; height: 100%; overflow: hidden; pointer-events: none; }
+#wall i { position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: center / cover; opacity: 0; transition: opacity .5s ease; }
+#wall i.on { opacity: var(--wall, 0); }
 
 h1, h2, p { margin: 0; font: inherit; }
 

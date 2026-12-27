@@ -1,9 +1,9 @@
 """The part that keeps running. It tells the phone what changed: open apps and sites, sound outputs, the lock, music and
-its cover, a microphone or camera in use, whether anybody is there, the desktop's colours.
+its cover, a microphone or camera in use, whether anybody is there, the desktop's colours and its wallpaper.
 
 It costs little because it mostly waits, with the ears of the system it runs on. The song is asked from PhoneBox every
-2 s, the lock and the theme are looked at along with it. With no phone connected, or with the screens off, it asks for next
-to nothing.
+2 s, the lock and, in case nothing told of it, the theme are looked at along with it. With no phone connected, or with the
+screens off, it asks for next to nothing.
 """
 import threading
 import time
@@ -31,6 +31,7 @@ class Watcher:
         self.windows, self.last_tap, self.ticks = [], time.monotonic(), 0
         self.song, self.song_is_music, self.cover_for, self.cover = "", False, "", None
         self.theme_stamp, self.recording = "", None
+        self.wallpaper_stamp, self.wallpaper_gone, self.wallpaper = "", None, None
         self.live, self.playing = {}, False
         self.checkouts, self.reads_checkouts = None, False
         standby = self.config["standby"]
@@ -51,7 +52,7 @@ class Watcher:
 
     def send_all(self):
         """Now and then everything goes out again, in case PhoneBox lost something."""
-        self.sent, self.theme_stamp = {}, ""
+        self.sent, self.theme_stamp, self.wallpaper_stamp = {}, "", ""
         self.send_lock()
         self.send_outputs()
         self.send_windows()
@@ -95,6 +96,7 @@ class Watcher:
     def send_theme(self):
         if self.config["theme"] != "desktop":
             return
+        self.send_wallpaper()
         stamp = theme.stamp()
         if stamp == self.theme_stamp:
             return
@@ -103,6 +105,32 @@ class Watcher:
             return
         self.theme_stamp = stamp
         self.send("theme", colours or False)      # False: Dekko's own
+
+    def send_wallpaper(self):
+        if not self.config["wallpaper"]:
+            return
+        path, stamp = theme.wallpaper()
+        if stamp == self.wallpaper_stamp:
+            self.wallpaper_gone = None
+            return
+        if not stamp and self.wallpaper_stamp:      # while a desktop puts a theme in place there is none for a moment
+            self.wallpaper_gone = self.wallpaper_gone or time.monotonic()
+            if time.monotonic() - self.wallpaper_gone < 1:
+                return self.soon("theme", 1)
+        self.wallpaper_stamp, self.wallpaper_gone = stamp, None
+        if not path:
+            self.wallpaper = None
+            return self.send("wallpaper", False)
+
+        def load():      # a large picture takes a moment
+            try:
+                small = pictures.wallpaper(path)
+            except OSError:      # it went away in this very moment
+                small = None
+            if self.wallpaper_stamp == stamp:      # else it is another one by now
+                self.wallpaper = small
+                ears.tell_watcher(b"wallpaper")
+        threading.Thread(target=load, daemon=True).start()
 
     def send_quiet(self):
         if self.config["controls"]["focusShortcut"]:
@@ -234,9 +262,9 @@ class Watcher:
     # ---- waiting
 
     def hear(self, what):
-        """A tap, or b"cover" from the thread that loads them."""
-        if what == b"cover":
-            return self.soon("cover", 0)
+        """A tap, or b"cover" or b"wallpaper" from the thread that loads them."""
+        if what in (b"cover", b"wallpaper"):
+            return self.soon(what.decode(), 0)
         self.last_tap = time.monotonic()
         self.soon("windows", .3)
         self.soon("windows again", 1.5)      # an app takes a moment to open or close
@@ -284,6 +312,10 @@ class Watcher:
             self.send_outputs()
         elif name == "cover":
             self.send("cover", self.cover)
+        elif name == "theme":
+            self.send_theme()
+        elif name == "wallpaper":
+            self.send("wallpaper", self.wallpaper or False)      # False: none
         elif name == "live":
             self.send_live()
             self.send_away()

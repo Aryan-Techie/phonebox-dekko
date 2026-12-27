@@ -34,7 +34,7 @@
 /* cards with pages: a sideways drag turns them */
 .pages { touch-action: pan-y; }
 #calendars .pages { height: 100%; }
-.sheet { position: absolute; left: 0; right: 0; top: 0; bottom: 0; background: var(--card); transition: transform .45s var(--glide); }
+.sheet { position: absolute; left: 0; right: 0; top: 0; bottom: 0; transition: transform .45s var(--glide); }
 .dragging .sheet { transition: none; }
 .sheet.away { visibility: hidden; }
 .dots { position: absolute; left: 0; right: 0; bottom: .14rem; display: flex; justify-content: center; opacity: 0; transition: opacity .6s ease; pointer-events: none; }
@@ -87,7 +87,7 @@
 #calendars header { flex: none; display: flex; align-items: baseline; justify-content: space-between; padding: .36rem .4rem .1rem; font-size: .26rem; font-weight: 600; color: var(--text-3); }
 #calendars header b { font-size: .3rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--red); }
 .events { flex: 1; min-height: 0; padding: 0 .24rem .5rem; }
-#calendars .sheet::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: .7rem; background: linear-gradient(var(--card-clear), var(--card) 80%); pointer-events: none; }
+#calendars .sheet::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: .7rem; background: linear-gradient(var(--card-clear), var(--solid) 80%); pointer-events: none; }
 .events h2 { padding: .2rem .16rem .07rem; font-size: .26rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--text-3); }
 .events h2:first-child { padding-top: .06rem; }
 .event { display: flex; align-items: center; padding: .13rem .16rem; border-radius: .22rem; transition: background .15s; }
