@@ -204,6 +204,7 @@ html:has(.light) { background: #fff; }
 .scale .lit rect { fill: var(--amber); }
 .asked .line { margin-top: 18px; font-size: 16px; color: var(--soft); }
 .asked .table, .asked table { max-width: 42rem; }
+.asked figure { max-width: 42rem; margin: 0; } .asked figure img { display: block; width: 100%; height: auto; border-radius: 18px; }
 
 /* ---- features: the phone stays beside the text and shows what it is about */
 .tour { --w: min(61vw, 118svh, 1500px); position: relative; background: var(--lit); transition: background-color .7s; }

@@ -128,6 +128,10 @@ html:has(.land:not(.ready)) { scroll-behavior: auto; }      /* who comes to /#in
 .land #said p::before { content: "“"; margin-left: -.42em; } .land #said p::after { content: "”"; }
 .land #said figcaption { margin-top: 16px; font-size: 19px; } .land #said figcaption a { display: inline-block; padding: 12px 0 8px; }
 
+/* ---- a real desk, of somebody who uses it */
+.land #desk { margin: calc(var(--gap) * .6) 0 0; padding: 0 var(--side); } #desk img { display: block; width: 100%; border-radius: clamp(16px, 1.8vw, 28px); }
+.land #desk figcaption { margin-top: 8px; font-size: 19px; } .land #desk figcaption a { display: inline-block; padding: 12px 0 8px; }
+
 /* ---- two steps */
 #install { margin-top: var(--gap); padding: var(--gap) var(--side); background: var(--mist); }
 #install ol { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(16px, 1.6vw, 24px); margin: clamp(36px, 4.4vw, 72px) 0 0; padding: 0; list-style: none; counter-reset: step; }

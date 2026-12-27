@@ -38,6 +38,7 @@ Dekko says only what was tried. This is the state of version 1.15.0.
 | [hello_humen](https://www.reddit.com/r/MacOS/comments/1ytve7e/comment/19upyxd8lrvgl/) | An iPhone 15 with iOS 27.2.1, in Safari over Wi-Fi, with Dekko 1.13.0 and 1.13.1 and the same Mac | Pairing and swiping between pages worked. Shortcuts, Music and Agents were looked through, and Agents [showed both sessions of Claude Code](https://www.reddit.com/r/MacOS/comments/1ytve7e/comment/19upv9yejs0lh/) with the right state, project and time. The very bottom of PhoneBox's own pages is behind Safari's toolbar |
 | [hello_humen](https://www.reddit.com/r/MacOS/comments/1ytve7e/comment/19upyxd8lrvgl/) | Dekko 1.13.1, two windows of VS Code with a session of Claude Code in each, and Nuvio | A tap on a session brought up the right window every time. With Nuvio in *Always music* it opens the Music page |
 | [hello_humen](https://www.reddit.com/r/MacOS/comments/1ytve7e/comment/19uq0bm1abhtv/) | PhoneBox 0.13.1 on the Mac and on the tablet, with Dekko 1.13.1 | Runs fine so far |
+| [charkwu](https://www.threads.com/@charkwu/post/DhcACNAl7Bz) | A Sony Xperia Z3 from 2014, on a computer with Debian 13 and KDE, before Dekko 1.14.0 | The page with the apps [is on the photo](https://www.threads.com/@charkwu/post/DhcACNAl7Bz). Telegram had no picture there, which 1.14.0 put right |
 
 Yours is missing? [Say how it went](https://github.com/Aryan-Techie/phonebox-dekko/issues), also when it went well.
 

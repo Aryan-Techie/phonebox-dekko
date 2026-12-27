@@ -48,6 +48,9 @@ It wears [your colours](docs/FEATURES.md#your-colours), works upright or on its 
 > “Tap to open and hold to stop feels really natural, and running my own commands from a button is my favourite part.”
 > <br>[hello_humen on Reddit](https://www.reddit.com/r/MacOS/comments/1ytve7e/comment/19upo2cfghatg/), with a tablet from the drawer and a MacBook
 
+<p align="center"><img src="docs/media/desk-xperia-z3.webp" width="740" alt="A Sony phone in a black stand on a loudspeaker. On its screen are the icons of Thunderbird, Kate, Spotify, Discord, GIMP, Steam, Firefox and others">
+<br>A Sony Xperia Z3 from 2014, back at work beside Debian and KDE. Photo: <a href="https://www.threads.com/@charkwu/post/DhcACNAl7Bz">charkwu on Threads</a></p>
+
 ## Try it first
 
 Open **[dekko.aroice.in/try](https://dekko.aroice.in/try/)** on the old phone. It fills the screen and works, with nothing to install. No phone at hand? [Play with it in your browser](https://dekko.aroice.in/).

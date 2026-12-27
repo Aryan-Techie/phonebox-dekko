@@ -138,6 +138,15 @@ def near(phone, phones):
     return "".join(f'<li><a href="/phones/{one["id"]}/">{html.escape(one["name"])}</a></li>' for one in same + like)
 
 
+def on_a_desk(phone):
+    """A photo of this very phone with Dekko on it, by somebody who allowed it to be shown."""
+    seen = phone.get("seen")
+    if not seen:
+        return ""
+    return (f'<section class="asked"><h2>On a real desk</h2><figure><img src="/media/{seen["picture"]}" width="1600" height="1000" loading="lazy" alt="{html.escape(seen["about"])}">'
+            f'<figcaption>{html.escape(seen["words"])} Photo: <a href="{seen["link"]}">{html.escape(seen["who"])}</a></figcaption></figure></section>')
+
+
 def phone_pages(out, phones, write, fill, crumbs, share_picture, stand):
     plain = lambda text: html.unescape(re.sub(r"<[^>]+>", "", text))  # noqa: E731
     for phone in phones:
@@ -148,7 +157,7 @@ def phone_pages(out, phones, write, fill, crumbs, share_picture, stand):
             "kind": phone["kind"], "stand": stand("keys", live=True),
             "lead": f'Dekko makes it a touch panel for your Mac, Windows or Linux computer: 15 keys of {across} by {down} mm, {"an OLED" if phone["panel"] == "OLED" else "an LCD"} screen{system}. The panel on this page works, so tap it.',
             "answers": "".join(f"<dt>{q}</dt><dd>{a}</dd>" for q, a in asked),
-            "drawing": beside(phone), "table": table(phone), "near": near(phone, phones),
+            "seen": on_a_desk(phone), "drawing": beside(phone), "table": table(phone), "near": near(phone, phones),
             "source": f'Measurements: {"Apple’s own page and " if apple(phone) else "the maker’s own page and " if phone["checked"] else ""}<a href="{phone["source"]}">Wikipedia</a>. Its colours, for the CV, are picked from pictures, so they are close but not exact. <a href="{REPOSITORY}/issues">Tell us</a> if something is wrong.',
         })
         faq = {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": plain(q), "acceptedAnswer": {"@type": "Answer", "text": plain(a)}} for q, a in asked]}
