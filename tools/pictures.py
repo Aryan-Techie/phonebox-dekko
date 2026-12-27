@@ -3,8 +3,8 @@ tools/pictures.json, and the icons this computer has for them. Icons and covers 
 pictures only and not in this repository. The folder DEKKO_ICONS holds one for each website, by name, and the cover in
 covers/. Without them a drawn tile is shown, and the demo's own songs.
 
-python3 tools/pictures.py FILE [--notes: the tasks are from a folder of notes] [--kde: the apps of a KDE desktop, their icons
-in DEKKO_ICONS/kde/]"""
+python3 tools/pictures.py FILE [--notes: the tasks are from a folder of notes] [--kde or --gnome: the apps of such a desktop,
+their icons in DEKKO_ICONS/kde/ or DEKKO_ICONS/gnome/]"""
 import json
 import os
 import sys
@@ -17,9 +17,10 @@ from dekko import config, demo, icons  # noqa: E402
 from dekko.computer import computer  # noqa: E402
 
 own = json.loads((ROOT / "tools/pictures.json").read_text(encoding="utf-8"))
-song, kde = own.pop("song"), own.pop("kde")
-if "--kde" in sys.argv:
-    own["shortcuts"] = {part: [{"name": name, "url": f"https://{name.lower()}.example.com"} for name in names] for part, names in kde.items()}
+song, desktops = own.pop("song"), own.pop("desktops")
+desktop = next((name for name in desktops if f"--{name}" in sys.argv), None)
+if desktop:
+    own["shortcuts"] = {part: [{"name": name, "url": f"https://{name.lower().replace(' ', '-')}.example.com"} for name in names] for part, names in desktops[desktop].items()}
 chosen = config.check({**json.loads(demo.source("config.json")), **own})
 chosen["standby"]["quotes"] = chosen["standby"]["quotes"][:1]      # otherwise each picture shows another one
 if "--notes" in sys.argv:
@@ -27,7 +28,7 @@ if "--notes" in sys.argv:
 helper = computer.build_tools(chosen, dry_run=True)
 folder = Path(os.environ.get("DEKKO_ICONS", ROOT / "build" / "icons")).expanduser()
 covers = icons.icon_files(folder / "covers")
-if "--kde" in sys.argv:
-    folder /= "kde"
+if desktop:
+    folder /= desktop
 songs = [{**song, "cover": icons.data_uri(covers[0])}] if covers else []
 Path(sys.argv[1]).write_text(demo.render(chosen, icons.pictures(chosen, helper, folder=folder), songs), encoding="utf-8")

@@ -64,10 +64,11 @@ The first four give you a grid that you fill yourself, and that is right if you 
 | Sway | Yes | Yes |
 | [KDE Plasma](/guides/kde-plasma/) 5.27 and 6 | Yes | Yes |
 | i3, niri | Yes | Made, but nobody has tried it yet |
-| GNOME and others | Yes | No, they let no other program do it |
+| [GNOME](/guides/gnome/) from 45 on | Yes | Yes, with a small extension |
+| Others | Yes | No, they let no other program do it |
 
 That is Dekko's table. On Omarchy the phone also wears your theme, and with pywal its colours.
 
-It needs systemd, Python 3.9 or later and `pactl`, and `playerctl` for the music. We tried it on one laptop with Omarchy, and with KDE's window manager by itself. If yours is different, [tell us how it goes](https://github.com/Aryan-Techie/phonebox-dekko/issues).
+It needs systemd, Python 3.9 or later and `pactl`, and `playerctl` for the music. We tried it on one laptop with Omarchy, and with KDE and GNOME by themselves. If yours is different, [tell us how it goes](https://github.com/Aryan-Techie/phonebox-dekko/issues).
 
 [Try the phone here first](/), then [install it](/#install).

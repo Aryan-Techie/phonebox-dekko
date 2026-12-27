@@ -1,6 +1,6 @@
 # What was tested
 
-Dekko says only what was tried. This is the state of version 1.15.0.
+Dekko says only what was tried. This is the state of version 1.16.0.
 
 ## Tested by the test suite
 
@@ -43,6 +43,8 @@ Dekko says only what was tried. This is the state of version 1.15.0.
 Yours is missing? [Say how it went](https://github.com/Aryan-Techie/phonebox-dekko/issues), also when it went well.
 
 ## Tried by hand
+
+Version 1.16.0, GNOME. In containers on the Linux laptop, with the real GNOME Shell and a screen that exists only in memory: 48.7 from Debian 13 and 46.0 from Ubuntu 24.04, with Calculator, Text Editor and Console. The whole of Dekko ran against a stand-in for PhoneBox. A tap brought the right window to the front, also out of the overview, a second one the window before, a hold closed it, and the dots followed within a second. A tap on an AI session brought the right one of two windows of one terminal to the front (48 only). Locked and unlocked, the dots stayed and followed again (48 only, the other container could not lock). Both versions said to the tenth of a second when nobody had touched anything. They did so without the extension too, and again after GNOME had ended and started anew. The extension was installed from GNOME's site with the line in [SETUP.md](SETUP.md#gnome), and Dekko found the windows without signing out. The watcher took 0.1 % of one processor core while nothing happened. Not tried: a complete GNOME desktop on somebody's desk, with a phone, more than one screen or workspace, and GNOME on X11.
 
 Version 1.15.0, KDE. In containers on the Linux laptop, with KDE's real window manager and a screen that exists only in memory: KWin 6.3.6 from Debian 13 and KWin 5.27.5 from Debian 12, with KCalc, KWrite and Konsole. A tap brought the right window to the front and a second one the window before, a hold closed it, and the window manager told of every change. With 6.3.6 the whole of Dekko ran against a stand-in for PhoneBox: a tap opened an app that did not run, the dots followed within 0.7 seconds, and the watcher took 0.1 % of one processor core while nothing happened. After Dekko had left, its script spoke six more times and then no more. Both versions also said to the second when nobody had touched anything, which is what lets the phone rest. A tap on an AI session brought the right one of two terminals to the front, and fifteen apps got their own icon from KDE's theme. Not tried: a complete Plasma desktop on somebody's desk, with a phone, more than one screen, and KDE on X11.
 
@@ -160,7 +162,7 @@ Sway 1.12, on a screen that exists only in memory: hearing of windows, to the fr
 
 - **On Windows:** a real phone, a real microphone or camera, recording with a graphics card's own encoder, more than one monitor, joining a meeting, sleep, screens off, Windows 10, and a computer with an ARM processor.
 - **`brew upgrade`** from one release to the next: only against a stand-in.
-- **On Linux:** a phone on the cable, locking, sleep, screens off, joining a meeting, i3, niri, a complete KDE desktop, and GNOME. The Tasks page runs the same program as on a Mac.
+- **On Linux:** a phone on the cable, locking, sleep, screens off, joining a meeting, i3, niri, and a complete KDE or GNOME desktop. The Tasks page runs the same program as on a Mac.
 - **On a real phone:** the Tasks page, meetings, screen recording, lock, screens off and sleep, and Standby while the Mac is locked.
 - **Reading calendars**, which needs a person to give permission.
 - **A WebView as old as Chromium 80.** A test looks for features it lacks, but no such phone was used.

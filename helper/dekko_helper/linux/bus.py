@@ -1,5 +1,5 @@
-"""The message bus of the desktop (D-Bus), as much of it as KDE's window manager needs: to call something, and to be called
-back. This way nothing has to be installed for it. Only texts, numbers and yes or no are understood."""
+"""The message bus of the desktop (D-Bus), as much of it as KDE and GNOME need: to call something, to be called back, and to
+hear what is announced. This way nothing has to be installed for it. Only texts, numbers and yes or no are understood."""
 import os
 import re
 import socket
@@ -9,13 +9,17 @@ from urllib.parse import unquote
 
 from .programs import RUNTIME
 
-CALL, ANSWER, ERROR = 1, 2, 3
+CALL, ANSWER, ERROR, SIGNAL = 1, 2, 3, 4
 WANTS_NO_ANSWER = 1
 PATH, INTERFACE, MEMBER, _, ANSWERS, TO, SENDER, SIGNATURE = range(1, 9)      # the numbers of the fields in front of a message
 MOST = 16 * 1024 * 1024
 BUS = "org.freedesktop.DBus"
 
 Message = namedtuple("Message", "kind flags serial fields values")
+
+
+class Long(int):
+    """A number the other side wants in 64 bits."""
 
 
 def _text(value):
@@ -27,13 +31,20 @@ def _pad(data, to):
     return data + b"\0" * (-len(data) % to)
 
 
-def pack(kind, serial, fields, texts=()):
-    """A message with nothing but texts in it. `fields` is {number: value}."""
-    body = b""
-    for text in texts:
-        body = _pad(body, 4) + _text(text)
-    if texts:
-        fields = {**fields, SIGNATURE: "s" * len(texts)}
+def pack(kind, serial, fields, values=()):
+    """A message with texts and numbers in it, and yes or no as a property wants it. `fields` is {number: value}."""
+    body, types = b"", ""
+    for value in values:
+        if isinstance(value, str):
+            types, body = types + "s", _pad(body, 4) + _text(value)
+        elif isinstance(value, bool):
+            types, body = types + "v", _pad(body + b"\1b\0", 4) + struct.pack("<I", value)
+        elif isinstance(value, Long):
+            types, body = types + "t", _pad(body, 8) + struct.pack("<Q", value)
+        else:
+            types, body = types + "u", _pad(body, 4) + struct.pack("<I", value)
+    if types:
+        fields = {**fields, SIGNATURE: types}
     head = b""
     for number, value in fields.items():
         type = {PATH: "o", ANSWERS: "u", SIGNATURE: "g"}.get(number, "s")
@@ -51,9 +62,10 @@ class _Reader:
             size = self.data[self.at]
             self.at += size + 2
             return self.data[self.at - size - 1:self.at - 1].decode()
-        self.at += -self.at % 4
-        value, = struct.unpack_from(self.order + ("i" if type == "i" else "I"), self.data, self.at)
-        self.at += 4
+        size, form = (8, "Q") if type == "t" else (4, "i" if type == "i" else "I")
+        self.at += -self.at % size
+        value, = struct.unpack_from(self.order + form, self.data, self.at)
+        self.at += size
         if type in "so":
             self.at += value + 1
             return self.data[self.at - value - 1:self.at - 1].decode(errors="replace")
@@ -84,7 +96,7 @@ def unpack(data):
         fields[number] = reader.take(type)
     reader, values = _Reader(data[start:start + size], 0, order), []
     for type in fields.get(SIGNATURE, ""):
-        if type not in "sobiu":
+        if type not in "sobiut":
             break
         values.append(reader.take(type))
     return Message(data[1], data[2], serial, fields, values), data[start + size:]
@@ -141,23 +153,27 @@ class Bus:
         return self._answered(message)
 
     def _answered(self, message):
-        if message.kind == CALL:
+        if message.kind in (CALL, SIGNAL):
             self.heard.append(message)
-            if not message.flags & WANTS_NO_ANSWER and SENDER in message.fields:
+            if message.kind == CALL and not message.flags & WANTS_NO_ANSWER and SENDER in message.fields:
                 self.serial += 1
                 self.link.sendall(pack(ANSWER, self.serial, {TO: message.fields[SENDER], ANSWERS: message.serial}))
         return message
 
-    def call(self, to, path, interface, member, *texts):
+    def call(self, to, path, interface, member, *values):
         self.serial += 1
         serial = self.serial
-        self.link.sendall(pack(CALL, serial, {PATH: path, TO: to, INTERFACE: interface, MEMBER: member}, texts))
+        self.link.sendall(pack(CALL, serial, {PATH: path, TO: to, INTERFACE: interface, MEMBER: member}, values))
         while True:
             message = self._next()
             if message.fields.get(ANSWERS) == serial:
                 if message.kind == ERROR:
                     raise OSError(f"{member}: {(message.values or ['no'])[0]}")
                 return message.values
+
+    def announce(self, interface, path, more=""):
+        """From now on it is heard here what is announced there."""
+        self.call(BUS, "/org/freedesktop/DBus", BUS, "AddMatch", f"type='signal',interface='{interface}',path='{path}'{more}")
 
     def hear(self, member, sender):
         """Waits until `sender` calls `member` here, and gives the texts it brought."""
@@ -169,7 +185,7 @@ class Bus:
             self._next()
 
     def take(self, data):
-        """For whoever reads from `link` themself: the calls that have come with `data`."""
+        """For whoever reads from `link` themself: the calls and announcements that have come with `data`."""
         self.data += data
         while True:
             message, self.data = unpack(self.data)

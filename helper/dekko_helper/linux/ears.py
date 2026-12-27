@@ -8,7 +8,7 @@ import time
 
 from ..common import log
 from . import desktop
-from .idle import Idle
+from .idle import watch
 from .programs import RUNTIME, get_ready
 
 TAPS = RUNTIME / "dekko-taps.sock"      # every helper a tap on the phone starts says so here, and the dots follow at once
@@ -36,7 +36,7 @@ class Ears:
         self.selector.register(taps, selectors.EVENT_READ, self.on_tap)
         self.look()
         self.listen_to_sound()
-        return "" if self.desktop else "No window manager Dekko can talk to yet: Hyprland, Sway, i3, niri or KDE's"
+        return "" if self.desktop else "No window manager Dekko can talk to yet: Hyprland, Sway, i3, niri, KDE's, or GNOME's with its extension Window Calls"
 
     def wait(self, seconds):
         for key, _ in self.selector.select(seconds):
@@ -67,11 +67,11 @@ class Ears:
                 self.selector.register(link, selectors.EVENT_READ, self.on_windows)
                 log(f"connected to {type(self.desktop).__name__}")
                 self.watcher.soon("windows", 0)
-        if self.desktop and self.watcher.waits and not self.idle:
+        if self.watcher.waits and not self.idle:      # GNOME tells this also when it tells nothing about windows
             try:
-                self.idle = Idle(self.watcher.waits)
+                self.idle = watch(self.watcher.waits)
             except OSError:
-                return      # not Wayland
+                return      # not Wayland, or not there yet
             self.selector.register(self.idle, selectors.EVENT_READ, self.on_idle)
 
     def look_closely(self):

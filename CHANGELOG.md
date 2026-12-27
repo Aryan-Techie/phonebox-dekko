@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.16.0 (2026-12-27)
+
+- **GNOME: dots for what runs, and a tap brings it to the front.** As on KDE, Hyprland and Sway: a second tap brings back what was there before, a hold closes the app, and a tap on an AI session shows its window. GNOME tells other programs nothing about windows, so this needs its extension [Window Calls](https://extensions.gnome.org/extension/4724/window-calls/). `dekko install` gives you the line that lets GNOME ask you for it, and it works at once, without signing out. Without the extension Dekko opens apps there, as before
+- **GNOME: the phone rests when you leave.** Standby and the dark screen after some time without a touch of keyboard or mouse. This part needs no extension
+
 ## 1.15.0 (2026-12-27)
 
 - **KDE: dots for what runs, and a tap brings it to the front.** As on Hyprland and Sway: a second tap brings back what was there before, a hold closes the app, and a tap on an AI session shows its window. For Plasma 6 and 5.27, with nothing to install. Until now Dekko could only open apps there

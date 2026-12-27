@@ -8,7 +8,7 @@ from pathlib import Path
 from .common import ROOT, SHARE, InstallError, copy_helper
 
 sys.path.insert(0, str(ROOT / "helper"))
-from dekko_helper.linux import apps, pictures, system, theme  # noqa: E402
+from dekko_helper.linux import apps, desktop, pictures, system, theme  # noqa: E402
 
 NAME = "computer"
 PYTHON = "/usr/bin/python3" if Path("/usr/bin/python3").exists() else shutil.which("python3") or sys.executable
@@ -29,6 +29,7 @@ SCREENSHOTS = ("system",)
 MAY_ASK = ""
 TASKS_FROM = ("todoist", "notes")
 THEMES = ("desktop",)
+EXTENSION = "gdbus call --session --dest org.gnome.Shell --object-path /org/gnome/Shell --method org.gnome.Shell.Extensions.InstallRemoteExtension window-calls@domandoman.xyz"
 
 
 def check(chosen):
@@ -45,6 +46,8 @@ def check(chosen):
         hints.append("PhoneBox reads and steers music with playerctl. Install the package playerctl for the Music page.")
     if not pictures.magick():
         hints.append("Install ImageMagick for sharper icons and for covers of any size.")
+    if "GNOME" in os.environ.get("XDG_CURRENT_DESKTOP", "").split(":") and not desktop.find():
+        hints.append(f"GNOME tells no other program which apps run. For the dots, and a tap that brings a window to the front, add its extension Window Calls. This lets GNOME ask you:\n{EXTENSION}")
     return hints
 
 

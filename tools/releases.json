@@ -1,4 +1,7 @@
 {
+  "1.16.0": [
+    { "after": "GNOME: dots for what runs", "picture": "gnome.webp", "alt": "The apps of a GNOME desktop on the phone: Files, Firefox, Text Editor, Console and others. Dots mark those that run" }
+  ],
   "1.15.0": [
     { "after": "KDE: dots for what runs", "picture": "kde.webp", "alt": "The apps of a KDE desktop on the phone: Firefox, Dolphin, Kate, Konsole and others. Dots mark those that run" }
   ],

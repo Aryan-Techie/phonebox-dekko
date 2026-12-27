@@ -24,7 +24,8 @@ from dekko import icons, linux
 
 sys.path.insert(0, str(ROOT / "helper"))
 from dekko_helper import covers, meetings  # noqa: E402
-from dekko_helper.linux import apps, bus, idle, live, pictures, sound, system, theme  # noqa: E402
+from dekko_helper.linux import apps, bus, ears, idle, live, pictures, sound, system, theme  # noqa: E402
+from gnome import FakeGnome  # noqa: E402
 from kwin import FakeKWin  # noqa: E402
 
 TOOLS = ("pactl", "makoctl", "loginctl", "systemd-run", "xdg-open", "editor", "chromium", "xdg-settings", "gsettings", "xdg-terminal-exec", "foot", "hyprlock", "playerctl")
@@ -220,9 +221,106 @@ class OnKDE(OnLinux):
             watcher.communicate()
 
     def test_a_desktop_that_tells_nothing(self):
-        self.screen.runs = False      # GNOME has a bus, too
+        self.screen.runs = False      # there is a bus on every desktop
         self.assertEqual(self.computer.helper("open", "editor"), 0, self.computer.said)
         self.assertTrue(self.computer.ran("editor --new"))
+
+
+class OnGnome(OnLinux):
+    def setUp(self):
+        super().setUp()
+        self.computer = self.installed()
+        self.screen = FakeGnome(self.computer.runtime)
+        self.addCleanup(self.screen.close)
+        self.screen.windows = [[31, "org.gnome.Ptyxis", "~"], [32, "org.example.editor", "Letter"], [33, "chrome-example.com__reader-Default", "Reader"]]
+
+    def watch(self):
+        self.box.phones = [{"id": "p", "lastSeen": time.time() * 1000 + 60000}]
+        watcher = subprocess.Popen([str(self.computer.share / "bin/dekko-linux"), "watch"], env=self.computer.env(), stderr=subprocess.PIPE, text=True)
+        self.addCleanup(watcher.communicate)
+        self.addCleanup(watcher.terminate)
+
+    def test_a_tap_shows_the_window_and_a_second_one_what_was_there_before(self):
+        self.assertEqual(self.computer.helper("open", "editor"), 0, self.computer.said)
+        self.computer.helper("open", "editor")
+        self.computer.helper("close", "reader")
+        self.assertEqual(self.screen.asked, ["Activate 32", "Activate 31", "Close 33"])
+        self.assertFalse(self.screen.overview, "the window is not left behind the overview")
+        self.assertNotIn("editor --new", self.computer.called())
+        self.computer.helper("open", "reader")
+        self.assertTrue(self.computer.ran("chromium --app=https://example.com/reader"), self.computer.said)
+
+    def test_a_small_window_is_not_what_was_there_before(self):
+        self.screen.windows.insert(0, self.screen.windows.pop(1))
+        self.screen.small.add(31)
+        self.computer.helper("open", "editor")
+        self.assertEqual(self.screen.asked, ["Activate 33"])
+
+    def test_the_dots_follow_and_stay_while_the_screen_is_locked(self):
+        self.watch()
+        self.assertTrue(until(lambda: self.pushed("running") == ["editor", "reader"]), self.pushed("running"))
+        del self.screen.windows[2]
+        self.screen.changed()
+        self.assertTrue(until(lambda: self.pushed("running") == ["editor"]), self.pushed("running"))
+        self.screen.lock(True)      # GNOME puts extensions away for that long
+        time.sleep(.6)
+        self.assertEqual(self.pushed("running"), ["editor"])
+        self.screen.windows.clear()
+        self.screen.lock(False)
+        self.assertTrue(until(lambda: self.pushed("running") == []), self.pushed("running"))
+        self.assertEqual(sum("Introspect" in rule for rules in self.screen.rules.values() for rule in rules), 1, "it has never let go of the desktop")
+
+    def test_without_the_extension_it_still_opens_apps(self):
+        self.screen.extension = False
+        self.assertEqual(self.computer.helper("open", "editor"), 0, self.computer.said)
+        self.assertTrue(self.computer.ran("editor --new"))
+
+    def test_the_phone_rests_without_the_extension_and_after_a_new_start(self):
+        self.screen.extension = False
+        self.screen.long_away = (600_000,)      # `standby.whenAway`, ten minutes
+        home = self.computer
+        with mock.patch.dict(os.environ, {"DBUS_SESSION_BUS_ADDRESS": f"unix:path={home.runtime}/bus"}):
+            watcher = mock.Mock(waits={"away": 600})
+            listens = ears.Ears(watcher)
+            self.addCleanup(listens.selector.close)
+            with mock.patch.object(ears.desktop, "find", return_value=None), mock.patch.object(ears, "get_ready"):
+                listens.look()
+                self.assertEqual((listens.desktop, listens.quiet()), (None, {"away": True}))
+                self.screen.starts_again()
+                self.assertTrue(until(lambda: listens.wait(.01) or listens.idle is None))
+                listens.look()
+                self.assertEqual((listens.quiet(), len(self.screen.watches)), ({"away": True}, 2), "asked again, and asked who is back")
+        with mock.patch.dict(os.environ, {"DBUS_SESSION_BUS_ADDRESS": "unix:path=/none", "XDG_CURRENT_DESKTOP": "GNOME"}), self.assertRaises(OSError):
+            idle.watch({"away": 600})
+
+    def test_the_installer_says_what_is_missing(self):
+        def hints(desktop, found):
+            with mock.patch.dict(os.environ, {"XDG_CURRENT_DESKTOP": desktop}), mock.patch.object(linux.desktop, "find", return_value=found), \
+                    mock.patch.object(linux, "systemctl", return_value=mock.Mock(returncode=0)), mock.patch.object(linux.shutil, "which", return_value="/bin/true"):
+                return [hint for hint in linux.check({"recorder": {"enabled": False}}) if "GNOME" in hint]
+        self.assertIn("InstallRemoteExtension window-calls@domandoman.xyz", hints("ubuntu:GNOME", None)[0])
+        self.assertEqual(hints("ubuntu:GNOME", self.screen), [])
+        self.assertEqual(hints("XFCE", None), [])
+
+    def test_says_who_is_there(self):
+        def ask():
+            with mock.patch.dict(os.environ, {"DBUS_SESSION_BUS_ADDRESS": f"unix:path={self.computer.runtime}/bus"}):
+                asks = idle.watch({"away": 600, "dark": 1800})
+            self.addCleanup(asks.close)
+            return asks
+        asks = ask()
+        self.assertIsInstance(asks, idle.GnomeIdle)
+        self.assertEqual(asks.now, {"away": False, "dark": False})
+
+        def after(seconds, now):
+            self.screen.fire(seconds)
+            return until(lambda: select.select([asks], [], [], .01)[0] and asks.read()) and asks.now == now
+        self.assertTrue(after(600, {"away": True, "dark": False}), asks.now)
+        self.assertTrue(after(1800, {"away": True, "dark": True}), asks.now)
+        self.assertTrue(after(0, {"away": False, "dark": False}), asks.now)
+        self.assertTrue(after(600, {"away": True, "dark": False}), asks.now)
+        self.screen.long_away = (600_000,)
+        self.assertEqual(ask().now, {"away": True, "dark": False}, "nobody was there for long before the question")
 
 
 class Taps(OnLinux):
@@ -540,6 +638,8 @@ class Parts(unittest.TestCase):
         message, rest = bus.unpack(sent + b"more")
         self.assertEqual((message.kind, message.serial, message.values, rest), (bus.CALL, 7, ["Ä letter", ""], b"more"))
         self.assertEqual(message.fields, {bus.PATH: "/dekko", bus.MEMBER: "changed", bus.ANSWERS: 3, bus.SIGNATURE: "ss"})
+        self.assertEqual(bus.unpack(bus.pack(bus.CALL, 1, {}, [7, bus.Long(5_000_000_000), "x"]))[0].values, [7, 5_000_000_000, "x"])
+        self.assertEqual(bus.pack(bus.CALL, 1, {}, ["x", True])[-16:], b"\1\0\0\0x\0" + b"\1b\0" + b"\0\0\0" + b"\1\0\0\0", "a yes, with its type in front")
         body = b"\0\0\0\1\0\0\0\2\0\0\0\3one\0"      # from a computer that writes numbers the other way round, with a yes in front
         fields = b"\x08\x01g\x00\x03bus\x00"
         self.assertEqual(bus.unpack(b"B\2\1\1" + len(body).to_bytes(4, "big") + b"\0\0\0\5" + len(fields).to_bytes(4, "big") + fields + b"\0" * (-len(fields) % 8) + body)[0].values, [True, 2, "one"])

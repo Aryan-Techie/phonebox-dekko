@@ -146,7 +146,7 @@ A sideways swipe on that half goes on to the next page there. With Tasks on, the
 | `standby.quotes` | `"built-in"` | or your own: `[["Text", "Who said it"]]`. An empty list `[]` shows none |
 | `popups.sessions` | `true` | Say when an AI session has finished or needs you |
 
-On Linux the two times need a Wayland desktop that tells programs about them: Hyprland, Sway, niri and KDE Plasma do, GNOME does not.
+On Linux the two times need a desktop that tells programs about them: GNOME does, and with Wayland Hyprland, Sway, niri and KDE Plasma.
 
 ### Take care of the screen
 

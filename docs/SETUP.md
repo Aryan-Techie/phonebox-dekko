@@ -59,7 +59,7 @@ Keep the folder, or what Homebrew installed: you need it to change, update or un
 |---|---|---|---|
 | **Needs** | macOS 14 or later (15 for screen recording) and Apple's command line tools: `xcode-select --install` | Windows 11, or 10 from version 1809 on (1903 for screen recording). No administrator | systemd, Python 3.9 or later, and `pactl` |
 | **For Music** | `brew install nowplaying-cli` | Nothing | `playerctl` |
-| **Desktops** |  |  | All of it: Hyprland (so [Omarchy](https://omarchy.org) too) and Sway, and KDE Plasma 5.27 and 6. Made for i3 and niri as well, but not tried there yet. GNOME and others open apps, but cannot say which are running |
+| **Desktops** |  |  | All of it: Hyprland (so [Omarchy](https://omarchy.org) too) and Sway, KDE Plasma 5.27 and 6, and GNOME from 45 on [with an extension](#gnome). Made for i3 and niri as well, but not tried there yet. Others open apps, but cannot say which are running |
 | **Websites as shortcuts** | Safari, or a Chromium browser: Chrome, Brave, Edge, Helium, Vivaldi and others | A Chromium browser, such as Edge | A Chromium browser |
 
 ## An iPhone, an iPad, or anything with a browser
@@ -157,7 +157,18 @@ Dekko runs as a systemd user service and uses what your desktop has. `./dekko in
 | Sway | yes | yes |
 | KDE Plasma 5.27 and 6 | yes | yes |
 | i3, niri | yes | made, not tried yet |
-| GNOME and others | yes | no: they let no other program ask or do this |
+| GNOME, from 45 on | yes | yes, [with its extension Window Calls](#gnome) |
+| Others | yes | no: they let no other program ask or do this |
+
+### GNOME
+
+GNOME tells other programs nothing about windows. Its extension [Window Calls](https://extensions.gnome.org/extension/4724/window-calls/) does, and Dekko uses that one. Install it on that page, or run this and say yes when GNOME asks:
+
+```sh
+gdbus call --session --dest org.gnome.Shell --object-path /org/gnome/Shell --method org.gnome.Shell.Extensions.InstallRemoteExtension window-calls@domandoman.xyz
+```
+
+The dots appear within a minute, or at once after `./dekko install`. Before you say yes: with this extension every program you run can read the titles of your windows, move and close them. On X11 and on most other desktops that has always been so, GNOME keeps it shut. Without the extension Dekko still opens your apps, plays your music and rests when you leave.
 
 **Websites** open in a window of their own with a Chromium browser. Firefox opens a tab, which Dekko cannot find again.
 

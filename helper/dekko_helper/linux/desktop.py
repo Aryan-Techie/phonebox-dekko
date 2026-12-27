@@ -1,15 +1,16 @@
 """Windows: which there are, which is in front, showing and closing one.
 
-There is no common way on Linux, so each window manager has its own few lines: Hyprland, Sway and i3, niri, KDE. On any other
-desktop Dekko opens apps, but does not know which run (`find` returns None).
+There is no common way on Linux, so each window manager has its own few lines: Hyprland, Sway and i3, niri, KDE, GNOME. On any
+other desktop Dekko opens apps, but does not know which run (`find` returns None).
 """
 import json
 import os
 import socket
 import struct
+import time
 from collections import namedtuple
 
-from .bus import BUS, MEMBER, SENDER, Bus
+from .bus import BUS, INTERFACE, MEMBER, SENDER, Bus
 from .programs import RUNTIME
 
 # `order` counts from the window used last (0) back to the one not used for longest. `front`: it has the keyboard now.
@@ -300,9 +301,89 @@ if (one) WHAT;
         return bool(said)
 
 
+class Gnome:
+    """GNOME. It answers no other program about windows. Its extension Window Calls does, and many programs use that one:
+    https://extensions.gnome.org/extension/4724/window-calls/"""
+    SHELL = "org.gnome.Shell"
+    PLACE = (SHELL, "/org/gnome/Shell/Extensions/Windows", "org.gnome.Shell.Extensions.Windows")
+    LOCK = ("org.gnome.ScreenSaver", "/org/gnome/ScreenSaver", "org.gnome.ScreenSaver")
+    CHANGES = {"org.gnome.Shell.Introspect": "/org/gnome/Shell/Introspect", LOCK[2]: LOCK[1]}      # GNOME announces these to everybody
+    KINDS = (0, 3, 4)      # a window, and two sorts of dialog; not the desktop, a panel or a menu
+
+    def __init__(self):
+        self.bus, self.ear, self.seen = Bus(), None, []
+        try:
+            self.windows()
+        except (OSError, ValueError):
+            self.bus.close()
+            raise
+
+    def windows(self):
+        """The list has the window on top last, which is the one used last."""
+        found = self._list()
+        if found is None:
+            return self.seen
+        found = [item for item in reversed(found) if item.get("window_type") in self.KINDS]
+        found.sort(key=lambda item: (not item.get("focus"), self._is_small(item)))
+        self.seen = [Window(item["id"], item.get("wm_class") or "", item.get("title") or "", order, bool(item.get("focus")), item.get("pid") or 0)
+                     for order, item in enumerate(found)]
+        return self.seen
+
+    def _list(self):
+        """None while the screen is locked: GNOME puts extensions away for that long, and does so a moment before it says that it
+        is locked. Whoever listens waits for that moment."""
+        for left in range(4, -1, -1):
+            try:
+                return json.loads(self.bus.call(*self.PLACE, "List")[0])
+            except OSError:
+                if not self.ear or not left:
+                    raise
+            if self.is_locked():
+                return None
+            time.sleep(.2)
+
+    def _is_small(self, item):
+        """It keeps its place in the list, but is not what was used before. Only a tap asks for that, the dots need no order."""
+        if self.ear or item.get("focus"):
+            return False
+        try:
+            return bool(json.loads(self.bus.call(*self.PLACE, "Details", item["id"])[0]).get("minimized"))
+        except (OSError, ValueError):
+            return False      # it has just been closed
+
+    def show(self, window):
+        # The overview first: when it goes it gives the keyboard back to whoever had it
+        self.bus.call(self.SHELL, "/org/gnome/Shell", "org.freedesktop.DBus.Properties", "Set", self.SHELL, "OverviewActive", False)
+        self.bus.call(*self.PLACE, "Activate", window.id)
+
+    def close(self, window):
+        self.bus.call(*self.PLACE, "Close", window.id)
+
+    def is_locked(self):
+        try:
+            return self.bus.call(*self.LOCK, "GetActive")[0]
+        except OSError:
+            return None
+
+    def is_dark(self):
+        return False
+
+    def screen(self):
+        return None
+
+    def listen(self):
+        self.ear = Bus()
+        for interface, path in self.CHANGES.items():
+            self.ear.announce(interface, path)
+        return self.ear.link
+
+    def is_change(self, data):
+        return any(message.fields.get(INTERFACE) in self.CHANGES and message.fields[MEMBER].endswith("Changed") for message in self.ear.take(data))
+
+
 def find():
     """The window manager that runs now, or None when it is one Dekko cannot talk to."""
-    for kind in (Hyprland, Sway, Niri, KWin):
+    for kind in (Hyprland, Sway, Niri, KWin, Gnome):
         try:
             return kind()
         except (OSError, ValueError):

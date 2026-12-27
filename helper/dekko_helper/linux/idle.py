@@ -1,10 +1,11 @@
 """Tells when nobody has touched the keyboard or mouse for a while. Wayland desktops say so themselves (ext-idle-notify:
 Hyprland, Sway, niri, KDE), and leave out the time in which a film or a call keeps the screen on. This speaks just enough
-of the protocol to ask: nothing has to be installed, and nothing runs in between."""
+of the protocol to ask: nothing has to be installed, and nothing runs in between. GNOME does the same over the message bus."""
 import os
 import socket
 import struct
 
+from .bus import BUS, INTERFACE, MEMBER, Bus, Long
 from .programs import RUNTIME
 
 DISPLAY, REGISTRY, SEAT, NOTIFIER, FIRST = 1, 2, 3, 4, 5      # the numbers this connection gives its objects
@@ -71,3 +72,57 @@ class Idle:
                         self._send(NOTIFIER, 1, struct.pack("=III", id, int(self.waits[name] * 1000), SEAT))
         elif sender in self.names and what in (0, 1):
             self.now[self.names[sender]] = what == 0
+
+
+class GnomeIdle:
+    """GNOME's own watch for the same, with Wayland and without."""
+    PLACE = ("org.gnome.Mutter.IdleMonitor", "/org/gnome/Mutter/IdleMonitor/Core", "org.gnome.Mutter.IdleMonitor")
+
+    def __init__(self, waits):
+        self.now, self.back, self.bus = dict.fromkeys(waits, False), None, Bus()
+        try:
+            self.bus.announce(self.PLACE[2], self.PLACE[1])
+            self.bus.announce(BUS, "/org/freedesktop/DBus", f",member='NameOwnerChanged',arg0='{self.PLACE[0]}'")
+            self.names = {self.bus.call(*self.PLACE, "AddIdleWatch", Long(seconds * 1000))[0]: name for name, seconds in waits.items()}
+            self._hear(b"")      # nobody may have been there for long already, and that has been told by now
+        except OSError:
+            self.close()
+            raise
+
+    def fileno(self):
+        return self.bus.link.fileno()
+
+    def close(self):
+        self.bus.close()
+
+    def read(self):
+        data, before = self.bus.link.recv(65536), dict(self.now)
+        if not data:
+            raise ConnectionError("the desktop closed the connection")
+        self._hear(data)
+        return self.now != before
+
+    def _hear(self, data):
+        fired = self.bus.take(data)
+        while fired:
+            message = fired.pop(0)
+            if message.fields.get(MEMBER) == "NameOwnerChanged":
+                raise ConnectionError("GNOME has ended, and its watch with it")
+            watch = message.values[0] if message.fields.get(INTERFACE) == self.PLACE[2] and message.fields.get(MEMBER) == "WatchFired" else None
+            if watch in self.names:
+                self.now[self.names[watch]] = True
+                if self.back is None:      # this one tells only once that somebody is back
+                    self.back = self.bus.call(*self.PLACE, "AddUserActiveWatch")[0]
+                    fired += self.bus.take(b"")      # what came while that was asked
+            elif watch and watch == self.back:
+                self.now, self.back = dict.fromkeys(self.now, False), None
+
+
+def watch(waits):
+    """Whichever of the two this desktop has. OSError when it has none, or GNOME is still starting."""
+    try:
+        return GnomeIdle(waits)
+    except OSError:
+        if "GNOME" in os.environ.get("XDG_CURRENT_DESKTOP", "").split(":"):
+            raise
+        return Idle(waits)

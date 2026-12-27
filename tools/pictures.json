@@ -29,8 +29,14 @@
       { "name": "Calendar", "app": "Calendar" }
     ]
   },
-  "kde": {
-    "grid": ["Firefox", "Dolphin", "Kate", "Konsole", "Okular", "Krita", "Kdenlive", "GIMP", "Gwenview", "Elisa"],
-    "dock": ["Thunderbird", "KCalc", "VLC", "System", "KWrite"]
+  "desktops": {
+    "kde": {
+      "grid": ["Firefox", "Dolphin", "Kate", "Konsole", "Okular", "Krita", "Kdenlive", "GIMP", "Gwenview", "Elisa"],
+      "dock": ["Thunderbird", "KCalc", "VLC", "System", "KWrite"]
+    },
+    "gnome": {
+      "grid": ["Files", "Firefox", "Text Editor", "Console", "Calendar", "Papers", "Software", "Inkscape", "Maps", "Music"],
+      "dock": ["Geary", "Loupe", "Clocks", "Weather", "Settings"]
+    }
   }
 }
