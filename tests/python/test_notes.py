@@ -49,6 +49,16 @@ class Reading(Folder):
         self.assertEqual([(task["text"], task["child"], task["labels"], task["note"]) for task in waiting], [
             ("Fix the *door*", False, ["tools", "later"], "Oil is in the hall"), ("Find the oil", True, [], ""), ("In a quote", False, [], "")])
 
+    def test_boxes_in_blocks_of_code_are_examples(self):
+        for text, wanted in {
+            "- [ ] A\n```npm install```\n- [ ] B": ["A", "B"],      # code in a line of its own opens no block
+            "```\n- [ ] no\n```\n- [ ] A": ["A"], "~~~ a`b\n- [ ] no\n~~~\n- [ ] A": ["A"],
+            "````\n```\n- [ ] no\n```\n- [ ] no\n````\n- [ ] A": ["A"], "```\n```sh\n- [ ] no\n```\n- [ ] A": ["A"], "```\n~~~\n- [ ] no\n```\n- [ ] A": ["A"],
+            "> ```\n> - [ ] no\n> ```\n> - [ ] A": ["A"], "> ```\n> - [ ] no\n\n- [ ] A": ["A"], "```\n> ```\n- [ ] no\n```\n- [ ] A": ["A"],
+        }.items():
+            self.write("a.md", text)
+            self.assertEqual(self.texts("a.md"), [[], wanted], text)
+
     def test_planned_is_not_late_before_it_is_due(self):
         self.write("a.md", "- [ ] Planned ⏳ 2026-12-20 📅 2027-01-05\n- [ ] Only planned ⏳ 2026-12-20\n- [ ] Late ⏳ 2026-12-20 📅 2026-12-22\n- [ ] Not yet ⏳ 2026-12-28 📅 2027-01-05\n")
         self.assertEqual({task["text"]: task["due"] for task in self.lists("a.md")[0]}, {"Planned": "2026-12-25", "Only planned": "2026-12-20", "Late": "2026-12-22"})
