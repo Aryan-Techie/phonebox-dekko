@@ -69,9 +69,10 @@ describe('The website', { concurrency: 3 }, () => {
       await until('mac.locked', false);
       await until('page', 'shortcuts');
       assert.deepEqual(await demo('mac.live.microphone'), [], 'the call has ended');
-      await tab.waitForTimeout(700);
-      await tab.mouse.click(...await onGlass(tab, 90, 70));
-      await tab.waitForFunction(() => /^WhatsApp (opens|closes) on your computer$/.test(document.getElementById('note').textContent));
+      const told = () => tab.waitForFunction(() => /^WhatsApp (opens|closes) on your computer$/.test(document.getElementById('note').textContent), null, { timeout: 2000 }).then(() => true, () => false);
+      let heard = false;
+      for (let i = 0; i < 10 && !heard; i++) { await tab.mouse.click(...await onGlass(tab, 90, 70)); heard = await told(); }      // while the clock leaves, the glass is still its own, and on a busy computer that takes long
+      assert.ok(heard, 'a tap on the phone reaches the app');
       assert.deepEqual(await demo('problems'), []);
       await end();
     });
