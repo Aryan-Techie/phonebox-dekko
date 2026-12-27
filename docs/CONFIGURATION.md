@@ -119,9 +119,9 @@ The drawings of the pages themselves work too: `speaker` `muted` `moon` `capture
 | `agents.clear` | `0` | Minutes after which a finished session leaves the page, up to 600. It comes back when it works again. What waits for you stays, and an error stays for at least a quarter of an hour. `0`: sessions stay for as long as PhoneBox lists them, which is up to three hours for OpenCode, also after you close it |
 | `agents.hide` | `[]` | What to leave out, by the names on the page: an agent or an account (`"Codex"`), or one kind of limit (`"Week"`) |
 
-PhoneBox finds the sessions and reads the limits, on your computer: Claude Code, Codex, Cursor, OpenCode, Antigravity and more. The limits of Claude and Codex are always there. Those of other providers are, while one of PhoneBox's own pages shows them.
+PhoneBox finds the sessions and reads the limits, on your computer. Claude Code, Codex and Grok are there by themselves. **OpenCode, Cursor, Antigravity, Copilot, Kiro, Cline and others are off until you switch them on in PhoneBox:** Settings, General, such as *Show OpenCode sessions*. The limits of Claude and Codex are always there. Those of other providers are, while one of PhoneBox's own pages shows them. OpenCode Go needs its API key and a tick under *AI quotas*, too.
 
-A tap shows a session's window. That works when the session was started in a window on this computer. For tmux and [herdr](https://herdr.dev) Dekko asks them for the pane and shows the terminal that has them open. Sessions that PhoneBox knows no process of, which is most of Codex, open their details instead.
+A tap shows a session's window. That works when the session was started in a window on this computer. For tmux and [herdr](https://herdr.dev) Dekko asks them for the pane and shows the terminal that has them open. Sessions that PhoneBox knows no process of, which is all of OpenCode and most of Codex, open their details instead. OpenCode's sessions work, are done or have failed, but never say that they wait for you: PhoneBox does not know it.
 
 OpenCode's sessions have the name of their project, because PhoneBox keeps the titles to itself: OpenCode makes those from what you wrote. To see them, switch on *Show OpenCode session titles* in PhoneBox: Settings, General.
 

@@ -43,7 +43,19 @@ Dekko's Agents page keeps all of them in sight on a phone you no longer use:
 - **A hold shows the details:** the model, the last step, and how full its context is
 - On every other page a small pill says *needs you*, and you swipe it away or tap it
 
-The sessions are found by [PhoneBox](/guides/phonebox/), the program Dekko runs on: Claude Code, Codex, Cursor, OpenCode, Antigravity and more. It reads what they write on your computer. No account is needed for that, and nothing about it goes to us: there is no server.
+The sessions are found by [PhoneBox](/guides/phonebox/), the program Dekko runs on. It reads what they write on your computer. No account is needed for that, and nothing about it goes to us: there is no server.
+
+## OpenCode, Cursor, Copilot and others
+
+Claude Code, Codex and Grok are on the page by themselves. The others are off until you say so in PhoneBox's own settings, under *General*: *Show OpenCode sessions*, *Show Cursor sessions* and so on for Antigravity, Copilot, Kiro, Cline and more.
+
+![Two sessions of OpenCode and one of Claude Code. On the right the limits of Claude, OpenCode Go and Copilot](agents-opencode.webp "OpenCode beside Claude Code, with three limits")
+
+For OpenCode there are three things to know:
+
+- **Which session works and which is done, yes. That one waits for you, no.** PhoneBox does not know it. It can show OpenCode's permission prompts on the phone, though, if you switch that on
+- **A tap shows the details, not the window,** because PhoneBox does not know which window a session runs in
+- **The limits of OpenCode Go** need its API key, and a tick, in the same settings under *AI quotas*. PhoneBox asks opencode.ai with it, and never sends it to the phone
 
 ## Two checkouts of one project
 
