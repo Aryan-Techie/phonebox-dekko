@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.17.0 (2026-12-27)
+
+- **Linux: the phone wears your wallpaper.** With the theme *Your desktop's*, the picture on your desk lies behind every page but Music, dimmed so that every word stays easy to read: the brighter the picture, the less of it a dark theme lets through. On a tablet one picture goes through both halves. It comes from Omarchy by itself; on any other desktop a link at `~/.config/dekko/wallpaper` does it. It needs ffmpeg or ImageMagick, and *Wallpaper* in `dekko settings` turns it off
+- **Linux: a new theme is on the phone at once.** Until now Dekko looked every two seconds. Now the kernel tells it, and the phone has the new colours before Omarchy has finished its own change, on our laptop a quarter of a second before the desktop itself turns
+
 ## 1.16.1 (2026-12-27)
 
 Two wishes from hello_humen, who has the Agents page beside them with OpenCode, Claude Code and Copilot:

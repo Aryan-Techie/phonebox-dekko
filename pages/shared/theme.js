@@ -59,9 +59,11 @@ function strengthFor(spots, theme) {
 }
 
 const wall = el('div', { id: 'wall', 'aria-hidden': 'true' });
-let spots = null, loading = 0;
+let spots = null, loading = 0, hung = null;
 
 function hang(picture) {
+  if (picture === hung) return;      // the computer sends everything again now and then
+  hung = picture;
   const turn = ++loading, last = wall.lastElementChild;
   if (typeof picture !== 'string' || !/^data:image\/(jpeg|png|webp);base64,/.test(picture)) {
     spots = null;

@@ -10,7 +10,7 @@ next: stream-deck-linux now-playing microphone
 ---
 ## What it does there
 
-- **It wears your theme.** Dekko reads the colours of the theme you use, and a few seconds after you change it the phone has changed too. It works with pywal as well.
+- **It wears your theme.** Change it in Omarchy, and the phone changes at the same moment: the colours, and your wallpaper behind them, dimmed so that every word stays easy to read. It works with pywal’s colours as well.
 - **It knows your windows.** A dot shows what is running. Tap to go to its window, on whichever workspace it is, tap again to go back to where you were. Hold to close it.
 - **Websites are windows.** A site you put on the phone opens as an app of its own, as Omarchy’s web apps do.
 - **Your music, volume, tasks and meetings** are there as on a Mac, with a light that says which app uses the microphone.

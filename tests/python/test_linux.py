@@ -619,21 +619,33 @@ class Parts(unittest.TestCase):
         photo.write_bytes(b"\xff\xd8\xff" + bytes(100))
         asked = []
 
-        def run(words, data=None):
+        def magick(words, data=None):
             asked.append(words)
-            if "ppm:-" == words[-1]:
+            if words[-1] == "ppm:-":
                 return b"P6"
-            return large if words[words.index("-quality") + 1] in ("78", "62") else small + words[words.index("-quality") + 1].encode()
-        with mock.patch.object(pictures, "magick", lambda: ["magick"]), mock.patch.object(pictures, "_run", run), mock.patch.object(pictures, "_made", {}):
-            address = pictures.wallpaper(photo)
-            self.assertEqual(base64.b64decode(address.split("base64,")[1]), small + b"46", "the best one that fits")
-            self.assertTrue(address.startswith("data:image/webp;base64,"))
-            times = len(asked)
-            copy = self.write("copy/photo.jpg", "")
-            copy.write_bytes(photo.read_bytes())
-            self.assertEqual(pictures.wallpaper(copy), address)
-            self.assertEqual(len(asked), times, "made twice, though it is the same picture")
-            self.assertIsNone(pictures.wallpaper(self.write("words.jpg", "not a picture")))
+            if words[0] == "ffmpeg":
+                return None
+            quality, (kind, file) = words[words.index("-quality") + 1], words[-1].split(":", 1)
+            Path(file).write_bytes((large if int(quality) > 45 else small) + quality.encode())
+            return b""
+
+        def ffmpeg(words, data=None):
+            asked.append(words)
+            for quality, file in zip([words[i + 1] for i, word in enumerate(words) if word == "-q:v"], [words[i + 2] for i, word in enumerate(words) if word == "-f"]):
+                Path(file).write_bytes((large if int(quality) > 45 else small) + quality.encode())
+            return b""
+        for tool in (magick, ffmpeg):
+            asked.clear()
+            with self.subTest(tool.__name__), mock.patch.object(pictures, "first", lambda *names: names[0]), mock.patch.object(pictures, "_run", tool), mock.patch.object(pictures, "_made", {}):
+                address = pictures.wallpaper(photo)
+                self.assertEqual(base64.b64decode(address.split("base64,")[1]), small + b"44", "the best one that fits")
+                self.assertTrue(address.startswith("data:image/webp;base64,"))
+                times = len(asked)
+                copy = self.write("copy/photo.jpg", "")
+                copy.write_bytes(photo.read_bytes())
+                self.assertEqual(pictures.wallpaper(copy), address)
+                self.assertEqual(len(asked), times, "made twice, though it is the same picture")
+                self.assertIsNone(pictures.wallpaper(self.write("words.jpg", "not a picture")))
         with mock.patch.object(pictures, "first", lambda *_: None):
             self.assertIsNone(pictures.wallpaper(photo), "nothing here can make it small")
 

@@ -1,6 +1,6 @@
 # What was tested
 
-Dekko says only what was tried. This is the state of version 1.16.1.
+Dekko says only what was tried. This is the state of version 1.17.0.
 
 ## Tested by the test suite
 
@@ -44,6 +44,8 @@ Dekko says only what was tried. This is the state of version 1.16.1.
 Yours is missing? [Say how it went](https://github.com/Aryan-Techie/phonebox-dekko/issues), also when it went well.
 
 ## Tried by hand
+
+Version 1.17.0, theme and wallpaper. In a separate Omarchy desktop on the Linux laptop, with Omarchy's own bar and its own command to change a theme, and a stand-in for PhoneBox that wrote down when each value came. Five changes in a row: the new colours were there 0.23 to 0.32 seconds before the desktop itself began to turn, the new wallpaper at most 0.3 seconds after that, while the desktop was still turning. A picture of 5120 by 2880 dots takes 0.8 seconds to make small, one of 1920 by 1080 a quarter of a second. How much of a picture the phone shows was measured on screenshots, with white, black and striped pictures behind a dark theme, a light one and Dekko's own. Not tried yet: an old phone in the hand with a wallpaper, and wallpapers of a desktop other than Omarchy.
 
 Version 1.16.0, GNOME. In containers on the Linux laptop, with the real GNOME Shell and a screen that exists only in memory: 48.7 from Debian 13 and 46.0 from Ubuntu 24.04, with Calculator, Text Editor and Console. The whole of Dekko ran against a stand-in for PhoneBox. A tap brought the right window to the front, also out of the overview, a second one the window before, a hold closed it, and the dots followed within a second. A tap on an AI session brought the right one of two windows of one terminal to the front (48 only). Locked and unlocked, the dots stayed and followed again (48 only, the other container could not lock). Both versions said to the tenth of a second when nobody had touched anything. They did so without the extension too, and again after GNOME had ended and started anew. The extension was installed from GNOME's site with the line in [SETUP.md](SETUP.md#gnome), and Dekko found the windows without signing out. The watcher took 0.1 % of one processor core while nothing happened. Not tried: a complete GNOME desktop on somebody's desk, with a phone, more than one screen or workspace, and GNOME on X11.
 

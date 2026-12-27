@@ -160,8 +160,7 @@ def _address(data):
 # ---- the wallpaper
 
 FILMS = (".mp4", ".m4v", ".mov", ".webm", ".mkv", ".avi")
-SIDE = 1280      # dots along the longer side: it lies dimmed behind the page
-STEPS = ((78, SIDE), (62, SIDE), (46, SIDE), (46, 960), (38, 640))      # quality and side, the best first
+STEPS = ((74, 1280), (56, 1280), (46, 1120), (44, 960), (42, 800), (36, 640))      # quality and longer side, the best first: it lies dimmed behind the page
 _made = {}      # the last few: people go back and forth between themes, and a theme puts a new copy of its picture there every time
 
 
@@ -187,21 +186,37 @@ def wallpaper(path):
 
 
 def _smaller(data):
-    if magick():
-        small = _run([*magick(), "-define", f"jpeg:size={2 * SIDE}x{2 * SIDE}", "-[0]", "-auto-orient", "-sample", f"{2 * SIDE}x{2 * SIDE}>", "-resize", f"{SIDE}x{SIDE}>", "-strip", "-depth", "8", "ppm:-"], data)
-        shrink = lambda kind, quality, side: _run([*magick(), "ppm:-", "-resize", f"{side}x{side}>", "-quality", str(quality), kind + ":-"], small)      # noqa: E731
-        kinds = ("webp", "jpeg")      # not every ImageMagick writes WebP
-    elif first(["ffmpeg"]):
-        small, kinds = data, ("mjpeg",)
-        shrink = lambda kind, quality, side: _run(["ffmpeg", "-v", "error", "-i", "pipe:0", "-vf", f"scale='min({side},iw)':'min({side},ih)':force_original_aspect_ratio=decrease", "-frames:v", "1",      # noqa: E731
-                                                   "-q:v", str((100 - quality) // 5), "-f", "image2", "-c:v", kind, "pipe:1"], small)
-    else:
-        return None
-    if not small:
-        return None
-    with ThreadPoolExecutor(len(STEPS)) as pool:      # all at once: somebody just changed the desktop and is looking
-        for kind in kinds:
-            for done in pool.map(lambda step: shrink(kind, *step), STEPS):
-                if done and len(done) <= MOST_BYTES:
-                    return _address(done)
+    """In every size at once, because somebody just changed the desktop and is looking. The best one that a push can hold."""
+    with tempfile.TemporaryDirectory(prefix="dekko-") as folder:
+        for make in (_with_ffmpeg, _with_magick):      # the first reads the picture only once, the second knows more kinds
+            make(data, folder)
+            for step in range(len(STEPS)):
+                try:
+                    small = Path(folder, str(step)).read_bytes()
+                except OSError:
+                    continue
+                if _is_picture(small) and len(small) <= MOST_BYTES:
+                    return _address(small)
     return None
+
+
+def _with_ffmpeg(data, folder):
+    if first(["ffmpeg"]):
+        sizes = [["-map", "0:v", "-vf", f"scale='min({side},iw)':'min({side},ih)':force_original_aspect_ratio=decrease", "-frames:v", "1", "-c:v", "libwebp", "-q:v", str(quality), "-compression_level", "2",
+                  "-f", "webp", f"{folder}/{step}"] for step, (quality, side) in enumerate(STEPS)]
+        _run(["ffmpeg", "-v", "error", "-y", "-i", "pipe:0", *(word for size in sizes for word in size)], data)
+
+
+def _with_magick(data, folder):
+    most = STEPS[0][1]
+    small = magick() and _run([*magick(), "-define", f"jpeg:size={2 * most}x{2 * most}", "-[0]", "-auto-orient", "-sample", f"{2 * most}x{2 * most}>", "-resize", f"{most}x{most}>", "-strip", "-depth", "8", "ppm:-"], data)
+    if not small:
+        return
+
+    def make(step):
+        quality, side = STEPS[step]
+        for kind in ("webp", "jpeg"):      # not every ImageMagick writes WebP
+            if _run([*magick(), "ppm:-", "-resize", f"{side}x{side}>", "-quality", str(quality), f"{kind}:{folder}/{step}"], small) is not None:
+                return
+    with ThreadPoolExecutor(len(STEPS)) as pool:
+        list(pool.map(make, range(len(STEPS))))

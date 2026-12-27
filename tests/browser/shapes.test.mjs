@@ -39,7 +39,7 @@ async function open(page, width, height, edges, init) {
 const misplaced = ([top, right, bottom, left] = [0, 0, 0, 0]) => {
   const found = [], shown = (node) => node.getClientRects().length && getComputedStyle(node).visibility !== 'hidden' && !node.closest('.scroll, #lyrics, #popup, #live, #menu, .layer, #beside, [hidden]');
   for (const node of document.querySelectorAll('body *')) {
-    if (!shown(node) || node.closest('#backdrop, #shade, svg svg') || node.id === 'standby' || /^(half|desk|deck)$/.test(node.id)) continue;      // Standby drifts a little, so that nothing burns in
+    if (!shown(node) || node.closest('#backdrop, #shade, #wall, svg svg') || node.id === 'standby' || /^(half|desk|deck)$/.test(node.id)) continue;      // Standby drifts a little, so that nothing burns in
     const box = node.getBoundingClientRect(), name = node.tagName.toLowerCase() + (node.id ? '#' + node.id : '.' + (node.getAttribute('class') || '')) + ' ' + node.textContent.trim().slice(0, 20);
     if (!box.width || !box.height) continue;
     if (box.left < left - 1 || box.top < top - 1 || box.right > innerWidth - right + 1 || box.bottom > innerHeight - bottom + 1) found.push('off the screen: ' + name);
