@@ -60,7 +60,7 @@ def with_pictures(text, version):
     for one in json.loads((ROOT / "tools/releases.json").read_text(encoding="utf-8")).get(version, []):
         shown = f"![{one['alt']}](https://raw.githubusercontent.com/Aryan-Techie/phonebox-dekko/{one.get('at', 'v' + version)}/docs/media/{one['picture']})"
         lines = text.split("\n")
-        if one["picture"] in text:
+        if "/" + one["picture"] in text:
             continue
         if "after" in one:
             at = next((n for n, line in enumerate(lines) if line.lstrip("-* ").startswith(one["after"])), None)
