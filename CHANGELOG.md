@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.17.1 (2026-12-27)
+
+- **Tasks from notes: a line of code such as `` ```npm install``` `` no longer hides the tasks below it.** Boxes that are only examples inside a block of code stay off the phone, also with four backticks around them or in a quote. Found and fixed by a reader of the code, in [#17](https://github.com/Aryan-Techie/phonebox-dekko/pull/17).
+
 ## 1.17.0 (2026-12-27)
 
 - **Linux: the phone wears your wallpaper.** With the theme *Your desktop's*, the picture on your desk lies behind every page but Music, dimmed so that every word stays easy to read: the brighter the picture, the less of it a dark theme lets through. On a tablet one picture goes through both halves. It comes from Omarchy by itself; on any other desktop a link at `~/.config/dekko/wallpaper` does it. It needs ffmpeg or ImageMagick, and *Wallpaper* in `dekko settings` turns it off
