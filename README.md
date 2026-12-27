@@ -123,4 +123,4 @@ A star helps other people with a phone in a drawer find it. And [tell us how it 
 
 PhoneBox is by [Ersin Koç](https://github.com/ersinkoc) and contributors, lyrics come from [LRCLIB](https://lrclib.net). [All credits, and how the pictures were made](docs/CREDITS.md). Dekko is an independent project, not affiliated with PhoneBox or any app shown here.
 
-<p align="center"><i>Part of the <a href="https://aroice.in">AROICE</a> family of tools.</i></p>
+<p align="center"><i>Part of the <a href="https://aroice.in">AROICE</a> family of tools. There is a <a href="https://aroice.in/shop">shop</a> too.</i></p>
