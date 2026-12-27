@@ -67,4 +67,3 @@ The tests bring their own PhoneBox and home folder, and never touch yours. `test
 - A new setting is in `config.py`, the schema, `docs/CONFIGURATION.md` and the settings page. `test_agents.py` and `test_config.py` find what is missing
 - It works on all three systems, or the docs say where not
 - `CHANGELOG.md` says it in the words of a user, if one will notice
-- Commit messages say what changed and why, in plain words, without footers about who or what helped
