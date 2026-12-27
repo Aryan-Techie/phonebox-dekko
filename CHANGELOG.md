@@ -2,7 +2,7 @@
 
 ## 1.18.0 (2026-12-28)
 
-- **Tiles that press keys.** Save, undo, mute the call, whatever your app has a shortcut for: *Keys* in `dekko settings`, then press the combination on your keyboard, or type it, such as `cmd+s`. With commas several are pressed one after another. They go to the app you are working in, on a Mac, Windows and Linux. PhoneBox presses them, so a Mac asks you once to allow it, and Linux needs `xdotool`, `wtype` or `ydotool`: [Keys](docs/CONFIGURATION.md#keys). [A page for Ableton Live](examples/decks/ableton.json) is ready to copy. Asked for on Reddit by somebody who makes music with it
+- **Tiles that press keys.** Save, undo, mute the call, whatever your app has a shortcut for: *Keys* in `dekko settings`, then press the combination on your keyboard, or type it, such as `cmd+s`. With commas several are pressed one after another. They go to the app you are working in, on a Mac, Windows and Linux. PhoneBox presses them, so on a Mac you switch it on once under Accessibility, and Linux needs `xdotool`, `wtype` or `ydotool`: [Keys](docs/CONFIGURATION.md#keys). [A page for Ableton Live](examples/decks/ableton.json) is ready to copy. Asked for on Reddit by somebody who makes music with it
 - Seven new drawings for tiles: `keyboard` `undo` `redo` `save` `copy` `cut` `join`
 
 ## 1.17.1 (2026-12-27)

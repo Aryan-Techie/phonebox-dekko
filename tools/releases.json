@@ -1,7 +1,7 @@
 {
   "1.18.0": [
-    { "after": "Tiles that press keys", "picture": "keys.webp", "alt": "A page of tiles for Ableton Live: Play, Record, Click, Loop, Quantize, Split and more, with Undo, Redo, Save and Export below" },
-    { "after": "Tiles that press keys", "picture": "settings-keys.webp", "alt": "The settings of one tile: its name Save, its keys cmd+s and a button Press them" }
+    { "after": "Tiles that press keys", "picture": "settings-keys.webp", "alt": "The settings of one tile: its name Save, its keys cmd+s and a button Press them" },
+    { "after": "Tiles that press keys", "picture": "keys.webp", "alt": "A page of tiles for Ableton Live: Play, Record, Click, Loop, Quantize, Split and more, with Undo, Redo, Save and Export below" }
   ],
   "1.17.0": [
     { "after": "Linux: the phone wears your wallpaper", "picture": "omarchy-themes.webp", "alt": "Four times an Omarchy desktop with the phone below it, in Gruvbox, Rosé Pine, Everforest and Kanagawa. The phone shows the same wallpaper, dimmed, and the same colours" },
