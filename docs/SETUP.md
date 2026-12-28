@@ -135,6 +135,8 @@ Only Apple's Reminders and Shortcuts are not there.
 
 Windows' firewall asks once whether networks may access PhoneBox, when you add an iPhone or iPad. After a *Cancel* it never asks again: tick *PhoneBoxAgent* under *Windows Security > Firewall & network protection > Allow an app through firewall*.
 
+**A screen goes black for a moment while PhoneBox runs?** Some NVIDIA drivers do that when PhoneBox asks the card for its load. Turn off *Read NVIDIA cards with nvidia-smi* in PhoneBox's settings.
+
 ## 3. Programs on Linux
 
 Dekko runs as a systemd user service and uses what your desktop has. `./dekko install` says what is missing.

@@ -2,6 +2,8 @@
 
 The easy way is `./dekko settings`, a page in your browser with a preview of the phone. It runs only while it is open and only on your computer. It writes the file below, keeps what you wrote there by hand, and saves the version before as `config.before.json`.
 
+PhoneBox has a page editor of its own, and Dekko's pages show up in it too. Leave them alone there: for that editor the whole page is a single widget without tiles, and the next *Apply* writes the page anew. It is the right place for pages with PhoneBox's own widgets, which stay beside Dekko's: *New page*, *Blank page*, and *Layout* instead of *Live preview* to move things.
+
 Everything is in `~/.config/dekko/config.json`, on Windows in `%APPDATA%\Dekko\config.json`. Leave out what you do not need: the value in the table is used instead. Run `./dekko install` after a change. A mistake is named with its place, and nothing is installed. `./dekko check` only looks for mistakes, also in a copy: `./dekko check copy.json`. [A schema](schemas/config.schema.json) helps editors, and [these examples](../examples) work as they are.
 
 ## General
