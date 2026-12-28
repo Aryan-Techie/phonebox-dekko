@@ -43,7 +43,7 @@ They are from the lists of [Apple](https://support.apple.com/en-us/102650), [Mic
 
 Two things need no shortcut at all. While an app listens, the phone has a red edge, and [a tap there](/guides/microphone/) mutes the microphone for every app at once. And to open a program, [its icon](/guides/stream-deck/) is enough: a tap brings it to the front.
 
-**A whole page for one program** is ready for [Ableton Live](https://github.com/Aryan-Techie/phonebox-dekko/blob/main/examples/decks/ableton.json). Copy it and change it for yours.
+**A whole page for one program** is ready for [Ableton Live](https://github.com/Aryan-Techie/phonebox-dekko/blob/main/examples/decks/ableton.json). Copy it and change it for yours, or put its tiles on [a further page](https://github.com/Aryan-Techie/phonebox-dekko/blob/main/docs/CONFIGURATION.md#more-pages-of-tiles) beside your apps.
 
 **Keys that nobody has.** Many programs let you choose your own shortcuts. Give them `f13` to `f20`: few keyboards have those keys, so hardly anything else uses them, and your phone can press them.
 
@@ -51,7 +51,9 @@ Two things need no shortcut at all. While an app listens, the phone has a red ed
 
 To the app in front, as if you had pressed them yourself. That has two sides. The phone is no keyboard and takes no focus away, so the tile works in the window you are in. But a tile for Teams only does something while Teams is in front.
 
-And a tile always presses the same keys. It does not change by itself when you go from one program to the next. There is one page of tiles, with room for 12 and 6 more in the dock, and you can mix them: apps, sites, commands and keys side by side.
+And a tile always presses the same keys. It does not change by itself when you go from one program to the next. Give each program a page of its own instead: up to four beside the first one, a swipe apart. You can mix what is on them: apps, sites, commands and keys side by side.
+
+![A thumb swipes from the apps to a page of tiles for editing and on to one for servers. The dock stays, and a tap on Tests runs them](loop-pages.webp "The dock stays, and dots show where you are")
 
 ## When to buy a real one
 
