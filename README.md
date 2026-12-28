@@ -114,6 +114,8 @@ No account, no server, no statistics. One thing leaves your home out of the box:
 
 ## Help it along
 
+<p align="center"><a href="https://youtu.be/Es8NIxzEzKs"><img src="docs/media/loop-line.webp" width="620" alt="A single line draws a drawer. It opens, and the phone in it stands up and shows app tiles, music, a tick and a clock, then turns into Dekko's logo"></a></p>
+
 A star helps other people with a phone in a drawer find it. And [tell us how it went](https://github.com/Aryan-Techie/phonebox-dekko/issues) on your phone and your computer, also when it went well.
 
 Dekko is free. If it has earned its place on your desk and you would like to give something back, you can [sponsor my work on GitHub](https://github.com/sponsors/Aryan-Techie) or [give once](https://razorpay.me/@aroice). Thank you ♥
