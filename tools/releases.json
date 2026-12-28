@@ -1,6 +1,7 @@
 {
   "1.19.0": [
-    { "after": "More pages of tiles", "picture": "loop-pages.webp", "alt": "A thumb swipes from the apps to a page of tiles for editing and on to one for servers. The dock stays, and a tap on Tests runs them" }
+    { "after": "More pages of tiles", "picture": "loop-pages.webp", "alt": "A thumb swipes from the apps to a page of tiles for editing and on to one for servers. The dock stays, and a tap on Tests runs them" },
+    { "after": "The phone speaks Brazilian Portuguese", "picture": "portuguese.webp", "alt": "Tasks, Agents, Controls and Standby with Portuguese words: Hoje, Entrada, Precisa de você, Saída de som, A seguir" }
   ],
   "1.18.0": [
     { "after": "Tiles that press keys", "picture": "settings-keys.webp", "alt": "The settings of one tile: its name Save, its keys cmd+s and a button Press them" },
