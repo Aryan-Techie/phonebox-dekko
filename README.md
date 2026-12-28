@@ -19,7 +19,7 @@
 
 <p align="center">
 <a href="https://dekko.aroice.in/"><b>Try it</b></a> ·
-<a href="https://youtu.be/4suhvHVU5N0">Watch</a> ·
+<a href="https://youtu.be/Es8NIxzEzKs">Watch</a> ·
 <a href="#install">Install</a> ·
 <a href="CONTRIBUTING.md">Contributing</a> ·
 <a href="docs/PRIVACY.md">Privacy</a>
