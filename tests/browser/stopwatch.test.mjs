@@ -179,6 +179,16 @@ describe('The stopwatch', { concurrency: 3 }, () => {
     await reads(page, /^0:\d\d$/, 'and can be taken back too');
   }));
 
+  it('does not promise a minute it will not keep', at(async (deck, page) => {
+    await tell(deck, {}, 45e3);
+    await reads(page, /^0:4\d$/);
+    await deck.tab.evaluate(() => { window.demo.mac.run = () => {}; });      // what the page says before the computer does
+    await calm(deck);
+    await deck.press(page, '#finish');
+    await until(() => page.locator('#kept').isVisible(), 'the end');
+    assert.match(await text(page, '#kept'), /Under a minute[\s\S]*Not kept/);
+  }));
+
   it('says so when the computer does not answer', at(async (deck, page) => {
     await deck.tab.evaluate(() => { window.demo.mac.run = () => {}; });
     await deck.press(page, '#start');
