@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.21.0 (2026-12-28)
+
+- **Notifications of your apps on the phone,** on Windows and Linux. What Slack, Telegram or another app says comes up on the phone as well. You choose the apps, and how much shows: only the app, its title with the text after a tap, or everything at once. Off until you turn it on in `dekko settings`, and silent while the computer is locked or on Do Not Disturb: [Notifications of your apps](docs/CONFIGURATION.md#notifications-of-your-apps)
+
 ## 1.20.1 (2026-12-28)
 
 - **Faster taps on Windows and Linux.** What a tap does starts about a third sooner: a command of yours after 0.13 seconds instead of 0.21 on our Linux laptop, and after 0.30 instead of 0.46 on Windows 11 in a virtual machine. Opening an app gains as well. A Mac has a helper of its own, and nothing changes there

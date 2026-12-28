@@ -99,6 +99,10 @@ Claude Code, Codex and the others, at a glance: which one waits for you, which w
 
 A small pill when an AI coding session finishes or needs you, or a meeting is about to start. Tap it for the details, swipe it away.
 
+On Windows and Linux the notifications of your apps can come there too: from the apps you name, and as much of them as you want to be seen. Off until you turn it on. [Settings](CONFIGURATION.md#notifications-of-your-apps)
+
+<img src="media/loop-notices.webp" width="620" alt="A pill says that Maria wrote in Slack. A tap opens it, and her message can be read. A swipe takes it away">
+
 ## And from the keyboard
 
 On a Mac, seven small [Raycast](https://www.raycast.com) scripts turn the phone to the next, the previous or any one page. Add the `raycast` folder under *Raycast Settings > Extensions > Script Commands*, and give them hotkeys. The same key again goes back: from Controls to the page under it, from Tasks to the page you were on before.

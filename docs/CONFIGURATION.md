@@ -213,6 +213,21 @@ A phone that is on all day wears: an OLED screen keeps a shadow of what never mo
 - Standby moves by a few pixels every other minute.
 - PhoneBox can move every page a little (pixel shift). `./dekko install --recommended` turns it on, and the settings page does when you install from there for the first time. If you have Dekko already: PhoneBox, Settings, General, OLED burn-in protection. There you can also dim the phone after a time without a touch, whether you are at the computer or not.
 
+## Notifications of your apps
+
+On Windows and Linux. What Slack, Telegram or any other app says in a notification comes up as a popup on the phone, too. The computer shows it as before.
+
+| Setting | Default | |
+|---|---|---|
+| `notifications.enabled` | `false` | Turn it on |
+| `notifications.show` | `"title"` | How much of it. `"app"`: only which app, such as *Slack, New notification*. `"title"`: its title, which in most messengers is who wrote, and the app; a tap shows the text. `"all"`: the text right away |
+| `notifications.from` | `"picked"` | Only from the apps in `notifications.apps`. `"every"`: from every app, so also codes from your bank |
+| `notifications.apps` | `[]` | The apps, by a part of their name: `["Slack", "Telegram"]`. Empty: none |
+
+Whoever can see the phone can read them. That is why it is off until you turn it on, and why nothing comes while the computer is locked or on Do Not Disturb. What you choose not to show does not go to the phone at all, except the text behind a tap. [What is kept of it](PRIVACY.md#what-the-phone-gets)
+
+A website in a browser is an app of the browser's name. Several messages of one app that come together are one popup with their number. On Windows an app may need your word first: *Settings > Privacy & security > Notifications*. A Mac lets no program read what others announce, short of access to all your files, so there it does nothing.
+
 ## Microphone and camera
 
 | Setting | Default | |

@@ -1,6 +1,6 @@
 # What was tested
 
-Dekko says only what was tried. This is the state of version 1.20.1.
+Dekko says only what was tried. This is the state of version 1.21.0.
 
 ## Tested by the test suite
 
@@ -45,6 +45,8 @@ Dekko says only what was tried. This is the state of version 1.20.1.
 Yours is missing? [Say how it went](https://github.com/Aryan-Techie/phonebox-dekko/issues), also when it went well.
 
 ## Tried by hand
+
+Version 1.21.0, notifications of apps. On the Linux laptop, on the desktop's own message bus: one from `notify-send` was heard. Then with an installed Dekko, the real PhoneBox 0.13.5 and its panel in a browser on the same laptop, on a bus of its own: two messages of an app that was picked came up, the code from a bank that was not picked did not, and one made of nonsense stopped nothing. Since PhoneBox only counts a paired phone, the watcher was told that one was there. 30 popups in a row were each sent and taken back at once: all 30 came up, and in more than 4,000 looks at PhoneBox's `data.json` none of their words was found in it. On Windows 11 in a virtual machine, with real notifications and the sending written down instead of sent: a new one was found once, what was there before and what came during a pause was left out, and nothing went out while Do Not Disturb was on. Asking Windows takes 22 ms every two seconds there. Not tried: a real phone, real messengers, a locked computer, a complete KDE or GNOME desktop, and the question Windows asks where nobody has decided yet.
 
 Version 1.20.1, how long a tap takes. On the Linux laptop with the real PhoneBox 0.13.5 and its panel in a browser on the same laptop, from the finger leaving a tile until its command had run, 40 taps each: 209 ms before and 133 ms now in the middle, 222 and 149 at the longest. On Windows 11 in a virtual machine, from the start of the helper until the command had run, 15 times each: 463 and 303 ms. On a Mac with an M4, counted the same way, 40 times with a stand-in for PhoneBox: 40 ms, 64 at the longest. Not measured: over Wi-Fi, and with a real phone.
 
@@ -175,6 +177,7 @@ Sway 1.12, on a screen that exists only in memory: hearing of windows, to the fr
 ## Not tested yet
 
 - **On Windows:** a real phone, a real microphone or camera, recording with a graphics card's own encoder, more than one monitor, joining a meeting, sleep, screens off, Windows 10, and a computer with an ARM processor.
+- **Notifications of apps:** on a real phone, from a real Slack or Telegram, while the computer locks, and on a complete KDE or GNOME desktop.
 - **`brew upgrade`** from one release to the next: only against a stand-in.
 - **On Linux:** a phone on the cable, locking, sleep, screens off, joining a meeting, i3, niri, and a complete KDE or GNOME desktop. The Tasks page runs the same program as on a Mac.
 - **On a real phone:** the Tasks page, meetings, screen recording, lock, screens off and sleep, and Standby while the Mac is locked.

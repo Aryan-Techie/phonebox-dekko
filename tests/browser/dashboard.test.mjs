@@ -393,3 +393,34 @@ test('offers to record the screen on Windows too, and says what that needs', asy
   assert.match(await row.innerText(), /Needs Windows 11, or 10 from version 1903 on/);
   await windows.close();
 });
+
+test('offers the notifications of apps where a program can hear them, which is not on a Mac', async () => {
+  assert.equal(await onAMac(), 0, 'nothing on a Mac');
+  const pc = await browser.newPage({ viewport: { width: 1300, height: 1000 } });
+  await pc.route('**/api/state', async (route) => {
+    const answer = await route.fetch();
+    await route.fulfill({ response: answer, json: { ...await answer.json(), computer: 'PC', linux: true } });
+  });
+  await pc.goto(link);
+  const group = pc.locator('section', { hasText: 'Notifications of your apps' }).last();
+  await group.waitFor();
+  assert.doesNotMatch(await group.innerText(), /It shows/, 'the rest waits until it is on');
+  await group.locator('input[type=checkbox]').first().evaluate((box) => box.click());
+  await until(async () => /It shows/.test(await group.innerText()), 'the choices');
+  assert.match(await group.innerText(), /App and title[^]*Only the apps I name[^]*None are taken while this is empty/);
+  if (process.env.DEKKO_SHOT) await group.screenshot({ path: process.env.DEKKO_SHOT.replace('.png', '-notices.png') });
+  await pc.close();
+});
+
+async function onAMac() {
+  const mac = await browser.newPage({ viewport: { width: 1300, height: 1000 } });
+  await mac.route('**/api/state', async (route) => {
+    const answer = await route.fetch();
+    await route.fulfill({ response: answer, json: { ...await answer.json(), computer: 'Mac', linux: false } });
+  });
+  await mac.goto(link);
+  await mac.getByText('Microphone and camera').first().waitFor();
+  const there = await mac.getByText('Notifications of your apps').count();
+  await mac.close();
+  return there;
+}

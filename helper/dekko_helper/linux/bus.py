@@ -32,13 +32,18 @@ def _pad(data, to):
 
 
 def pack(kind, serial, fields, values=()):
-    """A message with texts and numbers in it, and yes or no as a property wants it. `fields` is {number: value}."""
+    """A message with texts and numbers in it, lists of texts, and yes or no as a property wants it. `fields` is {number: value}."""
     body, types = b"", ""
     for value in values:
         if isinstance(value, str):
             types, body = types + "s", _pad(body, 4) + _text(value)
         elif isinstance(value, bool):
             types, body = types + "v", _pad(body + b"\1b\0", 4) + struct.pack("<I", value)
+        elif isinstance(value, list):      # of texts
+            texts = b""
+            for text in value:
+                texts = _pad(texts, 4) + _text(text)
+            types, body = types + "as", _pad(body, 4) + struct.pack("<I", len(texts)) + texts
         elif isinstance(value, Long):
             types, body = types + "t", _pad(body, 8) + struct.pack("<Q", value)
         else:
@@ -194,3 +199,22 @@ class Bus:
             self._answered(message)
         heard, self.heard = self.heard, []
         return heard
+
+
+class Monitor(Bus):
+    """A connection that hears what others call, and is thrown out if it ever says something itself."""
+
+    def __init__(self, rule):
+        super().__init__()
+        try:
+            self.call(BUS, "/org/freedesktop/DBus", "org.freedesktop.DBus.Monitoring", "BecomeMonitor", [rule], 0)
+            self.link.settimeout(None)
+        except OSError:
+            self.close()
+            raise
+        self.take(b"")      # what came along with the answer. Left there, it would only be found when the next one comes
+
+    def _answered(self, message):
+        if message.kind == CALL:
+            self.heard.append(message)
+        return message

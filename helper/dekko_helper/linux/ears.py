@@ -7,7 +7,7 @@ import subprocess
 import time
 
 from ..common import log
-from . import desktop, theme
+from . import desktop, notices, theme
 from .folders import Folders
 from .idle import watch
 from .programs import RUNTIME, get_ready
@@ -26,7 +26,7 @@ def tell_watcher(what=b"tap"):
 
 class Ears:
     def __init__(self, watcher):
-        self.watcher, self.desktop, self.idle, self.sound, self.folders = watcher, None, None, None, None
+        self.watcher, self.desktop, self.idle, self.sound, self.folders, self.notices = watcher, None, None, None, None, None
         self.looks, self.look_at = 0, 0      # how often a desktop was looked for, and when to look again
         self.selector = selectors.DefaultSelector()
 
@@ -76,6 +76,12 @@ class Ears:
                 self.selector.register(link, selectors.EVENT_READ, self.on_windows)
                 log(f"connected to {type(self.desktop).__name__}")
                 self.watcher.soon("windows", 0)
+        if self.watcher.notices and not self.notices:
+            try:
+                self.notices = notices.Listener()
+                self.selector.register(self.notices, selectors.EVENT_READ, self.on_notice)
+            except OSError:
+                self.notices = None      # no bus yet, or one that lets nobody listen
         if self.watcher.waits and not self.idle:      # GNOME tells this also when it tells nothing about windows
             try:
                 self.idle = watch(self.watcher.waits)
@@ -120,6 +126,15 @@ class Ears:
             self.selector.unregister(idle)
             idle.close()
             self.idle = None
+
+    def on_notice(self, listener):
+        try:
+            for notice in listener.read():
+                self.watcher.pass_on(*notice)
+        except OSError:
+            self.selector.unregister(listener)
+            listener.close()
+            self.notices = None
 
     def on_windows(self, link):
         try:

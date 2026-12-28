@@ -74,7 +74,7 @@ PhoneBox keeps the page on screen and its neighbours alive. So:
 | `dekko-ran` | `{ id, ok }`: a command has ended |
 | `dekko-theme` | The desktop's colours, on Windows and Linux |
 | `dekko-wallpaper` | The desktop's wallpaper, on Linux: at most 1280 pixels wide, under 64 KB |
-| `dekko-notify` | A [popup](CONFIGURATION.md#your-own-popups) |
+| `dekko-notify` | A [popup](CONFIGURATION.md#your-own-popups). One with a notification of another app is deleted right after it was sent |
 | `dekko-go` | `{ to }`: a page, `next` or `previous`. With `turn` PhoneBox turns the page, because none of Dekko's was on screen |
 | `dekko-page` | The page before times ten plus the page on screen, counted from 1 in the order of the pages. 0 is one that is not Dekko's |
 
@@ -105,6 +105,10 @@ GNOME neither answers nor takes scripts. Its extension Window Calls gives the li
 Whatever is asked, over the network or on the computer itself, has a deadline for the whole answer and a largest size: `Agent.load` in Swift, `whole` in Python. A timeout alone is not enough, because it starts anew with every byte that comes.
 
 On Windows it is told when another window comes to the front, when the screens go off, and when Windows writes down that an app took the microphone or camera or that a sound output came. Every 2 s it asks PhoneBox for the song, and Windows whether the screen is locked, whether it is light or dark and how long nobody has touched the computer. There are no libraries for this: `api.py` calls Windows and its COM objects through Python's `ctypes`. Windows has nothing without an administrator that starts a program again when it fails, so `keeper.py` does; it starts at sign-in.
+
+## Notifications of other apps
+
+On Linux an app calls `Notify` on the desktop's message bus. The bus lets a program of the same user listen (`BecomeMonitor`), on a connection that may never say anything itself (`Monitor` in `bus.py`). So the program that shows notifications stays what it is, and nothing is asked in between. On Windows `UserNotificationListener` lists those that are there, and what was not there two seconds ago is new; it would say so by itself only to programs with a package. `notices.py` decides which ones the phone gets and how much of them.
 
 ## Recording the screen
 

@@ -521,6 +521,46 @@
         }
       }
     },
+    "notifications": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "$comment": {
+          "type": "string",
+          "description": "A note of yours. Dekko ignores it."
+        },
+        "enabled": {
+          "type": "boolean",
+          "default": false,
+          "description": "On Windows and Linux: what other apps say in a notification shows as a popup on the phone too."
+        },
+        "show": {
+          "enum": [
+            "app",
+            "title",
+            "all"
+          ],
+          "default": "title",
+          "description": "How much of it: only which app, its title with the text after a tap, or everything at once."
+        },
+        "from": {
+          "enum": [
+            "picked",
+            "every"
+          ],
+          "default": "picked",
+          "description": "Only from the apps in `apps`, or from every app."
+        },
+        "apps": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/name"
+          },
+          "default": [],
+          "description": "The apps you want notifications from, by a part of their name."
+        }
+      }
+    },
     "updates": {
       "type": "object",
       "additionalProperties": false,

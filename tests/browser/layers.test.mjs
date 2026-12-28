@@ -148,6 +148,27 @@ describe('Mac controls and Standby', { concurrency: 3 }, () => {
     await until(async () => (await page.locator('#popup .title').allInnerTexts()).includes('Second'), 'the second popup');
   }));
 
+  it('a notification of an app shows what the settings allow, and its text after a tap', at({}, async (deck) => {
+    const page = await deck.frame('shortcuts'), popup = page.locator('#popup');
+    const words = async () => (await popup.locator('.title, .text').allInnerTexts()).join(' | ');
+    const say = (more) => deck.mac('push', 'notify', { id: Math.random(), kind: 'app', app: 'Slack', ms: 500, ...more });
+    await say({});
+    await until(async () => (await words()) === 'Slack | New notification', 'only the app');
+    await say({ title: 'Tom', body: 'It rains', open: true });
+    await until(async () => (await words()) === 'Tom | Slack · It rains', 'everything at once');
+    await say({ title: 'Maria', body: 'Lunch <b>at one</b>?', open: false, ms: 9000 });
+    await until(async () => (await words()) === 'Maria | Slack', 'app and title');
+    assert.equal(await popup.locator('.body').isVisible(), false, 'the text waits for a tap');
+    for (const n of [1, 2, 3]) await say({ title: 'Ben', body: `Message ${n}`, open: false, ms: 9000 });
+    await say({ app: 'Mail', title: 'Invoice', open: false });
+    await deck.wait(700);
+    await deck.press(page, '#popup');
+    await until(() => popup.locator('.body').isVisible(), 'the text');
+    assert.equal(await popup.locator('.body').innerText(), 'Lunch <b>at one</b>?', 'words, never a page');
+    await deck.press(page, '#popup');
+    await until(async () => (await words()) === 'Ben | Slack · 3 new', 'three messages are one popup');
+  }));
+
   it('volume follows the finger from where it is, a tap mutes', at({}, async (deck) => {
     const controls = await open(deck, 'controls');
     const [x, y] = await deck.middle(controls, '#volume');

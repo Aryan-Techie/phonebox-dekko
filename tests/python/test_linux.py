@@ -26,8 +26,10 @@ from dekko import icons, linux
 sys.path.insert(0, str(ROOT / "helper"))
 from dekko_helper import covers, meetings  # noqa: E402
 from dekko_helper.linux import apps, bus, ears, idle, live, pictures, sound, system, theme  # noqa: E402
+from dekko_helper.linux import notices as linux_notices  # noqa: E402
 from gnome import FakeGnome  # noqa: E402
 from kwin import FakeKWin  # noqa: E402
+from messagebus import FakeBus  # noqa: E402
 
 TOOLS = ("pactl", "makoctl", "loginctl", "systemd-run", "xdg-open", "editor", "chromium", "xdg-settings", "gsettings", "xdg-terminal-exec", "foot", "hyprlock", "playerctl")
 SINKS = [
@@ -735,6 +737,41 @@ class Parts(unittest.TestCase):
         for wrong in (b"x" * 40, b"l\1\0\1" + b"\xff" * 40, b"l\1\0\1" + b"\0" * 4 + b"\1\0\0\0" + b"\x08\0\0\0" + b"\1\1v\0" + b"\0" * 8):
             with self.assertRaises(ConnectionError):
                 bus.unpack(wrong)
+
+    def test_a_list_on_the_bus(self):
+        body = bus.pack(bus.CALL, 1, {}, [["a rule", "b"], 0])
+        self.assertTrue(body.endswith(b"\x12\0\0\0" + b"\6\0\0\0a rule\0" + b"\0" + b"\1\0\0\0b\0" + b"\0\0" + b"\0\0\0\0"), body)
+        self.assertIn(b"asu", body)
+
+    def test_notifications(self):
+        class Bus(FakeBus):
+            said = []
+
+            def asks(self, link, name, message):
+                member = message.fields[bus.MEMBER]
+                self.said.append(member)
+                self.answer(link, message, *([name] if member == "Hello" else []))
+
+            def notify(self, *notice):
+                for link in self.links.values():
+                    link.sendall(bus.pack(bus.CALL, 9, {bus.SENDER: ":1.9", bus.MEMBER: "Notify", bus.INTERFACE: "org.freedesktop.Notifications"}, notice))
+
+        there = Bus(self.path)
+        self.addCleanup(there.close)
+        with mock.patch.dict(os.environ, {"DBUS_SESSION_BUS_ADDRESS": f"unix:path={self.path}/bus"}):
+            listener, heard = linux_notices.Listener(), []
+            self.addCleanup(listener.close)
+            there.notify("Slack", 0, "", "Maria", "Lunch?", [])
+            there.notify("Slack", 0, "", "Your code", 482913, [])      # any program may send nonsense, and Dekko goes on
+            there.notify(7, 0, "", "Maria", "Lunch?", [])
+            there.notify("Files", 7, "", "Copying", "40 %", ["default", "Open"])
+            while len(heard) < 2:
+                heard += listener.read()
+            self.assertEqual(heard, [("Slack", "Maria", "Lunch?", False), ("Files", "Copying", "40 %", True)])
+            self.assertEqual((there.said, there.answers), (["Hello", "BecomeMonitor"], []), "whoever listens there may not say a word")
+            there.close()
+            with self.assertRaises(OSError):
+                listener.read()
 
     def test_where_the_bus_is(self):
         link = socket.socket(socket.AF_UNIX)

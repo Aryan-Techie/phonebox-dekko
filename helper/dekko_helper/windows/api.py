@@ -93,6 +93,26 @@ class Com:
         return self.object(0, byref(guid(interface)))
 
 
+def factory(name, interface):
+    """The maker of one of Windows' newer objects."""
+    text, found = c_void_p(), c_void_p()
+    function("combase", "WindowsCreateString", ctypes.HRESULT, w.LPCWSTR, w.UINT, c_void_p)(name, len(name), byref(text))
+    try:
+        function("combase", "RoGetActivationFactory", ctypes.HRESULT, c_void_p, c_void_p, c_void_p)(text, byref(guid(interface)), byref(found))
+    finally:
+        function("combase", "WindowsDeleteString", ctypes.HRESULT, c_void_p)(text)
+    return Com(found.value)
+
+
+def words(com, place, *values):
+    """The text a method of such an object gives. They keep their texts in another way than the older ones."""
+    text = com.get(place, c_void_p, *values)
+    try:
+        return function("combase", "WindowsGetStringRawBuffer", c_wchar_p, c_void_p, c_void_p)(text, None) or "" if text else ""
+    finally:
+        function("combase", "WindowsDeleteString", ctypes.HRESULT, c_void_p)(text)
+
+
 # ---- properties of windows, devices and files
 
 class KEY(ctypes.Structure):

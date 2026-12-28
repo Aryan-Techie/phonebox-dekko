@@ -1,5 +1,5 @@
-// Popups: an AI session that has finished or waits (seen by this page in PhoneBox's own session list) and whatever a Mac tool pushes under
-// "dekko-notify", such as a meeting about to start. Only the page on screen shows one.
+// Popups: an AI session that has finished or waits (seen by this page in PhoneBox's own session list) and whatever a tool on the computer pushes
+// under "dekko-notify", such as a meeting about to start or what another app says in a notification. Only the page on screen shows one.
 
 const POPUP_TIME = 10000;      // ms a pill stays
 const POPUP_CARD_TIME = 30000; // ms it stays once opened
@@ -7,6 +7,7 @@ const POPUP_LOOKS = {          // lead glyph and its colour, by kind
   session: ['spark', 'var(--indigo)'],
   meeting: ['calendar', 'var(--red)'],
   note: ['bell', 'var(--blue)'],
+  app: ['bell', 'var(--indigo)'],
 };
 const POPUP_BADGES = { done: ['check', 'var(--green)'], video: ['video', 'var(--green)'], alert: ['alert', 'var(--orange)'] };
 
@@ -26,16 +27,26 @@ function meetingWords(text) {
 const popupLater = (ms, fn) => { popupTimers.push(setTimeout(fn, ms)); };
 const popupClear = () => { popupTimers.forEach(clearTimeout); popupTimers = []; };
 
+/** A notification of an app: { app, title, body, open, more: how many of its others this one took the place of }. The computer leaves out what
+ * should not be read here. With `open` false the body waits for a tap. */
+function appPopup({ app, title, body, open, more = 0 }) {
+  const many = more ? say('{} new', more + 1) : '';
+  if (!title) return { title: app, text: many || say('New notification') };
+  return { title, text: [app === title ? '' : app, many, open && body].filter(Boolean).join(' · ') || say('New notification'), body: open ? '' : body };
+}
+
 /** note: { kind, badge, title, text, details: [[name, value]], join: number, joinLabel, session: number, ms } */
 function showPopup(note) {
   if (!visible) return;
-  popupQueue.push(note);
+  const earlier = note.kind === 'app' ? popupQueue.findIndex((other) => other.kind === 'app' && other.app === note.app) : -1;
+  if (earlier < 0) popupQueue.push(note);
+  else popupQueue[earlier] = { ...note, more: (popupQueue[earlier].more || 0) + 1 };      // ten messages are not ten popups
   nextPopup();
 }
 
 function nextPopup() {
   if (popupNow || !popupQueue.length) return;
-  const note = popupQueue.shift();
+  const next = popupQueue.shift(), note = next.kind === 'app' ? { ...next, ...appPopup(next) } : next;
   const [lead, leadColour] = POPUP_LOOKS[note.kind] || POPUP_LOOKS.note;
   const [badge, badgeColour] = POPUP_BADGES[note.badge] || [];
   const ours = note.kind === 'meeting' ? meetingWords : (text) => text;
@@ -47,6 +58,7 @@ function nextPopup() {
     el('div', { class: 'words' }, el('div', { class: 'title clip' }, note.title || ''), el('div', { class: 'text clip' }, ours(note.text || ''))),
     ...(badge ? [el('div', { class: 'badge', style: { background: badgeColour } }, glyph(badge))] : []),
     el('div', { class: 'more' },
+      note.body ? el('div', { class: 'body' }, note.body) : null,
       rows.map(([name, value]) => el('div', { class: 'detail' }, el('span', {}, name), el('span', {}, value))),
       note.join || note.session ? el('div', { class: 'action' }, note.join ? note.joinLabel ? ours(note.joinLabel) : say('Join') : say('Show its window')) : null,
       el('div', { class: 'hint' }, say('Tap to close, swipe to dismiss'))),

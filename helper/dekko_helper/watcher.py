@@ -8,7 +8,7 @@ screens off, it asks for next to nothing.
 import threading
 import time
 
-from . import checkouts, covers, meetings, part
+from . import checkouts, covers, meetings, notices, part
 from .common import Agent, Config, is_ours, log
 
 apps, commands, ears, live, pictures, sound, system, theme = map(part, ("apps", "commands", "ears", "live", "pictures", "sound", "system", "theme"))
@@ -26,6 +26,7 @@ class Watcher:
         self.agent = Agent(self.config["phonebox"])
         self.app_of = {}
         self.meetings = meetings.Meetings(self.config, self.agent) if self.config["meetings"]["enabled"] else None
+        self.notices = notices.Notices(self.config["notifications"]) if self.config["notifications"]["enabled"] else None
         self.sent, self.jobs = {}, {}      # push key -> the value the phone has; name of a job -> when it is due
         self.phone_online = False
         self.windows, self.last_tap, self.ticks = [], time.monotonic(), 0
@@ -144,6 +145,18 @@ class Watcher:
             self.send("meetings", found[0])
             if found[1]:
                 self.agent.push("notify", found[1])
+
+    def pass_on(self, *notice):
+        """A notification of an app, for the phone. Nobody reads one on a phone beside a locked computer, and with Do Not Disturb
+        on the computer shows none either."""
+        try:
+            if not self.phone_online or system.is_locked(self.ears.desktop) or system.quiet():
+                return
+        except OSError:
+            return
+        note = self.notices.note(*notice)
+        if note and self.agent.push("notify", note):
+            self.agent.request("push/dekko-notify", "DELETE")      # the phone has it by now. PhoneBox would keep it, in a file as well
 
     def read_checkouts(self):
         """PhoneBox tells the pages everything about an AI session but which branch it works on. A disk far away may take its

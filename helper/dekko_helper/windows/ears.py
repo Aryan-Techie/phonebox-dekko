@@ -7,7 +7,7 @@ import winreg
 from ctypes import byref
 from ctypes import wintypes as w
 
-from . import desktop, events
+from . import desktop, events, notices
 from .api import function, guid
 from .live import CONSENT
 
@@ -54,7 +54,7 @@ class Notes:
 
 class Ears:
     def __init__(self, watcher):
-        self.watcher, self.desktop, self.heard, self.screens, self.needed_at = watcher, desktop.find(), [], 1, -1e9
+        self.watcher, self.desktop, self.heard, self.screens, self.needed_at, self.notices = watcher, desktop.find(), [], 1, -1e9, None
 
     def open(self):
         for name, what in ((TAP, b"tap"), (COVER, b"cover")):
@@ -105,6 +105,13 @@ class Ears:
     def look_closely(self):
         self.watcher.send_windows()
         self.watcher.send_outputs()
+        if self.watcher.notices:
+            try:
+                self.notices = self.notices or notices.Listener()
+                for notice in self.notices.read():
+                    self.watcher.pass_on(*notice)
+            except OSError:
+                self.notices = None      # it asks anew in two seconds
 
     # what only other systems need
     def look(self):

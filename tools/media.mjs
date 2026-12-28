@@ -236,6 +236,18 @@ const SCENES = {
     await d.slide([x, y], [x + 230, y], 260);
     await d.rest(900);
   } },
+  notices: { page: 'shortcuts', line: 'Messages from your computer, as much as you want to show', async play(d) {
+    const page = await d.frame('shortcuts');
+    const say = (id, title, body, ms) => d.mac('push', 'notify', { id, kind: 'app', app: 'Slack', title, body, open: false, ms });
+    await d.rest(700);
+    await say(1, 'Maria', 'Lunch at one? The place on the corner has ramen again.', 9000);
+    await d.rest(1900);
+    await d.touch(page, '#popup');
+    await d.rest(2600);
+    const [x, y] = await d.middle(page, '#popup');
+    await d.slide([x, y], [x + 230, y], 260);
+    await d.rest(1000);
+  } },
   commands: { page: 'shortcuts', line: 'Run a command, see how it went', async play(d) {
     const page = await d.frame('shortcuts');
     await d.rest(600);

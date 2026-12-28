@@ -52,6 +52,7 @@ DEFAULTS = {
     "tablet": {"beside": "auto"},
     "live": {"show": True, "ignore": []},
     "popups": {"sessions": True},
+    "notifications": {"enabled": False, "show": "title", "from": "picked", "apps": []},      # of other apps; not on a Mac, which lets nobody read them
     "updates": {"check": False},      # CONTRIBUTING.md: what asks somebody outside is off until the user turns it on
 }
 for key, value in computer.DEFAULTS.items():      # a few differ on Linux and Windows
@@ -100,6 +101,9 @@ def check(raw):
     _need(_is_names(config["agents"]["hide"]), "agents.hide", "must be a list of names")
     _need(0 <= config["meetings"]["minutesBefore"] <= 30, "meetings.minutesBefore", "must be 0 to 30")
     _need(_is_names(config["live"]["ignore"]), "live.ignore", "must be a list of names")
+    _need(config["notifications"]["show"] in ("app", "title", "all"), "notifications.show", 'must be "app", "title" or "all"')
+    _need(config["notifications"]["from"] in ("picked", "every"), "notifications.from", 'must be "picked" or "every"')
+    _need(_is_names(config["notifications"]["apps"]), "notifications.apps", "must be a list of names")
     away, dark = config["standby"]["whenAway"], config["standby"]["darkAfter"]
     for key, minutes in (("whenAway", away), ("darkAfter", dark)):
         _need(0 <= minutes <= 600, f"standby.{key}", "must be 0 (never) to 600 minutes")

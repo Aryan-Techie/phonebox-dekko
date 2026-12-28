@@ -1,4 +1,7 @@
 {
+  "1.21.0": [
+    { "after": "Notifications of your apps on the phone", "picture": "loop-notices.webp", "alt": "A pill says that Maria wrote in Slack. A tap opens it, and her message can be read. A swipe takes it away" }
+  ],
   "1.20.0": [
     { "after": "Controls and Standby from your other pages too", "picture": "loop-around.webp", "alt": "On the Music page a thumb swipes down and the controls come, up again and Music is back, and up once more for the clock" },
     { "after": "Tasks: one of your projects instead of the inbox", "picture": "loop-projects.webp", "alt": "A tap on Inbox opens a list of projects. Spring exhibition is chosen, and its tasks stand beside Today under the names of its sections" }

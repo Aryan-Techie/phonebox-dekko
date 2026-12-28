@@ -39,6 +39,7 @@
 #popup.card-view .more { display: block; animation: popup-more .35s .08s both; }
 @keyframes popup-more { from { opacity: 0; } }
 
+#popup .body { padding: .16rem 0; border-top: 1px solid rgba(var(--ink), .1); font-size: .34rem; font-weight: 500; line-height: 1.35; overflow-wrap: anywhere; }
 #popup .detail { display: flex; justify-content: space-between; padding: .13rem 0; border-top: 1px solid rgba(var(--ink), .1); font-size: .3rem; }
 #popup .detail span:first-child { flex: none; margin-right: .3rem; color: var(--text-2); font-weight: 500; }
 #popup .detail span:last-child { font-weight: 600; text-align: right; }

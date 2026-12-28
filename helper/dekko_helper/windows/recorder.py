@@ -13,7 +13,7 @@ from ctypes import wintypes as w
 
 from ..common import STATE, log
 from . import events, jobs, sound
-from .api import Com, create, function, guid
+from .api import Com, create, factory, function, guid
 
 FPS = 30
 RATE, CHANNELS = 48000, 2
@@ -77,17 +77,6 @@ def now():
 def call(com, place, *takes):
     """A method that gives nothing back, not even whether it worked."""
     return lambda *values: ctypes.WINFUNCTYPE(None, c_void_p, *takes)(com.table[place])(com.address, *[value.address if isinstance(value, Com) else value for value in values])
-
-
-def factory(name, interface):
-    """The maker of one of Windows' newer objects."""
-    text, found = c_void_p(), c_void_p()
-    function("combase", "WindowsCreateString", ctypes.HRESULT, w.LPCWSTR, w.UINT, c_void_p)(name, len(name), byref(text))
-    try:
-        function("combase", "RoGetActivationFactory", ctypes.HRESULT, c_void_p, c_void_p, c_void_p)(text, byref(guid(interface)), byref(found))
-    finally:
-        function("combase", "WindowsDeleteString", ctypes.HRESULT, c_void_p)(text)
-    return Com(found.value)
 
 
 # ---- the pictures
