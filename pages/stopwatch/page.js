@@ -100,7 +100,11 @@ const goOn = whileVisible(30000, () => {
 const refresh = () => { if (visible) goOn(); else paint(); };
 onShape(refresh);
 whileVisible(60000, () => { const [x, y] = drift(); $('running').style.transform = 'translate(' + x + 'px, ' + y + 'px)'; });
-onVisible((on) => { if (!on) byName = false; });
+onVisible((on) => { $('watch').classList.toggle('seen', on); if (!on) byName = false; });
+
+/** PhoneBox turns to its first page when nobody has touched the phone for a while. Not away from an open session: the page says
+ * that somebody is there, with the message PhoneBox's own bridge sends for a touch. It counts only for the page on the screen. */
+whileVisible(5000, () => { if (isOn(current()) && !sheets.isOpen()) parent.postMessage({ phonebox: 'touch' }, '*'); });
 
 onPush('tasks', (value) => { if (value && value.today) { tasks = value; refresh(); } });
 onPush('stopwatch', (value) => {

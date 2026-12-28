@@ -63,8 +63,8 @@ export async function frameOf(tab, name) {
   throw new Error('No frame ' + name);
 }
 
-/** One phone, at another `time` if asked. */
-export async function openDeck(browser, { page = 'shortcuts', width = 780, height = 360, scale = 1, time, zone, look = 'bare', init } = {}) {
+/** One phone, at another `time` if asked. `idle`: seconds without a touch until the panel goes to its first page, as PhoneBox does after 90. */
+export async function openDeck(browser, { page = 'shortcuts', width = 780, height = 360, scale = 1, time, zone, look = 'bare', idle, init } = {}) {
   const context = await browser.newContext({
     viewport: { width, height }, deviceScaleFactor: scale, hasTouch: true, isMobile: false, locale: 'en-GB', timezoneId: zone,
   });
@@ -76,7 +76,7 @@ export async function openDeck(browser, { page = 'shortcuts', width = 780, heigh
   // a hold vibrates; the browser says so when it will not, which on a busy computer happens in slow drags too
   tab.on('console', (message) => { if (message.type() === 'error' && !message.text().includes('navigator.vibrate')) errors.push(message.text()); });
   tab.on('request', (request) => { if (/^https?:/.test(request.url())) requests.push(request.url()); });
-  await tab.goto(pathToFileURL(demoFile).href + '?' + look + '&page=' + page);
+  await tab.goto(pathToFileURL(demoFile).href + '?' + look + '&page=' + page + (idle ? '&idle=' + idle : ''));
   const touch = await context.newCDPSession(tab);
   const deck = {
     tab, context, errors, requests,

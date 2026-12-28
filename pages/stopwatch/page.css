@@ -1,7 +1,10 @@
 /* Before it runs: Start, what to start with, and the week. While it runs there is only the time. */
 #watch { position: relative; height: 100%; }
-#before, #running { position: absolute; left: 0; right: 0; top: 0; bottom: 0; transition: opacity .25s ease, visibility 0s; }
-.on #before, #watch:not(.on) #running { opacity: 0; visibility: hidden; transition: opacity .15s ease, visibility 0s .15s; }
+#before, #running { position: absolute; left: 0; right: 0; top: 0; bottom: 0; }
+.on #before, #watch:not(.on) #running { opacity: 0; visibility: hidden; }
+/* Only for somebody who looks. A browser keeps the changes of a page out of sight until it comes in, and would play them then */
+.seen #before, .seen #running { transition: opacity .25s ease, visibility 0s; }
+.seen.on #before, .seen:not(.on) #running { transition: opacity .15s ease, visibility 0s .15s; }
 
 #before { display: grid; grid-template-columns: minmax(0, 1.42fr) minmax(0, 1fr); grid-gap: var(--gap); padding: var(--gap); }
 #begin { min-height: 0; display: flex; flex-direction: column; }

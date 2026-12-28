@@ -17,6 +17,7 @@ const reads = (page, pattern, what = 'the time ' + pattern) => until(async () =>
 const runs = (deck) => deck.state('runs');
 const text = (page, selector) => page.locator(selector).innerText();
 const calm = (deck) => deck.wait(700);      // the page takes no second tap right after a change
+const isOn = (deck, name) => until(async () => (await deck.shown()) === name, name);
 
 describe('The stopwatch', { concurrency: 3 }, () => {
   let browser;
@@ -208,6 +209,13 @@ describe('The stopwatch', { concurrency: 3 }, () => {
     assert.equal(await text(page, '#total'), '14h 10m', 'their sum');
     await deck.press(page, '#week');
     await until(() => page.locator('#bars').isVisible(), 'the days again');
+    await deck.press(page, '#week');
+    await until(() => page.locator('#names').isVisible(), 'the names');
+    await deck.mac('go', 'tasks');
+    await isOn(deck, 'tasks');
+    await deck.wait(600);
+    await deck.mac('go', 'stopwatch');
+    await until(() => page.locator('#bars').isVisible(), 'and whoever comes back sees the days');
   }));
 
   it('five minutes on the first day are a short bar', at(async (deck, page) => {
@@ -228,6 +236,32 @@ describe('The stopwatch', { concurrency: 3 }, () => {
     await until(async () => (await (await page()).locator('#total').innerText({ timeout: 1000 }).catch(() => '')) === '–', 'no number');
     await deck.press(await page(), '#start');
     await reads(await page(), /^0:0\d$/);
+  }));
+
+  // PhoneBox turns to its first page after 90 seconds without a touch. Here it does after 7.
+  const untouched = (test) => () => withDeck(browser, { page: 'stopwatch', time: NOON, idle: 7 }, async (deck) => test(deck, await deck.frame('stopwatch')));
+  const goesHome = (deck, what) => until(async () => (await deck.shown()) === 'shortcuts', what, 10000);
+
+  it('stays on the phone as long as a session is open', untouched(async (deck, page) => {
+    await deck.press(page, '#start');
+    await deck.wait(8500);
+    assert.equal(await deck.shown(), 'stopwatch', 'while it runs');
+    await deck.press(page, '#hold');
+    await deck.wait(8500);
+    assert.equal(await deck.shown(), 'stopwatch', 'while it stands');
+    await deck.press(page, '#finish');
+    await goesHome(deck, 'and after that it is a page like the others');
+  }));
+
+  it('holds no other page, and not what lies over it', untouched(async (deck, page) => {
+    await deck.press(page, '#start');
+    await reads(page, /^0:0\d$/);
+    await deck.drag([390, 60], [394, 290], { ms: 220 });
+    await until(() => page.evaluate(() => [...document.querySelectorAll('iframe.layer')].some((layer) => layer.title === 'controls' && Math.abs(layer.getBoundingClientRect().top) < 1)), 'Controls');
+    await goesHome(deck, 'from Controls');
+    await deck.mac('go', 'tasks');
+    await isOn(deck, 'tasks');
+    await goesHome(deck, 'from Tasks');
   }));
 
   it('moves a little, to spare the screen', async () => {
@@ -287,7 +321,6 @@ describe('The time of the stopwatch on the other pages', { concurrency: 3 }, () 
   const at = (name, test) => () => withDeck(browser, { page: name, time: NOON }, async (deck) => test(deck, await deck.frame(name)));
   const ticker = (page) => page.evaluate(() => { const node = document.getElementById('ticker'); return !node ? 'none' : node.classList.contains('show') ? node.innerText : ''; });
   const says = (page, words, what = words) => until(async () => (await ticker(page)) === words, what || 'nothing');
-  const isOn = (deck, name) => until(async () => (await deck.shown()) === name, name);
   const trail = (deck, value) => until(async () => (await deck.tab.evaluate(() => (window.demo.mac.data.push['dekko-page'] || {}).data)) === value, 'the computer knows: ' + value);
 
   for (const name of ['shortcuts', 'tasks', 'music', 'agents', 'more-one']) it('is on ' + name + ', and a tap opens the stopwatch', at(name, async (deck, page) => {
@@ -310,6 +343,23 @@ describe('The time of the stopwatch on the other pages', { concurrency: 3 }, () 
     await deck.press(page, '#ticker');
     await isOn(deck, 'stopwatch');
     await until(() => page.evaluate(() => !document.querySelector('.layer[style*="visible"]')), 'and the page under it is tidy again');
+  }));
+
+  it('the page it leads to is ready, and does not show Start once more on the way in', at('shortcuts', async (deck, page) => {
+    const watch = await deck.frame('stopwatch');
+    await tell(deck, {}, 42 * MINUTE);
+    await says(page, '42m');
+    await deck.wait(500);
+    await watch.evaluate(() => {
+      window.most = -1;
+      requestAnimationFrame(function look() { window.most = Math.max(window.most, Number(getComputedStyle(document.getElementById('before')).opacity)); requestAnimationFrame(look); });
+    });
+    await deck.press(page, '#ticker');
+    await isOn(deck, 'stopwatch');
+    await deck.wait(700);
+    assert.equal(await watch.evaluate(() => window.most), 0);
+    await deck.press(watch, '#finish');
+    await until(() => watch.evaluate(() => window.most === 1), 'and with a tap it comes softly');
   }));
 
   it('does not hold up a finger that swipes down from it', at('shortcuts', async (deck, page) => {

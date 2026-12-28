@@ -10,7 +10,7 @@ for (const look of ['bare', 'stage']) document.body.classList.toggle(look, query
 
 document.fonts.add(new FontFace('Dekko Demo', `url(${FONT})`, { weight: '100 900' }));      // in this file once, and from here into every page
 
-let current = names.indexOf(query.get('page'));
+let current = names.indexOf(query.get('page')), touched = performance.now();
 if (current < 0) current = names.indexOf('shortcuts');
 
 const frames = names.map((name, i) => {
@@ -54,9 +54,13 @@ function show(name, direction, still) {
   from.style.transform = 'translateX(' + -side * 100 + '%)';
   next.style.transform = 'none';
   current = to;
+  touched = performance.now();
   rest(450);
 }
 mac.openPage = (id) => show(id.replace('dekko-', ''));
+
+/** PhoneBox goes to its first page when nobody has touched the phone for a while. Here only in a test that says for how many seconds. */
+if (query.has('idle')) setInterval(() => { if (performance.now() - touched > query.get('idle') * 1000) show('shortcuts'); }, 250);
 
 // the tests read these: everything the pages ran, and what the installer makes no shortcut for
 const runs = [], problems = [];
@@ -70,6 +74,7 @@ addEventListener('message', (event) => {
     mac.run(message.id.replace('dekko-', ''), message.value);
   }
   if (message.phonebox === 'goto') show(String(message.page).replace('dekko-', ''));
+  if (message.phonebox === 'touch' && frames[current] === frame) touched = performance.now();
   if (message.phonebox === 'swipe' && frames[current] === frame) show(names[(current + message.dir + names.length) % names.length], message.dir);
 });
 
