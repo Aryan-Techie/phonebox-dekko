@@ -11,14 +11,14 @@ const inUse = (now) => !!now && (now.camera === true || (Array.isArray(now.micro
 
 function paintLive() {
   const listens = live.microphone.length > 0, muted = listens && live.muted === true;
-  const what = !listens ? 'Camera is on' : muted ? 'Microphone is muted' : live.camera ? 'Microphone and camera are live' : 'Microphone is live';
+  const what = !listens ? say('Camera is on') : muted ? say('Microphone is muted') : live.camera ? say('Microphone and camera are live') : say('Microphone is live');
   const apps = live.microphone.slice(0, 2).join(', ');
-  const hint = !listens || !live.canMute ? '' : muted ? 'Tap to speak' : 'Tap to mute';
+  const hint = !listens || !live.canMute ? '' : muted ? say('Tap to speak') : say('Tap to mute');
   light.classList.toggle('muted', muted);
   render(light, [what, apps, hint], () => [
     listens ? glyph(muted ? 'micoff' : 'mic') : null,
     live.camera ? el('i', {}, glyph('video')) : null,
-    el('b', { class: 'short' }, !listens ? 'On' : muted ? 'Muted' : 'Live'),
+    el('b', { class: 'short' }, !listens ? say('On|camera') : muted ? say('Muted') : say('Live')),
     el('span', { class: 'long' }, el('b', {}, what), el('small', { class: 'clip' }, [apps, hint].filter(Boolean).join(' · '))),
   ].filter(Boolean));
 }

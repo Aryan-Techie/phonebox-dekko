@@ -509,7 +509,7 @@ function drawParts() {
       list('controls.hideOutputs', 'Hide sound outputs', 'A part of their names, with commas between them')),
     section('General',
       choice('clock', 'Clock', [['12h', '12 hours'], ['24h', '24 hours']]),
-      text('locale', 'Dates', 'A language tag, such as en-GB or de-DE', { empty: 'en-GB' }),
+      text('locale', 'Language and dates', 'A language tag, such as en-GB or de-DE. With pt-BR the words on the phone are Portuguese too', { empty: 'en-GB' }),
       list('browsers', 'Browsers', (state.linux ? '“default”, or browsers by name. A Chromium one shows each website in a window of its own.' : 'Safari and Chromium browsers, by the name of the app.') + ' The first opens your websites.'),
       text('font', 'Font', 'The name of a Google font. The phone then loads it from Google. Empty uses its own.', { placeholder: 'The phone’s own' }),
       flick('updates.check', 'Look for new versions', 'When this page opens, once a day at most. Asks github.com, and says nothing about you. Nothing is fetched or changed by it.')),

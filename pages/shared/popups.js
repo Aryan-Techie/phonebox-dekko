@@ -15,6 +15,14 @@ document.body.append(popup);
 const popupQueue = [];
 let popupNow = null, popupTimers = [];
 
+/** What the computer says about a meeting comes in English: the program there knows no other language. */
+const MEETING_WORDS = [[/^Starts in (\d+) min$/, (n) => say('Starts in {} min', n)], [/^Join (.+)$/, (name) => say('Join {}', name)], [/^(.+) to (.+)$/, (from, to) => say('{} to {}', from, to)],
+  [/^Time$/, () => say('Time')], [/^Calendar$/, () => say('Calendar')], [/^Where$/, () => say('Where')]];
+function meetingWords(text) {
+  const [pattern, words] = MEETING_WORDS.find(([pattern]) => pattern.test(text)) || [];
+  return words ? words(...text.match(pattern).slice(1)) : text;
+}
+
 const popupLater = (ms, fn) => { popupTimers.push(setTimeout(fn, ms)); };
 const popupClear = () => { popupTimers.forEach(clearTimeout); popupTimers = []; };
 
@@ -30,16 +38,18 @@ function nextPopup() {
   const note = popupQueue.shift();
   const [lead, leadColour] = POPUP_LOOKS[note.kind] || POPUP_LOOKS.note;
   const [badge, badgeColour] = POPUP_BADGES[note.badge] || [];
-  const rows = (Array.isArray(note.details) ? note.details : []).filter((row) => Array.isArray(row) && row[1] != null && row[1] !== '');
+  const ours = note.kind === 'meeting' ? meetingWords : (text) => text;
+  const rows = (Array.isArray(note.details) ? note.details : []).filter((row) => Array.isArray(row) && row[1] != null && row[1] !== '')
+    .map(([name, value]) => [ours(name), name === 'Time' ? ours(value) : value]);
   popup.textContent = '';
   popup.append(
     el('div', { class: 'lead', style: { background: leadColour } }, glyph(lead)),
-    el('div', { class: 'words' }, el('div', { class: 'title clip' }, note.title || ''), el('div', { class: 'text clip' }, note.text || '')),
+    el('div', { class: 'words' }, el('div', { class: 'title clip' }, note.title || ''), el('div', { class: 'text clip' }, ours(note.text || ''))),
     ...(badge ? [el('div', { class: 'badge', style: { background: badgeColour } }, glyph(badge))] : []),
     el('div', { class: 'more' },
       rows.map(([name, value]) => el('div', { class: 'detail' }, el('span', {}, name), el('span', {}, value))),
-      note.join || note.session ? el('div', { class: 'action' }, note.join ? note.joinLabel || 'Join' : 'Show its window') : null,
-      el('div', { class: 'hint' }, 'Tap to close, swipe to dismiss')),
+      note.join || note.session ? el('div', { class: 'action' }, note.join ? note.joinLabel ? ours(note.joinLabel) : say('Join') : say('Show its window')) : null,
+      el('div', { class: 'hint' }, say('Tap to close, swipe to dismiss'))),
   );
   popupNow = note;
   popup.classList.add('show');
@@ -123,12 +133,12 @@ if (CONFIG.sessionPopups && PAGE !== 'agents') panel.on('work', (work) => {
     const waits = before && before.status !== 'waiting' && session.status === 'waiting';
     // `since` is when the status changed: an old one means this page only now caught up
     if ((!finished && !waits) || macNow() - (session.since || macNow()) > 20000) continue;
-    const took = before.from ? macNow() - before.from : 0, words = waits ? [session.waitingFor || 'Waits for your answer'] : [took > 60000 ? 'Done in ' + shortTime(took) : 'Done'];
+    const took = before.from ? macNow() - before.from : 0, words = waits ? [session.waitingFor || say('Waits for your answer')] : [took > 60000 ? say('Done in {}', shortTime(took)) : say('Done')];
     showPopup({
       kind: 'session', badge: waits ? 'alert' : 'done',
-      title: sessionName(session) + (waits ? ' needs you' : ' finished'),
+      title: waits ? say('{} needs you', sessionName(session)) : say('{} finished', sessionName(session)),
       text: [...words, branchOf(session, work.sessions), agentName(session.tool)].filter(Boolean).join(' · '),
-      details: [[waits ? 'Waits since' : 'Finished', clockTime(macNow())], ...sessionFacts(session)],
+      details: [[waits ? say('Waits since') : say('Finished'), clockTime(macNow())], ...sessionFacts(session)],
       session: session.pid,
     });
   }

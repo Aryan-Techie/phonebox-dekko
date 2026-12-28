@@ -7,7 +7,7 @@ const volume = volumeSlider($('volume'), {
   travel: () => $('volume').clientHeight * .9,
   paint(level) {
     $('level').style.transform = 'scaleY(' + level / 100 + ')';
-    setText($('percent'), isMuted ? 'Muted' : level + '%');
+    setText($('percent'), isMuted ? say('Muted') : level + '%');
   },
   tap: () => runAfter('volume', 'mute'),
 });
@@ -21,10 +21,10 @@ paintMuted(false);
 
 // ---- rings
 const RINGS = {
-  battery: ['Battery', 'var(--green)'],
-  cpu: ['CPU', 'var(--blue)'],
-  memory: ['Memory', 'var(--purple)'],
-  storage: ['Storage', 'var(--orange)'],
+  battery: [say('Battery'), 'var(--green)'],
+  cpu: [say('CPU'), 'var(--blue)'],
+  memory: [say('Memory'), 'var(--purple)'],
+  storage: [say('Storage'), 'var(--orange)'],
 };
 const SVG = 'http://www.w3.org/2000/svg';
 
@@ -67,7 +67,7 @@ panel.on('state', (state) => {
     if (audio.muted !== isMuted) paintMuted(!!audio.muted);
     $('volume').classList.toggle('off', audio.canControl === false);
     volume.set(audio.volume);
-    setText($('percent'), isMuted ? 'Muted' : $('percent').textContent.replace('Muted', audio.volume + '%'));
+    setText($('percent'), isMuted ? say('Muted') : $('percent').textContent.replace(say('Muted'), audio.volume + '%'));
   }
   if (!pc) return;
   if (pc.battery) setRing('battery', pc.battery.percent, pc.battery.percent <= 20 && pc.battery.status === 'battery');
@@ -103,9 +103,9 @@ pressable($('outputs'), '.output:not(.on)', {
 
 // ---- buttons
 const note = (id) => $(id).querySelector('p');
-const LOCK = 'Lock the ' + CONFIG.computer;
+const LOCK = say('Lock the {}', CONFIG.computer);
 setText(note('lock'), LOCK);
-setText(note('screens'), CONFIG.computer[0].toUpperCase() + CONFIG.computer.slice(1) + ' stays on');
+setText(note('screens'), say('{} stays on', CONFIG.computer[0].toUpperCase() + CONFIG.computer.slice(1)));
 
 /** Shows a word under a button for a moment. */
 function flash(id, text, usual) {
@@ -118,7 +118,7 @@ function askSleep(asking) {
   clearTimeout(sleepAsked);
   sleepAsked = asking ? setTimeout(askSleep, 3000) : 0;
   $('sleep').classList.toggle('ask', !!asking);
-  setText(note('sleep'), asking ? 'Tap again' : 'Tap twice');
+  setText(note('sleep'), asking ? say('Tap again') : say('Tap twice'));
 }
 
 const TAPS = {
@@ -134,8 +134,8 @@ const TAPS = {
   },
 };
 const HOLDS = {
-  screenshot() { flash('screenshot', 'Opening folder', 'Pick an area'); run('screenshots-folder'); },
-  lock() { flash('lock', 'Screen saver', LOCK); run('screen-saver'); },
+  screenshot() { flash('screenshot', say('Opening folder'), say('Pick an area')); run('screenshots-folder'); },
+  lock() { flash('lock', say('Screen saver'), LOCK); run('screen-saver'); },
 };
 pressable($('buttons'), '.button', {
   tap: (node) => TAPS[node.id](),
@@ -146,7 +146,7 @@ for (const id of CONFIG.hiddenControls) $(id).hidden = true;
 
 onPush('dnd', (value) => {
   $('dnd').classList.toggle('on', !!value.on);
-  setText(note('dnd'), value.on ? 'On' : 'Off');
+  setText(note('dnd'), value.on ? say('On') : say('Off'));
 });
 
 // ---- recording: { on, since, microphone } while it runs, { on: false, saved, error } after
@@ -155,10 +155,10 @@ let recording = { on: false }, recordNoteUntil = 0;
 function paintRecording() {
   const { on, since, microphone, saved, error } = recording;
   $('record').classList.toggle('on', !!on);
-  setText($('record').querySelector('h2'), on ? 'Stop' : 'Record');
-  let text = 'Screen and sound';
-  if (on) text = minSec(macNow() - since) + (microphone === false ? ' · no mic' : '');
-  else if (Date.now() < recordNoteUntil) text = error ? 'Not allowed' : saved ? 'Saved' : text;
+  setText($('record').querySelector('h2'), on ? say('Stop') : say('Record'));
+  let text = say('Screen and sound');
+  if (on) text = minSec(macNow() - since) + (microphone === false ? ' · ' + say('no mic') : '');
+  else if (Date.now() < recordNoteUntil) text = error ? say('Not allowed') : saved ? say('Saved') : text;
   setText(note('record'), text);
 }
 onPush('recording', (value, fresh) => {

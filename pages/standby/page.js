@@ -89,7 +89,7 @@ function paintClock() {
   setText($('date').firstChild, now.toLocaleDateString(LOCALE, { weekday: 'long' }));
   setText($('date').lastChild, now.toLocaleDateString(LOCALE, { day: 'numeric', month: 'long' }));
   setText($('day-percent'), Math.round(part * 100) + '%');
-  setText($('day-left'), shortTime(DAY - (now - start)) + ' left');
+  setText($('day-left'), say('{} left', shortTime(DAY - (now - start))));
   fill($('day-bar'), part);
   paintNext();
 }
@@ -171,7 +171,7 @@ function paintMusic() {
   const at = Math.min((media.posMs || 0) + (media.playing ? Math.max(0, now - readAt) * (media.playbackRate || 1) : 0), length || Infinity);
   setText($('song-title'), media.title);
   setText($('song-artist'), media.artist || '');
-  setText($('song-now'), media.playing ? minSec(at) : 'Paused');
+  setText($('song-now'), media.playing ? minSec(at) : say('Paused'));
   setText($('song-left'), length ? '-' + minSec(length - at) : '');
   fill($('song-bar'), length ? at / length : 0);
 }
@@ -204,13 +204,13 @@ const SKY = {
 
 /** WMO weather codes, as Open-Meteo gives them: a picture and a word. */
 function sky(code, day) {
-  if (code === 0) return [day ? 'sun' : 'moon', 'Clear'];
-  if (code <= 2) return [day ? 'part-sun' : 'part-moon', 'Partly cloudy'];
-  if (code === 3) return ['cloud', 'Cloudy'];
-  if (code <= 48) return ['fog', 'Fog'];
-  if (code >= 95) return ['storm', 'Thunderstorm'];
-  if ((code >= 71 && code <= 77) || code === 85 || code === 86) return ['snow', 'Snow'];
-  return ['rain', code >= 80 ? 'Showers' : code <= 57 ? 'Drizzle' : 'Rain'];
+  if (code === 0) return [day ? 'sun' : 'moon', say('Clear')];
+  if (code <= 2) return [day ? 'part-sun' : 'part-moon', say('Partly cloudy')];
+  if (code === 3) return ['cloud', say('Cloudy')];
+  if (code <= 48) return ['fog', say('Fog')];
+  if (code >= 95) return ['storm', say('Thunderstorm')];
+  if ((code >= 71 && code <= 77) || code === 85 || code === 86) return ['snow', say('Snow')];
+  return ['rain', code >= 80 ? say('Showers') : code <= 57 ? say('Drizzle') : say('Rain')];
 }
 
 function skyPicture(name) {
@@ -245,10 +245,10 @@ function paintProgress() {
   const now = new Date(), year = now.getFullYear(), day = (now - dayStart(now)) / DAY, weekday = (now.getDay() + 6) % 7;
   const monthDays = new Date(year, now.getMonth() + 1, 0).getDate(), yearStart = new Date(year, 0, 1), yearEnd = new Date(year + 1, 0, 1);
   const parts = [
-    ['Day', day, 'var(--yellow)', shortTime(DAY * (1 - day)) + ' left'],
-    ['Week', (weekday + day) / 7, 'var(--cyan)', 'Day ' + (weekday + 1) + ' of 7'],
-    ['Month', (now.getDate() - 1 + day) / monthDays, 'var(--green)', (monthDays - now.getDate()) + ' days left'],
-    ['Year', (now - yearStart) / (yearEnd - yearStart), 'var(--red)', 'Day ' + (daysBetween(yearStart, now) + 1)],
+    [say('Day'), day, 'var(--yellow)', say('{} left', shortTime(DAY * (1 - day)))],
+    [say('Week'), (weekday + day) / 7, 'var(--cyan)', say('Day {} of 7', weekday + 1)],
+    [say('Month'), (now.getDate() - 1 + day) / monthDays, 'var(--green)', monthDays - now.getDate() === 1 ? say('1 day left') : say('{} days left', monthDays - now.getDate())],
+    [say('Year'), (now - yearStart) / (yearEnd - yearStart), 'var(--red)', say('Day {}', daysBetween(yearStart, now) + 1)],
   ].map(([name, part, tint, words]) => [name, Math.round(part * 100), tint, words]);
   render($('progress'), parts, () => parts.map(([name, percent, tint, words]) => {
     const holder = document.createElement('template');
@@ -265,15 +265,15 @@ const SOON = 15 * 60e3;
 
 function dayTitle(time) {
   const days = daysBetween(Date.now(), time);
-  return days <= 0 ? 'Today' : days === 1 ? 'Tomorrow' : new Date(time).toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'short' });
+  return days <= 0 ? say('Today') : days === 1 ? say('Tomorrow') : new Date(time).toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'short' });
 }
 
 function eventNode(event, now) {
   const live = !event.allDay && event.start <= now;
-  const when = event.allDay ? 'All day' : live ? 'Now, until ' + clockTime(event.end) : clockTime(event.start) + ' – ' + clockTime(event.end);
+  const when = event.allDay ? say('All day') : live ? say('Now, until {}', clockTime(event.end)) : clockTime(event.start) + ' – ' + clockTime(event.end);
   return el('div', { class: 'event' + (live ? ' now' : ''), 'data-n': event.join ? event.n : null },
     el('i', { style: { background: event.colour } }),
-    el('div', {}, el('h3', { class: 'clip' }, event.title || 'Busy'), el('p', {}, when)),
+    el('div', {}, el('h3', { class: 'clip' }, event.title || say('Busy')), el('p', {}, when)),
     event.join ? el('div', { class: 'join' + (live || event.start - now < SOON ? ' soon' : '') }, glyph('video'), event.join) : null);
 }
 
@@ -292,7 +292,7 @@ function buildCalendars(names) {
   const card = $('calendars').firstElementChild.cloneNode(false);   // a new card: pagedCard's listeners go with the old one
   const sheet = (title, name, body) => el('div', { class: 'sheet', 'data-calendar': name }, el('header', {}, el('b', {}, title), name), body);
   card.append(...(names.length
-    ? names.map((name) => sheet('Up next', name, el('div', { class: 'events scroll' })))
+    ? names.map((name) => sheet(say('Up next'), name, el('div', { class: 'events scroll' })))
     : [sheet(new Date().toLocaleDateString(LOCALE, { month: 'long' }), String(new Date().getFullYear()), monthNode())]));
   $('calendars').textContent = '';
   $('calendars').append(card);
@@ -310,7 +310,7 @@ function paintMeetings() {
   document.querySelectorAll('#calendars .events').forEach((list) => {
     const events = ahead.filter((event) => event.calendar === list.parentElement.dataset.calendar);
     render(list, [events, dayStart(now), events.map((event) => event.start - now < SOON), events.map((event) => event.start <= now)], () => {
-      if (!events.length) return [el('div', { class: 'empty' }, 'Nothing coming up')];
+      if (!events.length) return [el('div', { class: 'empty' }, say('Nothing coming up'))];
       let title = '';
       return events.flatMap((event) => {
         const heading = dayTitle(event.start), changed = heading !== title;
@@ -322,8 +322,8 @@ function paintMeetings() {
   const live = ahead.find((event) => !event.allDay && event.start <= now);
   $('clock').classList.toggle('in-meeting', !!live);
   if (live) {
-    setText($('meeting-name'), live.title || 'Busy');
-    setText($('meeting-left'), shortTime(live.end - now) + ' left');
+    setText($('meeting-name'), live.title || say('Busy'));
+    setText($('meeting-left'), say('{} left', shortTime(live.end - now)));
     fill($('meeting-bar'), (now - live.start) / (live.end - live.start));
   }
 }
@@ -332,7 +332,7 @@ function paintNext() {
   const now = Date.now(), chip = $('next-chip');
   const next = meetings.events.find((event) => !event.allDay && event.start > now);
   chip.hidden = !next || !CONFIG.meetings;
-  if (next) render(chip, [next.title, shortTime(next.start - now)], () => [glyph('clock'), el('span', { class: 'clip' }, next.title || 'Busy'), el('em', {}, 'in ' + shortTime(next.start - now))]);
+  if (next) render(chip, [next.title, shortTime(next.start - now)], () => [glyph('clock'), el('span', { class: 'clip' }, next.title || say('Busy')), el('em', {}, say('in {}', shortTime(next.start - now)))]);
 }
 
 onPush('meetings', (value) => { if (value && value.events) { meetings = value; paintMeetings(); paintNext(); } });

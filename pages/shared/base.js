@@ -149,6 +149,10 @@ if (layer) {
 
 // ---- words and times
 
+/** A text of ours, with `values` in place of its {}s. The builder puts the words of the chosen language here (pages.py), so
+ * what stands between the quotes is always a whole text, never a variable. A word after | tells two meanings apart. */
+const say = (text, ...values) => text.replace(/{}/g, () => values.shift());
+
 const HOUR = 3600e3, DAY = 24 * HOUR;
 const LOCALE = CONFIG.locale || undefined;
 const dayStart = (time) => { const d = new Date(time); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); };

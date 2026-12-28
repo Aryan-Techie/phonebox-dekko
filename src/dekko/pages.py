@@ -11,6 +11,7 @@ from pathlib import Path
 from .computer import computer
 
 PAGES_DIR = Path(__file__).resolve().parents[2] / "pages"
+WORDS_DIR = PAGES_DIR / "words"      # one file for each language beside English: {our text: how it is said there}
 MORE = "more-"      # how the names of further pages of tiles begin
 SYSTEM_FONT = '-apple-system, "SF Pro Text", Roboto, system-ui, sans-serif'
 
@@ -82,6 +83,27 @@ def read(name):
     return re.sub(r"^[ \t]*(//.*|/\*\*([^*]|\*(?!/))*\*/)\n", "", text, flags=re.M) if name.endswith(".js") else text
 
 
+def words(locale):
+    """How our texts are said in the language of `locale`. {} is English, also where nobody has translated them yet."""
+    named = lambda tag: [file for file in sorted(WORDS_DIR.glob("*.json")) if file.stem.lower() == tag or file.stem.lower().split("-")[0] == tag]
+    wanted = locale.lower()
+    found = named(wanted) or named(wanted.split("-")[0])
+    return json.loads(found[0].read_text(encoding="utf-8")) if found else {}
+
+
+def script(name, said):
+    """A script with its texts in that language: say('Today') becomes "Hoje", and say('in {}', time) becomes say("em {}", time)."""
+    def put(match):
+        text = script_json(said.get(match[1], match[1].split("|")[0]))
+        return text if match[2] else "say(" + text
+    return re.sub(r"\bsay\('([^']+)'(\))?", put, read(name))
+
+
+def markup(name, said):
+    """The same for the texts between the tags."""
+    return re.sub(r">(\s*)([^<>]*[^<>\s])(\s*)(?=<)", lambda match: ">" + match[1] + said.get(match[2], match[2]) + match[3], read(name))
+
+
 def font_css(google_font):
     """The font list, and the stylesheet to load when the user picked a Google font (off by default)."""
     if not google_font:
@@ -100,35 +122,35 @@ def start(name, settings):
     return [f"const PAGE = {script_json(name)};", f"const CONFIG = {script_json(settings)};"]
 
 
-def build_layers(names, options, font, head=""):
+def build_layers(names, options, font, head="", said={}):
     """The pages inside another one, in parts that inside.js puts together."""
     return {
         "head": head,
         "css": sheet(BASE_STYLES, font),
-        "js": "\n".join(read(part) for part in BASE_SCRIPTS),
-        "pages": {name: {"css": sheet(INSIDE[name][0], ("", font[1])), "html": read(INSIDE[name][1]), "start": "\n".join(start(name, options[name])),
-                         "js": "\n".join(read(part) for part in INSIDE[name][2])} for name in names},
+        "js": "\n".join(script(part, said) for part in BASE_SCRIPTS),
+        "pages": {name: {"css": sheet(INSIDE[name][0], ("", font[1])), "html": markup(INSIDE[name][1], said), "start": "\n".join(start(name, options[name])),
+                         "js": "\n".join(script(part, said) for part in INSIDE[name][2])} for name in names},
     }
 
 
-def build_page(name, settings, layers=None, font=None, head=""):
+def build_page(name, settings, layers=None, font=None, head="", said={}):
     """One page as HTML. `head` is put first; only the demo uses it."""
-    styles, markup, scripts = PARTS["more" if name.startswith(MORE) else name]
+    styles, body, scripts = PARTS["more" if name.startswith(MORE) else name]
     css = sheet(styles, font or font_css(None))
     code = start(name, settings)
     if layers:
         code.append(f"const LAYERS = {script_json(layers)};")
         scripts = scripts + (BESIDE_MUSIC if name == "music" else [])
-    code += [read(part) for part in scripts]
-    script = "\n".join(code)
-    if "</script" in script:
+    code += [script(part, said) for part in scripts]
+    code = "\n".join(code)
+    if "</script" in code:
         raise ValueError(f"{name}: a script may not contain </script")
-    return f"{head}<style>\n{css}</style>\n{read(markup)}<script>\n(() => {{\n'use strict';\n{script}\n}})();\n</script>\n"
+    return f"{head}<style>\n{css}</style>\n{markup(body, said)}<script>\n(() => {{\n'use strict';\n{code}\n}})();\n</script>\n"
 
 
 def build_pages(config, apps, font=None, head=""):
     """All PhoneBox pages: {name: html}. `apps` is what icons.pictures gives: the tiles of every page with ready pictures."""
-    font = font or font_css(config["font"])
+    font, said = font or font_css(config["font"]), words(config["locale"])
     shared = {
         "clock24": config["clock"] == "24h",
         "locale": config["locale"],
@@ -136,7 +158,7 @@ def build_pages(config, apps, font=None, head=""):
         "agents": config["agents"]["enabled"],
         "sessionPopups": config["popups"]["sessions"],
         "branches": config["agents"]["enabled"] and config["agents"]["branch"] != "never",
-        "computer": computer.NAME,
+        "computer": said.get(computer.NAME, computer.NAME),
         "theme": theme(config["theme"]),
         "more": [MORE + page["id"] for page in apps["more"]],
     }
@@ -145,7 +167,7 @@ def build_pages(config, apps, font=None, head=""):
     with_tasks = config["tasks"]["enabled"]
     options = {
         "shortcuts": {**shared, "grid": apps["grid"], "dock": apps["dock"], "widest": widest, "beside": beside, "standbyOnLock": config["standby"]["onLock"], "standbyWhenAway": bool(config["standby"]["whenAway"])},
-        "tasks": {**shared, "source": tasks_source(config["tasks"])},
+        "tasks": {**shared, "source": tasks_source(config["tasks"], said)},
         "music": {**shared, "beside": "tasks" if beside and with_tasks else None, "lyrics": config["music"]["lyrics"]},
         "agents": {**shared, **{key: config["agents"][key] for key in ("show", "count", "clear", "hide")}},
         "controls": {**shared, "hiddenControls": hidden_controls(config)},
@@ -157,13 +179,13 @@ def build_pages(config, apps, font=None, head=""):
     if beside:
         inside["shortcuts"] += ["tasks"] * with_tasks + ["music"] + ["agents"] * with_agents
         inside["music"] += ["tasks"] if with_tasks else []
-    return {name: build_page(name, options[name], inside[name] and build_layers(inside[name], options, font, head), font, head)
+    return {name: build_page(name, options[name], inside[name] and build_layers(inside[name], options, font, head, said), font, head, said)
             for name in inside if {"tasks": with_tasks, "agents": with_agents}.get(name, True)}
 
 
-def tasks_source(tasks):
+def tasks_source(tasks, said):
     """Where the tasks are, for a page whose second list holds those without a date. None for Todoist, where that is the inbox."""
-    return {"notes": lambda: {"name": Path(tasks["notes"]).name, "waiting": "your notes"},
+    return {"notes": lambda: {"name": Path(tasks["notes"]).name, "waiting": said.get("your notes", "your notes")},
             "reminders": lambda: {"name": ", ".join(tasks["lists"]) or "Reminders", "waiting": "Reminders"}}.get(tasks["from"], lambda: None)()
 
 

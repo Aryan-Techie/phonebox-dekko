@@ -212,14 +212,14 @@ async function fetchLyrics({ artist, title, durMs }) {
 }
 
 function parseLyrics(song, length) {
-  if (!song) return { message: 'No lyrics for this song' };
+  if (!song) return { message: say('No lyrics for this song') };
   if (song.syncedLyrics) {
     const timed = song.syncedLyrics.split('\n').map((row) => row.match(/^\[(\d+):(\d+(?:\.\d+)?)\]\s*(.+)$/)).filter(Boolean)
       .map(([, minutes, seconds, text]) => ({ at: (minutes * 60 + Number(seconds)) * 1000, text })).slice(0, MOST_LINES);
     if (timed.length) return { timed: true, lines: timed };
   }
   const rows = (song.plainLyrics || '').split('\n').map((row) => row.trim()).filter((row) => row && !/^[[(].*[\])]$/.test(row)).slice(0, MOST_LINES);
-  if (!rows.length) return { message: song.instrumental ? 'Instrumental' : 'No lyrics for this song' };
+  if (!rows.length) return { message: song.instrumental ? say('Instrumental') : say('No lyrics for this song') };
   return { timed: false, lines: rows.map((text, i) => ({ at: length * (.06 + .88 * i / rows.length), text })) };
 }
 
@@ -228,7 +228,7 @@ async function loadLyrics() {
   const song = media.artist + '|' + media.title;
   if (song === lyricsFor) return;
   lyricsFor = song;
-  showLyrics({ message: media.artist ? 'Looking for lyrics' : 'No lyrics for this song' });
+  showLyrics({ message: media.artist ? say('Looking for lyrics') : say('No lyrics for this song') });
   if (!media.artist) return;
   let found = lyricsKnown.get(song);
   if (!found) {
@@ -237,7 +237,7 @@ async function loadLyrics() {
       lyricsKnown.set(song, found);
       if (lyricsKnown.size > 30) lyricsKnown.delete(lyricsKnown.keys().next().value);
     } catch (_) {
-      found = { message: 'Lyrics are not available right now' };
+      found = { message: say('Lyrics are not available right now') };
       setTimeout(() => { if (lyricsFor === song) lyricsFor = ''; }, LYRICS_AGAIN);
     }
   }

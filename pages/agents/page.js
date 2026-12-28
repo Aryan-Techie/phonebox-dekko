@@ -21,7 +21,7 @@ function longTime(ms) {
 }
 
 /** For how long something has been so. */
-const sinceText = (ms) => (ms < 60e3 ? 'now' : longTime(ms));
+const sinceText = (ms) => (ms < 60e3 ? say('now') : longTime(ms));
 
 /** When something is: the time alone when it is less than half a day away, the day as well after that. */
 function whenText(time) {
@@ -33,7 +33,7 @@ function whenText(time) {
 
 const ORDER = ['waits', 'failed', 'works', 'done', 'rests'];
 const HEADLINES = {      // title, drawing
-  waits: ['Needs you', 'bell'], failed: ['Stopped', 'alert'], works: ['Working', 'bolt'], done: ['All done', 'done'], rests: ['Quiet', 'moon'],
+  waits: [say('Needs you'), 'bell'], failed: [say('Stopped'), 'alert'], works: [say('Working'), 'bolt'], done: [say('All done'), 'done'], rests: [say('Quiet'), 'moon'],
 };
 
 function stateOf(session) {
@@ -55,17 +55,17 @@ const sinceOf = (session, state) => (state === 'works' && session.turnStartedAt)
 /** What it does right now, in a few words: [the state, more]. */
 function doing(session, state) {
   const step = session.lastTool || session.activity;
-  if (state === 'waits') return ['Needs you', session.waitingFor];
-  if (state === 'works') return session.status === 'shell' ? ['Runs a command', step] : [step || 'Working'];
-  if (state === 'failed') return ['Stopped with an error'];
-  return [state === 'done' ? 'Finished' : session.status === 'shell' ? 'Its command still runs' : 'Resting'];
+  if (state === 'waits') return [say('Needs you'), session.waitingFor];
+  if (state === 'works') return session.status === 'shell' ? [say('Runs a command'), step] : [step || say('Working')];
+  if (state === 'failed') return [say('Stopped with an error')];
+  return [state === 'done' ? say('Finished') : session.status === 'shell' ? say('Its command still runs') : say('Resting')];
 }
 
 const TURN = '<svg class="turn" viewBox="0 0 100 100"><circle class="whole" cx="50" cy="50" r="46"/><circle class="part" cx="50" cy="50" r="46"/></svg>';
 const BADGES = { waits: 'alert', failed: 'cross', done: 'check' };
 
 /** What a session thinks with and how full its memory is, where there is room for that. */
-const moreOf = (session) => [session.model, session.contextPercent ? Math.round(session.contextPercent) + '% of its context used' : ''].filter(Boolean).join(', ');
+const moreOf = (session) => [session.model, session.contextPercent ? say('{}% of its context used', Math.round(session.contextPercent)) : ''].filter(Boolean).join(', ');
 
 /** Its project, unless that is its name already, and the branch: what tells two sessions in two checkouts apart. */
 const whereOf = (session) => [projectOf(session) !== sessionName(session) && projectOf(session), branchOf(session, listed)];
@@ -103,18 +103,18 @@ function drawSessions(rows) {
 
   const many = (state) => rows.filter((row) => row.state === state).length;
   const first = rows.length ? rows[0].state : 'rests', [title, drawing] = HEADLINES[first];
-  const head = sessionsCard.querySelector('header'), words = [[many('waits'), 'waiting'], [many('works'), 'working'], [many('done'), 'done'], [many('rests'), 'resting']];
+  const head = sessionsCard.querySelector('header'), words = [[many('waits'), say('{} waiting')], [many('works'), say('{} working')], [many('done'), many('done') === 1 ? say('1 done') : say('{} done')], [many('rests'), say('{} resting')]];
   head.className = first;
   render(head.querySelector('.lead'), drawing, () => glyph(drawing));
   setText(head.querySelector('h1'), title);
-  setText(head.querySelector('p'), words.filter(([n]) => n).map(([n, word]) => n + ' ' + word).join(', '));
+  setText(head.querySelector('p'), words.filter(([n]) => n).map(([n, word]) => word.replace('{}', n)).join(', '));
   setText(head.querySelector('.count'), first === 'rests' ? '' : many(first));
 
   const few = rows.length <= 3, before = new Map([...list.querySelectorAll('.agent')].map((node) => [node.dataset.id, node.offsetTop]));
   list.classList.toggle('few', few);
   render(list, rows.map(({ session, state, last }) => [session.id, state, last, sessionName(session), whereOf(session), session.tool, doing(session, state), few && moreOf(session)]), () => {
     const nodes = rows.map((row) => sessionNode(row, few)), resting = rows.findIndex((row) => row.state === 'rests');
-    if (resting > 0) nodes.splice(resting, 0, el('div', { class: 'group' }, 'Resting'));
+    if (resting > 0) nodes.splice(resting, 0, el('div', { class: 'group' }, say('Resting')));
     return nodes;
   });
   glide(before);
@@ -129,15 +129,16 @@ function drawSessions(rows) {
 function pace(limit) {
   if (!limit.resetsAt || !limit.windowSec) return null;
   const whole = limit.windowSec * 1000, left = limit.resetsAt - macNow(), passed = clamp(1 - left / whole, 0, 1), used = limit.percent;
-  if (used >= 100) return { passed, look: 'over', text: 'Used up' };
-  if (passed < .04 || used < 1) return { passed, look: 'calm', text: 'Plenty left' };
+  if (used >= 100) return { passed, look: 'over', text: say('Used up') };
+  if (passed < .04 || used < 1) return { passed, look: 'calm', text: say('Plenty left') };
   const untilFull = (100 - used) / (used / (passed * whole));
-  if (untilFull < left) return { passed, look: 'over', text: 'Full in ' + longTime(untilFull) };
-  if (used - passed * 100 > 10) return { passed, look: 'fast', text: 'Ahead of pace' };
-  return used - passed * 100 < -10 ? { passed, look: 'calm', text: 'Plenty left' } : { passed, look: '', text: 'On pace' };
+  if (untilFull < left) return { passed, look: 'over', text: say('Full in {}', longTime(untilFull)) };
+  if (used - passed * 100 > 10) return { passed, look: 'fast', text: say('Ahead of pace') };
+  return used - passed * 100 < -10 ? { passed, look: 'calm', text: say('Plenty left') } : { passed, look: '', text: say('On pace') };
 }
 
-const windowName = (label) => String(label || '').replace(/^5-hour( session)?/, '5 hours').replace(/^Weekly/, 'Week').replace(/^Monthly/, 'Month');
+const windowNamed = (label, hours, week, month) => String(label || '').replace(/^5-hour( session)?/, hours).replace(/^Weekly/, week).replace(/^Monthly/, month);
+const windowName = (label) => windowNamed(label, say('5 hours'), say('Week'), say('Month'));
 
 function ring(limit, now) {
   const used = clamp(limit.percent, 0, 100), left = CONFIG.count === 'left', part = left ? 100 - used : used;
@@ -157,7 +158,7 @@ function limitNode(limit) {
   const shown = over ? Object.assign({}, limit, { percent: 0, resetsAt: null, severity: null }) : limit, now = pace(shown);
   return el('div', { class: 'limit' }, ring(shown, now), el('div', { class: 'about' },
     el('h2', { class: 'clip' }, windowName(limit.label)),
-    el('p', { class: 'clip when' }, shown.resetsAt ? [el('span', {}, whenText(shown.resetsAt)), el('span', {}, 'in ' + longTime(shown.resetsAt - macNow()))] : shown.resetDescription || 'Not started'),
+    el('p', { class: 'clip when' }, shown.resetsAt ? [el('span', {}, whenText(shown.resetsAt)), el('span', {}, say('in {}', longTime(shown.resetsAt - macNow())))] : shown.resetDescription || say('Not started')),
     now ? el('p', { class: 'clip ' + now.look }, now.text) : null));
 }
 
@@ -171,8 +172,8 @@ function accountNode({ account, limits, old }) {
 
 const shownAccounts = () => accounts.map((account) => ({
   account,
-  limits: isHidden(account.id, account.name) ? [] : (account.limits || []).filter((limit) => !isHidden(limit.label, windowName(limit.label))),
-  old: account.updatedAt && macNow() - account.updatedAt > STALE ? 'As of ' + longTime(macNow() - account.updatedAt) + ' ago' : '',
+  limits: isHidden(account.id, account.name) ? [] : (account.limits || []).filter((limit) => !isHidden(limit.label, windowName(limit.label), windowNamed(limit.label, '5 hours', 'Week', 'Month'))),
+  old: account.updatedAt && macNow() - account.updatedAt > STALE ? say('As of {} ago', longTime(macNow() - account.updatedAt)) : '',
 })).filter((item) => item.limits.length);
 
 function drawLimits(shown) {
@@ -194,7 +195,7 @@ function draw() {
   page.toggle('one-side', !some || !shown.length);
   // empty is only what the computer has said, never what it has not said yet
   document.body.classList.toggle('empty', !some && !shown.length && (sessions || accounts) !== null);
-  const [title, words] = sessions && sessions.length ? ['All quiet', 'A session comes back when it works again or needs you.'] : ['No agents yet', 'Start Claude Code or Codex on the computer, and it shows up here.'];
+  const [title, words] = sessions && sessions.length ? [say('All quiet'), say('A session comes back when it works again or needs you.')] : [say('No agents yet'), say('Start Claude Code or Codex on the computer, and it shows up here.')];
   setText($('nothing').querySelector('h1'), title);
   setText($('nothing').querySelector('p'), words);
   if (some) drawSessions(rows);
@@ -220,14 +221,14 @@ function showWindow(session, node) {
 
 let told = null;
 function openAbout(session) {
-  const state = stateOf(session), facts = [[doing(session, state)[0], sinceText(macNow() - sinceOf(session, state))], ...(session.waitingFor ? [['Waits for', session.waitingFor]] : []),
-    ...sessionFacts(session), ['Open since', session.startedAt ? whenText(session.startedAt) : '']];
+  const state = stateOf(session), facts = [[doing(session, state)[0], sinceText(macNow() - sinceOf(session, state))], ...(session.waitingFor ? [[say('Waits for'), session.waitingFor]] : []),
+    ...sessionFacts(session), [say('Open since'), session.startedAt ? whenText(session.startedAt) : '']];
   const known = facts.filter(([, value]) => value);
   told = session;
   $('sheet').textContent = '';
   $('sheet').classList.toggle('full', known.length > 8);
   $('sheet').append(el('h2', { class: 'clip' }, sessionName(session)), ...known.map(([name, value]) => el('div', { class: 'fact' }, el('span', {}, name), el('span', { class: 'clip' }, value))),
-    ...(session.pid ? [el('div', { class: 'show-window' }, glyph('open'), 'Show its window')] : []));
+    ...(session.pid ? [el('div', { class: 'show-window' }, glyph('open'), say('Show its window'))] : []));
   $('about').classList.add('show');
 }
 function closeAbout() { told = null; $('about').classList.remove('show'); }

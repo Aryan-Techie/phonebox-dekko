@@ -10,7 +10,7 @@ Everything is in `~/.config/dekko/config.json`, on Windows in `%APPDATA%\Dekko\c
 |---|---|---|
 | `phonebox` | `"http://127.0.0.1:8765"` | PhoneBox's address on this computer. Others are refused |
 | `clock` | `"12h"` | or `"24h"` |
-| `locale` | `"en-GB"` | How dates are written, as a language tag |
+| `locale` | `"en-GB"` | How dates are written, as a language tag. The words on the phone follow where [somebody has translated them](../pages/words): so far Brazilian Portuguese, `"pt-BR"` |
 | `font` | `null` | `null` uses the phone's own font. The name of a [Google font](https://fonts.google.com), such as `"Inter"`, makes the phone load it from Google |
 | `theme` | `"dekko"`, on Windows and Linux `"desktop"` | The colours of every page, see below |
 | `wallpaper` | `false`, on Linux `true` | With `theme` `"desktop"` on Linux: your wallpaper, dimmed, behind every page but Music. [More](#your-wallpaper) |

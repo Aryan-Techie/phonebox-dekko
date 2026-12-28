@@ -9,7 +9,7 @@ const waiting = new Map();   // number -> { done or move, label, timer, send }: 
 const sent = new Map();      // number -> { gone, due, priority }: shown until the answer to it is in
 
 if (CONFIG.source) {          // not Todoist, which has an inbox
-  setText($('inbox').querySelector('h1'), 'No date');
+  setText($('inbox').querySelector('h1'), say('No date'));
   setText($('inbox').querySelector('p'), CONFIG.source.name);
 }
 
@@ -30,7 +30,7 @@ function dueFacts(due) {
   if (!due) return null;
   const timed = due.length > 10, date = new Date(timed ? due : due + 'T00:00:00');
   const days = daysBetween(Date.now(), date), time = timed ? clockTime(date) : '';
-  const day = { '-1': 'Yesterday', 0: 'Today', 1: 'Tomorrow' }[days] || dayStart(date).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short' });
+  const day = { '-1': say('Yesterday'), 0: say('Today'), 1: say('Tomorrow') }[days] || dayStart(date).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short' });
   return { late: days < 0 || (timed && date < Date.now()), now: days === 0, label: days === 0 && time ? time : (day + ' ' + time).trim() };
 }
 
@@ -70,7 +70,7 @@ const changes = () => Array.from(waiting, ([n, change]) => [n, change.label]);
 function paint() {
   setText($('date'), new Date().toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' }));
   if (!lists) {
-    ['today', 'inbox'].forEach((id) => render(listOf(id), 'waiting', () => el('div', { class: 'empty' }, glyph('refresh'), 'Waiting for ' + (CONFIG.source ? CONFIG.source.waiting : 'Todoist'))));
+    ['today', 'inbox'].forEach((id) => render(listOf(id), 'waiting', () => el('div', { class: 'empty' }, glyph('refresh'), say('Waiting for {}', CONFIG.source ? CONFIG.source.waiting : 'Todoist'))));
     return;
   }
   if (lists.problem) {
@@ -83,14 +83,14 @@ function paint() {
   const inbox = current(lists.inbox);
 
   render(listOf('today'), [today, changes(), day, new Date().getHours()], () => (!today.length
-    ? el('div', { class: 'empty' }, glyph('done'), 'All done for today')
+    ? el('div', { class: 'empty' }, glyph('done'), say('All done for today'))
     : [
-      late.length ? el('div', { class: 'group late' }, 'Overdue') : '',
+      late.length ? el('div', { class: 'group late' }, say('Overdue')) : '',
       late.map((task) => taskNode(task, true)),
-      late.length && now.length ? el('div', { class: 'group' }, 'Today') : '',
+      late.length && now.length ? el('div', { class: 'group' }, say('Today')) : '',
       now.map((task) => taskNode(task, true)),
     ].flat()));
-  render(listOf('inbox'), [inbox, changes(), day], () => (inbox.length ? inbox.map((task) => taskNode(task, !!CONFIG.source)) : el('div', { class: 'empty' }, glyph('done'), CONFIG.source ? 'Nothing left open' : 'Inbox zero')));
+  render(listOf('inbox'), [inbox, changes(), day], () => (inbox.length ? inbox.map((task) => taskNode(task, !!CONFIG.source)) : el('div', { class: 'empty' }, glyph('done'), CONFIG.source ? say('Nothing left open') : say('Inbox zero'))));
 
   setText($('today').querySelector('.count'), today.length + (lists.moreToday || 0) || '');
   setText($('inbox').querySelector('.count'), inbox.length + (lists.moreInbox || 0) || '');
@@ -156,11 +156,11 @@ function toggleDone(n) {
 }
 
 const MOVES = {
-  today: ['Today', 'today', 'var(--green)', 'Moving to today'],
-  tomorrow: ['Tomorrow', 'sun', 'var(--orange)', 'Moving to tomorrow'],
-  weekend: ['Weekend', 'sofa', 'var(--blue)', 'Moving to the weekend'],
-  'next-week': ['Next week', 'nextweek', 'var(--purple)', 'Moving to next week'],
-  'no-date': ['No date', 'nodate', '#98989d', 'Removing the date'],
+  today: [say('Today'), 'today', 'var(--green)', say('Moving to today')],
+  tomorrow: [say('Tomorrow'), 'sun', 'var(--orange)', say('Moving to tomorrow')],
+  weekend: [say('Weekend'), 'sofa', 'var(--blue)', say('Moving to the weekend')],
+  'next-week': [say('Next week'), 'nextweek', 'var(--purple)', say('Moving to next week')],
+  'no-date': [say('No date'), 'nodate', '#98989d', say('Removing the date')],
 };
 
 /** The due value on another day, at the same local time. */
@@ -198,19 +198,19 @@ function openMenu(n) {
   menuTask = task;
   const due = dueFacts(task.due), day = dayOf(task.due);
   setText($('menu-title'), plain(task.text));
-  setText($('menu-text'), [due ? 'Due ' + due.label : 'No date', task.again ? 'repeats ' + task.again : '', plain(task.project)].filter(Boolean).join(' · '));
+  setText($('menu-text'), [due ? say('Due {}', due.label) : say('No date'), task.again ? say('repeats {}', task.again) : '', plain(task.project)].filter(Boolean).join(' · '));
 
   $('days').textContent = $('actions').textContent = '';
   for (const choice in MOVES) {
     if (choice === 'no-date' && (task.again || !day)) continue;
     const [label, picture, tint] = MOVES[choice], date = dayFor(choice);
     $('days').append(el('div', { class: 'choice' + (date && isoDay(date) === day ? ' current' : ''), 'data-move': choice, style: { '--tint': tint } },
-      glyph(picture), el('b', {}, label), el('span', {}, date ? date.toLocaleDateString(LOCALE, { weekday: 'short', day: 'numeric', month: 'short' }) : 'Clear')));
+      glyph(picture), el('b', {}, label), el('span', {}, date ? date.toLocaleDateString(LOCALE, { weekday: 'short', day: 'numeric', month: 'short' }) : say('Clear|date'))));
   }
   for (const priority of [1, 2, 3, 4]) {
     $('actions').append(el('div', { class: 'choice priority' + (task.priority === priority ? ' current' : ''), 'data-priority': priority, style: { '--tint': PRIORITY[priority] || '#8e8e93' } }, glyph('flag'), priority));
   }
-  $('actions').append(el('div', { class: 'choice', 'data-do': 'done' }, glyph('done'), 'Complete'), el('div', { class: 'choice', 'data-do': 'open' }, glyph('open'), 'Open'));
+  $('actions').append(el('div', { class: 'choice', 'data-do': 'done' }, glyph('done'), say('Complete')), el('div', { class: 'choice', 'data-do': 'open' }, glyph('open'), say('Open')));
   $('menu').classList.add('show');
   return true;
 }

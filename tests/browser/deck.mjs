@@ -22,7 +22,7 @@ export function buildDemo(name, changes) {
   const own = changes ? ['--config', ROOT + `build/demo-${name}.json`] : [];
   if (changes) {
     const config = JSON.parse(readFileSync(ROOT + 'demo/config.json', 'utf8'));
-    for (const [group, values] of Object.entries(changes)) config[group] = { ...config[group], ...values };
+    for (const [group, values] of Object.entries(changes)) config[group] = typeof values === 'object' ? { ...config[group], ...values } : values;
     mkdirSync(ROOT + 'build', { recursive: true });
     writeFileSync(own[1], JSON.stringify(config));
   }

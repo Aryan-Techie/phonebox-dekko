@@ -1,4 +1,5 @@
 """Phones in a drawer are old. These checks keep out what a WebView of Chromium 80 does not know, and what costs frames."""
+import json
 import re
 import unittest
 
@@ -39,6 +40,51 @@ class OldPhones(unittest.TestCase):
                 for part in value.split(","):
                     name = part.split()[0]
                     self.assertNotIn(name, {"all", "width", "height", "top", "left", "filter", "box-shadow", "margin"}, f"{file.name}: {value}")
+
+
+def our_words():
+    """Every text a page shows: say('...') in the scripts, what stands between the tags, and two from the builder."""
+    found = {"computer", "your notes"}
+    for file in sources(".js"):
+        text = file.read_text(encoding="utf-8")
+        calls, plain = re.findall(r"\bsay\((.)", text), re.findall(r"\bsay\('([^']+)'[,)]", text)
+        assert len(calls) == len(plain), f"{file.name}: say() needs a plain text in single quotes"
+        found.update(plain)
+    for file in sources(".html"):
+        found.update(text for text in re.findall(r">\s*([^<>]*[^<>\s])\s*(?=<)", file.read_text(encoding="utf-8")) if re.search("[A-Za-z]", text))
+    return found
+
+
+class Words(unittest.TestCase):
+    def test_every_language_is_complete(self):
+        ours = our_words()
+        for file in sources(".json"):
+            if file.parent.name != "words":
+                continue
+            said = json.loads(file.read_text(encoding="utf-8"))
+            self.assertEqual((ours - set(said), set(said) - ours), (set(), set()), f"{file.name}: missing, and no longer needed")
+            for text, there in said.items():
+                self.assertTrue(there.strip(), f"{file.name}: {text}")
+                self.assertEqual(there.count("{}"), text.count("{}"), f"{file.name}: {text}")
+                self.assertIsNone(re.search(r"[<>&|]", there), f"{file.name}: {text}")
+
+    def test_the_language_of_the_dates(self):
+        self.assertEqual([pages.words(tag) for tag in ("en-GB", "xx", "english")], [{}, {}, {}])
+        self.assertEqual([pages.words(tag)["Today"] for tag in ("pt-BR", "pt-br", "pt", "pt-PT")], ["Hoje"] * 4)
+
+    def test_a_page_in_another_language(self):
+        def build(**more):
+            chosen = config.check({**CONFIG, "tasks": {"enabled": True}, "agents": {"enabled": True}, **more})
+            return pages.build_pages(chosen, icons.pictures(chosen))
+        english, brazil = build(), build(locale="pt-BR")
+        self.assertIn('}, "Overdue")', english["tasks"])
+        self.assertIn("<h1>Today</h1>", english["tasks"])
+        self.assertIn(': "Clear")', english["tasks"], "what follows a | is never shown")
+        self.assertIn('}, "Atrasadas")', brazil["tasks"])
+        self.assertIn("<h1>Hoje</h1>", brazil["tasks"])
+        self.assertIn("Sa\u00edda de som", brazil["shortcuts"], "also in the pages inside another one")
+        for name, page in brazil.items():
+            self.assertNotRegex(page, r"say\('|Overdue|Do Not Disturb|Nothing playing", name)
 
 
 class Build(unittest.TestCase):
