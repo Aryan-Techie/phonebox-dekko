@@ -380,8 +380,8 @@ def change(task, what):
         raise RuntimeError(f"Todoist refused the change: {status}")
 
 
-def wait_for_turn():
-    turn = open(HOME / "state" / "notes.lock", "w")
+def wait_for_turn(name="notes"):
+    turn = open(HOME / "state" / f"{name}.lock", "w")
     if not WINDOWS:
         fcntl.flock(turn, fcntl.LOCK_EX)
         return turn
