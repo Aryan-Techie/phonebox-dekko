@@ -19,7 +19,7 @@ USAGE = """these are the words it knows:
   page <name>                   tasks, shortcuts, music, agents, controls, standby, next or previous
   shown <n>                     the pages say where the phone is, for the way back
   icon <app or picture> <file.png> <size>"""
-PAGES = {"tasks": "tasks", "shortcuts": "shortcuts", "music": "music", "agents": "agents", "controls": "shortcuts", "standby": "shortcuts"}
+PAGES = {"stopwatch": "stopwatch", "tasks": "tasks", "shortcuts": "shortcuts", "music": "music", "agents": "agents", "controls": "shortcuts", "standby": "shortcuts"}
 BUTTONS = ("dnd", "screenshot", "screenshots-folder", "record", "lock", "screen-saver", "sleep")
 
 

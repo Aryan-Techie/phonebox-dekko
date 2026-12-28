@@ -90,8 +90,8 @@ def tap(words):      # PhoneBox itself turns ~ into the home folder; no space, s
     return "~/.local/share/dekko/bin/dekko-mac", words
 
 
-def task(words):
-    return PYTHON, "~/.local/share/dekko/lib/dekko_tasks.py " + words
+def task(words, part="tasks"):
+    return PYTHON, f"~/.local/share/dekko/lib/dekko_{part}.py {words}"
 
 
 def build_tools(chosen, dry_run):
@@ -155,6 +155,8 @@ def wanted_agents(chosen):
     agents = {"watcher": [*HELPER, "watch"]}
     if chosen["tasks"]["enabled"]:
         agents["tasks"] = [str(REMINDERS / "Contents/MacOS/dekko-reminders")] if has_reminders(chosen) else [PYTHON, str(SHARE / "lib/dekko_tasks.py"), "watch"]
+    if chosen["stopwatch"]["enabled"]:
+        agents["stopwatch"] = [PYTHON, str(SHARE / "lib/dekko_stopwatch.py"), "watch"]
     if chosen["meetings"]["enabled"]:
         agents["meetings"] = [str(MEETINGS / "Contents/MacOS/dekko-meetings")]
     return agents

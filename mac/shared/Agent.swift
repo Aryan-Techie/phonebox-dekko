@@ -10,6 +10,7 @@ enum Files {
     static let meetingLinks = state.appendingPathComponent("meeting-links.json")
     static let recorderPid = state.appendingPathComponent("recorder.pid")
     static let mutedMicrophones = state.appendingPathComponent("muted-microphones.json")
+    static let stopwatch = state.appendingPathComponent("stopwatch.json")
 
     /// "~/Movies" as a full path.
     static func expand(_ path: String) -> String { NSString(string: path).expandingTildeInPath }

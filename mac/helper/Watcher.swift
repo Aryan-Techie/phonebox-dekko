@@ -198,10 +198,10 @@ final class Watcher {
 
     private var idle: Bool { quiet > 120 }
 
-    /// First Standby, then a dark screen. Never while something plays or in a call: then somebody sits there and only
-    /// listens.
+    /// First Standby, then a dark screen. Never while something plays, in a call or with the stopwatch on: then somebody sits
+    /// there and only listens, or works on paper and wants to see the time.
     private func checkAway() {
-        let quiet = playing || live.inUse ? 0 : quiet
+        let quiet = playing || live.inUse || Stopwatch.runs(try? Data(contentsOf: Files.stopwatch)) ? 0 : quiet
         for (key, minutes) in [("away", config.standby.whenAway), ("dark", config.standby.darkAfter)] where minutes > 0 {
             send(key, quiet >= Double(minutes) * 60)
         }

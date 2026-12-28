@@ -1,12 +1,14 @@
 """./dekko install, status and uninstall as a user runs them, against a fake PhoneBox."""
 import base64
 import copy
+import csv
 import json
 import os
 import platform
 import plistlib
 import re
 import stat
+import subprocess
 import time
 import unittest
 
@@ -197,6 +199,53 @@ class Install(unittest.TestCase):
         self.assertNotIn("dekko-tasks", [page["id"] for page in self.box.settings["pages"]])
         self.assertFalse((home.share / "Dekko Recorder.app").exists())
         self.assertEqual(len(list(home.agents.iterdir())), 1)
+
+    def test_the_stopwatch(self):
+        home = self.home({**CONFIG, "stopwatch": {"enabled": True, "names": ["Writing"]}})
+        self.assertEqual(home.dekko("install"), 0, home.said)
+        service = plistlib.loads((home.agents / "io.github.aryan-techie.dekko.stopwatch.plist").read_bytes())
+        self.assertEqual(service["ProgramArguments"][1:], [str(home.share / "lib/dekko_stopwatch.py"), "watch"])
+        self.assertEqual([page["id"] for page in self.box.settings["pages"]], ["home", "system", "deck", "dekko-stopwatch", "dekko-shortcuts", "dekko-music"])
+        saves = self.box.saves
+        self.assertEqual(home.dekko("install"), 0, home.said)
+        self.assertEqual(self.box.saves, saves)
+        self.tap(home, "stopwatch-name", 1)
+        self.assertEqual((self.box.pushed["dekko-stopwatch"]["data"]["state"], self.box.pushed["dekko-stopwatch"]["data"]["name"]), ("running", "Writing"))
+        self.an_hour_later(home)
+
+        home.write_config({"phonebox": self.box.address, **CONFIG})
+        self.assertEqual(home.dekko("install"), 0, home.said)
+        self.assertNotIn("dekko-stopwatch", self.box.pushed)
+        self.assertFalse([item["id"] for part in ("pages", "shortcuts") for item in self.box.settings[part] if "stopwatch" in item["id"]])
+        self.assertEqual([place.name for place in home.agents.iterdir()], ["io.github.aryan-techie.dekko.watcher.plist"])
+        times = home.config.with_name("stopwatch.csv")
+        worked = lambda: [sum(int(minutes) for *_, minutes, name in csv.reader(times.read_text().splitlines()[1:]) if name == wanted) for wanted in ("Writing", "")]
+        self.assertEqual(worked(), [60, 0], "nothing on the phone could finish it any more, and the hour was worked")
+
+        home.write_config({"phonebox": self.box.address, **CONFIG, "stopwatch": {"enabled": True}})
+        home.dekko("install")
+        self.tap(home, "stopwatch-start", 0)
+        self.an_hour_later(home)
+        self.assertEqual(home.dekko("uninstall"), 0, home.said)
+        self.assertIn("icons, token, backups and the times of the stopwatch are still in", home.said)
+        self.assertEqual(worked(), [60, 60])
+        home.dekko("install")
+        self.assertEqual(home.dekko("uninstall", "--purge"), 0, home.said)
+        self.assertIn("backups and the times of the stopwatch.", home.said)
+        self.assertFalse(times.exists())
+
+    def tap(self, home, id, value):
+        """What PhoneBox starts for a tap."""
+        item = next(item for item in self.box.settings["shortcuts"] if item["id"] == "dekko-" + id)
+        words = [item["cmd"], *item["args"].replace("{value}", str(value)).split()]
+        subprocess.run([word.replace("~", str(home.path), 1) if word.startswith("~/") else word for word in words], env=home.env(), check=True, timeout=30)
+
+    def an_hour_later(self, home):
+        """Nobody waits that long: it began an hour ago."""
+        file = home.share / "state/stopwatch.json"
+        state = json.loads(file.read_text())
+        state["session"]["since"] -= 3600
+        file.write_text(json.dumps(state))
 
     def test_reminders_get_an_app_of_their_own_and_need_no_token(self):
         home = self.home({**CONFIG, "tasks": {"enabled": True, "from": "reminders", "lists": ["Home"]}})

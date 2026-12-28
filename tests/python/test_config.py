@@ -4,7 +4,7 @@ from unittest import mock
 
 from helpers import CONFIG, ROOT
 
-from dekko import config, icons, keys, pages, settings
+from dekko import config, icons, keys, pages, settings, stopwatch
 
 
 class Config(unittest.TestCase):
@@ -54,6 +54,9 @@ class Config(unittest.TestCase):
         self.refused({"tasks": {"from": "notes"}}, "tasks.notes must be the full path")
         self.refused({"tasks": {"from": "notes", "notes": "~Notes"}}, "tasks.notes must be the full path")
         self.refused({"tasks": {"from": "notes", "notes": "~/"}}, "not everything you have")
+        self.refused({"stopwatch": {"names": "Writing"}}, "stopwatch.names must be a list")
+        self.refused({"stopwatch": {"names": ["Writing", ""]}}, "stopwatch.names must be a list of names")
+        self.refused({"stopwatch": {"names": [f"Name {i}" for i in range(13)]}}, "stopwatch.names holds at most 12")
         self.refused({"shortcuts": {"grid": [{"name": "A"}]}}, 'shortcuts.grid[0] needs one of "app", "url", "path", "run"')
         self.refused({"shortcuts": {"grid": [{"name": "A", "run": "a", "app": "b"}]}}, "needs one of")
         self.refused({"shortcuts": {"grid": [{"name": "A", "run": "one\ntwo"}]}}, "shortcuts.grid[0].run must be a command in one line")
@@ -78,6 +81,26 @@ class Config(unittest.TestCase):
         extra = {"dekko-away", "dekko-dark", "dekko-microphone"}
         self.assertLessEqual(extra, names())
         self.assertFalse(extra & names(standby={"whenAway": 0, "darkAfter": 0}, live={"show": False}))
+        watch = {f"dekko-stopwatch-{word}" for word in ("start", "pause", "resume", "finish", "undo")}
+        self.assertFalse(watch & names())
+        self.assertEqual({name for name in names(stopwatch={"enabled": True}) if "stopwatch" in name}, watch)
+        self.assertEqual({name for name in names(stopwatch={"enabled": True, "names": ["Writing"]}) if "stopwatch" in name}, watch | {"dekko-stopwatch-name"})
+
+    def test_a_page_goes_where_it_belongs(self):
+        """To the left of the one it stands before in Dekko, wherever that was moved to since."""
+        def pages(settings_now, *names):
+            chosen = config.check({**CONFIG, **{name: {"enabled": True} for name in names if name in ("tasks", "stopwatch")}})
+            want = settings.wanted(chosen, {name: "" for name in names})
+            return settings.apply(settings_now, want)
+        shown = lambda there: [page["id"].removeprefix("dekko-") for page in there["pages"]]
+        now = pages({"pages": [{"id": "home"}]}, "shortcuts", "music")
+        self.assertEqual(shown(now), ["home", "shortcuts", "music"])
+        now = pages(now, "tasks", "shortcuts", "music")
+        self.assertEqual(shown(now), ["home", "tasks", "shortcuts", "music"])
+        now["pages"].insert(0, now["pages"].pop(1))
+        now = pages(now, "stopwatch", "tasks", "shortcuts", "music")
+        self.assertEqual(shown(now), ["stopwatch", "tasks", "home", "shortcuts", "music"])
+        self.assertEqual(shown(pages(now, "stopwatch", "tasks", "shortcuts", "music")), shown(now))
 
     def test_keys_are_handed_on_as_phonebox_names_them(self):
         for text, wanted in {"Cmd+Shift+S": "win+shift+s", "ctrl + alt + delete": "ctrl+alt+delete", "⌘+⌥+esc": "win+alt+esc", "f13": "f13", "super+1, Return": "win+1, enter",
@@ -123,9 +146,14 @@ class Shortcuts(unittest.TestCase):
         commands = (ROOT / "mac/helper/main.swift").read_text(encoding="utf-8")
         ours, *before = settings.computer.tap("")      # the program, and what always comes before the word: nothing on the Mac
         before = len(" ".join(before).split())
+        chosen["stopwatch"] = {"enabled": True, "names": ["Writing"]}
         for item in settings.wanted(chosen, {"shortcuts": "", "tasks": "", "music": ""})["shortcuts"]:
             self.assertTrue(item["id"].startswith("dekko-"))
-            if item["cmd"] == ours and "dekko_tasks" not in item["args"]:
+            if "dekko_stopwatch" in item.get("args", ""):
+                word, *value = item["args"].partition("dekko_stopwatch")[2].removeprefix(".py").split()
+                self.assertRegex(stopwatch.__doc__, rf"\b{word}\b")
+                self.assertEqual((value, item.get("value", {}).get("max")), {"start": (["{value}"], 999999), "name": (["{value}"], 12)}.get(word, ([], None)))
+            elif item["cmd"] == ours and "dekko_tasks" not in item["args"]:
                 self.assertIn(f'case "{item["args"].split()[before]}"', commands)
             else:
                 self.assertTrue(item["cmd"].startswith("builtin:") or item["cmd"] == settings.computer.task("")[0], item)

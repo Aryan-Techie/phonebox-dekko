@@ -142,7 +142,7 @@ case "join":
 case "session":
     Sessions.show(value(), agent)
 case "page":
-    let pages = ["tasks": "tasks", "shortcuts": "shortcuts", "music": "music", "agents": "agents", "controls": "shortcuts", "standby": "shortcuts"]
+    let pages = ["stopwatch": "stopwatch", "tasks": "tasks", "shortcuts": "shortcuts", "music": "music", "agents": "agents", "controls": "shortcuts", "standby": "shortcuts"]
     guard ["next", "previous"].contains(word) || pages[word] != nil else { fail(usage) }
     // A page of Dekko's on the screen does it itself, and knows the way back (pages/shared/hotkeys.js). Any other page cannot
     // hear this, so then PhoneBox is asked to turn to the right one.

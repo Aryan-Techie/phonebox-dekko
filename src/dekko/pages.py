@@ -35,6 +35,11 @@ PARTS = {
         "shortcuts/page.html",
         [*BASE_SCRIPTS, "shortcuts/page.js", *AROUND_SCRIPTS],
     ),
+    "stopwatch": (
+        ["shared/base.css", "stopwatch/page.css", *AROUND_STYLES],
+        "stopwatch/page.html",
+        [*BASE_SCRIPTS, *AROUND_SCRIPTS, "stopwatch/page.js"],
+    ),
     "tasks": (
         ["shared/base.css", "tasks/page.css", *AROUND_STYLES],
         "tasks/page.html",
@@ -159,6 +164,7 @@ def build_pages(config, apps, font=None, head="", fahrenheit={}):
     shared = {
         "clock24": config["clock"] == "24h",
         "locale": config["locale"],
+        "stopwatch": config["stopwatch"]["enabled"],
         "tasks": config["tasks"]["enabled"],
         "agents": config["agents"]["enabled"],
         "sessionPopups": config["popups"]["sessions"],
@@ -171,6 +177,7 @@ def build_pages(config, apps, font=None, head="", fahrenheit={}):
     beside = None if config["tablet"]["beside"] == "none" else config["tablet"]["beside"]      # the other half of a tablet
     with_tasks = config["tasks"]["enabled"]
     options = {
+        "stopwatch": {**shared, "names": config["stopwatch"]["names"], "source": tasks_source(config["tasks"], said)},
         "shortcuts": {**shared, "grid": apps["grid"], "dock": apps["dock"], "widest": widest, "beside": beside, "standbyOnLock": config["standby"]["onLock"], "standbyWhenAway": bool(config["standby"]["whenAway"])},
         "tasks": {**shared, "source": tasks_source(config["tasks"], said), "refresh": config["tasks"]["refresh"]},
         "music": {**shared, "beside": "tasks" if beside and with_tasks else None, "lyrics": config["music"]["lyrics"]},
@@ -180,12 +187,12 @@ def build_pages(config, apps, font=None, head="", fahrenheit={}):
     }
     options.update({MORE + page["id"]: {**shared, "grid": page["grid"], "dock": apps["dock"] if page["dock"] is None else page["dock"], "widest": widest} for page in apps["more"]})
     with_agents = config["agents"]["enabled"]
-    inside = {name: ["controls", "standby"] for name in ("shortcuts", "music", "tasks", "agents", *shared["more"])}
+    inside = {name: ["controls", "standby"] for name in ("stopwatch", "shortcuts", "music", "tasks", "agents", *shared["more"])}
     if beside:
         inside["shortcuts"] += ["tasks"] * with_tasks + ["music"] + ["agents"] * with_agents
         inside["music"] += ["tasks"] if with_tasks else []
     return {name: build_page(name, options[name], build_layers(inside[name], options, font, head, said), font, head, said)
-            for name in inside if {"tasks": with_tasks, "agents": with_agents}.get(name, True)}
+            for name in inside if {"stopwatch": config["stopwatch"]["enabled"], "tasks": with_tasks, "agents": with_agents}.get(name, True)}
 
 
 def tasks_source(tasks, said):

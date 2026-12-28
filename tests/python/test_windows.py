@@ -41,7 +41,7 @@ if WINDOWS:
 
 TODAY = time.strftime("%Y-%m-%d")
 NOTE = f"# House\r\n\r\n- [ ] Pay rent 🔁 every month 📅 {TODAY}\r\n- [ ] Call the bank\r\n"
-CHOSEN = {"theme": "desktop", "tasks": {"enabled": True, "from": "notes", "notes": "~/My notes"}, "recorder": {"enabled": True, "folder": "~/My films"}, "meetings": {"enabled": False},
+CHOSEN = {"theme": "desktop", "stopwatch": {"enabled": True, "names": ["Writing"]}, "tasks": {"enabled": True, "from": "notes", "notes": "~/My notes"}, "recorder": {"enabled": True, "folder": "~/My films"}, "meetings": {"enabled": False},
           "standby": {"whenAway": 1}, "shortcuts": {"dock": [], "grid": [
               {"name": "Letters", "app": os.path.expandvars(r"%SystemRoot%\System32\charmap.exe")}, {"name": "Papers", "path": "~/My notes"}, {"name": "Long", "run": "echo begun & ping -n 60 127.0.0.1"},
               {"name": "Good", "run": "echo \"%USERPROFILE%\"> \"%TEMP%\\it ran.txt\""}, {"name": "Bad", "run": "echo no such thing 1>&2 & exit 3"}, {"name": "Gone", "app": "No Such App"}]}}
@@ -150,8 +150,8 @@ class Windows(unittest.TestCase):
         self.assertNotIn(self.home.name, everything, "PhoneBox's settings hold no name")
         self.assertNotIn("no such thing", everything, "nor what a shortcut runs")
         self.assertEqual(self.dekko("status"), 0, self.said)
-        self.assertIn("Tasks: running", self.said)
-        self.assertIn("Watcher: running", self.said)
+        for name in ("Tasks", "Watcher", "Stopwatch"):
+            self.assertIn(name + ": running", self.said)
         self.assertIn("keep", registry(r"Software\Microsoft\Windows\CurrentVersion\Run", "Dekko"))
 
     def test_4_tells_the_phone(self):
@@ -202,6 +202,24 @@ class Windows(unittest.TestCase):
         lines = (self.home / "My notes/Home.md").read_bytes().decode().split("\r\n")
         self.assertEqual(lines[3], f"- [x] Pay rent 🔁 every month 📅 {TODAY} ✅ {TODAY}")
         self.assertRegex(lines[2], r"^- \[ \] Pay rent 🔁 every month 📅 ")
+
+    def test_6_the_stopwatch(self):
+        shown = lambda: (self.pushed("stopwatch") or {}).get("state")
+        self.assertTrue(until(lambda: shown() == "idle"), self.pushed("stopwatch"))
+        self.tap("stopwatch-name", 1)
+        self.assertTrue(until(lambda: shown() == "running"), self.pushed("stopwatch"))
+        self.assertEqual(self.pushed("stopwatch")["name"], "Writing")
+        file = self.local / "Dekko/data/state/stopwatch.json"
+        state = json.loads(file.read_text(encoding="utf-8"))
+        state["session"]["since"] -= 600      # nobody waits that long: it began ten minutes ago
+        file.write_text(json.dumps(state), encoding="utf-8")
+        time.sleep(11)      # its service looks every ten seconds, and must not take this for something to end
+        self.tap("stopwatch-finish")
+        self.assertTrue(until(lambda: shown() == "idle"), self.pushed("stopwatch"))
+        self.assertIn(10, (sum(self.pushed("stopwatch")["days"]), self.pushed("stopwatch")["undo"]["minutes"]))
+        self.assertRegex((self.roaming / "Dekko/stopwatch.csv").read_text(encoding="utf-8-sig"), r"^from,to,minutes,name\n.+Writing\n$")
+        said = (self.local / "Dekko/data/state/stopwatch.log").read_text(encoding="utf-8")
+        self.assertEqual(said, "")
 
     def test_7_settings_page(self):
         python = next((self.local / "Dekko").glob("python-*/python.exe"))
@@ -303,6 +321,7 @@ class Windows(unittest.TestCase):
             self.assertIsNone(registry(place, name))
         self.assertFalse((self.roaming / r"Microsoft\Windows\Start Menu\Programs\Dekko.lnk").exists())
         self.assertTrue((self.roaming / "Dekko/config.json").exists(), "the config is the user's")
+        self.assertTrue((self.roaming / "Dekko/stopwatch.csv").exists(), "and so are the times")
 
 
 @unittest.skipUnless(WINDOWS, "asks Windows")

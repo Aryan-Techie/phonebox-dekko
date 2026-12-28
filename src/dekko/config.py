@@ -12,7 +12,7 @@ from .pages import themes
 CONFIG_FILE = CONFIG_DIR / "config.json"
 ICONS_DIR = CONFIG_DIR / "icons"
 
-GRID_MAX, DOCK_MAX, MORE_MAX = 12, 6, 4
+GRID_MAX, DOCK_MAX, MORE_MAX, TIMED_MAX = 12, 6, 4, 12
 TILE_COLOURS = ["#5e5ce6", "#3634a3"]
 BESIDE = ("auto", "tasks", "music", "agents", "clock", "none")      # what a tablet shows next to the shortcuts
 THEME_COLOURS = ("background", "foreground", "accent", "red", "orange", "yellow", "green", "cyan", "purple")
@@ -37,6 +37,7 @@ DEFAULTS = {
     "wallpaper": False,
     "browsers": ["Google Chrome"],
     "shortcuts": {"grid": [], "dock": [], "more": []},
+    "stopwatch": {"enabled": False, "names": []},
     "tasks": {"enabled": False, "from": "todoist", "notes": None, "lists": [], "refresh": "pull"},
     "agents": {"enabled": False, "show": "both", "count": "used", "branch": "auto", "clear": 0, "hide": []},
     "meetings": {"enabled": False, "calendars": [], "minutesBefore": 2, "links": []},
@@ -87,6 +88,8 @@ def check(raw):
     _need(config["controls"]["screenshot"] in computer.SCREENSHOTS or _is_app_link(config["controls"]["screenshot"]), "controls.screenshot",
           'must be "system" or an app link such as "shottr://grab/area"')
     _need(_is_names(config["controls"]["hideOutputs"]), "controls.hideOutputs", "must be a list of names")
+    _need(_is_names(config["stopwatch"]["names"]), "stopwatch.names", "must be a list of names")
+    _need(len(config["stopwatch"]["names"]) <= TIMED_MAX, "stopwatch.names", f"holds at most {TIMED_MAX}")
     _need(config["tasks"]["from"] in computer.TASKS_FROM, "tasks.from", "must be " + " or ".join(f'"{name}"' for name in computer.TASKS_FROM))
     _need(_is_names(config["tasks"]["lists"]), "tasks.lists", "must be a list of names")
     _need(config["tasks"]["refresh"] in ("pull", "tap"), "tasks.refresh", 'must be "pull" or "tap"')

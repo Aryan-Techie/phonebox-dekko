@@ -1,7 +1,7 @@
 """The computer Dekko runs on. mac.py, linux.py and windows.py answer the same questions; everything else asks `computer`.
 
   NAME, HELPER, CACHE        what to call it, the words that start the helper, and where things built only to look at go
-  tap(words), task(words)    (program, words) for PhoneBox to start: the helper, or what the Tasks page needs
+  tap(words), task(words)    (program, words) for PhoneBox to start: the helper, or what the Tasks page needs. task(words, "stopwatch") is that one's
   DEFAULTS, SCREENSHOTS      settings that differ from config.py's, and what controls.screenshot may be besides a link
   TASKS_FROM, MAY_ASK        where the tasks can be, and what the system may ask when PhoneBox starts to answer in the network
   check(chosen)              raises InstallError when something is missing; returns hints for what would be nice to have

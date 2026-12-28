@@ -7,12 +7,12 @@ from copy import deepcopy
 
 from . import keys
 from .computer import computer
-from .config import tiles
+from .config import TIMED_MAX, tiles
 from .pages import MORE
 
 PREFIX = "dekko-"
 
-PAGE_TITLES = {"tasks": ("Tasks", "✅"), "shortcuts": ("Shortcuts", "📱"), "music": ("Music", "🎵"), "agents": ("Agents", "✳️")}
+PAGE_TITLES = {"stopwatch": ("Stopwatch", "⏱️"), "tasks": ("Tasks", "✅"), "shortcuts": ("Shortcuts", "📱"), "music": ("Music", "🎵"), "agents": ("Agents", "✳️")}
 NUMBER = {"min": 1, "max": 999999, "step": 1}      # a task, a meeting or a sound output, named by its number
 SPLIT = {"min": 28, "max": 72, "step": 1}      # what Today gets of the Tasks page, in percent
 PROCESS_MAX = 2 ** 32 - 1      # a session is named by the number of its process
@@ -123,6 +123,13 @@ def _shortcuts(config):
     if config["agents"]["enabled"] or config["popups"]["sessions"]:
         yield _shortcut("session", "show the window of an AI session", tap("session {value}"), {**NUMBER, "max": PROCESS_MAX})
 
+    if config["stopwatch"]["enabled"]:
+        yield _shortcut("stopwatch-start", "start the stopwatch, for a task", task("start {value}", "stopwatch"), {**NUMBER, "min": 0})
+        if config["stopwatch"]["names"]:
+            yield _shortcut("stopwatch-name", "start the stopwatch, for a name of yours", task("name {value}", "stopwatch"), {**NUMBER, "max": TIMED_MAX})
+        for word, label in (("pause", "pause the stopwatch"), ("resume", "go on with the stopwatch"), ("finish", "finish the stopwatch"), ("undo", "take the end of the stopwatch back")):
+            yield _shortcut("stopwatch-" + word, label, task(word, "stopwatch"))
+
     if config["tasks"]["enabled"]:
         yield _shortcut("task-sync", "sync tasks", task("sync"))
         yield _shortcut("task-done", "complete a task", task("done {value}"), NUMBER)
@@ -199,13 +206,11 @@ def apply(settings, want, installed=None):
                 merged.append(new)
             elif id not in old:
                 merged.append(item)
-        at = max((i + 1 for i, item in enumerate(merged) if isinstance(item, dict) and item.get("id") in _by_id(items)), default=len(merged))
         order = [item["id"] for item in items]
-        for id, item in wanted.items():      # after the one it follows in Dekko's own order, or behind all of Dekko's
-            before = order[order.index(id) - 1] if order.index(id) else None
-            place = next((i + 1 for i, there in enumerate(merged) if before and isinstance(there, dict) and there.get("id") == before), at)
+        for id, item in wanted.items():      # after the one it follows in Dekko's own order. The first one: before the one that follows it
+            there = [item.get("id") if isinstance(item, dict) else None for item in merged]
+            place = there.index(order[order.index(id) - 1]) + 1 if order.index(id) else next((there.index(other) for other in order if other in there), len(merged))
             merged.insert(place, deepcopy(item))
-            at += 1
         result[part] = merged
     return result
 

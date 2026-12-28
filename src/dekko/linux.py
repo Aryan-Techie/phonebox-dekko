@@ -120,8 +120,8 @@ def tap(words):      # PhoneBox itself turns ~ into the home folder; no space, s
     return "~/.local/share/dekko/bin/dekko-linux", words
 
 
-def task(words):
-    return PYTHON, "~/.local/share/dekko/lib/dekko_tasks.py " + words
+def task(words, part="tasks"):
+    return PYTHON, f"~/.local/share/dekko/lib/dekko_{part}.py {words}"
 
 
 def build_tools(chosen, dry_run):
@@ -142,6 +142,8 @@ def wanted_agents(chosen):
     agents = {"watcher": f'"{PROGRAM}" watch'}
     if chosen["tasks"]["enabled"]:
         agents["tasks"] = f'"{PYTHON}" "{TASKS}" watch'
+    if chosen["stopwatch"]["enabled"]:
+        agents["stopwatch"] = f'"{PYTHON}" "{TASKS.with_name("dekko_stopwatch.py")}" watch'
     return agents
 
 

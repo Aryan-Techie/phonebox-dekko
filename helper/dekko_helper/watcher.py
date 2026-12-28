@@ -5,11 +5,12 @@ It costs little because it mostly waits, with the ears of the system it runs on.
 2 s, the lock and, in case nothing told of it, the theme are looked at along with it. With no phone connected, or with the
 screens off, it asks for next to nothing.
 """
+import json
 import threading
 import time
 
 from . import checkouts, covers, meetings, notices, part
-from .common import Agent, Config, is_ours, log
+from .common import STATE, Agent, Config, is_ours, log
 
 apps, commands, ears, live, pictures, sound, system, theme = map(part, ("apps", "commands", "ears", "live", "pictures", "sound", "system", "theme"))
 
@@ -18,6 +19,16 @@ MUSIC_SITES = ("music.youtube.com", "open.spotify.com", "soundcloud.com", "music
 MUSIC_TITLES = ("youtube music", "spotify", "soundcloud", "apple music", "amazon music", "jiosaavn", "gaana", "deezer", "tidal", "bandcamp")
 VIDEO_PLAYERS = ("vlc", "mpv", "celluloid", "totem", "haruna", "smplayer", "kodi", "plex", "jellyfin", "stremio", "nuvio", "freetube", "clapper", "showtime", "mpc-hc", "mpc-be", "potplayer")
 BROWSERS = (*apps.CHROMIUM, "edge", "firefox", "zen", "librewolf", "epiphany", "falkon", "plasma-browser-integration", "waterfox", "floorp")
+
+
+def is_timed():
+    """Whether the stopwatch counts right now (dekko_stopwatch.py). That one looks every ten seconds, so a time nobody looked
+    at for a minute is from before. The Mac helper has the same function."""
+    try:
+        state = json.loads((STATE / "stopwatch.json").read_text(encoding="utf-8"))
+        return bool(state["session"]["since"]) and time.time() - state["seen"] < 60
+    except (OSError, ValueError, KeyError, TypeError):
+        return False
 
 
 class Watcher:
@@ -193,9 +204,9 @@ class Watcher:
             live.unmute()
 
     def send_away(self):
-        """First Standby, then a dark screen. Never while something plays or in a call: then somebody sits there and only
-        listens."""
-        there = self.playing or self.live.get("microphone") or self.live.get("camera") or time.monotonic() - self.last_tap < 60
+        """First Standby, then a dark screen. Never while something plays, in a call or with the stopwatch on: then somebody
+        sits there and only listens, or works on paper and wants to see the time."""
+        there = self.playing or self.live.get("microphone") or self.live.get("camera") or time.monotonic() - self.last_tap < 60 or is_timed()
         for key, quiet in self.ears.quiet().items():
             self.send(key, quiet and not there)
 

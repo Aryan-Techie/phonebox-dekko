@@ -143,6 +143,29 @@
         }
       }
     },
+    "stopwatch": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "$comment": {
+          "type": "string",
+          "description": "A note of yours. Dekko ignores it."
+        },
+        "enabled": {
+          "type": "boolean",
+          "default": false,
+          "description": "The Stopwatch page: how long you really worked, today and in the last seven days."
+        },
+        "names": {
+          "type": "array",
+          "maxItems": 12,
+          "items": {
+            "$ref": "#/$defs/name"
+          },
+          "description": "What you spend your time on, such as \"Writing\". Each is one tap on the page. With the Tasks page on, today's tasks stand below them."
+        }
+      }
+    },
     "tasks": {
       "type": "object",
       "additionalProperties": false,

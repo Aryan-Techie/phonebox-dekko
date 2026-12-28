@@ -24,7 +24,7 @@ from wayland import FakeWayland
 from dekko import icons, linux
 
 sys.path.insert(0, str(ROOT / "helper"))
-from dekko_helper import covers, meetings  # noqa: E402
+from dekko_helper import covers, meetings, watcher  # noqa: E402
 from dekko_helper.linux import apps, bus, ears, idle, live, pictures, sound, system, theme  # noqa: E402
 from dekko_helper.linux import notices as linux_notices  # noqa: E402
 from gnome import FakeGnome  # noqa: E402
@@ -127,9 +127,10 @@ class OnLinux(unittest.TestCase):
 
 class Install(OnLinux):
     def test_puts_services_in_place_and_takes_them_out_again(self):
-        home = self.home({**CHOSEN, "tasks": {"enabled": True}}, token=True)
+        home = self.home({**CHOSEN, "tasks": {"enabled": True}, "stopwatch": {"enabled": True}}, token=True)
         self.assertEqual(home.dekko("install"), 0, home.said)
-        self.assertEqual(sorted(place.name for place in home.agents.iterdir()), ["dekko-tasks.service", "dekko-watcher.service"])
+        self.assertEqual(sorted(place.name for place in home.agents.iterdir()), ["dekko-stopwatch.service", "dekko-tasks.service", "dekko-watcher.service"])
+        self.assertIn(f'{home.share}/lib/dekko_stopwatch.py" watch\n', (home.agents / "dekko-stopwatch.service").read_text())
         self.assertIn(f'ExecStart="{home.share}/bin/dekko-linux" watch', (home.agents / "dekko-watcher.service").read_text())
         self.assertIn(f"systemctl --user enable {home.agents}/dekko-watcher.service\nsystemctl --user start dekko-watcher.service", home.log.read_text())
         shortcuts = {item["id"]: item for item in self.box.settings["shortcuts"]}
@@ -572,6 +573,24 @@ class NobodyThere(unittest.TestCase):
         with self.assertRaises(OSError):
             while True:
                 asks.read()
+
+
+class WithTheStopwatch(unittest.TestCase):
+    def test_standby_waits(self):
+        """Somebody works on paper, and wants to see the time."""
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        now, sent = time.time(), {}
+        one = mock.Mock(spec=watcher.Watcher, playing=False, live={}, last_tap=time.monotonic() - 9000, ears=mock.Mock(quiet=lambda: {"away": True, "dark": True}), send=sent.__setitem__)
+        with mock.patch.object(watcher, "STATE", Path(folder.name)):
+            for session, seen, waits in ((None, now, False), ({"since": now - 5000}, now - 9, True), ({"since": now - 5000}, now - 90, False),      # its service ended long ago
+                                         ({"since": None, "held": "finger"}, now, False), (7, "?", False)):
+                (Path(folder.name) / "stopwatch.json").write_text(json.dumps({"session": session, "seen": seen}))
+                watcher.Watcher.send_away(one)
+                self.assertEqual(sent, {"away": not waits, "dark": not waits}, session)
+            (Path(folder.name) / "stopwatch.json").unlink()
+            watcher.Watcher.send_away(one)
+            self.assertIs(sent["away"], True)
 
 
 class Parts(unittest.TestCase):

@@ -66,8 +66,8 @@ def install(recommended=False, untested=False, dry_run=False, say=print):
         return
 
     write_private(SHARE / "config.json", json.dumps(chosen, ensure_ascii=False, indent=1))
-    copy_file(ROOT / "src/dekko/tasks.py", SHARE / "lib/dekko_tasks.py")
-    copy_file(ROOT / "src/dekko/notes.py", SHARE / "lib/notes.py")
+    for file, name in (("tasks.py", "dekko_tasks.py"), ("notes.py", "notes.py"), ("stopwatch.py", "dekko_stopwatch.py")):
+        copy_file(ROOT / "src/dekko" / file, SHARE / "lib" / name)
     items, old = settings.ids(want), state.get("items") or {}
     if changes:
         say(f"Saved PhoneBox's settings from before to {tilde(back_up(before))}")
@@ -78,6 +78,8 @@ def install(recommended=False, untested=False, dry_run=False, say=print):
     write_private(STATE_FILE, json.dumps({**state, "version": __version__, "displayBefore": display_before, "items": items, "grids": grids}))
     if not chosen["recorder"]["enabled"]:      # without the button nothing on the phone could
         computer.end_recording()
+    if not chosen["stopwatch"]["enabled"]:
+        end_stopwatch()
     computer.start_agents(chosen)
     unused = unused_values(chosen)
     if unused:
@@ -93,7 +95,7 @@ def install(recommended=False, untested=False, dry_run=False, say=print):
 
 def unused_values(chosen):
     """Push keys of parts that are off. PhoneBox keeps pushed values, so titles of tasks or meetings would stay with it."""
-    parts = {"tasks": chosen["tasks"]["enabled"], "meetings": chosen["meetings"]["enabled"], "recording": chosen["recorder"]["enabled"],
+    parts = {"stopwatch": chosen["stopwatch"]["enabled"], "tasks": chosen["tasks"]["enabled"], "meetings": chosen["meetings"]["enabled"], "recording": chosen["recorder"]["enabled"],
              "dnd": chosen["controls"]["focusShortcut"], "live": chosen["live"]["show"], "away": chosen["standby"]["whenAway"],
              "dark": chosen["standby"]["darkAfter"], "theme": chosen["theme"] == "desktop",
              "wallpaper": chosen["theme"] == "desktop" and chosen["wallpaper"], "lyrics": chosen["music"]["lyrics"]}
@@ -126,6 +128,7 @@ def uninstall(purge=False, dry_run=False, without_phonebox=False, say=print):
         say("This was a dry run. Nothing was changed.")
         return
     end_commands()
+    end_stopwatch()
     if (SHARE / "state/muted-microphones.json").exists() and computer.PROGRAM.exists():
         subprocess.run([*computer.HELPER, "unmute"], capture_output=True, check=False, timeout=30)
     computer.stop_agents()
@@ -139,11 +142,12 @@ def uninstall(purge=False, dry_run=False, without_phonebox=False, say=print):
             box.restart()
     for folder in (SHARE, computer.CACHE):
         remove_folder(folder)
+    yours = "our config, icons, token" + (", backups and the times of the stopwatch" if (CONFIG_DIR / "stopwatch.csv").exists() else " and backups")
     if purge and CONFIG_DIR.exists():
         remove_folder(CONFIG_DIR)
-        say("Dekko is gone, with your config, icons, token and backups.")
+        say(f"Dekko is gone, with y{yours}.")
     else:
-        say(f"Dekko is gone. Your config, icons, token and backups are still in {tilde(CONFIG_DIR)}.")
+        say(f"Dekko is gone. Y{yours} are still in {tilde(CONFIG_DIR)}.")
     if homebrew():
         return say("What is left is the command. Homebrew takes it away: brew uninstall dekko")
     if computer.NAME == "PC" and computer.came_with_installer():
@@ -170,6 +174,13 @@ def end_commands():
     for item in items:
         if item.get("run") and computer.PROGRAM.exists():
             subprocess.run([*computer.HELPER, "close", item["id"]], capture_output=True, check=False, timeout=30)
+
+
+def end_stopwatch():
+    """Finishes what it counts: nothing on the phone could do that any more, and the time was worked."""
+    if (SHARE / "state/stopwatch.json").exists():
+        program, words = computer.task("finish", "stopwatch")
+        subprocess.run([str(Path(part).expanduser()) if part.startswith("~") else part for part in (program, *words.split())], capture_output=True, check=False, timeout=30)
 
 
 # ---- status

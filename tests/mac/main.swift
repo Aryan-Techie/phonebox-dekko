@@ -92,6 +92,14 @@ for (path, may) in [("/Users/me/code/.git", true), ("/Users/me/Documents", false
 where reader.mayRead(path) != may { fail("\(path): should \(may ? "" : "not ")be read") }
 try FileManager.default.removeItem(at: me)
 
+// ---- the stopwatch: with it on nobody is away
+let states: [(text: String, runs: Bool)] = [
+    (#"{"session": {"since": 100, "name": ""}, "seen": 991}"#, true), (#"{"session": {"since": 100}, "seen": 930}"#, false),      // whatever looked after it has ended
+    (#"{"session": {"since": null, "held": "finger"}, "seen": 999}"#, false), (#"{"session": null, "seen": 999}"#, false), (#"{"session": 7, "seen": "?"}"#, false), ("", false),
+]
+for (text, runs) in states where Stopwatch.runs(Data(text.utf8), now: 1000) != runs { fail("\(text): should \(runs ? "" : "not ")run") }
+if Stopwatch.runs(nil) { fail("without a file nothing runs") }
+
 // ---- players: what the settings say comes first
 let players: [(names: [String], chosen: Bool?, films: Bool)] = [
     (["desktop", "Nuvio"], true, true), (["Plex HTPC"], nil, true), (["plexamp", "Plexamp"], nil, false), (["desktop", "TIDAL"], nil, false),

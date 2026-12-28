@@ -116,8 +116,8 @@ def tap(words, part="dekko_helper"):
     return ("~/" + WINDOWLESS.relative_to(home).as_posix() if home in WINDOWLESS.parents else str(WINDOWLESS)), f"-m {part} {words}"
 
 
-def task(words):
-    return tap(words, "dekko_tasks")
+def task(words, part="tasks"):
+    return tap(words, "dekko_" + part)
 
 
 def build_tools(chosen, dry_run):
@@ -138,6 +138,8 @@ def start_agents(chosen):
     agents = {"watcher": [*HELPER, "watch"]}
     if chosen["tasks"]["enabled"]:
         agents["tasks"] = [str(WINDOWLESS), "-m", "dekko_tasks", "watch"]
+    if chosen["stopwatch"]["enabled"]:
+        agents["stopwatch"] = [str(WINDOWLESS), "-m", "dekko_stopwatch", "watch"]
     for name in agents:
         (SHARE / "state" / f"{name}.log").write_text("", encoding="utf-8")      # one install, one log: it never grows old
     keeper.AGENTS.write_text(json.dumps(agents), encoding="utf-8")
