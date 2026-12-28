@@ -81,8 +81,14 @@ function changed() {
   const isNew = JSON.stringify(config) !== saved;
   $('apply').disabled = (!isNew && state.installed) || Boolean(unfinished());
   $('undo').hidden = !isNew;
+  soon(250);
+}
+
+/** One preview at a time: the last wish counts, and one that was asked for before says nothing any more. */
+function soon(ms) {
+  asked++;
   clearTimeout(waiting);
-  waiting = setTimeout(preview, 250);
+  waiting = setTimeout(preview, ms);
 }
 
 async function preview() {
@@ -98,13 +104,13 @@ async function preview() {
     say(JSON.stringify(config) !== saved ? 'Changed. Nothing is on the phone until you apply.' : state.installed ? 'Everything is applied.' : 'Dekko is not installed yet. Apply installs it.');
     drawDeck();
     drawViews(answer);
-    if (answer.building) { say('Building the tool that reads the icons. This takes a minute, the first time only.'); waiting = setTimeout(preview, 3000); }
+    if (answer.building) { say('Building the tool that reads the icons. This takes a minute, the first time only.'); soon(3000); }
   } catch (error) { if (turn === asked) say(error.message, true); }
 }
 
 function drawViews({ tasks, agents }) {
   const views = [['shortcuts', 'Shortcuts'], tasks && ['tasks', 'Tasks'], ['music', 'Music'], agents && ['agents', 'Agents'], ['controls', state.linux ? 'Controls' : 'Mac controls'], ['standby', 'Standby']].filter(Boolean);
-  redraw($('views'), () => $('views').replaceChildren(...views.map(([name, label]) => el('button', { 'aria-pressed': String(view === name), onclick: () => { view = name; preview(); } }, label)),
+  redraw($('views'), () => $('views').replaceChildren(...views.map(([name, label]) => el('button', { 'aria-pressed': String(view === name), onclick: () => { view = name; soon(0); } }, label)),
     el('button', { id: 'tablet', 'aria-pressed': String(onTablet), onclick: () => showTablet(!onTablet) }, 'On a tablet')));
 }
 
@@ -149,7 +155,7 @@ function turnTo(n) {
   view = 'shortcuts';
   drawDeck();
   drawEditor();
-  preview();
+  soon(0);
 }
 
 /** Puts a tile of this page on another one. */
@@ -645,6 +651,8 @@ $('look').addEventListener('click', async () => {
 $('apply').addEventListener('click', async () => {
   const box = $('result'), first = !state.installed;
   $('apply').disabled = true;
+  asked++;      // a preview on its way would write over what this says
+  clearTimeout(waiting);
   say(first ? 'Installing. The first time takes a minute…' : 'Applying…');
   try {
     const answer = await ask('apply', { config, stamp: state.stamp, recommended: first && $('suit').querySelector('input').checked });

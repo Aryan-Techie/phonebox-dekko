@@ -213,6 +213,25 @@ test('takes a key combination from the keyboard, or typed', async () => {
   assert.deepEqual(read().shortcuts.grid.at(-1), { name: 'Save all', keys: 'ctrl+k, ctrl+s' });
 });
 
+test('loads the preview once for one change', async () => {
+  const loads = [], note = (request) => { if (/\/preview\/[^/]+\?bare/.test(request.url())) loads.push(request.url()); };
+  tab.on('request', note);
+  const tabs = tab.locator('#sheets button');
+  await tab.click('#sheets button:has-text("Add a page")');
+  await tab.locator('#status', { hasText: 'has no tiles yet' }).waitFor();
+  await tab.locator('#sheets button').nth(0).click();
+  await phone('shortcuts').locator('#grid .app').first().waitFor();
+  await tab.waitForTimeout(600);
+  loads.length = 0;
+  await tab.locator('#grid .tile').last().dragTo(tabs.nth(1));
+  await phone('more-page-2').locator('#grid .app').waitFor();
+  await tab.waitForTimeout(600);
+  assert.equal(loads.length, 1);
+  await tab.click('#undo');
+  await tab.waitForTimeout(600);
+  tab.off('request', note);
+});
+
 test('adds a page of tiles, fills it, gives it a dock and takes it away again', async () => {
   const tabs = tab.locator('#sheets button'), before = names('grid');
   await tab.click('#sheets button:has-text("Add a page")');
@@ -224,7 +243,7 @@ test('adds a page of tiles, fills it, gives it a dock and takes it away again', 
   await tab.locator('#grid .tile').last().dragTo(tabs.nth(1));
   await phone('more-editing').locator('#grid .app').waitFor();
   assert.deepEqual(await tab.locator('#grid .tile span').allInnerTexts(), [before.at(-1)]);
-  assert.equal(await phone('more-editing').locator('#dock .app').count(), names('dock').length, 'the first page’s dock');
+  await until(async () => await phone('more-editing').locator('#dock .app').count() === names('dock').length, 'the first page’s dock');
   await apply();
   assert.deepEqual([names('grid'), read().shortcuts.more.map((page) => [page.name, page.grid.map((item) => item.name), page.dock])], [before.slice(0, -1), [['Editing', [before.at(-1)], undefined]]]);
 
@@ -321,6 +340,7 @@ test('says quietly that there is a newer version, and brings it only after a cli
   const looks = () => asked.filter(([name]) => name === 'look').map(([, body]) => body);
   await page.goto(link);
   await page.locator('#now', { hasText: 'Dekko 1.10.0' }).waitFor();
+  await until(() => looks().length, 'it asks what is known');
   assert.deepEqual(looks(), [{}], 'the page itself does not ask for a look');
   assert.ok(await page.locator('#newer').isHidden());
   assert.equal(await page.getByLabel('Look for new versions').isChecked(), false, 'off until somebody switches it on');
