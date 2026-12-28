@@ -97,6 +97,110 @@ class Session(unittest.TestCase):
         self.assertEqual((late["session"], len(late["unsaved"])), (None, 2))
 
 
+class Away(unittest.TestCase):
+    """What happens when nobody taps: `look` comes every ten seconds."""
+
+    def after(self, state, *spells):
+        """The state after spells of (until how many seconds after T, locked, untouched for how long at its end or None)."""
+        now = state.get("seen") or T
+        for end, locked, idle in spells:
+            while now < T + end:
+                now = min(now + stopwatch.ROUND, T + end)
+                state = stopwatch.asleep(state, now, now - T)
+                state = stopwatch.look(state, now, locked, 0 if idle is None else max(0, idle - (T + end - now)))
+        return state
+
+    def slept(self, state, begin, end, locked=False):
+        """The computer is awake until `begin`, and again from `end` on."""
+        state = self.after(state, (begin, False, None))
+        return stopwatch.look(stopwatch.asleep(state, T + end, begin + 3), T + end, locked, 0)
+
+    def test_locked_and_back(self):
+        state = self.after(ran((stopwatch.start, 0, "Write")), (600, False, None), (1200, True, None))
+        self.assertEqual((state["session"]["since"], state["session"]["held"]), (None, "away"))
+        self.assertAlmostEqual(stopwatch.seconds(state["session"], T + 1200), 600, delta=stopwatch.ROUND)
+        state = self.after(state, (1210, False, None))
+        self.assertEqual((state["session"]["since"], state["session"]["held"]), (T + 1210, None), "it goes on by itself")
+
+    def test_locked_for_long(self):
+        state = self.after(ran((stopwatch.start, 0, "Write")), (600, False, None), (600 + stopwatch.BACK + 60, True, None))
+        self.assertIsNone(state["session"], "it ended when the computer was locked")
+        self.assertEqual(spans(state), [(0, 10)])
+        self.assertIsNone(state["undo"], "nobody pressed anything that could be taken back")
+
+    def test_asleep(self):
+        state = self.slept(ran((stopwatch.start, 0, "Write")), 600, 1500)
+        self.assertEqual((state["session"]["stretches"], state["session"]["since"]), ([[T, T + 603]], T + 1500), "the three seconds it was awake count")
+        state = self.slept(ran((stopwatch.start, 0, "Write")), 600, 600 + stopwatch.BACK + 60)
+        self.assertEqual((state["session"], spans(state)), (None, [(0, 10)]))
+
+    def test_asleep_and_then_locked(self):
+        state = self.slept(ran((stopwatch.start, 0, "Write")), 600, 1500, locked=True)
+        self.assertEqual((state["session"]["stretches"], state["session"]["held"]), ([[T, T + 603]], "away"))
+        state = stopwatch.look(stopwatch.asleep(state, T + 1600, 703), T + 1600, False, 0)
+        self.assertEqual(state["session"]["since"], T + 1600)
+
+    def test_asleep_while_it_was_locked(self):
+        state = self.after(ran((stopwatch.start, 0, "Write")), (600, False, None), (610, True, None))
+        state = stopwatch.look(stopwatch.asleep(state, T + 610 + stopwatch.BACK - 60, 615), T + 610 + stopwatch.BACK - 60, True, 0)
+        state = stopwatch.look(stopwatch.asleep(state, T + 610 + stopwatch.BACK + 60, 735), T + 610 + stopwatch.BACK + 60, False, 0)
+        self.assertIsNone(state["session"], "the half hour began when it was locked, not when it fell asleep")
+
+    def test_switched_off(self):
+        """The clock of a computer that was started again begins at nothing."""
+        state = self.after(ran((stopwatch.start, 0, "Write")), (600, False, None))
+        state = stopwatch.look(stopwatch.asleep(state, T + 1500, 20), T + 1500, False, 0)
+        self.assertEqual((state["session"]["stretches"], state["session"]["since"]), ([[T, T + 600]], T + 1500))
+
+    def test_nobody_looked_but_the_computer_was_awake(self):
+        """An update of Dekko, or a service that did not run: nothing is lost."""
+        state = self.after(ran((stopwatch.start, 0, "Write")), (600, False, None))
+        state = stopwatch.look(stopwatch.asleep(state, T + 5000, 5000), T + 5000, False, 0)
+        self.assertEqual((state["session"]["stretches"], state["session"]["since"]), ([], T))
+
+    def test_what_slept_before_it_began(self):
+        state = stopwatch.asleep({"seen": T, "awake": 0}, T + 5000, 50)
+        state = self.after(stopwatch.start(state, "Write", T + 5000), (5010, False, None))
+        self.assertEqual((state["session"]["stretches"], state["session"]["since"]), ([], T + 5000))
+
+    def test_paused_by_a_finger_stays_paused(self):
+        paused = ran((stopwatch.start, 0, "Write"), (stopwatch.pause, 300))
+        state = self.after(paused, (600, False, None), (900, True, None), (1000, False, None))
+        self.assertEqual((state["session"]["since"], state["session"]["held"]), (None, "finger"))
+        state = self.after(paused, (600, False, None), (600 + stopwatch.BACK + 60, True, None))
+        self.assertEqual((state["session"], spans(state)), (None, [(0, 5)]), "nobody comes back to it")
+        state = self.slept(paused, 600, 600 + stopwatch.BACK + 60)
+        self.assertEqual((state["session"], spans(state)), (None, [(0, 5)]))
+
+    def test_going_on_although_the_computer_is_locked(self):
+        """Somebody locks it, reads on paper, and says so on the phone."""
+        away = self.after(ran((stopwatch.start, 0, "Read")), (600, False, None), (700, True, None))
+        state = self.after(stopwatch.resume(away, T + 700), (2700, True, None))
+        self.assertEqual(state["session"]["since"], T + 700)
+        state = self.after(state, (2800, False, None), (2900, True, None))
+        self.assertEqual(state["session"]["held"], "away", "the next lock pauses it again")
+
+    def test_forgotten(self):
+        """A computer that never locks and never sleeps, and somebody who went home."""
+        began, left = ran((stopwatch.start, 0, "Write")), stopwatch.FORGOTTEN
+        state = self.after(began, (600, False, None), (600 + left - 60, False, left - 60))
+        self.assertEqual(state["session"]["since"], T, "reading on paper is work too")
+        state = self.after(began, (600, False, None), (600 + left + 60, False, left + 60))
+        self.assertIsNone(state["session"])
+        self.assertEqual([begin for begin, _ in spans(state)], [0])
+        self.assertAlmostEqual(spans(state)[0][1], 10, delta=1)
+
+    def test_a_touch_of_the_phone_is_one_too(self):
+        """Somebody reads on paper for hours, and pauses and goes on at the phone."""
+        state = ran((stopwatch.start, 0, ""), (stopwatch.pause, 9000), (stopwatch.resume, 9100))
+        for later in (9110, 9100 + stopwatch.FORGOTTEN - 10):
+            state = stopwatch.look(state, T + later, False, later)
+            self.assertEqual(state["session"]["since"], T + 9100)
+
+    def test_nothing_to_look_after(self):
+        self.assertIsNone(stopwatch.look(EMPTY, T, True, 9e9)["session"])
+
+
 class Days(unittest.TestCase):
     LINES = [["2026-12-21 10:00", "2026-12-21 11:00", 60, "Old"], ["2026-12-22 10:00", "2026-12-22 10:30", 30, "Study"], ["2026-12-28 09:00", "2026-12-28 09:20", 20, "Write"],
              ["2026-12-28 10:00", "2026-12-28 10:05", 5, ""]]
@@ -164,6 +268,93 @@ class History(unittest.TestCase):
         self.assertEqual(stopwatch.saved(), [first])
         self.assertFalse(stopwatch.unsave([last]), "somebody changed the file: it stays as it is")
         self.assertEqual(stopwatch.saved(), [first])
+
+
+class Service(unittest.TestCase):
+    """What runs all the time, with a clock of our own."""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.addCleanup(mock.patch.stopall)
+        home, self.now, self.locked, self.idle, self.sent, self.logged, self.fails = Path(folder.name), T, False, 0, [], [], None
+        (home / "state").mkdir()
+        for place, name, value in ((stopwatch, "STATE", home / "state/stopwatch.json"), (stopwatch, "HISTORY", home / "stopwatch.csv"), (stopwatch.tasks, "HOME", home),
+                                   (stopwatch, "is_locked", lambda: self.locked), (stopwatch, "is_dark", lambda: False), (stopwatch, "awake", lambda: self.now - T),
+                                   (stopwatch.tasks, "idle_seconds", lambda: self.idle), (stopwatch.tasks, "push", self.push), (stopwatch.tasks, "log", self.logged.append),
+                                   (stopwatch.time, "time", lambda: self.now + .4)):
+            mock.patch.object(place, name, value).start()
+        self.known = None, 0, None, ""
+
+    def push(self, value, key):
+        self.assertEqual(key, "stopwatch")
+        if self.fails:
+            raise self.fails
+        self.sent.append(value)
+
+    def rounds(self, seconds):
+        """The values the phone got in this time."""
+        del self.sent[:]
+        end = self.now + seconds
+        while self.now < end:
+            self.now += stopwatch.ROUND
+            self.known = stopwatch.one_round(self.known)
+        return list(self.sent)
+
+    def test_quiet_as_long_as_nothing_changes(self):
+        self.assertEqual([value["state"] for value in self.rounds(20)], ["idle"])
+        self.assertEqual(self.rounds(stopwatch.AGAIN - 20), [])
+        self.assertEqual(len(self.rounds(20)), 1, "and once more now and then, in case it got lost")
+
+    def test_locked_and_back(self):
+        stopwatch.act("start")
+        self.rounds(600)
+        self.locked = True
+        value, = self.rounds(100)
+        self.assertEqual((value["state"], value["since"], round(value["before"] / 60e3)), ("away", 0, 10))
+        self.locked = False
+        value, = self.rounds(100)
+        self.assertEqual((value["state"], round(value["before"] / 60e3)), ("running", 10))
+
+    def test_midnight_while_nothing_runs(self):
+        self.now = at(23, 59, 30)
+        first, second = self.rounds(60)
+        self.assertEqual((first["day"], second["day"]), ("2026-12-28", "2026-12-29"))
+
+    def test_only_a_hint_that_nobody_is_there(self):
+        """Linux does not say for how long."""
+        stopwatch.act("start")
+        self.idle = stopwatch.tasks.IDLE
+        self.rounds(stopwatch.FORGOTTEN - 600)
+        self.assertIsNotNone(stopwatch.read_state()["session"])
+        self.rounds(700)
+        self.assertIsNone(stopwatch.read_state()["session"])
+
+    def test_trouble_is_said_once(self):
+        self.fails = OSError("nobody answers")
+        self.rounds(3 * stopwatch.AGAIN)
+        self.assertEqual(len(self.logged), 1, self.logged)
+        self.fails = None
+        self.assertTrue(self.rounds(stopwatch.AGAIN + 20))
+
+    def test_a_tap_faster_than_the_next_look(self):
+        """The computer just woke up, and nobody has looked yet: the night does not count."""
+        stopwatch.act("start")
+        self.rounds(600)
+        with mock.patch.object(stopwatch, "awake", lambda: 605):
+            self.now += 30_000
+            stopwatch.act("pause")
+        self.assertIsNone(stopwatch.read_state()["session"])
+        self.assertEqual([minutes for _, _, minutes, _ in stopwatch.saved()], [10])
+
+    def test_what_the_system_says(self):
+        mock.patch.stopall()
+        first = stopwatch.awake()
+        self.assertGreater(first, 0)
+        self.assertGreaterEqual(stopwatch.awake(), first)
+        if sys.platform == "darwin":
+            self.assertIn(stopwatch.is_locked(), (True, False))
+            self.assertIn(stopwatch.is_dark(), (True, False))
 
 
 class Taps(unittest.TestCase):

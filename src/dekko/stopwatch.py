@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """The stopwatch: how long somebody really worked, today and in the last seven days.
 
+  watch       looks every ten seconds whether the computer is locked or slept, as long as something runs
   start N     begins, with task N of the Tasks page, or with 0 for no task
   name N      begins, with the Nth of the user's own names (config.json, stopwatch.names)
   pause       resume      finish      undo: takes the last finish back
@@ -13,10 +14,12 @@ The installer copies this file next to dekko_tasks.py, so it uses nothing but th
 """
 import csv
 import http.client
+import importlib
 import io
 import json
 import os
 import re
+import subprocess
 import sys
 import time
 from datetime import date, datetime, timedelta
@@ -35,8 +38,16 @@ MARK = "\ufeff"      # tells Excel that this is UTF-8
 SHORTEST = 60        # seconds; less is a wrong tap
 UNDO = 60            # seconds. The phone shows it for a shorter time
 NAMES = 8            # as many go to the phone, those with the most time
-BLANK = {"session": None, "undo": None, "unsaved": []}
-SESSION = {"name": "", "stretches": [], "since": None, "held": None}      # held: why it does not run
+ROUND = 10           # seconds between two looks
+NAP = 60             # seconds; a shorter sleep of the computer is none
+BACK = 30 * 60       # seconds. Whoever is back by then goes on, later it ended when they left
+FORGOTTEN = 3 * 3600      # seconds without a touch, on a computer that never locks
+AGAIN = 300          # seconds until the phone hears the same once more, in case it got lost
+
+# seen: the last look, and awake: what the computer's own clock said then. left: since when it is locked or asleep.
+# anyway: the time runs although it is locked, because somebody said so on the phone
+BLANK = {"session": None, "undo": None, "unsaved": [], "seen": None, "awake": None, "left": None, "anyway": False}
+SESSION = {"name": "", "stretches": [], "since": None, "held": None}      # held: why it does not run, "finger" or "away"
 
 
 # ---- the rules. They get the time and know nothing of files
@@ -57,7 +68,7 @@ def resume(state, now):
     session = state.get("session")
     if not session or session["since"]:
         return state
-    return {**BLANK, **state, "session": {**session, "since": now, "held": None}}
+    return {**BLANK, **state, "session": {**session, "since": now, "held": None}, "left": None, "anyway": session["held"] == "away"}
 
 
 def finish(state, now):
@@ -67,7 +78,7 @@ def finish(state, now):
         return state
     lines = lines_of({**session, "stretches": _with_this(session, now)}) if seconds(session, now) >= SHORTEST else []
     undo = {"session": session, "lines": lines, "name": session["name"], "minutes": sum(line[2] for line in lines), "until": now + UNDO}
-    return {**state, "session": None, "undo": undo, "unsaved": state["unsaved"] + lines}
+    return {**state, "session": None, "undo": undo, "unsaved": state["unsaved"] + lines, "left": None, "anyway": False}
 
 
 def undo(state, now):
@@ -78,6 +89,40 @@ def undo(state, now):
     return {**state, "session": last["session"], "undo": None, "unsaved": state["unsaved"][:len(state["unsaved"]) - len(last["lines"])]}
 
 
+def asleep(state, now, awake):
+    """What comes of it that the computer slept, or was off, since the last time. `awake`: a clock that stands still while it does."""
+    state = {**BLANK, **state}
+    before, state["seen"] = state["seen"], now
+    was_awake, state["awake"] = awake - (state["awake"] or 0), awake
+    if not state["session"] or before is None:
+        return state
+    fell_asleep = before + max(0, was_awake)      # less than nothing: it was started again
+    if now - fell_asleep < NAP:
+        return state
+    return {**pause(state, fell_asleep, "away"), "left": state["left"] or fell_asleep}
+
+
+def look(state, now, locked, idle):
+    """What comes of it that the computer is locked or not, and that nobody touched it for `idle` seconds."""
+    state = {**BLANK, **state}
+    if not state["session"]:
+        return state
+    if not locked:
+        state["anyway"] = False
+    elif not state["anyway"]:
+        state = {**pause(state, now, "away"), "left": state["left"] or now}
+    left, touched = state["left"], max(now - idle, state["session"]["since"] or 0, *(end for _, end in state["session"]["stretches"][-1:]))
+    if left and now - left > BACK:
+        return {**finish(state, now), "undo": None}
+    if now - touched > FORGOTTEN:
+        return {**finish(pause(state, touched), touched), "undo": None}
+    if left and not locked:
+        state["left"] = None
+        if state["session"]["held"] == "away":
+            state = {**resume(state, now), "anyway": False}
+    return state
+
+
 def seconds(session, now):
     return sum(end - begin for begin, end in _with_this(session, now))
 
@@ -85,7 +130,7 @@ def seconds(session, now):
 def _with_this(session, now):
     """All stretches, with the one that runs. A clock that was set back gives none, never less than nothing."""
     since = session["since"]
-    return session["stretches"] + ([[since, now]] if since and now > since else [])
+    return session["stretches"] + ([[since, max(since, now)]] if since else [])
 
 
 def lines_of(session):
@@ -218,20 +263,25 @@ def value(state, now):
     }
 
 
+def write_state(state):
+    tasks.write_private(STATE, json.dumps(state, ensure_ascii=False))
+
+
 def keep(state, now):
-    """Writes everything down and tells the phone."""
+    """Writes everything down and tells the phone. Gives back what is wrong, if anything is."""
+    trouble = ""
     if state["unsaved"]:
         try:
             save(state["unsaved"])
             state = {**state, "unsaved": []}
         except OSError as error:      # Excel on Windows keeps a file that it shows for itself. The next time will do
-            tasks.log(f"the times wait: {error!r}"[:200])
-    tasks.write_private(STATE, json.dumps(state, ensure_ascii=False))
+            trouble = f"the times wait: {error!r}"
+    write_state(state)
     try:
         tasks.push(value(state, now), "stopwatch")
     except (OSError, ValueError, KeyError, RuntimeError, http.client.HTTPException) as error:      # it runs all the same
-        tasks.log(f"the phone was not told: {error!r}"[:200])
-    return state
+        trouble = f"the phone was not told: {error!r}"
+    return trouble[:200]
 
 
 def settings():
@@ -258,7 +308,10 @@ def title_of(n):
 def act(word, n=0):
     STATE.parent.mkdir(parents=True, exist_ok=True)
     turn = tasks.wait_for_turn("stopwatch")      # noqa: F841: held until this program ends, so that two quick taps stay in order
-    state, now = read_state(), int(time.time())
+    now = int(time.time())
+    state = asleep(read_state(), now, awake())
+    if state["left"]:      # faster than the next look
+        state = look(state, now, is_locked(), 0)
     if word == "toggle":
         word = "start" if not state["session"] else "pause" if state["session"]["since"] else "resume"
     if word in ("start", "name"):
@@ -276,12 +329,76 @@ def act(word, n=0):
         state = undo(state, now)
     elif word != "sync":
         state = {"pause": pause, "resume": resume, "finish": finish}[word](state, now)
-    return keep(state, now)
+    trouble = keep(state, now)
+    if trouble:
+        tasks.log(trouble)
+
+
+# ---- the service
+
+def is_locked():
+    if sys.platform == "darwin":
+        try:
+            return '"IOConsoleLocked" = Yes' in subprocess.run(["/usr/sbin/ioreg", "-n", "Root", "-d1"], capture_output=True, text=True, timeout=5).stdout
+        except (OSError, subprocess.TimeoutExpired):
+            return False
+    return importlib.import_module(f"dekko_helper.{'windows' if tasks.WINDOWS else 'linux'}.system").is_locked(None)
+
+
+def is_dark():
+    """Whether the screens are off. A Mac wakes up now and then in its sleep to look after itself, and nobody is there."""
+    if sys.platform != "darwin":
+        return False
+    import ctypes
+    screens = ctypes.CDLL("/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics")
+    return bool(screens.CGDisplayIsAsleep(ctypes.c_uint32(screens.CGMainDisplayID())))
+
+
+def awake():
+    """Seconds since the computer was started, without those it slept."""
+    if tasks.WINDOWS:
+        import ctypes
+        ticks = ctypes.c_ulonglong()
+        ctypes.windll.kernel32.QueryUnbiasedInterruptTime(ctypes.byref(ticks))
+        return ticks.value // 10 ** 7
+    return int(time.clock_gettime(time.CLOCK_UPTIME_RAW if sys.platform == "darwin" else time.CLOCK_MONOTONIC))
+
+
+def one_round(known):
+    """One look. `known` is what the round before gave: what the phone has, when it was sent, since when nobody touched the computer, what was wrong."""
+    sent, sent_at, still, trouble = known
+    turn, now, state = tasks.wait_for_turn("stopwatch"), int(time.time()), read_state()
+    try:
+        if state["session"]:
+            idle = tasks.idle_seconds()
+            still = (still or now - idle) if idle >= tasks.IDLE else None      # Linux says only that nobody is there, not for how long
+            state = asleep(state, now, awake())
+            state = look(state, now, is_locked() or bool(state["left"]) and is_dark(), now - still if still else idle)
+            write_state(state)
+        news = [{key: state[key] for key in ("session", "unsaved")}, date.fromtimestamp(now).isoformat()]
+        if news != sent or now - sent_at > AGAIN or now < sent_at:
+            wrong = keep(state, now)
+            if wrong and wrong != trouble:
+                tasks.log(wrong)
+            sent, sent_at, trouble = [{**news[0], "unsaved": read_state()["unsaved"]}, news[1]], now, wrong
+    finally:
+        turn.close()
+    return sent, sent_at, still, trouble
+
+
+def watch():
+    STATE.parent.mkdir(parents=True, exist_ok=True)
+    known = None, 0, None, ""
+    while True:
+        known = one_round(known)
+        time.sleep(ROUND)
 
 
 def main(words):
     if len(words) == 2 and re.fullmatch("start|name", words[0]) and words[1].isdigit() and (words[0] == "start" or int(words[1])):
         act(words[0], int(words[1]))
+    elif words == ["watch"]:
+        watch()
     elif len(words) == 1 and re.fullmatch("pause|resume|finish|undo|toggle|sync", words[0]):
         act(words[0])
     else:
