@@ -5,7 +5,6 @@ import subprocess
 from ctypes import byref
 from ctypes import wintypes as w
 from pathlib import Path
-from urllib.parse import unquote
 
 from .api import function
 
@@ -33,6 +32,7 @@ def show(what, name):
 def show_task(address):
     """A task's page, or the note it is in. A note is text, whatever it is called: it is never started."""
     if address.startswith("obsidian:") and not has_app("obsidian"):
+        from urllib.parse import unquote
         address = unquote(address.partition("path=")[2])
     if not address.startswith(("https:", "obsidian:")) and not (address.lower().endswith((".md", ".txt")) and has_app(Path(address).suffix.lower())):
         return subprocess.Popen([os.path.join(os.environ["SystemRoot"], "System32", "notepad.exe"), address], cwd=Path.home())

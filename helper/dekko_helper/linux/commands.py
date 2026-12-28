@@ -74,12 +74,13 @@ def run(item, agent, changed):
         lock.write(str(os.getpid()))
         lock.flush()
         signal.signal(signal.SIGTERM, lambda *_: stopped.append(True))      # meant for the command. This one still has to say that it ended
-        changed()
         shell = pwd.getpwuid(os.getuid()).pw_shell or "/bin/sh"
         with open(_file(item["id"], "log"), "w", encoding="utf-8", opener=private) as log:
             keep_small(log)
             try:
-                ok = subprocess.run([shell, "-lc", item["run"]], cwd=os.path.expanduser("~"), stdin=subprocess.DEVNULL, stdout=log, stderr=log, check=False).returncode == 0
+                command = subprocess.Popen([shell, "-lc", item["run"]], cwd=os.path.expanduser("~"), stdin=subprocess.DEVNULL, stdout=log, stderr=log)
+                changed()
+                ok = command.wait() == 0
             except OSError as error:
                 print(error, file=log)
                 ok = False

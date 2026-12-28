@@ -154,5 +154,14 @@ class Calendars(unittest.TestCase):
             self.assertEqual({title for calls in reader.feeds.values() for title in calls}, {"a"})
 
 
+class Taps(unittest.TestCase):
+    def test_a_tap_does_not_wait_for_what_it_does_not_use(self):
+        if sys.platform == "darwin":
+            self.skipTest("a Mac's helper is not Python")
+        words = "import sys; sys.path.insert(0, sys.argv[1]); from dekko_helper import common, main, part; part('programs'), part('commands'); print(*sys.modules)"
+        loaded = subprocess.run([sys.executable, "-ISc", words, str(ROOT / "helper")], capture_output=True, text=True, check=True).stdout.split()
+        self.assertEqual([name for name in ("urllib.request", "urllib.parse", "http.client", "ssl", "email") if name in loaded], [])
+
+
 if __name__ == "__main__":
     unittest.main()

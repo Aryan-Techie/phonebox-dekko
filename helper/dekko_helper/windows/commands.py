@@ -68,13 +68,14 @@ def run(item, agent, changed):
         return
     job.take()
     stopped = events.Event(_name(item["id"]) + "-stop")
-    changed()
     STATE.mkdir(parents=True, exist_ok=True)
     with open(STATE / f"run-{item['id']}.log", "w", encoding="utf-8", opener=private) as log:
         keep_small(log)
         try:
-            ok = subprocess.run(f'"{os.environ["COMSPEC"]}" /d /s /c "{item["run"]}"', cwd=os.path.expanduser("~"), stdin=subprocess.DEVNULL, stdout=log, stderr=log,
-                                creationflags=NO_WINDOW, check=False).returncode == 0
+            command = subprocess.Popen(f'"{os.environ["COMSPEC"]}" /d /s /c "{item["run"]}"', cwd=os.path.expanduser("~"), stdin=subprocess.DEVNULL, stdout=log, stderr=log,
+                                creationflags=NO_WINDOW)
+            changed()
+            ok = command.wait() == 0
         except OSError as error:
             print(error, file=log)
             ok = False

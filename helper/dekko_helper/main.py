@@ -56,11 +56,11 @@ def main(words):
         item = next((item for item in config.items if item["id"] == word), None)
         if not item:
             fail(f"no shortcut “{word}” in config.json")
+        if command == "run" and item.get("run"):      # started by `open`, which has got everything ready
+            return part("commands").run(item, agent, lambda: part("ears").tell_watcher())
         part("programs").get_ready()
         if item.get("run"):
             commands = part("commands")
-            if command == "run":
-                return commands.run(item, agent, part("ears").tell_watcher)
             commands.start(word) if command == "open" else commands.stop(word)
         elif item.get("path"):
             if command == "open":

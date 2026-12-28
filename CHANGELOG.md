@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.20.1 (2026-12-28)
+
+- **Faster taps on Windows and Linux.** What a tap does starts about a third sooner: a command of yours after 0.13 seconds instead of 0.21 on our Linux laptop, and after 0.30 instead of 0.46 on Windows 11 in a virtual machine. Opening an app gains as well. A Mac has a helper of its own, and nothing changes there
+
 ## 1.20.0 (2026-12-28)
 
 - **Controls and Standby from your other pages too.** Swipe down for Controls and up for the clock on Music, Agents and your further pages of tiles, not only on Shortcuts. Tasks has the clock, and Controls if you want it (see *Refresh* below). Closing one leaves you on the page you were on. A list that can go on scrolling still scrolls first, and lyrics and the volume keep your finger

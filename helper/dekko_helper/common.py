@@ -1,11 +1,12 @@
-"""PhoneBox, the checked config, and a few small things every part needs."""
-import http.client
+"""PhoneBox, the checked config, and a few small things every part needs.
+
+Every tap starts this anew, so what asks the internet or PhoneBox is loaded where it is needed: that alone takes Python longer
+than all the rest."""
 import json
 import os
 import sys
 import threading
 import time
-import urllib.request
 from pathlib import Path
 
 if sys.platform == "win32":
@@ -13,7 +14,6 @@ if sys.platform == "win32":
 else:
     HOME = Path(os.environ.get("DEKKO_HOME") or "~/.local/share/dekko").expanduser()
 STATE = HOME / "state"
-DIRECT = urllib.request.build_opener(urllib.request.ProxyHandler({}))      # PhoneBox is on this computer: never through a proxy
 
 
 def log(text):
@@ -55,6 +55,7 @@ def fetch(request, timeout):
     if sys.platform == "win32":
         from .windows import trust
         return trust.fetch(request, timeout)
+    import urllib.request
     return urllib.request.urlopen(request, timeout=timeout)
 
 
@@ -123,12 +124,17 @@ class Agent:
         self.address = address.rstrip("/")
 
     def request(self, path, method="GET", body=None):
+        from http.client import HTTPConnection, HTTPException
         data = None if body is None else json.dumps(body, ensure_ascii=False).encode()
-        request = urllib.request.Request(f"{self.address}/api/{path}", data=data, method=method, headers={"Content-Type": "application/json"} if data else {})
         try:
-            with DIRECT.open(request, timeout=5) as answer:
-                return whole(answer, 5)
-        except (OSError, http.client.HTTPException):      # also what urllib raises for an error status
+            line = HTTPConnection(self.address.partition("://")[2], timeout=5)      # knows of no proxy: PhoneBox is on this computer
+            try:
+                line.request(method, f"/api/{path}", data, {"Connection": "close", **({"Content-Type": "application/json"} if data else {})})
+                answer = line.getresponse()
+                return whole(answer, 5) if answer.status < 300 else None
+            finally:
+                line.close()
+        except (OSError, HTTPException):
             return None
 
     def json(self, path):
