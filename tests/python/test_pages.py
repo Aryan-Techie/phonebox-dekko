@@ -92,6 +92,14 @@ class Build(unittest.TestCase):
         chosen = config.check({**CONFIG, **more})
         return pages.build_pages(chosen, icons.pictures(chosen))
 
+    def test_the_stopwatch_is_only_where_it_is_wanted(self):
+        without = self.build()
+        self.assertNotIn("stopwatch", without)
+        for name, page in without.items():
+            self.assertNotIn("ticker", page, name)
+        for name, page in self.build(stopwatch={"enabled": True}, tasks={"enabled": True}, agents={"enabled": True}).items():
+            self.assertIn("id: 'ticker'", page, name)
+
     def test_names_cannot_break_out(self):
         chosen = {"grid": [{"name": "</script><img src=x onerror=alert(1)>", "app": "A"}]}
         page = self.build(shortcuts=chosen)["shortcuts"]

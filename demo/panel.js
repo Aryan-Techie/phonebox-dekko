@@ -79,6 +79,7 @@ function button(parent, label, action) {
   node.addEventListener('click', action);
   document.getElementById(parent).append(node);
 }
+if (names.includes('stopwatch')) button('pages', 'Stopwatch', () => mac.go('stopwatch'));
 button('pages', 'Tasks', () => mac.go('tasks'));
 button('pages', 'Shortcuts', () => mac.go('shortcuts'));
 button('pages', 'Music', () => mac.go('music'));

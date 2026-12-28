@@ -38,12 +38,12 @@ PARTS = {
     "stopwatch": (
         ["shared/base.css", "stopwatch/page.css", *AROUND_STYLES],
         "stopwatch/page.html",
-        [*BASE_SCRIPTS, *AROUND_SCRIPTS, "stopwatch/page.js"],
+        [*BASE_SCRIPTS, "shared/taskwords.js", *AROUND_SCRIPTS, "stopwatch/page.js"],
     ),
     "tasks": (
         ["shared/base.css", "tasks/page.css", *AROUND_STYLES],
         "tasks/page.html",
-        [*BASE_SCRIPTS, "tasks/page.js", *AROUND_SCRIPTS],
+        [*BASE_SCRIPTS, "shared/taskwords.js", "tasks/page.js", *AROUND_SCRIPTS],
     ),
     "music": (
         ["shared/base.css", "music/page.css", "shared/beside.css", *AROUND_STYLES],
@@ -59,13 +59,15 @@ PARTS = {
 
 # only when Music has another page to show beside it
 BESIDE_MUSIC = ["shared/beside.js"]
+# only when there is a stopwatch: its time on every page. Before a page's own script, which counts with it
+TICKER = ["shared/ticker.css"], ["shared/ticker.js"]
 
 # The pages that can be inside another one, beyond the base: Controls above it, Standby below it, and on a tablet the page
 # in the other half. Popups, the red light and hotkeys stay with the page around them.
 INSIDE = {
     "controls": (["controls/page.css"], "controls/page.html", ["shared/volume.js", "controls/page.js"]),
     "standby": (["standby/page.css"], "standby/page.html", ["standby/page.js"]),
-    "tasks": (["tasks/page.css"], "tasks/page.html", ["tasks/page.js"]),
+    "tasks": (["tasks/page.css"], "tasks/page.html", ["shared/taskwords.js", "tasks/page.js"]),
     "music": (["music/page.css"], "music/page.html", ["shared/volume.js", "music/page.js"]),
     "agents": (["agents/page.css"], "agents/page.html", ["shared/agents.js", "agents/page.js"]),
 }
@@ -145,6 +147,9 @@ def build_layers(names, options, font, head="", said={}):
 def build_page(name, settings, layers, font=None, head="", said={}):
     """One page as HTML. `head` is put first; only the demo uses it."""
     styles, body, scripts = PARTS["more" if name.startswith(MORE) else name]
+    if settings["stopwatch"]:
+        after = scripts.index(AROUND_SCRIPTS[-1]) + 1
+        styles, scripts = styles + TICKER[0], scripts[:after] + TICKER[1] + scripts[after:]
     css = sheet(styles, font or font_css(None))
     code = [*start(name, settings), f"const LAYERS = {script_json(layers)};"]
     if name == "music" and settings["beside"]:

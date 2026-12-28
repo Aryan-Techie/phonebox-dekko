@@ -43,6 +43,7 @@ NAP = 60             # seconds; a shorter sleep of the computer is none
 BACK = 30 * 60       # seconds. Whoever is back by then goes on, later it ended when they left
 FORGOTTEN = 3 * 3600      # seconds without a touch, on a computer that never locks
 AGAIN = 300          # seconds until the phone hears the same once more, in case it got lost
+SOON = 60            # the same while something runs, or after the phone could not be told
 
 # seen: the last look, and awake: what the computer's own clock said then. left: since when it is locked or asleep.
 # anyway: the time runs although it is locked, because somebody said so on the phone
@@ -308,14 +309,15 @@ def title_of(n):
 def act(word, n=0):
     STATE.parent.mkdir(parents=True, exist_ok=True)
     turn = tasks.wait_for_turn("stopwatch")      # noqa: F841: held until this program ends, so that two quick taps stay in order
-    now = int(time.time())
-    state = asleep(read_state(), now, awake())
+    now, state, key = int(time.time()), read_state(), word == "toggle"
+    ran = bool(state["session"] and state["session"]["since"])      # so the phone shows it
+    state = asleep(state, now, awake())
     if state["left"]:      # faster than the next look
         state = look(state, now, is_locked(), 0)
-    if word == "toggle":
-        word = "start" if not state["session"] else "pause" if state["session"]["since"] else "resume"
+    if key:
+        word = "start" if not state["session"] else "pause" if ran else "resume"
     if word in ("start", "name"):
-        state = start(state, (title_of(n) if n else "") if word == "start" else name_of(n), now)
+        state = {**start(state, (title_of(n) if n else "") if word == "start" else name_of(n), now), "anyway": is_locked()}
     elif word == "undo":
         last = state["undo"]
         if last and now <= last["until"] and last["lines"] and not state["unsaved"]:
@@ -332,6 +334,8 @@ def act(word, n=0):
     trouble = keep(state, now)
     if trouble:
         tasks.log(trouble)
+    if key:
+        print("The stopwatch runs" if state["session"]["since"] else "The stopwatch is paused")
 
 
 # ---- the service
@@ -376,7 +380,7 @@ def one_round(known):
             state = look(state, now, is_locked() or bool(state["left"]) and is_dark(), now - still if still else idle)
             write_state(state)
         news = [{key: state[key] for key in ("session", "unsaved")}, date.fromtimestamp(now).isoformat()]
-        if news != sent or now - sent_at > AGAIN or now < sent_at:
+        if news != sent or now - sent_at > (SOON if state["session"] or trouble else AGAIN) or now < sent_at:
             wrong = keep(state, now)
             if wrong and wrong != trouble:
                 tasks.log(wrong)
@@ -399,6 +403,8 @@ def main(words):
         act(words[0], int(words[1]))
     elif words == ["watch"]:
         watch()
+    elif words == ["toggle"] and not (settings().get("stopwatch") or {}).get("enabled"):
+        sys.exit("The stopwatch is off. Turn it on in dekko settings.")
     elif len(words) == 1 and re.fullmatch("pause|resume|finish|undo|toggle|sync", words[0]):
         act(words[0])
     else:

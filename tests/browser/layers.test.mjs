@@ -4,7 +4,7 @@ import { buildDemo, openBrowser, until, withDeck } from './deck.mjs';
 
 describe('Mac controls and Standby', { concurrency: 3 }, () => {
   let browser;
-  before(async () => { buildDemo('layers', { shortcuts: { more: [{ name: 'Edit', grid: [{ name: 'Save', keys: 'cmd+s', glyph: 'save' }] }] } }); browser = await openBrowser(); });
+  before(async () => { buildDemo('layers', { stopwatch: { enabled: false }, shortcuts: { more: [{ name: 'Edit', grid: [{ name: 'Save', keys: 'cmd+s', glyph: 'save' }] }] } }); browser = await openBrowser(); });
   after(() => browser.close());
   const at = (options, test) => () => withDeck(browser, { page: 'shortcuts', ...options }, test);
 

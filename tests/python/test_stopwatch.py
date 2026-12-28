@@ -310,10 +310,10 @@ class Service(unittest.TestCase):
         stopwatch.act("start")
         self.rounds(600)
         self.locked = True
-        value, = self.rounds(100)
+        value = self.rounds(100)[-1]
         self.assertEqual((value["state"], value["since"], round(value["before"] / 60e3)), ("away", 0, 10))
         self.locked = False
-        value, = self.rounds(100)
+        value = self.rounds(100)[-1]
         self.assertEqual((value["state"], round(value["before"] / 60e3)), ("running", 10))
 
     def test_midnight_while_nothing_runs(self):
@@ -336,6 +336,40 @@ class Service(unittest.TestCase):
         self.assertEqual(len(self.logged), 1, self.logged)
         self.fails = None
         self.assertTrue(self.rounds(stopwatch.AGAIN + 20))
+
+    def test_phonebox_was_away(self):
+        """It may have been started anew, and then it knows nothing any more."""
+        stopwatch.act("start")
+        self.rounds(stopwatch.SOON)
+        self.assertEqual(len(self.rounds(stopwatch.SOON + stopwatch.ROUND)), 1, "while it runs the phone hears it every minute")
+        stopwatch.act("finish")
+        self.rounds(20)
+        self.fails = OSError("nobody answers")
+        self.rounds(3 * stopwatch.AGAIN)
+        self.fails = None
+        self.assertEqual(len(self.rounds(stopwatch.SOON + stopwatch.ROUND)), 1, "and soon after it is back")
+
+    def test_the_key_right_after_unlocking(self):
+        """The phone still says that it stands. So the key goes on, as the next look would."""
+        stopwatch.act("start")
+        self.rounds(600)
+        self.locked = True
+        self.rounds(60)
+        self.locked = False
+        self.now += 3
+        stopwatch.act("toggle")
+        self.assertTrue(stopwatch.read_state()["session"]["since"])
+        stopwatch.act("toggle")
+        self.assertIsNone(stopwatch.read_state()["session"]["since"])
+
+    def test_started_although_the_computer_is_locked(self):
+        self.locked = True
+        stopwatch.act("start")
+        self.assertEqual(self.rounds(100)[-1]["state"], "running", "somebody said so on the phone")
+        self.locked = False
+        self.rounds(20)
+        self.locked = True
+        self.assertEqual(self.rounds(20)[-1]["state"], "away", "the next time it is locked counts again")
 
     def test_a_tap_faster_than_the_next_look(self):
         """The computer just woke up, and nobody has looked yet: the night does not count."""
@@ -416,6 +450,14 @@ class Taps(unittest.TestCase):
 
     def test_the_key_on_the_keyboard(self):
         self.assertEqual([self.tap("toggle")["state"] for _ in range(3)], ["running", "paused", "running"])
+        self.assertEqual(self.start("toggle").stdout, "The stopwatch is paused\n", "for whoever has no phone in sight")
+        self.assertEqual(self.start("toggle").stdout, "The stopwatch runs\n")
+
+    def test_the_key_while_there_is_no_stopwatch(self):
+        for chosen in ({"stopwatch": {"enabled": False}}, {}):
+            (self.home / "config.json").write_text(json.dumps({"phonebox": self.box.address, **chosen}))
+            done = self.start("toggle")
+            self.assertEqual((done.returncode, "dekko settings" in done.stderr, (self.home / "state/stopwatch.json").exists()), (1, True, False), done.stderr)
 
     def test_a_file_that_cannot_be_written(self):
         """Excel on Windows keeps a file it shows for itself. Here a folder stands in its way."""

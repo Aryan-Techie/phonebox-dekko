@@ -22,6 +22,7 @@
       { "name": "Settings", "app": "Settings", "glyph": "sliders", "colours": ["#a5a5ad", "#63636b"] }
     ]
   },
+  "stopwatch": { "enabled": true, "names": ["Writing", "Study", "Client work"] },
   "tasks": { "enabled": true },
   "agents": { "enabled": true },
   "meetings": { "enabled": true, "calendars": [{ "name": "Work", "include": ["Work"] }, { "name": "Home", "include": ["Home"] }] },

@@ -1,0 +1,400 @@
+// The stopwatch. The computer keeps the time and says since when it runs; the page counts from there. Here demo/mac.js is that computer.
+import assert from 'node:assert/strict';
+import { after, before, describe, it } from 'node:test';
+import { buildDemo, openBrowser, until, withDeck } from './deck.mjs';
+
+const MINUTE = 60e3, HOUR = 60 * MINUTE;
+const NOON = '2026-09-15T12:09:00';      // a Tuesday
+
+/** The computer says that this is so now. `ago`: ms since the time began to run. */
+const tell = (deck, change, ago) => deck.tab.evaluate(([more, ms]) => {
+  const { mac } = window.demo;
+  Object.assign(mac.watch, { state: ms == null ? mac.watch.state : 'running', since: ms == null ? 0 : Date.now() - ms }, more);
+  mac.tellWatch();
+}, [change, ago]);
+const digits = (page) => page.locator('#digits').innerText();
+const reads = (page, pattern, what = 'the time ' + pattern) => until(async () => pattern.test(await digits(page)), what);
+const runs = (deck) => deck.state('runs');
+const text = (page, selector) => page.locator(selector).innerText();
+const calm = (deck) => deck.wait(700);      // the page takes no second tap right after a change
+
+describe('The stopwatch', { concurrency: 3 }, () => {
+  let browser;
+  before(async () => { buildDemo('stopwatch'); browser = await openBrowser(); });
+  after(() => browser.close());
+  const at = (test, time = NOON) => () => withDeck(browser, { page: 'stopwatch', time }, async (deck) => test(deck, await deck.frame('stopwatch')));
+
+  it('starts with one tap', at(async (deck, page) => {
+    assert.equal(await digits(page), '', 'no time before it runs');
+    await deck.press(page, '#start');
+    await reads(page, /^0:0\d$/);
+    assert.deepEqual(await runs(deck), ['dekko-stopwatch-start 0']);
+    await until(async () => (await deck.state('mac.watch.state')) === 'running', 'the computer knows');
+    await reads(page, /^0:0[2-9]$/, 'it goes on');
+    assert.equal(await page.locator('#start').isVisible(), false);
+  }));
+
+  it('starts with a task', at(async (deck, page) => {
+    assert.deepEqual(await page.locator('#with .row').first().innerText(), 'Send the poster to the printer\nYesterday');
+    await deck.press(page, '#with .row[data-task="2"]');
+    await reads(page, /^0:0\d$/);
+    assert.equal(await text(page, '#what'), 'Reply to Maya about the workshop');
+    assert.deepEqual(await runs(deck), ['dekko-stopwatch-start 2']);
+  }));
+
+  it('starts with a name of your own', at(async (deck, page) => {
+    assert.deepEqual(await page.locator('#with .chip').allInnerTexts(), ['Writing', 'Study', 'Client work']);
+    await deck.press(page, '#with .chip[data-name="2"]');
+    await reads(page, /^0:0\d$/);
+    assert.equal(await text(page, '#what'), 'Study');
+    assert.deepEqual(await runs(deck), ['dekko-stopwatch-name 2']);
+  }));
+
+  it('shows the tasks of today, and says when', at(async (deck, page) => {
+    const rows = await page.locator('#with .row').allInnerTexts();
+    assert.equal(rows.length, 6);
+    assert.equal(rows[1], 'Reply to Maya about the workshop\n5:30 PM');
+    assert.equal(rows[2], 'Water the plants');
+    await deck.mac('push', 'tasks', { today: [{ n: 9, text: '**Write** [the talk](https://example.com)', due: '2026-09-15', priority: 4 }, { n: 10, text: 'Next week', due: '2026-09-22', priority: 4 }], inbox: [] });
+    await until(async () => (await page.locator('#with .row').count()) === 1, 'only what is due');
+    assert.equal(await text(page, '#with .row'), 'Write the talk');
+  }));
+
+  it('two quick taps start and do not pause', at(async (deck, page) => {
+    const middle = await deck.middle(page, '#start');
+    await deck.tap(...middle);
+    await deck.wait(150);
+    await deck.tap(...middle);
+    await deck.wait(1500);
+    assert.deepEqual(await runs(deck), ['dekko-stopwatch-start 0']);
+    await deck.tap(...middle);
+    await until(async () => (await runs(deck)).length === 2, 'a later one is a tap on the time');
+    assert.deepEqual(await runs(deck), ['dekko-stopwatch-start 0', 'dekko-stopwatch-pause']);
+  }));
+
+  it('counts from what the computer said', at(async (deck, page) => {
+    await tell(deck, { name: 'Write the talk' }, 42 * MINUTE + 10e3);
+    await reads(page, /^42:1\d$/);
+    assert.equal(await text(page, '#what'), 'Write the talk');
+    await tell(deck, { before: HOUR }, 42 * MINUTE + 10e3);
+    await reads(page, /^1:42:1\d$/);
+    await tell(deck, { before: 10 * HOUR }, 42 * MINUTE + 10e3);
+    await reads(page, /^10:42:1\d$/);
+    assert.deepEqual(await runs(deck), []);
+  }));
+
+  it('goes on evenly when the answer comes a moment later', at(async (deck, page) => {
+    await deck.press(page, '#start');
+    await reads(page, /^0:0\d$/);
+    const seen = [];
+    for (let i = 0; i < 30; i++) {
+      if (i === 8) await tell(deck, {}, 0);      // it began two seconds after the tap, says the computer
+      seen.push(Number((await digits(page)).split(':')[1]));
+      await deck.wait(100);
+    }
+    assert.deepEqual(seen, [...seen].sort((a, b) => a - b), 'never back');
+  }));
+
+  it('today counts on while it runs, and only from midnight', at(async (deck, page) => {
+    await tell(deck, { days: [0, 0, 0, 0, 0, 60, 113] }, 42 * MINUTE);
+    await until(async () => (await text(page, '#today')) === 'Today 2h 35m', 'with what runs');
+  }));
+
+  it('over midnight each day gets its part', at(async (deck, page) => {
+    await tell(deck, { days: [0, 0, 0, 0, 0, 60, 0] }, 20 * MINUTE);
+    await until(async () => (await text(page, '#today')) === 'Today 9m', 'the minutes since midnight');
+    await tell(deck, { day: '2026-09-14', days: [0, 0, 0, 0, 0, 60, 100] }, 20 * MINUTE);      // the computer has not said yet that it is another day
+    await deck.wait(300);
+    assert.equal(await text(page, '#today'), 'Today 9m');
+    await tell(deck, { state: 'idle', since: 0 });
+    await until(async () => (await text(page, '#total')) === '0m', 'nothing on the new day');
+    assert.equal(await text(page, '#sum'), '2h 40m');
+  }, '2026-09-15T00:09:00'));
+
+  it('stands still while it is paused, and goes on', at(async (deck, page) => {
+    await tell(deck, { name: 'Write the talk' }, 42 * MINUTE + 10e3);
+    await reads(page, /^42:1\d$/);
+    await calm(deck);
+    await deck.press(page, '#hold');
+    await until(async () => (await text(page, '#hold')) === 'Go on', 'the other word');
+    const stopped = await digits(page);
+    await deck.wait(1600);
+    assert.equal(await digits(page), stopped);
+    assert.match(await text(page, '#what'), /Write the talk\s+Paused/);
+    await deck.press(page, '#digits');
+    await until(async () => (await digits(page)) !== stopped, 'it runs again');
+    assert.deepEqual(await runs(deck), ['dekko-stopwatch-pause', 'dekko-stopwatch-resume']);
+    assert.equal(await text(page, '#hold'), 'Pause');
+  }));
+
+  it('says why it stands when the computer is locked', at(async (deck, page) => {
+    await tell(deck, { state: 'away', name: '', since: 0, before: 5 * MINUTE });
+    await reads(page, /^5:00$/);
+    assert.equal(await text(page, '#what'), 'Paused, the computer is locked');
+    assert.equal(await text(page, '#hold'), 'Go on');
+  }));
+
+  it('finish, then undo', at(async (deck, page) => {
+    await tell(deck, { name: 'Write the talk', days: [0, 0, 0, 0, 0, 0, 60] }, 42 * MINUTE + 10e3);
+    await reads(page, /^42:1\d$/);
+    await calm(deck);
+    await deck.press(page, '#finish');
+    await until(() => page.locator('#kept').isVisible(), 'what was kept');
+    assert.match(await text(page, '#kept'), /42m[\s\S]*Write the talk[\s\S]*Undo/);
+    assert.equal(await text(page, '#total'), '1h 42m');
+    await calm(deck);
+    assert.equal(await deck.state('mac.watch.state'), 'idle');
+    await deck.press(page, '#undo');
+    await reads(page, /^42:1\d$/, 'as if nobody had finished it');
+    assert.equal(await text(page, '#what'), 'Write the talk');
+    assert.deepEqual(await runs(deck), ['dekko-stopwatch-finish', 'dekko-stopwatch-undo']);
+    await calm(deck);
+    await deck.press(page, '#finish');
+    await until(() => page.locator('#kept').isVisible(), 'the second end');
+    await until(async () => !(await page.locator('#kept').isVisible()), 'Start is back by itself', 10000);
+    assert.equal(await page.locator('#start').isVisible(), true);
+  }));
+
+  it('a tap beside Undo gives Start back and starts nothing', at(async (deck, page) => {
+    await tell(deck, {}, 5 * MINUTE);
+    await reads(page, /^5:0\d$/);
+    await calm(deck);
+    await deck.press(page, '#finish');
+    await until(() => page.locator('#kept').isVisible(), 'what was kept');
+    await calm(deck);
+    await deck.press(page, '#kept .words');
+    await until(() => page.locator('#start').isVisible(), 'Start');
+    assert.deepEqual(await runs(deck), ['dekko-stopwatch-finish']);
+  }));
+
+  it('under a minute says that it is not kept', at(async (deck, page) => {
+    await deck.press(page, '#start');
+    await reads(page, /^0:0[1-9]$/);
+    await deck.press(page, '#finish');
+    await until(() => page.locator('#kept').isVisible(), 'the end');
+    assert.match(await text(page, '#kept'), /Under a minute[\s\S]*Not kept[\s\S]*Undo/);
+    await calm(deck);
+    await deck.press(page, '#undo');
+    await reads(page, /^0:\d\d$/, 'and can be taken back too');
+  }));
+
+  it('says so when the computer does not answer', at(async (deck, page) => {
+    await deck.tab.evaluate(() => { window.demo.mac.run = () => {}; });
+    await deck.press(page, '#start');
+    await reads(page, /^0:0\d$/);
+    await deck.wait(4000);
+    assert.match(await digits(page), /^0:0[3-6]$/, 'it may take a moment');
+    await until(() => page.locator('#popup.show').count(), 'it says so', 4000);
+    assert.match(await text(page, '#popup .words'), /No answer/);
+    await until(async () => (await digits(page)) === '' && await page.locator('#start').isVisible(), 'and shows what is so');
+  }));
+
+  it('an answer to something else changes nothing', at(async (deck, page) => {
+    await deck.tab.evaluate(() => { const { mac } = window.demo; mac.run = () => mac.tellWatch(); });      // it says once more what was so before
+    await deck.press(page, '#start');
+    await reads(page, /^0:0[2-9]$/, 'still what the finger wanted');
+  }));
+
+  it('shows the last seven days, and where the time went', at(async (deck, page) => {
+    assert.equal(await text(page, '#total'), '2h 35m');
+    assert.equal(await text(page, '#sum'), '14h 10m');
+    assert.deepEqual(await page.locator('#bars .day').allInnerTexts(), ['W', 'T', 'F', 'S', 'S', 'M', 'T']);
+    const heights = await page.locator('#bars u').evaluateAll((bars) => bars.map((bar) => Math.round(bar.getBoundingClientRect().height)));
+    assert.ok(heights[5] === Math.max(...heights) && heights[6] > heights[2] && heights[3] > 0, String(heights));
+    await deck.press(page, '#week');
+    await until(() => page.locator('#names').isVisible(), 'the names');
+    assert.match(await page.locator('#names .name').first().innerText(), /^Client work\s+5h 10m$/);
+    assert.match(await text(page, '#names'), /Without a name/);
+    assert.equal(await text(page, '#total'), '14h 10m', 'their sum');
+    await deck.press(page, '#week');
+    await until(() => page.locator('#bars').isVisible(), 'the days again');
+  }));
+
+  it('five minutes on the first day are a short bar', at(async (deck, page) => {
+    const heights = () => page.locator('#bars u').evaluateAll((bars) => bars.map((bar) => bar.getBoundingClientRect().height / bar.parentNode.parentNode.clientHeight));
+    await tell(deck, { days: [0, 0, 0, 0, 0, 0, 5], names: [['', 5]] });
+    await until(async () => (await text(page, '#total')) === '5m', 'the new sum');
+    const last = (await heights())[6];
+    assert.ok(last > .03 && last < .15, String(last));
+  }));
+
+  it('says nothing about the week until the computer did', at(async (deck) => {
+    await deck.tab.evaluate(() => {      // the page starts again, on a computer that has said nothing yet
+      delete window.demo.mac.data.push['dekko-stopwatch'];
+      const frame = document.querySelector('iframe[title="stopwatch"]');
+      frame.srcdoc = frame.srcdoc;
+    });
+    const page = async () => deck.frame('stopwatch');
+    await until(async () => (await (await page()).locator('#total').innerText({ timeout: 1000 }).catch(() => '')) === '–', 'no number');
+    await deck.press(await page(), '#start');
+    await reads(await page(), /^0:0\d$/);
+  }));
+
+  it('moves a little, to spare the screen', async () => {
+    const places = [];
+    for (const time of ['2026-09-15T12:02:30', '2026-09-15T12:04:30']) await withDeck(browser, { page: 'stopwatch', time }, async (deck) => {
+      const page = await deck.frame('stopwatch');
+      await tell(deck, {}, 5 * MINUTE);
+      await reads(page, /^5:0\d$/);
+      places.push(await page.evaluate(() => { const box = document.getElementById('digits').getBoundingClientRect(); return [box.left, box.top].map(Math.round).join(); }));
+    });
+    assert.notEqual(places[0], places[1]);
+  });
+});
+
+describe('The stopwatch without tasks', { concurrency: 3 }, () => {
+  let browser;
+  before(async () => { buildDemo('stopwatch-names', { tasks: { enabled: false } }); browser = await openBrowser(); });
+  after(() => browser.close());
+
+  it('has the names', () => withDeck(browser, { page: 'stopwatch', time: NOON }, async (deck) => {
+    const page = await deck.frame('stopwatch');
+    assert.deepEqual(await page.locator('#with .row').allInnerTexts(), ['Writing', 'Study', 'Client work']);
+    assert.equal(await page.locator('#with .chip').count(), 0);
+    await deck.press(page, '#with .row[data-name="3"]');
+    await reads(page, /^0:0\d$/);
+    assert.equal(await text(page, '#what'), 'Client work');
+    assert.deepEqual(await runs(deck), ['dekko-stopwatch-name 3']);
+  }));
+});
+
+describe('The stopwatch without tasks and names', { concurrency: 3 }, () => {
+  let browser;
+  before(async () => { buildDemo('stopwatch-only', { tasks: { enabled: false }, stopwatch: { names: [] } }); browser = await openBrowser(); });
+  after(() => browser.close());
+
+  it('has only Start', () => withDeck(browser, { page: 'stopwatch', time: NOON }, async (deck) => {
+    const page = await deck.frame('stopwatch');
+    assert.equal(await page.locator('#with').isVisible(), false);
+    const button = await page.locator('#start .round').boundingBox();
+    assert.ok(Math.abs(button.width - button.height) < 1 && button.height > 140, `${button.width} by ${button.height}`);
+    await deck.press(page, '#start');
+    await reads(page, /^0:0[1-9]$/);
+    assert.deepEqual(await runs(deck), ['dekko-stopwatch-start 0']);
+    await deck.press(page, '#finish');
+    await until(() => page.locator('#undo').isVisible(), 'and the end can be taken back here too');
+    await calm(deck);
+    await deck.press(page, '#undo');
+    await reads(page, /^0:\d\d$/);
+  }));
+});
+
+describe('The time of the stopwatch on the other pages', { concurrency: 3 }, () => {
+  let browser;
+  const tile = [{ name: 'Save', keys: 'cmd+s', glyph: 'save' }];
+  before(async () => { buildDemo('ticker', { shortcuts: { more: ['One', 'Two', 'Three', 'Four'].map((name) => ({ name, grid: tile })) } }); browser = await openBrowser(); });
+  after(() => browser.close());
+  const at = (name, test) => () => withDeck(browser, { page: name, time: NOON }, async (deck) => test(deck, await deck.frame(name)));
+  const ticker = (page) => page.evaluate(() => { const node = document.getElementById('ticker'); return !node ? 'none' : node.classList.contains('show') ? node.innerText : ''; });
+  const says = (page, words, what = words) => until(async () => (await ticker(page)) === words, what || 'nothing');
+  const isOn = (deck, name) => until(async () => (await deck.shown()) === name, name);
+  const trail = (deck, value) => until(async () => (await deck.tab.evaluate(() => (window.demo.mac.data.push['dekko-page'] || {}).data)) === value, 'the computer knows: ' + value);
+
+  for (const name of ['shortcuts', 'tasks', 'music', 'agents', 'more-one']) it('is on ' + name + ', and a tap opens the stopwatch', at(name, async (deck, page) => {
+    assert.equal(await ticker(page), '');
+    await tell(deck, { name: 'Write the talk' }, 42 * MINUTE + 50e3);
+    await says(page, '42m', 'the minutes, as its own page has them');
+    await deck.wait(500);
+    await deck.press(page, '#ticker');
+    await isOn(deck, 'stopwatch');
+    assert.equal(await ticker(await deck.frame('stopwatch')), 'none', 'there it would be one too many');
+    assert.deepEqual(await runs(deck), []);
+  }));
+
+  for (const name of ['controls', 'standby']) it('is on ' + name + ' too', at('music', async (deck, page) => {
+    await trail(deck, 8);
+    await tell(deck, {}, 42 * MINUTE);
+    await deck.mac('go', name);
+    await until(() => page.evaluate((title) => [...document.querySelectorAll('iframe.layer')].some((layer) => layer.title === title && Math.abs(layer.getBoundingClientRect().top) < 1), name), name);
+    await deck.wait(400);
+    await deck.press(page, '#ticker');
+    await isOn(deck, 'stopwatch');
+    await until(() => page.evaluate(() => !document.querySelector('.layer[style*="visible"]')), 'and the page under it is tidy again');
+  }));
+
+  it('does not hold up a finger that swipes down from it', at('shortcuts', async (deck, page) => {
+    await tell(deck, {}, 42 * MINUTE);
+    await says(page, '42m');
+    await deck.wait(500);
+    const [x, y] = await deck.middle(page, '#ticker');
+    await deck.drag([x, y], [x + 4, y + 190], { ms: 220 });
+    await until(() => page.evaluate(() => [...document.querySelectorAll('iframe.layer')].some((layer) => layer.title === 'controls' && Math.abs(layer.getBoundingClientRect().top) < 1)), 'Controls');
+    assert.equal(await deck.shown(), 'shortcuts');
+  }));
+
+  it('is grey while it stands, and gone when it is over', at('shortcuts', async (deck, page) => {
+    const look = () => page.evaluate(() => { const node = document.getElementById('ticker'), drawing = node.querySelector('svg'); return [node.classList.contains('stands'), getComputedStyle(drawing).color === getComputedStyle(node).color]; });
+    await tell(deck, {}, 42 * MINUTE);
+    await says(page, '42m');
+    assert.deepEqual(await look(), [false, false], 'a green clock');
+    for (const state of ['paused', 'away']) {
+      await tell(deck, { state, since: 0, before: 75 * MINUTE });
+      await says(page, '1h 15m');
+      assert.deepEqual(await look(), [true, true], state);
+    }
+    await tell(deck, { state: 'idle', since: 0, before: 0 });
+    await says(page, '');
+  }));
+
+  it('changes once a minute, and on the page one sees', at('shortcuts', async (deck, page) => {
+    const hidden = await deck.frame('agents');
+    await tell(deck, {}, 42 * MINUTE + 5e3);
+    await says(page, '42m');
+    await deck.wait(600);
+    assert.equal(await page.evaluate(() => new Promise((done) => {
+      let changes = 0;
+      new MutationObserver((list) => { changes += list.length; }).observe(document.getElementById('ticker'), { childList: true, subtree: true, characterData: true, attributes: true });
+      setTimeout(() => done(changes), 2500);
+    })), 0);
+    await tell(deck, {}, 42 * MINUTE + 57e3);
+    await says(hidden, '42m');
+    await says(page, '43m', 'the next minute');
+    await deck.wait(500);
+    assert.equal(await ticker(hidden), '42m', 'no clock runs where nobody looks');
+    await deck.mac('go', 'agents');
+    await says(hidden, '43m', 'until somebody does');
+  }));
+
+  it('hangs beside the red light, and makes room while that one speaks', at('shortcuts', async (deck, page) => {
+    const box = (id) => page.evaluate((name) => { const { left, right, top, bottom } = document.getElementById(name).getBoundingClientRect(); return { left, right, top, bottom }; }, id);
+    await tell(deck, {}, 42 * MINUTE);
+    await says(page, '42m');
+    await deck.wait(500);
+    const alone = await box('ticker');
+    assert.ok(Math.abs((alone.left + alone.right) / 2 - 390) < 1, 'in the middle');
+    await deck.mac('call', true);
+    await until(() => page.locator('#live.open').count(), 'the light speaks');
+    await until(async () => (await box('ticker')).bottom <= 0, 'the time makes room');
+    await until(async () => !(await page.locator('#live.open').count()), 'the light is short again', 8000);
+    await deck.wait(500);
+    const time = await box('ticker'), light = await box('live');
+    assert.ok(time.right < light.left && light.left - time.right < 12 && time.right <= 391 && light.left >= 389, JSON.stringify([time, light]));
+    assert.ok(time.top === 0 && time.bottom === light.bottom);
+    await deck.tap(light.left + 3, 6);
+    await until(async () => (await runs(deck)).length === 1, 'the light has its own taps, up to its edge');
+    assert.deepEqual(await runs(deck), ['dekko-microphone']);
+    assert.equal(await deck.shown(), 'shortcuts');
+    await deck.mac('call', false);
+    await until(async () => Math.abs((await box('ticker')).left - alone.left) < 1, 'in the middle again');
+  }));
+
+  it('with nine pages a key still goes back to the right one', at('music', async (deck) => {
+    await trail(deck, 8);
+    await deck.mac('go', 'agents');
+    await isOn(deck, 'agents');
+    await trail(deck, 89);
+    await deck.mac('go', 'agents');
+    await isOn(deck, 'music');
+    await trail(deck, 98);
+    await deck.mac('go', 'stopwatch');
+    await isOn(deck, 'stopwatch');
+    await trail(deck, 81);
+    await deck.mac('go', 'stopwatch');
+    await isOn(deck, 'music');
+    await deck.mac('go', 'next');
+    await isOn(deck, 'agents');
+    await deck.wait(480);
+    await deck.mac('go', 'next');
+    await isOn(deck, 'stopwatch');
+  }));
+});

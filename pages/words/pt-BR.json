@@ -152,5 +152,22 @@
   "computer": "computador",
   "your notes": "suas notas",
   "New notification": "Nova notificação",
-  "{} new": "{} novas"
+  "{} new": "{} novas",
+  "Start": "Iniciar",
+  "Finish": "Concluir",
+  "Undo": "Desfazer",
+  "Pause": "Pausar",
+  "Go on": "Continuar",
+  "Or with a task of today": "Ou com uma tarefa de hoje",
+  "Or with": "Ou com",
+  "Last 7 days": "Últimos 7 dias",
+  "Without a name": "Sem nome",
+  "Paused|stopwatch": "Pausado",
+  "Paused, the computer is locked": "Pausado, o computador está bloqueado",
+  "Running": "Em andamento",
+  "{} kept": "{} registrados",
+  "Under a minute": "Menos de um minuto",
+  "Not kept": "Não foi registrado",
+  "No answer": "Sem resposta",
+  "The computer did not hear that": "O computador não recebeu isso"
 }

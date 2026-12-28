@@ -2,7 +2,7 @@
 // only the one on screen acts. The same key again goes back: from Controls or Standby to the page under it, and from a page
 // to the one before it. With `turn` no page of ours was on screen, and PhoneBox itself turns to the right one.
 
-const PAGES = ['tasks', 'shortcuts', ...CONFIG.more, 'music', 'agents'].filter((name) => !['tasks', 'agents'].includes(name) || CONFIG[name]);
+const PAGES = ['stopwatch', 'tasks', 'shortcuts', ...CONFIG.more, 'music', 'agents'].filter((name) => !['stopwatch', 'tasks', 'agents'].includes(name) || CONFIG[name]);
 
 {
   // Pages cannot see each other, so the computer remembers where the phone is: the page before times ten plus the page on

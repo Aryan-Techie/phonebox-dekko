@@ -62,7 +62,7 @@ describe('Shortcuts', { concurrency: 3 }, () => {
 
   it('goes round from the last page to the first', at({ page: 'agents' }, async (deck) => {
     await deck.drag([600, 330], [380, 332], { ms: 160 });
-    await until(async () => (await deck.shown()) === 'tasks', 'Tasks');
+    await until(async () => (await deck.shown()) === 'stopwatch', 'the stopwatch, which lies left of Tasks');
   }));
 
   describe('with further pages', () => {

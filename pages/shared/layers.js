@@ -7,7 +7,7 @@ const sheets = (() => {
   const layers = [];
 
   /** What moves: all of the page but the wallpaper, which keeps still, and what lies on top of everything. */
-  const itself = () => [...document.body.children].filter((node) => !node.matches('script, style, .layer, #wall, #popup, #live'));
+  const itself = () => [...document.body.children].filter((node) => !node.matches('script, style, .layer, #wall, #popup, .hang'));
   const layerNamed = (name) => layers.find((item) => item.name === name);
 
   let position = 0, resting = 0, frameRequest = 0, settling = 0, leaving = false, covered = false;

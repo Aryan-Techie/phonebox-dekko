@@ -53,7 +53,7 @@ def render(chosen, pictures, songs=(), wallpaper=None):
         "__ONCE__": pages.script_json(once),
         "__SHORTCUTS__": pages.script_json([item["id"] for item in settings.wanted(chosen, built)["shortcuts"]]),
         "__THEMES__": pages.script_json(pages.themes()),
-        "__MAC__": source("mac.js").replace("__COMMANDS__", commands).replace("__KEYS__", presses).replace("__UNDATED__", pages.script_json(chosen["tasks"]["from"] != "todoist")).replace("__COVERS__", pages.script_json(covers)).replace("__SONGS__", pages.script_json(list(songs))).replace("__WALLPAPER__", pages.script_json(wallpaper)),
+        "__MAC__": source("mac.js").replace("__COMMANDS__", commands).replace("__KEYS__", presses).replace("__UNDATED__", pages.script_json(chosen["tasks"]["from"] != "todoist")).replace("__NAMES__", pages.script_json(chosen["stopwatch"]["names"])).replace("__COVERS__", pages.script_json(covers)).replace("__SONGS__", pages.script_json(list(songs))).replace("__WALLPAPER__", pages.script_json(wallpaper)),
         "__PANEL__": source("panel.js"),
     }
     # one pass, so that nothing in a user's own names is taken for a place to fill

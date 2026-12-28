@@ -5,7 +5,10 @@ import { after, before, test } from 'node:test';
 import { pathToFileURL } from 'node:url';
 import { buildDemo, frameOf, moveClock, openBrowser, ROOT, until } from './deck.mjs';
 
-const PAGES = ['shortcuts', 'tasks', 'music', 'agents', 'controls', 'standby'];
+const PAGES = ['shortcuts', 'stopwatch', 'tasks', 'music', 'agents', 'controls', 'standby'];
+/** What else a page may show, with a layout of its own. `since` is how many ms ago. */
+const NAME = 'Write the wall text for the spring exhibition, in both languages';
+const LATER = { stopwatch: [{ state: 'running', since: 2530e3 }, { state: 'running', since: 2530e3, before: 36000e3 }, { state: 'paused', before: 6130e3 }, { state: 'away', before: 2530e3, name: '' }] };
 const SCREENS = {
   'iPhone SE, first': [320, 568], 'iPhone SE': [375, 667], 'iPhone in Safari': [390, 664], 'iPhone from the Home Screen': [390, 844], 'narrow Android': [360, 800],
   'iPad': [820, 1180], 'large iPad': [1024, 1366], 'small tablet': [600, 960],
@@ -37,9 +40,9 @@ async function open(page, width, height, edges, init) {
 
 /** What sticks out of the screen, or is cut off by its card. Lists scroll and may be longer. */
 const misplaced = ([top, right, bottom, left] = [0, 0, 0, 0]) => {
-  const found = [], shown = (node) => node.getClientRects().length && getComputedStyle(node).visibility !== 'hidden' && !node.closest('.scroll, #lyrics, #popup, #live, #menu, .layer, #beside, [hidden]');
+  const found = [], shown = (node) => node.getClientRects().length && getComputedStyle(node).visibility !== 'hidden' && !node.closest('.scroll, #lyrics, #popup, .hang, #menu, .layer, #beside, [hidden]');
   for (const node of document.querySelectorAll('body *')) {
-    if (!shown(node) || node.closest('#backdrop, #shade, #wall, svg svg') || node.id === 'standby' || /^(half|desk|deck)$/.test(node.id)) continue;      // Standby drifts a little, so that nothing burns in
+    if (!shown(node) || node.closest('#backdrop, #shade, #wall, svg svg') || /^(standby|running|half|desk|deck)$/.test(node.id)) continue;      // Standby and the running time drift a little, so that nothing burns in
     const box = node.getBoundingClientRect(), name = node.tagName.toLowerCase() + (node.id ? '#' + node.id : '.' + (node.getAttribute('class') || '')) + ' ' + node.textContent.trim().slice(0, 20);
     if (!box.width || !box.height) continue;
     if (box.left < left - 1 || box.top < top - 1 || box.right > innerWidth - right + 1 || box.bottom > innerHeight - bottom + 1) found.push('off the screen: ' + name);
@@ -52,12 +55,23 @@ const misplaced = ([top, right, bottom, left] = [0, 0, 0, 0]) => {
   return found;
 };
 
+/** Nothing sticks out, whatever the page shows. */
+async function fits(deck, page, edges) {
+  assert.deepEqual(await deck.frame.evaluate(misplaced, edges), [], page);
+  for (const watch of LATER[page] || []) {
+    await deck.tab.evaluate((now) => { const { mac } = window.demo; Object.assign(mac.watch, now, { since: now.since && Date.now() - now.since }); mac.tellWatch(); }, { name: NAME, since: 0, before: 0, ...watch });
+    await until(() => deck.frame.locator('#digits').isVisible(), 'the time');
+    await still(deck.frame);
+    assert.deepEqual(await deck.frame.evaluate(misplaced, edges), [], `${page}, ${watch.state} for ${watch.before || watch.since} ms`);
+  }
+}
+
 for (const [name, [short, long]] of Object.entries(SCREENS)) {
   for (const [way, width, height] of [['standing', short, long], ['lying', long, short]]) {
     test(`${name}, ${way}: every page fits`, async () => {
       for (const page of PAGES) {
         const deck = await open(page, width, height);
-        assert.deepEqual(await deck.frame.evaluate(misplaced), [], page);
+        await fits(deck, page);
         assert.deepEqual(deck.errors, [], page);
         await deck.close();
       }
@@ -69,7 +83,7 @@ for (const [name, width, height, edges] of [['standing', 390, 844, [47, 0, 34, 0
   test(`an iPhone ${name}: nothing under its notch and its bars`, async () => {
     for (const page of PAGES) {
       const deck = await open(page, width, height, edges);
-      assert.deepEqual(await deck.frame.evaluate(misplaced, edges), [], page);
+      await fits(deck, page, edges);
       await deck.close();
     }
   });

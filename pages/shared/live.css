@@ -1,5 +1,5 @@
-/* A light that hangs from the upper edge while a microphone or camera is in use. */
-#live {
+/* What hangs from the upper edge: a light while a microphone or camera is in use, and the time of the stopwatch (ticker.css) */
+.hang {
   position: fixed;
   left: 50%;
   top: 0;
@@ -10,20 +10,21 @@
   max-width: 80vw;
   padding: var(--top) .24rem 0;   /* under a notch it hangs from the notch */
   border-radius: 0 0 .25rem .25rem;
-  background: #d70015;
-  color: #fff;
   white-space: nowrap;
   touch-action: manipulation;
   visibility: hidden;
   transform: translate(-50%, -110%);
   transition: transform .4s var(--glide), background-color .3s, visibility 0s .4s;
 }
-#live.show { visibility: visible; transform: translate(-50%, 0); transition-delay: 0s; }
+.hang.show { visibility: visible; transform: translate(-50%, 0); transition-delay: 0s; }
+.hang::after { content: ''; position: absolute; left: -.5rem; right: -.5rem; top: 0; bottom: -.45rem; }   /* a finger is wider than this */
+.hang .glyph { flex: none; margin-right: .1rem; font-size: .34rem; stroke-width: 2.4; }
+.hang b { font-size: .28rem; font-weight: 700; }
+.hang.down { filter: brightness(.85); }
+
+#live { background: #d70015; color: #fff; }
 #live.muted { background: var(--strong); color: var(--text); }
-#live::after { content: ''; position: absolute; left: -.5rem; right: -.5rem; top: 0; bottom: -.45rem; }   /* a finger is wider than the light */
-#live .glyph { flex: none; margin-right: .1rem; font-size: .34rem; stroke-width: 2.4; }
 #live.muted i { color: var(--red); }   /* the camera still runs */
-#live b { font-size: .28rem; font-weight: 700; }
 #live .long { display: none; min-width: 0; }
 #live.open { height: calc(.98rem + var(--top)); padding: var(--top) .4rem 0; border-radius: 0 0 .46rem .46rem; }
 #live.open .glyph { margin-right: .18rem; font-size: .5rem; }
@@ -32,4 +33,3 @@
 #live.open .long b { display: block; font-size: .34rem; line-height: 1.2; }
 #live small { display: block; font-size: .27rem; font-weight: 500; line-height: 1.25; opacity: .85; }
 #live small:empty { display: none; }
-#live.down { filter: brightness(.85); }

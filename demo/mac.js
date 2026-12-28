@@ -13,6 +13,7 @@ const WALLPAPER = __WALLPAPER__;   // of the desktop, in a preview of somebody's
 const COMMANDS = __COMMANDS__;   // shortcuts that run something and come to an end
 const KEYS = __KEYS__;   // shortcuts that press keys: nothing opens, nothing runs
 const UNDATED = __UNDATED__;     // the tasks are from notes or Apple's Reminders: the second list has only those without a day
+const NAMES = __NAMES__;     // the user's own for the stopwatch
 
 const day = (offset) => { const d = new Date(); d.setDate(d.getDate() + offset); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 const at = (minutes) => Math.ceil(Date.now() / (5 * MINUTE)) * 5 * MINUTE + minutes * MINUTE;
@@ -113,6 +114,9 @@ const mac = {
     if (WALLPAPER) this.push('wallpaper', WALLPAPER);
     this.push('checkouts', { 501: { repo: 'garden-planner', branch: 'main', folder: '~/code/garden-planner' }, 503: { repo: 'recipe-site', branch: 'new-search', folder: '~/code/recipe-site' }, 504: { repo: 'tide-clock', branch: 'moon-phase', folder: '~/code/tide-clock' } });
     this.push('tasks', this.tasks);
+    this.watch = { state: 'idle', name: '', since: 0, before: 0, day: day(0), days: [125, 190, 75, 0, 45, 260, 155], undo: null,
+      names: [['Client work', 310], ['Write the wall text', 265], ['Writing', 140], ['', 90], ['Study', 45]] };
+    this.tellWatch();
     const event = (n, calendar, colour, title, start, minutes, join) => ({ n, calendar, colour, title, start, end: start + minutes * MINUTE, allDay: false, join });
     const morning = new Date(); morning.setDate(morning.getDate() + 1); morning.setHours(9, 30, 0, 0);
     this.push('meetings', { calendars: ['Work', 'Home'], events: [
@@ -132,6 +136,27 @@ const mac = {
   push(key, value) {
     this.data.push = Object.assign({}, this.data.push, { ['dekko-' + key]: { data: value, at: Date.now() } });
     this.onChange('push');
+  },
+
+  // ---- the stopwatch, as dekko-stopwatch keeps it
+
+  tellWatch() { this.push('stopwatch', Object.assign({}, this.watch, { days: [...this.watch.days] })); },
+  changeWatch(what, value) {
+    const { watch } = this, now = Math.floor(Date.now() / 1000) * 1000, ran = watch.since ? now - watch.since : 0;
+    const before = watch.before + ran, days = [...watch.days.slice(0, 6), watch.days[6] + Math.round(ran / MINUTE)];
+    if (what === 'start' || what === 'name') {
+      const task = this.tasks.today.concat(this.tasks.inbox).find((item) => item.n === value);
+      Object.assign(watch, { state: 'running', name: what === 'name' ? NAMES[value - 1] : task ? task.text : '', since: now, before: 0, undo: null });
+    }
+    if (what === 'pause') Object.assign(watch, { state: 'paused', since: 0, before, days });
+    if (what === 'resume') Object.assign(watch, { state: 'running', since: now });
+    if (what === 'finish') {
+      this.unfinished = Object.assign({}, watch);
+      const kept = before >= MINUTE;
+      Object.assign(watch, { state: 'idle', name: '', since: 0, before: 0, undo: { name: watch.name, minutes: kept ? Math.round(before / MINUTE) : 0, until: now + MINUTE } }, kept ? { days } : {});
+    }
+    if (what === 'undo' && this.unfinished) Object.assign(watch, this.unfinished, { undo: null });
+    this.tellWatch();
   },
 
   now() { return Math.min(this.position + (this.playing ? Date.now() - this.since : 0), SONGS[this.song].durMs); },
@@ -205,6 +230,7 @@ const mac = {
   run(id, value) {
     const task = this.tasks.today.concat(this.tasks.inbox).find((item) => item.n === value);
     if (id === 'shown') return this.push('page', value);
+    if (id.startsWith('stopwatch-')) return setTimeout(() => this.changeWatch(id.slice(10), value), 250);
     if (id === 'task-project') return setTimeout(() => {
       this.tasks = Object.assign({}, this.tasks, { inbox: this.boxes[value], project: PROJECTS.find((project) => project.n === value) });
       this.push('tasks', this.tasks);

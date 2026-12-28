@@ -3,7 +3,7 @@
 
 const LIVE_WORDS = 5000;   // ms the long text stays
 
-const light = el('div', { id: 'live', role: 'status' });
+const light = el('div', { id: 'live', class: 'hang', role: 'status' });
 document.body.append(light);
 let live = null, liveTimer = 0;
 
