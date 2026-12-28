@@ -40,14 +40,14 @@ def render(chosen, pictures, songs=(), wallpaper=None):
     covers = {path.stem: icons.data_uri(path) for path in (DEMO_DIR / "covers").iterdir()}
     inside = source("inside.js").replace("__LINES__", pages.script_json({song["title"]: song["lines"] for song in songs if song.get("lines")}))
     built = pages.build_pages(chosen, pictures, font=(font_face, '"Dekko Demo", sans-serif'), head=f"<script>\n{inside}</script>\n")
-    commands = pages.script_json([item["id"] for part in ("grid", "dock") for item in chosen["shortcuts"][part] if "run" in item or "shortcut" in item])
-    presses = pages.script_json([item["id"] for part in ("grid", "dock") for item in chosen["shortcuts"][part] if "keys" in item])
+    commands = pages.script_json([item["id"] for item in config.tiles(chosen) if "run" in item or "shortcut" in item])
+    presses = pages.script_json([item["id"] for item in config.tiles(chosen) if "keys" in item])
     parts = {
         "__LOGO__": icons.data_uri(LOGO),
         "__CSS__": source("demo.css"),
         "__FONT__": pages.script_json(roboto),
         "__PRELUDE__": pages.script_json(source("prelude.html")),
-        "__PAGES__": pages.script_json({name: built[name] for name in settings.PAGE_TITLES if name in built}),
+        "__PAGES__": pages.script_json({page["id"].removeprefix(settings.PREFIX): built[page["id"].removeprefix(settings.PREFIX)] for page in settings.wanted(chosen, built)["pages"]}),
         "__SHORTCUTS__": pages.script_json([item["id"] for item in settings.wanted(chosen, built)["shortcuts"]]),
         "__THEMES__": pages.script_json(pages.themes()),
         "__MAC__": source("mac.js").replace("__COMMANDS__", commands).replace("__KEYS__", presses).replace("__UNDATED__", pages.script_json(chosen["tasks"]["from"] != "todoist")).replace("__COVERS__", pages.script_json(covers)).replace("__SONGS__", pages.script_json(list(songs))).replace("__WALLPAPER__", pages.script_json(wallpaper)),

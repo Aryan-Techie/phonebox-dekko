@@ -1,14 +1,22 @@
-/* The icon grid and its dock. page.js sets --columns, and --widest: the most icons in one row. For an upright screen it sets
+/* The icon grid and its dock. page.js sets --columns, and --widest: the most icons in one row, on any page of tiles, so that they are as large on all. For an upright screen it sets
    --upright (columns), --rows and --docked (icons in the dock). */
 :root { --icon: min(20vh, calc(50vw / var(--widest))); }
 :root.no-dock { --icon: min(25vh, calc(50vw / var(--widest))); }
 
+#desk { height: 100%; }
 #deck { height: 100%; display: flex; flex-direction: column; padding: .34rem .5rem .3rem; }
 
 #grid { flex: 1; display: grid; grid-template-columns: repeat(var(--columns), 1fr); align-content: center; row-gap: .44rem; }
 
 #dock { display: flex; justify-content: space-around; padding: .2rem .24rem; border-radius: calc(var(--icon) * .225 + .2rem); background: var(--card); }
 #dock:empty { display: none; }
+
+/* the pages of tiles, where there are several. In whole pixels, or some of the dots come out oval */
+#dots { display: flex; justify-content: center; padding: .04rem 0 .18rem; }
+#dots:empty { display: none; }
+#dots i { width: 5px; height: 5px; margin: 0 3px; border-radius: 50%; background: rgba(var(--ink), .28); }
+#dots .here { background: rgba(var(--ink), .9); }
+@media (min-width: 700px) and (min-height: 700px) { #dots i { width: 7px; height: 7px; margin: 0 4px; } }
 
 .app { position: relative; display: flex; flex-direction: column; align-items: center; touch-action: manipulation; }
 

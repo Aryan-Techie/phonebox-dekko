@@ -20,7 +20,7 @@ from phonebox import FakePhoneBox
 
 from dekko import config, mac
 
-CHOSEN = {"browsers": ["No Such Browser"], "shortcuts": {"grid": [{"name": "Finder", "app": "Finder"}, {"name": "Dock", "app": "Dock"}, {"name": "Gone", "app": "No Such App"}, *COMMANDS]}}
+CHOSEN = {"browsers": ["No Such Browser"], "shortcuts": {"grid": [{"name": "Finder", "app": "Finder"}, {"name": "Gone", "app": "No Such App"}, *COMMANDS], "more": [{"name": "Second", "grid": [{"name": "Dock", "app": "Dock"}]}]}}
 
 
 def build(folder, part, oldest):

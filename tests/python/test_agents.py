@@ -35,12 +35,14 @@ GOOD = (deck(), CONFIG, deck(**{"$schema": "x", "$comment": "x"}), deck(theme={"
         deck(clock="24h", locale="de"), deck(standby={"whenAway": 0, "darkAfter": 600, "quotes": [["a", "b"]]}), deck(standby={"quotes": []}), deck(updates={"check": True}),
         deck(music={"coverSearch": "US"}), deck(tablet={"beside": "none"}), deck(tasks={"enabled": True, "from": "notes", "notes": "~/todo.txt"}), deck(meetings={"links": [{"name": "H", "host": "h.example.com"}]}),
         deck(meetings={"calendars": [{"name": "Work", "include": ["Team"]}]}), deck(controls={"screenshot": "shottr://grab/area", "hideOutputs": ["HDMI"]}), grid(url="http://localhost:3000", match="x", browser="y"),
-        grid(run="echo 1", glyph="rocket", colours=["#5e5ce6", "#3634a3"]), grid(path="~/x", icon="~/x.png"))
+        grid(run="echo 1", glyph="rocket", colours=["#5e5ce6", "#3634a3"]), grid(path="~/x", icon="~/x.png"),
+        {"shortcuts": {"grid": [APP], "more": [{"name": "B", "grid": [APP]}, {"name": "C", "grid": [APP], "dock": []}]}})
 BAD = (deck(colour=1), deck(phonebox="http://192.0.2.1:8765"), deck(clock="12"), deck(locale="english please"), deck(font="a'); @import url("), deck(theme="blue"), deck(theme={"background": "#000000"}),
        deck(theme={"background": "black", "foreground": "#ffffff"}), deck(browsers=[]), deck(tasks={"enabled": "yes"}), deck(tasks={"from": "paper"}), deck(tasks={"lists": "Home"}), deck(meetings={"minutesBefore": 31}),
        deck(meetings={"calendars": [{"name": "Work"}]}), deck(meetings={"links": [{"name": "H", "host": "h", "more": 1}]}), deck(music={"coverSearch": "us"}), deck(standby={"whenAway": -1}), deck(standby={"whenAway": True}),
        deck(standby={"quotes": [["a"]]}), deck(tablet={"beside": "both"}), deck(live={"ignore": [""]}), deck(updates={"check": "weekly"}), deck(updates=True), deck(controls={"screenshot": "grab it"}), grid(), grid(app="b", run="a"),
-       grid(run="one\ntwo"), grid(url="javascript:alert(1)"), grid(app="a", match="b"), grid(app="a", colours=["#fff", "#000"]), grid(app="a", color="#fff"), {"shortcuts": {"grid": [APP] * 13}}, {"shortcuts": {"dock": [APP] * 7}}, [], None)
+       grid(run="one\ntwo"), grid(url="javascript:alert(1)"), grid(app="a", match="b"), grid(app="a", colours=["#fff", "#000"]), grid(app="a", color="#fff"), {"shortcuts": {"grid": [APP] * 13}}, {"shortcuts": {"dock": [APP] * 7}},
+       {"shortcuts": {"grid": [APP], "more": [{"grid": [APP]}]}}, {"shortcuts": {"grid": [APP], "more": [{"name": "B", "grid": [APP], "pages": 1}]}}, {"shortcuts": {"grid": [APP], "more": [{"name": "B", "grid": [APP]}] * 5}}, [], None)
 
 
 class Schemas(unittest.TestCase):

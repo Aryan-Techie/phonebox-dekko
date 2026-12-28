@@ -33,6 +33,9 @@ input::placeholder, textarea::placeholder { color: #85858c; }
 textarea { min-height: 92px; resize: vertical; }
 input[type="color"] { width: 44px; height: 34px; padding: 3px; }
 
+#sheets button[aria-pressed="true"] { background: #0071e3; color: #fff; }
+#sheets button.drop { box-shadow: inset 0 0 0 2px var(--blue); }
+#sheet { margin-top: 14px; padding: 4px 0 14px; border-bottom: 1px solid var(--line); }
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(82px, 1fr)); gap: 6px; min-height: 92px; margin-top: 8px; }
 .tiles.dock { padding: 6px; border-radius: 16px; background: #26262a; }
 .tile { display: grid; justify-items: center; align-content: start; gap: 6px; padding: 8px 4px; border-radius: 12px; background: none; font-size: 12px; cursor: grab; }

@@ -5,7 +5,7 @@ const layers = [['controls', 1], ['standby', -1]].map(([name, at]) => {
   const item = Object.assign(inside(name, name), {
     at,
     goto: (page) => leaveFor(() => panel.goto(page)),
-    side: (step) => leaveFor(() => openPage(step > 0 ? 'music' : PAGES[(PAGES.indexOf('shortcuts') + PAGES.length - 1) % PAGES.length])),
+    side: (step) => leaveFor(() => openPage(PAGES[(PAGES.indexOf('shortcuts') + step + PAGES.length) % PAGES.length])),
   });
   item.frame.className = 'layer';
   hosted.push(item);

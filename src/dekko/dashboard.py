@@ -49,7 +49,7 @@ class Dashboard:
             raise config.ConfigError(f"{installer.tilde(config.CONFIG_FILE)} is not valid JSON ({error}). Correct it in a text editor, then load this page again.") from None
         apps = computer.installed_apps()
         return {"version": __version__, "config": raw, "defaults": config.DEFAULTS, "stamp": stamp(), "file": installer.tilde(config.CONFIG_FILE), "apps": apps,
-                "glyphs": icons.TILE_GLYPHS, "most": {"grid": config.GRID_MAX, "dock": config.DOCK_MAX},
+                "glyphs": icons.TILE_GLYPHS, "most": {"grid": config.GRID_MAX, "dock": config.DOCK_MAX, "more": config.MORE_MAX},
                 "computer": computer.NAME, "linux": computer.NAME != "Mac", "mayAsk": computer.MAY_ASK, "iconFiles": sorted(icons.FILE_TYPES), "themes": looks(), "wallpapers": computer.WALLPAPERS,
                 "installed": installer.STATE_FILE.exists(), "token": installer.TOKEN_FILE.exists(), "connected": self._connected(),
                 "vaults": [installer.tilde(Path(vault)) for vault in notes.vaults()]}
@@ -206,7 +206,7 @@ class Dashboard:
                 icon = self._cached(icons.own_icon(item), icons.own_icon(item))
             return {**shown, "icon": icon} if icon else {**shown, **icons.tile(item)}
         icons.check_glyphs(chosen)
-        return {part: [one(item) for item in chosen["shortcuts"][part]] for part in ("grid", "dock")}
+        return icons.drawn(chosen, one)
 
 
 def stamp():

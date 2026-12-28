@@ -484,7 +484,7 @@ class Taps(OnLinux):
 class Commands(OnLinux, RunsCommands):
     def setUp(self):
         super().setUp()
-        self.computer = self.installed({"browsers": ["Chromium"], "shortcuts": {"grid": [*COMMANDS, {"name": "Letters", "path": "~/state.json"}]}})
+        self.computer = self.installed({"browsers": ["Chromium"], "shortcuts": {"grid": COMMANDS, "more": [{"name": "Second", "grid": [{"name": "Letters", "path": "~/state.json"}]}]}})
         self.act, self.state = self.computer.helper, self.computer.share / "state"
 
     def test_a_file_opens_in_its_usual_app(self):

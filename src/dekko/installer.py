@@ -26,7 +26,7 @@ KEEP_BACKUPS = 10
 def install(recommended=False, untested=False, dry_run=False, say=print):
     chosen = config.load()
     hints = computer.check(chosen)
-    if any(item.get("keys") for item in chosen["shortcuts"]["grid"] + chosen["shortcuts"]["dock"]):
+    if any(item.get("keys") for item in config.tiles(chosen)):
         hints = [*hints, *filter(None, [computer.keys_need()])]
     tasks_from = chosen["tasks"]["from"] if chosen["tasks"]["enabled"] else None
     if tasks_from == "notes" and not Path(chosen["tasks"]["notes"]).expanduser().exists():
@@ -161,10 +161,12 @@ def end_commands():
     """Ends the commands of tiles that still run, and a recording: nothing on the phone could do that any more."""
     computer.end_recording()
     try:
-        chosen = json.loads((SHARE / "config.json").read_text(encoding="utf-8"))["shortcuts"]
+        chosen = json.loads((SHARE / "config.json").read_text(encoding="utf-8"))
+        chosen["shortcuts"].setdefault("more", [])      # one from before 1.19 has none
+        items = config.tiles(chosen)
     except (OSError, ValueError, KeyError):
         return
-    for item in chosen["grid"] + chosen["dock"]:
+    for item in items:
         if item.get("run") and computer.PROGRAM.exists():
             subprocess.run([*computer.HELPER, "close", item["id"]], capture_output=True, check=False, timeout=30)
 

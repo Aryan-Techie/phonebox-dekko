@@ -22,7 +22,8 @@ struct Config: Decodable {
         let app: String?, path: String?, run: String?, shortcut: String?   // one of these, or a url
         let url: String?, match: String?, browser: String?
     }
-    struct Shortcuts: Decodable { let grid: [Item], dock: [Item] }
+    struct Tiles: Decodable { let grid: [Item], dock: [Item]? }      // no dock: it shows the first page's
+    struct Shortcuts: Decodable { let grid: [Item], dock: [Item], more: [Tiles]? }
     struct Controls: Decodable { let hideOutputs: [String], screenshot: String, screenshotFolder: String, focusShortcut: String? }
     struct Music: Decodable { let lyrics: Bool, openPage: Bool, coverSearch: String?, ignore: [String]?, always: [String]? }
     struct Standby: Decodable { let onLock: Bool, whenAway: Int, darkAfter: Int }
@@ -38,7 +39,7 @@ struct Config: Decodable {
     let phonebox: String, clock: String, browsers: [String]
     let shortcuts: Shortcuts, tasks: Tasks, controls: Controls, music: Music, standby: Standby, live: Live, recorder: Recorder, meetings: Meetings, agents: Agents?
 
-    var items: [Item] { shortcuts.grid + shortcuts.dock }
+    var items: [Item] { shortcuts.grid + shortcuts.dock + (shortcuts.more ?? []).flatMap { $0.grid + ($0.dock ?? []) } }
 
     static func load() -> Config {
         do { return try JSONDecoder().decode(Config.self, from: Data(contentsOf: Files.config)) }

@@ -47,9 +47,12 @@ onPush('ran', ({ id, ok }, fresh) => {
   setTimeout(() => badge.remove(), ok ? 1800 : 4000);
 });
 
+// Which page of tiles this is, where there are several
+if (CONFIG.more.length) $('dots').append(...['shortcuts', ...CONFIG.more].map((name) => el('i', name === PAGE ? { class: 'here' } : {})));
+
 // Only counts, no sizes: a frame can start without a size, so anything measured here could be 0. page.css does the rest.
-const columns = Math.max(4, Math.ceil(grid.length / 2)), upright = grid.length > 4 ? 3 : 2;
-for (const [name, value] of Object.entries({ columns, widest: Math.max(columns, dock.length), upright, rows: Math.ceil(grid.length / upright), docked: dock.length })) {
+const columns = Math.max(Math.min(4, grid.length), Math.ceil(grid.length / 2), 1), upright = grid.length > 4 ? 3 : 2;
+for (const [name, value] of Object.entries({ columns, widest: Math.max(CONFIG.widest, dock.length), upright, rows: Math.ceil(grid.length / upright), docked: dock.length })) {
   document.documentElement.style.setProperty('--' + name, value);
 }
 document.documentElement.classList.toggle('no-dock', !dock.length);

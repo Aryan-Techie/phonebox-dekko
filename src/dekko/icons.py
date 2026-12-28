@@ -9,7 +9,7 @@ import tempfile
 from pathlib import Path
 
 from .computer import computer
-from .config import ConfigError, TILE_COLOURS
+from .config import ConfigError, TILE_COLOURS, tiles
 
 SIZE = 168          # px: sharp on a phone, small in the settings
 PICTURE_TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp"}
@@ -99,25 +99,31 @@ def picture(item, helper=None, say=print, folder=None):
 
 def check_glyphs(config):
     known = set(re.findall(r"^  '?([\w-]+)'?: '", (Path(__file__).resolve().parents[2] / "pages/shared/glyphs.js").read_text(encoding="utf-8"), re.M))
-    for item in config["shortcuts"]["grid"] + config["shortcuts"]["dock"]:
+    for item in tiles(config):
         if item["glyph"] and item["glyph"] not in known:
             raise ConfigError(f"“{item['name']}”: there is no glyph “{item['glyph']}”. See docs/CONFIGURATION.md for the list.")
 
 
 def pictures(config, helper=None, say=print, folder=None):
     check_glyphs(config)
-    items = config["shortcuts"]["grid"] + config["shortcuts"]["dock"]
-    used = {own_file(item, folder) for item in items}
+    used = {own_file(item, folder) for item in tiles(config)}
     for path in icon_files(folder):
         if path not in used:
             say(f"icons/{path.name} has the name of no shortcut and is not used.")
-    return {part: [picture(item, helper, say, folder) for item in config["shortcuts"][part]] for part in ("grid", "dock")}
+    return drawn(config, lambda item: picture(item, helper, say, folder))
+
+
+def drawn(config, one):
+    """The tiles of every page with `one(item)` in place of each: {"grid": [...], "dock": [...], "more": [{"id", "name", "grid", "dock"}, ...]}."""
+    def page(shown):
+        return {part: shown[part] and [one(item) for item in shown[part]] for part in ("grid", "dock")}
+    return {**page(config["shortcuts"]), "more": [{"id": more["id"], "name": more["name"], **page(more)} for more in config["shortcuts"]["more"]]}
 
 
 def overview(config, folder):
     """One line for each shortcut: where its picture comes from."""
     lines = []
-    for item in config["shortcuts"]["grid"] + config["shortcuts"]["dock"]:
+    for item in tiles(config):
         own = own_file(item, folder)
         source = item["icon"] or (f"icons/{own.name}" if own else "a drawing" if tile(item).get("glyph") else "the app's own" if "app" in item else "its first letter")
         lines.append(f"  {item['name']:<20} {source}")

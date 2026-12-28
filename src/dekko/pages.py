@@ -11,6 +11,7 @@ from pathlib import Path
 from .computer import computer
 
 PAGES_DIR = Path(__file__).resolve().parents[2] / "pages"
+MORE = "more-"      # how the names of further pages of tiles begin
 SYSTEM_FONT = '-apple-system, "SF Pro Text", Roboto, system-ui, sans-serif'
 
 # what every page starts with. The pages inside another one get it once for all of them
@@ -24,6 +25,11 @@ PARTS = {
         ["shared/base.css", "shortcuts/page.css", "shortcuts/layers.css", "shared/beside.css", "shared/popups.css", "shared/live.css"],
         "shortcuts/page.html",
         [*BASE_SCRIPTS, "shortcuts/page.js", *POPUP_SCRIPTS, "shared/swipe.js", "shared/inside.js", "shortcuts/layers.js", "shared/beside.js"],
+    ),
+    "more": (      # another page of tiles: the same, without the layers above and below
+        ["shared/base.css", "shortcuts/page.css", "shared/popups.css", "shared/live.css"],
+        "shortcuts/page.html",
+        [*BASE_SCRIPTS, "shortcuts/page.js", *POPUP_SCRIPTS],
     ),
     "tasks": (
         ["shared/base.css", "tasks/page.css", "shared/popups.css", "shared/live.css"],
@@ -107,7 +113,7 @@ def build_layers(names, options, font, head=""):
 
 def build_page(name, settings, layers=None, font=None, head=""):
     """One page as HTML. `head` is put first; only the demo uses it."""
-    styles, markup, scripts = PARTS[name]
+    styles, markup, scripts = PARTS["more" if name.startswith(MORE) else name]
     css = sheet(styles, font or font_css(None))
     code = start(name, settings)
     if layers:
@@ -121,7 +127,7 @@ def build_page(name, settings, layers=None, font=None, head=""):
 
 
 def build_pages(config, apps, font=None, head=""):
-    """All PhoneBox pages: {name: html}. `apps` is {"grid": [...], "dock": [...]} with ready pictures."""
+    """All PhoneBox pages: {name: html}. `apps` is what icons.pictures gives: the tiles of every page with ready pictures."""
     font = font or font_css(config["font"])
     shared = {
         "clock24": config["clock"] == "24h",
@@ -132,19 +138,22 @@ def build_pages(config, apps, font=None, head=""):
         "branches": config["agents"]["enabled"] and config["agents"]["branch"] != "never",
         "computer": computer.NAME,
         "theme": theme(config["theme"]),
+        "more": [MORE + page["id"] for page in apps["more"]],
     }
+    widest = max(max(4, (len(page[part]) + 1) // 2) if part == "grid" else len(page[part]) for page in (apps, *apps["more"]) for part in ("grid", "dock") if page[part])
     beside = None if config["tablet"]["beside"] == "none" else config["tablet"]["beside"]      # the other half of a tablet
     with_tasks = config["tasks"]["enabled"]
     options = {
-        "shortcuts": {**shared, **apps, "beside": beside, "standbyOnLock": config["standby"]["onLock"], "standbyWhenAway": bool(config["standby"]["whenAway"])},
+        "shortcuts": {**shared, "grid": apps["grid"], "dock": apps["dock"], "widest": widest, "beside": beside, "standbyOnLock": config["standby"]["onLock"], "standbyWhenAway": bool(config["standby"]["whenAway"])},
         "tasks": {**shared, "source": tasks_source(config["tasks"])},
         "music": {**shared, "beside": "tasks" if beside and with_tasks else None, "lyrics": config["music"]["lyrics"]},
         "agents": {**shared, **{key: config["agents"][key] for key in ("show", "count", "clear", "hide")}},
         "controls": {**shared, "hiddenControls": hidden_controls(config)},
         "standby": {**shared, "meetings": config["meetings"]["enabled"], "quotes": quotes(config)},
     }
+    options.update({MORE + page["id"]: {**shared, "grid": page["grid"], "dock": apps["dock"] if page["dock"] is None else page["dock"], "widest": widest} for page in apps["more"]})
     with_agents = config["agents"]["enabled"]
-    inside = {"shortcuts": ["controls", "standby"], "music": [], "tasks": [], "agents": []}
+    inside = {"shortcuts": ["controls", "standby"], "music": [], "tasks": [], "agents": [], **{name: [] for name in shared["more"]}}
     if beside:
         inside["shortcuts"] += ["tasks"] * with_tasks + ["music"] + ["agents"] * with_agents
         inside["music"] += ["tasks"] if with_tasks else []

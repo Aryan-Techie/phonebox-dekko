@@ -80,7 +80,8 @@ def run(options):
         chosen = config.load(options.file or config.CONFIG_FILE)
         icons.check_glyphs(chosen)
         print(f"{installer.tilde(Path(options.file).resolve() if options.file else config.CONFIG_FILE)} is fine: "
-              f"{len(chosen['shortcuts']['grid'])} in the grid, {len(chosen['shortcuts']['dock'])} in the dock.")
+              f"{len(chosen['shortcuts']['grid'])} in the grid, {len(chosen['shortcuts']['dock'])} in the dock"
+              + (f", and {len(chosen['shortcuts']['more'])} more page{'s' * (len(chosen['shortcuts']['more']) > 1)}." if chosen["shortcuts"]["more"] else "."))
     elif options.command == "install":
         if not config.CONFIG_FILE.exists():
             installer.write_private(config.CONFIG_FILE, json.dumps(computer.first_config(), indent=2, ensure_ascii=False) + "\n")
@@ -97,7 +98,7 @@ def run(options):
         config.ICONS_DIR.mkdir(parents=True, exist_ok=True)
         print("\n".join(icons.overview(chosen, config.ICONS_DIR)))
         print(f"\nFor another icon, save a PNG or {computer.ICON_FILES[0][1:].upper()} with the shortcut's name in {installer.tilde(config.ICONS_DIR)}, such as "
-              f"“{chosen['shortcuts']['grid'][0]['name'] if chosen['shortcuts']['grid'] else chosen['shortcuts']['dock'][0]['name']}.png”, "
+              f"“{config.tiles(chosen)[0]['name']}.png”, "
               f"and run {installer.ME} install.\nhttps://macosicons.com has many, made by its community, free for personal use.")
         if options.open:
             computer.open(config.ICONS_DIR)

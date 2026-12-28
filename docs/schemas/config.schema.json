@@ -99,6 +99,47 @@
           "items": {
             "$ref": "#/$defs/shortcut"
           }
+        },
+        "more": {
+          "type": "array",
+          "maxItems": 4,
+          "default": [],
+          "description": "Further pages of tiles, to the right of the first.",
+          "items": {
+            "type": "object",
+            "description": "One page. At least one item, in the grid or in the dock.",
+            "additionalProperties": false,
+            "required": [
+              "name"
+            ],
+            "properties": {
+              "$comment": {
+                "type": "string",
+                "description": "A note of yours. Dekko ignores it."
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200,
+                "description": "What PhoneBox calls the page, such as \"Editing\"."
+              },
+              "grid": {
+                "type": "array",
+                "maxItems": 12,
+                "items": {
+                  "$ref": "#/$defs/shortcut"
+                }
+              },
+              "dock": {
+                "type": "array",
+                "maxItems": 6,
+                "description": "Left out, the dock of the first page stays. An empty list shows none.",
+                "items": {
+                  "$ref": "#/$defs/shortcut"
+                }
+              }
+            }
+          }
         }
       }
     },

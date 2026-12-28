@@ -65,6 +65,44 @@ describe('Shortcuts', { concurrency: 3 }, () => {
     await until(async () => (await deck.shown()) === 'tasks', 'Tasks');
   }));
 
+  describe('with further pages', () => {
+    before(() => {
+      const twelve = Array.from({ length: 12 }, (_, i) => ({ name: 'Key ' + i, keys: 'f' + (i + 1) }));
+      buildDemo('more', { shortcuts: { more: [{ name: 'Editing', grid: twelve }, { name: 'Servers', grid: [{ name: 'Website', run: 'make' }], dock: [] }] } });
+    });
+    const dots = (page) => page.locator('#dots i').evaluateAll((nodes) => nodes.map((node) => node.classList.contains('here')));
+
+    it('a swipe goes on to them, dots say where, and the dock stays', at({}, async (deck) => {
+      assert.deepEqual(await dots(await deck.frame('shortcuts')), [true, false, false]);
+      await deck.drag([600, 200], [380, 202], { ms: 160 });
+      await until(async () => (await deck.shown()) === 'more-editing', 'the second page');
+      const page = await deck.frame('more-editing');
+      assert.deepEqual(await dots(page), [false, true, false]);
+      await deck.press(page, '.app[data-id="key-3"]');
+      await deck.press(page, '#dock .app[data-id="browser"]');
+      assert.deepEqual(await deck.state('runs'), ['dekko-open-key-3', 'dekko-open-browser']);
+      assert.deepEqual(await deck.state('problems'), []);
+      await deck.mac('go', 'next');
+      await until(async () => (await deck.shown()) === 'more-servers', 'a hotkey goes on as well');
+      assert.equal(await (await deck.frame('more-servers')).locator('#dock .app').count(), 0);
+      await deck.mac('go', 'next');
+      await until(async () => (await deck.shown()) === 'music', 'Music comes after them');
+    }));
+
+    for (const [width, height] of [[780, 360], [640, 360], [360, 780], [1024, 768], [768, 1024]]) {
+      it(`twelve and a dock fit ${width}x${height}, as large as on the first page`, at({ page: 'more-editing', width, height }, async (deck) => {
+        const boxes = await (await deck.frame('more-editing')).locator('.icon, .name:visible, #dots, #dock').evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().toJSON()));
+        for (const box of boxes) assert.ok(box.left >= 0 && box.top >= 0 && box.right <= width && box.bottom <= height, JSON.stringify(box));
+        const [names, line] = await (await deck.frame('more-editing')).evaluate(() => [Math.max(...[...document.querySelectorAll('#grid .name')].map((node) => node.getBoundingClientRect().bottom)), document.querySelector('#dots i').getBoundingClientRect().top]);
+        assert.ok(names <= line, `the names end at ${names}, the dots start at ${line}`);
+        if (width > height && width < 1000) {
+          const wide = async (name) => (await deck.frame(name)).locator('#dock .icon').first().evaluate((node) => node.getBoundingClientRect().width);
+          assert.equal(await wide('more-editing'), await wide('shortcuts'));
+        }
+      }));
+    }
+  });
+
   for (const [width, height] of [[780, 360], [640, 360], [864, 360], [1024, 768]]) {
     it(`fits ${width}x${height}`, at({ width, height }, async (deck) => {
       const page = await deck.frame('shortcuts');

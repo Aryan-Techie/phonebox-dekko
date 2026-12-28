@@ -110,7 +110,7 @@ class Config:
             self.all = json.loads((HOME / "config.json").read_text(encoding="utf-8"))
         except (OSError, ValueError):
             fail("there is no config yet. Run dekko install")
-        self.items = self.all["shortcuts"]["grid"] + self.all["shortcuts"]["dock"]
+        self.items = [item for page in (self.all["shortcuts"], *self.all["shortcuts"].get("more", [])) for part in ("grid", "dock") for item in page[part] or []]
 
     def __getitem__(self, part):
         return self.all[part]

@@ -50,6 +50,8 @@ It is dimmed until every word on the page is easy to read: a dark theme lets les
 { "name": "Save", "keys": "cmd+s" }
 ```
 
+`shortcuts.more` holds up to 4 further pages of tiles. [More about them](#more-pages-of-tiles).
+
 | In an item | |
 |---|---|
 | `name` | The words under the icon |
@@ -66,6 +68,22 @@ It is dimmed until every word on the page is easy to read: a dark theme lets les
 | `colours` | The tile's two colours, top and bottom: `["#5e5ce6", "#3634a3"]` |
 
 Apps and folders bring their own icon. A site without a picture or `glyph` shows its first letter, a command a bolt, keys a keyboard.
+
+### More pages of tiles
+
+Twelve are not enough, or one job has buttons of its own? Give it a page:
+
+```json
+"shortcuts": {
+  "grid": [ … ],
+  "dock": [ … ],
+  "more": [
+    { "name": "Editing", "grid": [ { "name": "Cut", "keys": "cmd+b", "glyph": "cut" } ] }
+  ]
+}
+```
+
+Up to 4 pages, each with a `name`, a `grid` of up to 12 and, if you like, a `dock` of up to 6. They lie to the right of the first page, one sideways swipe apart, and small dots at the bottom show where you are. Without a `dock` of its own a page keeps the first one's, as on the home screen of a phone; `"dock": []` shows none. Mac controls and Standby stay above and below the first page. In `dekko settings` you add, fill and rename them with the mouse.
 
 ### Commands
 

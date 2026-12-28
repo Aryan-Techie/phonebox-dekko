@@ -73,14 +73,14 @@ function lines(pen, words, wide) {
 /** "6 apps, 3 websites and 2 commands" */
 function whatIsOnIt(shown) {
   const count = (test, one, more) => { const n = shown.filter(test).length; return n && `${n} ${n === 1 ? one : more}`; };
-  const parts = [count((item) => item.app, 'app', 'apps'), count((item) => item.url, 'website', 'websites'), count((item) => item.run || item.shortcut, 'command', 'commands'), count((item) => item.path, 'folder', 'folders')].filter(Boolean);
+  const parts = [count((item) => item.app, 'app', 'apps'), count((item) => item.url, 'website', 'websites'), count((item) => item.run || item.shortcut, 'command', 'commands'), count((item) => item.path, 'folder', 'folders'), count((item) => item.keys, 'key press', 'key presses')].filter(Boolean);
   return parts.length > 1 ? parts.slice(0, -1).join(', ') + ' and ' + parts.at(-1) : parts[0] || 'A clock, music and controls';
 }
 
 async function drawPicture() {
   const theme = get('theme'), look = typeof theme === 'string' ? state.themes.find((one) => one.id === theme) : theme;
   const back = look?.background || '#000000', ink = look?.foreground || '#ffffff', dark = channels(back).reduce((sum, v) => sum + v) < 384;
-  const [grid, dock] = await Promise.all(['grid', 'dock'].map((part) => Promise.all(items(part).map(async (item, at) => ({ item, id: part + at, name: item.name, ...await tileOf(pictures[part][at], item.name) })))));
+  const [grid, dock] = await Promise.all(['grid', 'dock'].map((part) => Promise.all(items(part, pageOf(part)).map(async (item, at) => ({ item, id: pageOf(part) + part + at, name: item.name, ...await tileOf(looks(part, pageOf(part))[at], item.name) })))));
   await Promise.all(['800 90px Dekko', '500 24px Dekko'].map((font) => document.fonts.load(font)));
   const logo = await load('logo.webp'), pen = $('panel').getContext('2d'), page = picture.night ? ['#26282e', '#0b0b0d', '#f5f5f7', '#a1a1a8'] : ['#f1f2f4', '#dcdfe3', '#0c0c0e', '#5b5d63'];
   pen.setTransform(1, 0, 0, 1, 0, 0);
@@ -170,10 +170,10 @@ const redrawPicture = () => (last = last.then(drawPicture).catch((error) => { $(
 const file = () => new Promise((done, fail) => $('panel').toBlob((blob) => (blob ? done(blob) : fail(new Error('The picture could not be made.'))), 'image/png'));
 
 function drawLeftOut() {
-  redraw($('leave-out'), () => fill($('leave-out'), ...['grid', 'dock'].flatMap((part) => items(part).map((item, i) => {
-    const id = part + i;
+  redraw($('leave-out'), () => fill($('leave-out'), ...['grid', 'dock'].flatMap((part) => items(part, pageOf(part)).map((item, i) => {
+    const id = pageOf(part) + part + i;
     return el('button', { 'aria-pressed': String(!picture.out.has(id)), 'aria-label': item.name || 'No name', title: item.name || '',
-      onclick: () => { if (!picture.out.delete(id)) picture.out.add(id); drawLeftOut(); redrawPicture(); } }, iconOf(pictures[part][i]));
+      onclick: () => { if (!picture.out.delete(id)) picture.out.add(id); drawLeftOut(); redrawPicture(); } }, iconOf(looks(part, pageOf(part))[i]));
   }))));
 }
 

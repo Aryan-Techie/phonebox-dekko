@@ -22,6 +22,20 @@ class Config(unittest.TestCase):
         chosen = config.check({**CONFIG, "shortcuts": {"grid": [{"name": "Mail", "app": "Mail"}, {"name": "mail!", "app": "Other"}], "dock": [{"name": "メール", "app": "X"}]}})
         self.assertEqual([item["id"] for item in chosen["shortcuts"]["grid"] + chosen["shortcuts"]["dock"]], ["mail", "mail-2", "item"])
 
+    def test_further_pages_have_ids_of_their_own(self):
+        a, b = {"name": "Mail", "app": "Mail"}, {"name": "Undo", "keys": "ctrl+z"}
+        chosen = config.check({**CONFIG, "shortcuts": {"grid": [a], "dock": [a], "more": [{"name": "Editing", "grid": [b, a]}, {"name": "editing!", "dock": [a]}]}})
+        self.assertEqual([item["id"] for item in config.tiles(chosen)], ["mail", "mail-2", "undo", "mail-3", "mail-4"])
+        self.assertEqual([(page["id"], page["dock"] is None) for page in chosen["shortcuts"]["more"]], [("editing", True), ("editing-2", False)])
+        built = pages.build_pages(chosen, icons.pictures(chosen))
+        self.assertEqual(sorted(built), ["more-editing", "more-editing-2", "music", "shortcuts"])
+        self.assertIn('"id": "mail-2"', built["more-editing"], "without a dock of its own it keeps the first page's")
+        self.assertNotIn('"id": "mail-2"', built["more-editing-2"])
+        for page, problem in (({"name": "A"}, "more[0] needs at least one"), ({"grid": [a]}, 'more[0] needs a "name"'), ({"name": "A", "grid": [{"name": "B"}]}, "more[0].grid[0] needs one of"),
+                              ({"name": "A", "grid": [a] * 13}, "more[0].grid holds at most 12"), ({"name": "A", "grid": [a], "dock": None}, "more[0].dock must be a list")):
+            self.refused({"shortcuts": {"grid": [a], "more": [page]}}, problem)
+        self.refused({"shortcuts": {"grid": [a], "more": [{"name": "A", "grid": [a]}] * 5}}, "at most 4 pages")
+
     def test_site_matches_on_its_address(self):
         site = config.check({**CONFIG, "shortcuts": {"grid": [{"name": "A", "url": "https://docs.example.com/u/1/"}]}})["shortcuts"]["grid"][0]
         self.assertEqual((site["match"], site["browser"]), (None, "Example Browser"))

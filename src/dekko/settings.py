@@ -7,6 +7,8 @@ from copy import deepcopy
 
 from . import keys
 from .computer import computer
+from .config import tiles
+from .pages import MORE
 
 PREFIX = "dekko-"
 
@@ -31,15 +33,20 @@ RECOMMENDED = {
 
 def wanted(config, pages):
     """The pages, shortcuts and rules Dekko needs for this config."""
+    titles = {}
+    for name, title in PAGE_TITLES.items():
+        titles[name] = title
+        if name == "shortcuts":      # its other pages come right after it
+            titles.update({MORE + page["id"]: (page["name"], title[1]) for page in config["shortcuts"]["more"]})
     return {
-        "pages": [_page(name, pages[name]) for name in PAGE_TITLES if name in pages],
+        "pages": [_page(name, title, pages[name]) for name, title in titles.items() if name in pages],
         "shortcuts": list(_shortcuts(config)),
         "rules": list(_rules(config)),
     }
 
 
-def _page(name, html):
-    title, icon = PAGE_TITLES[name]
+def _page(name, title, html):
+    title, icon = title
     return {
         "id": PREFIX + name,
         "title": title,
@@ -69,7 +76,7 @@ def _shortcut(name, label, starts, value=None):
 
 def _shortcuts(config):
     tap, task = computer.tap, computer.task
-    for item in config["shortcuts"]["grid"] + config["shortcuts"]["dock"]:
+    for item in tiles(config):
         if item.get("keys"):      # PhoneBox presses them itself, so these it does hold
             yield _shortcut("open-" + item["id"], "press " + item["name"], ("builtin:keys", keys.for_phonebox(item["keys"])))
             continue
@@ -180,7 +187,13 @@ def apply(settings, want, installed=None):
             elif id not in old:
                 merged.append(item)
         at = max((i + 1 for i, item in enumerate(merged) if isinstance(item, dict) and item.get("id") in _by_id(items)), default=len(merged))
-        result[part] = merged[:at] + deepcopy(list(wanted.values())) + merged[at:]
+        order = [item["id"] for item in items]
+        for id, item in wanted.items():      # after the one it follows in Dekko's own order, or behind all of Dekko's
+            before = order[order.index(id) - 1] if order.index(id) else None
+            place = next((i + 1 for i, there in enumerate(merged) if before and isinstance(there, dict) and there.get("id") == before), at)
+            merged.insert(place, deepcopy(item))
+            at += 1
+        result[part] = merged
     return result
 
 

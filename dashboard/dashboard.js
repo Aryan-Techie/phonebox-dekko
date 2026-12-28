@@ -2,7 +2,7 @@
 const $ = (id) => document.getElementById(id);
 const key = location.hash.slice(1);
 
-let state, config, saved, pictures = { grid: [], dock: [] }, chosen = null, view = 'shortcuts', onTablet = false;
+let state, config, saved, pictures = { grid: [], dock: [], more: [] }, chosen = null, onPage = -1, view = 'shortcuts', onTablet = false;
 
 async function ask(what, body = {}) {
   let response;
@@ -70,7 +70,13 @@ function set(path, value) {
 // ---- after every change: the buttons, and the preview a moment later
 
 let waiting, asked = 0;
-const unfinished = () => [...items('grid'), ...items('dock')].find((item) => ['', 'https://'].includes(String(opens(item)).trim()));
+/** What is still missing, in words, or nothing. */
+function unfinished() {
+  const all = [-1, ...more().keys()].flatMap((n) => [...items('grid', n), ...items('dock', n)]);
+  const open = all.find((item) => ['', 'https://'].includes(String(opens(item)).trim())), empty = more().find((page) => !page.grid?.length && !page.dock?.length);
+  if (open) return `“${open.name}” does nothing yet. ${KINDS[kindOf(open)].missing}`;
+  return more().some((page) => !page.name) ? 'A page has no name yet.' : empty && `“${empty.name}” has no tiles yet. Add one below, or drag one onto its name.`;
+}
 function changed() {
   const isNew = JSON.stringify(config) !== saved;
   $('apply').disabled = (!isNew && state.installed) || Boolean(unfinished());
@@ -81,14 +87,14 @@ function changed() {
 
 async function preview() {
   const turn = ++asked, open = unfinished();
-  if (open) return say(`“${open.name}” does nothing yet. ${KINDS[kindOf(open)].missing}`);
+  if (open) return say(open);
   try {
     const answer = await ask('preview', { config });
     if (turn !== asked) return;
     pictures = answer.pictures;
     if ($('show').open) { drawLeftOut(); redrawPicture(); }
     if (view in answer && !answer[view]) view = 'shortcuts';
-    $('preview').src = `/preview/${answer.page}?bare&page=${view}`;
+    $('preview').src = `/preview/${answer.page}?bare&page=${view === 'shortcuts' && onPage >= 0 ? 'more-' + pictures.more[onPage].id : view}`;
     say(JSON.stringify(config) !== saved ? 'Changed. Nothing is on the phone until you apply.' : state.installed ? 'Everything is applied.' : 'Dekko is not installed yet. Apply installs it.');
     drawDeck();
     drawViews(answer);
@@ -115,24 +121,86 @@ function showTablet(on) {
 
 // ---- the grid and the dock
 
-const items = (part) => { config.shortcuts ??= {}; return (config.shortcuts[part] ??= []); };
+const more = () => config.shortcuts?.more || [];
+const page = (n = onPage) => (n < 0 ? (config.shortcuts ??= {}) : more()[n]);
+const ownDock = (n = onPage) => n < 0 || Boolean(page(n).dock);      // a further page without one keeps the first page's
+const pageOf = (part) => (ownDock() || part === 'grid' ? onPage : -1);      // whose tiles this page shows there
+const items = (part, n = onPage) => (part === 'dock' && !ownDock(n) ? [] : (page(n)[part] ??= []));
+const looks = (part, n = onPage) => { const shown = n < 0 ? pictures : (pictures.more[n] ??= {}); return (shown[part] ??= []); };
 const same = (a, b) => a && b && a.part === b.part && a.at === b.at;
 
 function move(from, to) {
   if (from.part !== to.part && items(to.part).length >= state.most[to.part]) return say(`The ${to.part} holds at most ${state.most[to.part]}.`, true);
   const [item] = items(from.part).splice(from.at, 1);
-  const [look] = pictures[from.part].splice(from.at, 1);
+  const [look] = looks(from.part).splice(from.at, 1);
   const at = Math.min(to.at, items(to.part).length);
   items(to.part).splice(at, 0, item);
-  pictures[to.part].splice(at, 0, look);
+  looks(to.part).splice(at, 0, look);
   chosen = { part: to.part, at };
   drawDeck();
   drawEditor();
   changed();
 }
 
+/** Opens a page of tiles, here and in the preview. */
+function turnTo(n) {
+  onPage = n;
+  chosen = null;
+  view = 'shortcuts';
+  drawDeck();
+  drawEditor();
+  preview();
+}
+
+/** Puts a tile of this page on another one. */
+function send(from, n) {
+  if (n === onPage) return;
+  if (items('grid', n).length >= state.most.grid) return say(`The grid of “${n < 0 ? 'First page' : page(n).name}” holds at most ${state.most.grid}.`, true);
+  items('grid', n).push(...items(from.part).splice(from.at, 1));
+  looks('grid', n).push(...looks(from.part).splice(from.at, 1));
+  turnTo(n);
+  chosen = { part: 'grid', at: items('grid').length - 1 };
+  drawDeck();
+  drawEditor();
+  changed();
+}
+
+function drawSheets() {
+  const tab = (n, name) => {
+    const button = el('button', { 'aria-pressed': String(n === onPage), onclick: () => turnTo(n),
+      ondragover: (event) => { if (!dragged) return; event.preventDefault(); button.classList.add('drop'); },
+      ondragleave: () => button.classList.remove('drop'),
+      ondrop: (event) => { event.preventDefault(); button.classList.remove('drop'); const from = dragged; dragged = null; if (from) send(from, n); } }, name || 'No name');
+    return button;
+  };
+  redraw($('sheets'), () => fill($('sheets'), more().length ? tab(-1, 'First page') : null, ...more().map((one, n) => tab(n, one.name)),
+    more().length < state.most.more ? el('button', { onclick: addPage }, 'Add a page') : null));
+  $('sheet').hidden = onPage < 0;
+  $('dock-name').hidden = $('dock').hidden = !ownDock();
+  if (onPage < 0) return $('sheet').replaceChildren();
+  const swap = (step) => { for (const list of [more(), pictures.more]) list.splice(onPage + step, 0, ...list.splice(onPage, 1)); turnTo(onPage + step); changed(); };
+  redraw($('sheet'), () => fill($('sheet'),
+    field('Name of this page', el('input', { value: page().name, maxLength: 200, oninput: (event) => { page().name = event.target.value.trim(); $('sheets').children[onPage + 1].textContent = page().name || 'No name'; changed(); } })),
+    el('label', { class: 'switch' }, el('span', {}, el('b', {}, 'Keep the dock of the first page'), el('small', {}, 'As on the home screen of a phone. Off: this page has its own, or none')),
+      el('input', { type: 'checkbox', role: 'switch', checked: !ownDock(), disabled: Boolean(page().dock?.length), onchange: (event) => { if (event.target.checked) delete page().dock; else page().dock = []; chosen = null; drawDeck(); drawEditor(); changed(); } })),
+    el('div', { class: 'row' },
+      el('button', { disabled: onPage === 0, onclick: () => swap(-1) }, 'Move page left'),
+      el('button', { disabled: onPage === more().length - 1, onclick: () => swap(1) }, 'Move page right'),
+      el('button', { class: 'danger', onclick: () => { more().splice(onPage, 1); pictures.more.splice(onPage, 1); if (!more().length) delete config.shortcuts.more; turnTo(onPage - 1); changed(); } }, 'Remove this page'))));
+}
+
+function addPage() {
+  page(-1).more ??= [];
+  more().push({ name: `Page ${more().length + 2}`, grid: [] });
+  pictures.more[more().length - 1] = { grid: [], dock: null };
+  turnTo(more().length - 1);
+  changed();
+  $('sheet').querySelector('input').select();
+}
+
 let dragged = null;
 function drawDeck() {
+  drawSheets();
   for (const part of ['grid', 'dock']) {
     $(part + '-count').textContent = `${items(part).length} of ${state.most[part]}`;
     redraw($(part), () => $(part).replaceChildren(...items(part).map((item, at) => {
@@ -161,7 +229,7 @@ function drawDeck() {
           dragged = null;
           if (!same(from, place)) move(from, { part, at: after ? at - 1 : at });
         },
-      }, iconOf(pictures[part][at]), el('span', {}, item.name || 'No name'));
+      }, iconOf(looks(part)[at]), el('span', {}, item.name || 'No name'));
       return tile;
     })));
   }
@@ -176,8 +244,8 @@ for (const part of ['grid', 'dock']) {      // the free room after the last one
 }
 
 function add(item) {
-  const part = items('grid').length < state.most.grid ? 'grid' : 'dock';
-  if (items(part).length >= state.most[part]) return say('The grid and the dock are full. Remove one first.', true);
+  const part = items('grid').length < state.most.grid || !ownDock() ? 'grid' : 'dock';
+  if (items(part).length >= state.most[part]) return say(`This page is full. Remove one first${more().length < state.most.more ? ', or add a page' : ''}.`, true);
   items(part).push(item);
   chosen = { part, at: items(part).length - 1 };
   drawDeck();
@@ -286,11 +354,12 @@ function drawEditor() {
     field('Or a drawing', el('div', { class: 'glyphs' }, ...state.glyphs.map((name) => el('button', { title: name, 'aria-label': name, 'aria-pressed': String(item.glyph === name),
       onclick: () => { item.glyph = name; delete item.icon; drawEditor(); changed(); } }, drawing(name))))),
     item.icon || (('app' in item || 'path' in item) && !item.glyph) ? null : field('Its colours', el('div', {}, colour(0, 'Top colour'), colour(1, 'Bottom colour'))),
+    more().length ? field('On page', el('select', { onchange: (event) => send(chosen, Number(event.target.value)) }, ...[-1, ...more().keys()].map((n) => el('option', { value: String(n), selected: n === onPage }, n < 0 ? 'First page' : page(n).name || 'No name')))) : null,
     el('div', { class: 'row' },
       el('button', { disabled: at === 0, onclick: () => move(chosen, { part, at: at - 1 }) }, 'Move left'),
       el('button', { disabled: at === items(part).length - 1, onclick: () => move(chosen, { part, at: at + 1 }) }, 'Move right'),
-      el('button', { onclick: () => move(chosen, { part: other, at: items(other).length }) }, `Move to the ${other}`),
-      el('button', { class: 'danger', onclick: () => { items(part).splice(at, 1); pictures[part].splice(at, 1); chosen = null; drawDeck(); drawEditor(); changed(); } }, 'Remove'))));
+      ownDock() ? el('button', { onclick: () => move(chosen, { part: other, at: items(other).length }) }, `Move to the ${other}`) : null,
+      el('button', { class: 'danger', onclick: () => { items(part).splice(at, 1); looks(part).splice(at, 1); chosen = null; drawDeck(); drawEditor(); changed(); } }, 'Remove'))));
 }
 
 // ---- the apps on this computer. An icon is read when its app comes into view, a few at a time.
@@ -596,7 +665,7 @@ $('apply').addEventListener('click', async () => {
   }
   box.hidden = false;
 });
-$('undo').addEventListener('click', () => { config = JSON.parse(saved); chosen = null; drawParts(); drawEditor(); changed(); });
+$('undo').addEventListener('click', () => { config = JSON.parse(saved); chosen = null; onPage = -1; drawDeck(); drawParts(); drawEditor(); changed(); });
 $('search').addEventListener('input', listApps);
 addEventListener('resize', fitPhone);
 for (const name of ['dragover', 'drop']) addEventListener(name, (event) => event.preventDefault());      // a picture beside a tile must not replace the page
@@ -607,6 +676,7 @@ const looking = setInterval(() => ask('here').then((answer) => drawConnected(ans
   try {
     state = await ask('state');
     config = state.config;
+    unfinished();      // puts in the lists that are left out, which is no change of the user's
     saved = JSON.stringify(config);
     document.querySelector('main').hidden = false;
     $('suit').hidden = state.installed;

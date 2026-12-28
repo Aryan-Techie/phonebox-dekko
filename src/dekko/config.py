@@ -12,7 +12,7 @@ from .pages import themes
 CONFIG_FILE = CONFIG_DIR / "config.json"
 ICONS_DIR = CONFIG_DIR / "icons"
 
-GRID_MAX, DOCK_MAX = 12, 6
+GRID_MAX, DOCK_MAX, MORE_MAX = 12, 6, 4
 TILE_COLOURS = ["#5e5ce6", "#3634a3"]
 BESIDE = ("auto", "tasks", "music", "agents", "clock", "none")      # what a tablet shows next to the shortcuts
 THEME_COLOURS = ("background", "foreground", "accent", "red", "orange", "yellow", "green", "cyan", "purple")
@@ -36,7 +36,7 @@ DEFAULTS = {
     "theme": "dekko",
     "wallpaper": False,
     "browsers": ["Google Chrome"],
-    "shortcuts": {"grid": [], "dock": []},
+    "shortcuts": {"grid": [], "dock": [], "more": []},
     "tasks": {"enabled": False, "from": "todoist", "notes": None, "lists": []},
     "agents": {"enabled": False, "show": "both", "count": "used", "branch": "auto", "clear": 0, "hide": []},
     "meetings": {"enabled": False, "calendars": [], "minutesBefore": 2, "links": []},
@@ -156,7 +156,38 @@ def _shortcuts(lists, first_browser):
         _need(len(items) <= most, f"shortcuts.{part}", f"holds at most {most} items")
         result[part] = [_shortcut(item, f"shortcuts.{part}[{i}]", first_browser, taken) for i, item in enumerate(items)]
     _need(result["grid"] or result["dock"], "shortcuts", "needs at least one app or site")
+    _need(len(lists["more"]) <= MORE_MAX, "shortcuts.more", f"holds at most {MORE_MAX} pages")
+    result["more"], names = [], set()
+    for n, page in enumerate(lists["more"]):
+        where = f"shortcuts.more[{n}]"
+        _need(isinstance(page, dict), where, "must be an object { }")
+        unknown = [key for key in page if key not in ("name", "grid", "dock", "$comment")]
+        _need(not unknown, where, f"has no setting “{unknown[0] if unknown else ''}”. Known: dock, grid, name")
+        _need(_is_name(page.get("name")), where, 'needs a "name"')
+        for part, most in (("grid", GRID_MAX), ("dock", DOCK_MAX)):
+            _need(isinstance(page.get(part, []), list), f"{where}.{part}", "must be a list [ ]")
+            _need(len(page.get(part, [])) <= most, f"{where}.{part}", f"holds at most {most} items")
+        _need(page.get("grid") or page.get("dock"), where, "needs at least one app or site")
+        # no "dock": the one of the first page stays below, as on the home screen of a phone
+        result["more"].append({"id": _slug(page["name"], names), "name": page["name"], **{
+            part: None if part == "dock" and part not in page else [_shortcut(item, f"{where}.{part}[{i}]", first_browser, taken) for i, item in enumerate(page.get(part, []))]
+            for part in ("grid", "dock")}})
     return result
+
+
+def tiles(config):
+    """Every tile there is, of all pages, each once."""
+    return [item for page in (config["shortcuts"], *config["shortcuts"]["more"]) for part in ("grid", "dock") for item in page[part] or []]
+
+
+def _slug(name, taken):
+    """An id made of a name. One that is taken already gets a number."""
+    base = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-") or "item"
+    slug, number = base, 2
+    while slug in taken:
+        slug, number = f"{base}-{number}", number + 1
+    taken.add(slug)
+    return slug
 
 
 def _shortcut(item, where, first_browser, taken):
@@ -168,11 +199,7 @@ def _shortcut(item, where, first_browser, taken):
     kinds = [kind for kind in KINDS if kind in item]
     _need(len(kinds) == 1, where, "needs one of " + ", ".join(f'"{kind}"' for kind in KINDS))
     kind, opens = kinds[0], item[kinds[0]]
-    slug = re.sub(r"[^a-z0-9]+", "-", item["name"].lower()).strip("-") or "item"
-    number, base = 2, slug
-    while slug in taken:
-        slug, number = f"{base}-{number}", number + 1
-    taken.add(slug)
+    slug = _slug(item["name"], taken)
     for key in ("icon", "glyph"):
         _need(item.get(key) is None or _is_name(item[key]), f"{where}.{key}", "must be a text")
     result = {"id": slug, "name": item["name"], "icon": item.get("icon"), "glyph": item.get("glyph"), "colours": item.get("colours")}

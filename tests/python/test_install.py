@@ -110,6 +110,25 @@ class Install(unittest.TestCase):
         self.assertEqual([page["id"] for page in self.box.settings["pages"]], ["home", "system", "deck", "dekko-shortcuts", "dekko-music", "later"])
         self.assertFalse(self.box.settings["pages"][3]["enabled"], "a page the user switched off came back on")
 
+    def test_further_pages_come_after_the_first_and_go_again(self):
+        home = self.home(CONFIG)
+        home.dekko("install")
+        self.box.settings["pages"].append({"id": "later", "title": "Later"})
+        here = lambda: [page["id"] for page in self.box.settings["pages"]]
+        def pages(*names):
+            more = [{"name": name, "grid": [{"name": name + " it", "app": "Notes"}]} for name in names]
+            home.write_config({"phonebox": self.box.address, **CONFIG, "shortcuts": {**CONFIG["shortcuts"], "more": more}})
+            self.assertEqual(home.dekko("install"), 0, home.said)
+        pages("Two")
+        self.assertEqual(here(), ["home", "system", "deck", "dekko-shortcuts", "dekko-more-two", "dekko-music", "later"])
+        self.assertEqual(self.box.settings["pages"][4]["title"], "Two")
+        self.assertIn("dekko-open-two-it", [item["id"] for item in self.box.settings["shortcuts"]])
+        pages("One", "Two", "Three")
+        self.assertEqual(here()[3:], ["dekko-shortcuts", "dekko-more-one", "dekko-more-two", "dekko-more-three", "dekko-music", "later"])
+        pages()
+        self.assertEqual(here(), ["home", "system", "deck", "dekko-shortcuts", "dekko-music", "later"])
+        self.assertNotIn("dekko-open-two-it", [item["id"] for item in self.box.settings["shortcuts"]])
+
     def test_what_the_user_added_stays(self):
         home = self.home(CONFIG)
         home.dekko("install")

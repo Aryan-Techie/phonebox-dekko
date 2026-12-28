@@ -4,7 +4,7 @@ import { spawn } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { after, before, test } from 'node:test';
-import { ROOT, openBrowser } from './deck.mjs';
+import { ROOT, openBrowser, until } from './deck.mjs';
 
 const home = mkdtempSync(tmpdir() + '/dekko-'), file = home + '/.config/dekko/config.json';
 const read = () => JSON.parse(readFileSync(file, 'utf8'));
@@ -211,6 +211,37 @@ test('takes a key combination from the keyboard, or typed', async () => {
   await tab.locator('#status', { hasText: 'Changed.' }).waitFor();
   await apply();
   assert.deepEqual(read().shortcuts.grid.at(-1), { name: 'Save all', keys: 'ctrl+k, ctrl+s' });
+});
+
+test('adds a page of tiles, fills it, gives it a dock and takes it away again', async () => {
+  const tabs = tab.locator('#sheets button'), before = names('grid');
+  await tab.click('#sheets button:has-text("Add a page")');
+  await tab.locator('#status', { hasText: 'has no tiles yet' }).waitFor();
+  assert.ok(await tab.locator('#apply').isDisabled());
+  await tab.keyboard.type('Editing');      // its name is marked, ready to be typed over
+  assert.deepEqual(await tabs.allInnerTexts(), ['First page', 'Editing', 'Add a page']);
+  await tabs.nth(0).click();
+  await tab.locator('#grid .tile').last().dragTo(tabs.nth(1));
+  await phone('more-editing').locator('#grid .app').waitFor();
+  assert.deepEqual(await tab.locator('#grid .tile span').allInnerTexts(), [before.at(-1)]);
+  assert.equal(await phone('more-editing').locator('#dock .app').count(), names('dock').length, 'the first page’s dock');
+  await apply();
+  assert.deepEqual([names('grid'), read().shortcuts.more.map((page) => [page.name, page.grid.map((item) => item.name), page.dock])], [before.slice(0, -1), [['Editing', [before.at(-1)], undefined]]]);
+
+  await tab.getByLabel('Keep the dock of the first page').uncheck();
+  await until(async () => await phone('more-editing').locator('#dock .app').count() === 0, 'no dock');
+  await tab.locator('#grid .tile').first().click();
+  await tab.click('#editor button:has-text("Move to the dock")');
+  await phone('more-editing').locator('#dock .app').waitFor();
+  await tab.getByLabel('On page').selectOption('First page');
+  await tab.locator('#status', { hasText: 'has no tiles yet' }).waitFor();
+  assert.deepEqual(await tab.locator('#grid .tile span').allInnerTexts(), before);
+  await tabs.nth(1).click();
+  await tab.click('#sheet button:has-text("Remove this page")');
+  assert.deepEqual(await tabs.allInnerTexts(), ['Add a page']);
+  await tab.locator('#status', { hasText: 'Changed.' }).waitFor();
+  await apply();
+  assert.deepEqual([names('grid'), read().shortcuts.more], [before, undefined]);
 });
 
 test('a new command is asked for, not refused, and the keyboard stays where it was', async () => {
