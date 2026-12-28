@@ -21,11 +21,11 @@ from hyprland import FakeHyprland
 from phonebox import FakePhoneBox
 from wayland import FakeWayland
 
-from dekko import icons, linux
+from dekko import icons, linux, stopwatch
 
 sys.path.insert(0, str(ROOT / "helper"))
 from dekko_helper import covers, meetings, watcher  # noqa: E402
-from dekko_helper.linux import apps, bus, ears, idle, live, pictures, sound, system, theme  # noqa: E402
+from dekko_helper.linux import apps, bus, desktop, ears, idle, live, pictures, programs, sound, system, theme  # noqa: E402
 from dekko_helper.linux import notices as linux_notices  # noqa: E402
 from gnome import FakeGnome  # noqa: E402
 from kwin import FakeKWin  # noqa: E402
@@ -591,6 +591,60 @@ class WithTheStopwatch(unittest.TestCase):
             (Path(folder.name) / "stopwatch.json").unlink()
             watcher.Watcher.send_away(one)
             self.assertIs(sent["away"], True)
+
+
+class StopwatchOnADesktop(unittest.TestCase):
+    """Omarchy's lock is a part of its own shell. logind hears neither of it nor of hands that left, so the desktop itself is asked."""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory(dir="/tmp")
+        self.addCleanup(folder.cleanup)
+        self.addCleanup(mock.patch.stopall)
+        mock.patch.dict(stopwatch._desktop, {"link": None, "next": 0}).start()
+        self.addCleanup(stopwatch.let_go)
+        self.runtime, self.logind, self.hint = Path(folder.name), 0, "no"
+        for place, name, value in ((desktop, "RUNTIME", self.runtime), (idle, "RUNTIME", self.runtime), (sys, "platform", "linux"), (stopwatch.tasks, "WINDOWS", False),
+                                   (stopwatch.tasks, "idle_seconds", lambda: self.logind), (system, "output", lambda words: self.hint),
+                                   (programs, "output", lambda words: "WAYLAND_DISPLAY=wayland-1\n")):
+            mock.patch.object(place, name, value).start()
+        mock.patch.dict(os.environ, {"DBUS_SESSION_BUS_ADDRESS": f"unix:path={self.runtime}/none", "XDG_CURRENT_DESKTOP": ""}).start()
+        os.environ.pop("WAYLAND_DISPLAY", None)      # its service started before the desktop did
+
+    def test_it_hears_of_the_lock(self):
+        screen = FakeHyprland(self.runtime)
+        self.addCleanup(screen.close)
+        self.assertIs(stopwatch.is_locked(), False)
+        screen.locked = True
+        self.assertIs(stopwatch.is_locked(), True)
+        screen.close()
+        self.assertIs(stopwatch.is_locked(), False)
+        self.hint = "yes"
+        self.assertIs(stopwatch.is_locked(), True, "logind, on any other desktop")
+
+    def test_and_that_nobody_is_there(self):
+        wayland = FakeWayland(self.runtime)
+        self.addCleanup(wayland.close)
+        self.assertTrue(until(lambda: stopwatch.untouched() == 0 and wayland.waits))
+        self.assertEqual(list(wayland.waits.values()), [stopwatch.tasks.IDLE * 1000])
+        wayland.tell(quiet=True)
+        self.assertTrue(until(lambda: stopwatch.untouched() >= stopwatch.tasks.IDLE))
+        wayland.tell(quiet=False)
+        self.assertTrue(until(lambda: stopwatch.untouched() == 0))
+
+    def test_a_desktop_that_does_not_tell_or_has_ended(self):
+        self.logind = 120
+        wayland = FakeWayland(self.runtime, offers=("wl_seat",))
+        self.assertTrue(until(lambda: stopwatch.untouched() == 120 and wayland.bound), "logind may know")
+        wayland.link.shutdown(socket.SHUT_RDWR)
+        wayland.close()
+        (self.runtime / "wayland-1").unlink()
+        self.logind = 0
+        self.assertEqual(stopwatch.untouched(), 0)
+        later, soon = FakeWayland(self.runtime), time.monotonic
+        self.addCleanup(later.close)
+        self.assertFalse(until(lambda: stopwatch.untouched() or later.waits, .3), "not every ten seconds")
+        with mock.patch.object(time, "monotonic", lambda: soon() + stopwatch.AGAIN):
+            self.assertTrue(until(lambda: stopwatch.untouched() == 0 and later.waits), "somebody signed in again")
 
 
 class Parts(unittest.TestCase):

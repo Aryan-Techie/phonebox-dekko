@@ -19,6 +19,7 @@ import io
 import json
 import os
 import re
+import select
 import subprocess
 import sys
 import time
@@ -308,8 +309,12 @@ def title_of(n):
 
 def act(word, n=0):
     STATE.parent.mkdir(parents=True, exist_ok=True)
-    turn = tasks.wait_for_turn("stopwatch")      # noqa: F841: held until this program ends, so that two quick taps stay in order
-    now, state, key = int(time.time()), read_state(), word == "toggle"
+    with tasks.wait_for_turn("stopwatch"):      # two quick taps stay in order
+        _act(word, n, int(time.time()))
+
+
+def _act(word, n, now):
+    state, key = read_state(), word == "toggle"
     ran = bool(state["session"] and state["session"]["since"])      # so the phone shows it
     state = asleep(state, now, awake())
     if state["left"]:      # faster than the next look
@@ -346,7 +351,40 @@ def is_locked():
             return '"IOConsoleLocked" = Yes' in subprocess.run(["/usr/sbin/ioreg", "-n", "Root", "-d1"], capture_output=True, text=True, timeout=5).stdout
         except (OSError, subprocess.TimeoutExpired):
             return False
-    return importlib.import_module(f"dekko_helper.{'windows' if tasks.WINDOWS else 'linux'}.system").is_locked(None)
+    system = importlib.import_module(f"dekko_helper.{'windows' if tasks.WINDOWS else 'linux'}.system")
+    if not tasks.WINDOWS:
+        try:      # Omarchy's lock is a part of its own shell, and logind hears nothing of that
+            return system.is_locked(importlib.import_module("dekko_helper.linux.desktop").Hyprland())
+        except OSError:
+            pass      # another window manager
+    return system.is_locked(None)
+
+
+_desktop = {"link": None, "next": 0}      # Linux: what says that nobody is there, for as long as something runs. Without one, when to try again
+
+
+def untouched():
+    """Seconds since somebody touched the computer. Linux says only that nobody is there, so there it is tasks.IDLE or nothing.
+    The desktop itself is asked: logind hears of it from some of them only."""
+    if sys.platform == "darwin" or tasks.WINDOWS:
+        return tasks.idle_seconds()
+    now = time.monotonic()
+    try:
+        if not _desktop["link"] and now >= _desktop["next"]:
+            importlib.import_module("dekko_helper.linux.programs").get_ready()      # this may have been started before the desktop
+            _desktop["link"] = importlib.import_module("dekko_helper.linux.idle").watch({"away": tasks.IDLE})
+        while _desktop["link"] and select.select([_desktop["link"]], [], [], 0)[0]:
+            _desktop["link"].read()
+    except OSError:
+        let_go()
+        _desktop["next"] = now + AGAIN
+    return tasks.IDLE if _desktop["link"] and _desktop["link"].now["away"] else tasks.idle_seconds()
+
+
+def let_go():
+    if _desktop["link"]:
+        _desktop["link"].close()
+        _desktop["link"] = None
 
 
 def is_dark():
@@ -374,11 +412,13 @@ def one_round(known):
     turn, now, state = tasks.wait_for_turn("stopwatch"), int(time.time()), read_state()
     try:
         if state["session"]:
-            idle = tasks.idle_seconds()
+            idle = untouched()
             still = (still or now - idle) if idle >= tasks.IDLE else None      # Linux says only that nobody is there, not for how long
             state = asleep(state, now, awake())
             state = look(state, now, is_locked() or bool(state["left"]) and is_dark(), now - still if still else idle)
             write_state(state)
+        else:
+            let_go()
         news = [{key: state[key] for key in ("session", "unsaved")}, date.fromtimestamp(now).isoformat()]
         if news != sent or now - sent_at > (SOON if state["session"] or trouble else AGAIN) or now < sent_at:
             wrong = keep(state, now)

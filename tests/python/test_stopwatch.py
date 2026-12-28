@@ -1,4 +1,6 @@
+import contextlib
 import csv
+import io
 import json
 import os
 import shutil
@@ -281,7 +283,7 @@ class Service(unittest.TestCase):
         (home / "state").mkdir()
         for place, name, value in ((stopwatch, "STATE", home / "state/stopwatch.json"), (stopwatch, "HISTORY", home / "stopwatch.csv"), (stopwatch.tasks, "HOME", home),
                                    (stopwatch, "is_locked", lambda: self.locked), (stopwatch, "is_dark", lambda: False), (stopwatch, "awake", lambda: self.now - T),
-                                   (stopwatch.tasks, "idle_seconds", lambda: self.idle), (stopwatch.tasks, "push", self.push), (stopwatch.tasks, "log", self.logged.append),
+                                   (stopwatch, "untouched", lambda: self.idle), (stopwatch.tasks, "push", self.push), (stopwatch.tasks, "log", self.logged.append),
                                    (stopwatch.time, "time", lambda: self.now + .4)):
             mock.patch.object(place, name, value).start()
         self.known = None, 0, None, ""
@@ -357,10 +359,22 @@ class Service(unittest.TestCase):
         self.rounds(60)
         self.locked = False
         self.now += 3
-        stopwatch.act("toggle")
-        self.assertTrue(stopwatch.read_state()["session"]["since"])
-        stopwatch.act("toggle")
+        with contextlib.redirect_stdout(io.StringIO()) as said:
+            stopwatch.act("toggle")
+            self.assertTrue(stopwatch.read_state()["session"]["since"])
+            stopwatch.act("toggle")
         self.assertIsNone(stopwatch.read_state()["session"]["since"])
+        self.assertEqual(said.getvalue(), "The stopwatch runs\nThe stopwatch is paused\n")
+
+    def test_asks_the_desktop_only_while_something_runs(self):
+        link = mock.Mock()
+        stopwatch.act("start")
+        with mock.patch.dict(stopwatch._desktop, {"link": link}):
+            self.rounds(20)
+            link.close.assert_not_called()
+            stopwatch.act("finish")
+            self.rounds(20)
+            link.close.assert_called_once_with()
 
     def test_started_although_the_computer_is_locked(self):
         self.locked = True
