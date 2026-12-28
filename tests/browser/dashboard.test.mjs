@@ -70,6 +70,33 @@ test('a switch shows its page, and undo takes it back', async () => {
   await tab.locator('#views button', { hasText: 'Tasks' }).waitFor({ state: 'detached' });
 });
 
+test('the stopwatch has a page, and names of your own to start it for', async () => {
+  const seen = tab.locator('#views button', { hasText: 'Stopwatch' }), page = phone('stopwatch');
+  assert.equal(await seen.count(), 0);
+  assert.equal(await tab.getByLabel('Names of your own').count(), 0, 'the rest waits until it is on');
+  await tab.getByLabel('Stopwatch page').check();
+  await seen.click();
+  await page.locator('#start').waitFor();
+  assert.equal(await page.locator('[data-name]').count(), 0, 'nobody else’s names');
+  const names = tab.getByLabel('Names of your own');
+  await names.fill('Writing, Client work ,, ');
+  await names.press('Enter');
+  await page.locator('[data-name]', { hasText: 'Client work' }).waitFor();
+  assert.deepEqual(await page.locator('[data-name]').allInnerTexts(), ['Writing', 'Client work']);
+  await names.fill('a,b,c,d,e,f,g,h,i,j,k,l,m');
+  await names.press('Enter');
+  await tab.locator('#status.wrong', { hasText: 'stopwatch.names holds at most 12' }).waitFor();
+  await names.fill('Writing');
+  await names.press('Enter');
+  await page.locator('[data-name]', { hasText: 'Client work' }).waitFor({ state: 'detached' });
+  await apply();
+  assert.deepEqual(read().stopwatch, { enabled: true, names: ['Writing'] });
+  await tab.getByLabel('Stopwatch page').uncheck();
+  await seen.waitFor({ state: 'detached' });
+  await phone('shortcuts').locator('.app').first().waitFor();
+  await apply();
+});
+
 test('shows a tablet, and what is beside the shortcuts there', async () => {
   assert.equal(await phone('shortcuts').locator('#beside iframe').count(), 0);
   await tab.getByLabel('Beside your shortcuts').selectOption('clock');

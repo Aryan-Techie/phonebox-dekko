@@ -2,14 +2,14 @@
 
 The [README](../README.md) has the short version. Every picture here comes from the [demo](https://dekko.aroice.in), which you can try without installing anything.
 
-Pages side by side, with two more above and below the second one:
+Pages side by side, with two more above and below:
 
-|  | **Controls**<br>swipe down |  |  |
-|:---:|:---:|:---:|:---:|
-| **Tasks** | **Shortcuts** | **Music** | **Agents** |
-|  | **Standby**<br>swipe up |  |  |
+|  |  | **Controls**<br>swipe down |  |  |
+|:---:|:---:|:---:|:---:|:---:|
+| **Stopwatch** | **Tasks** | **Shortcuts** | **Music** | **Agents** |
+|  |  | **Standby**<br>swipe up |  |  |
 
-Tasks and Agents are there once you switch them on. Controls and Standby are above and below every page, and closing one leaves you where you were. Only on Tasks a pull down refreshes instead.
+Stopwatch, Tasks and Agents are there once you switch them on. Controls and Standby are above and below every page, and closing one leaves you where you were. Only on Tasks a pull down refreshes instead.
 
 ## Shortcuts
 
@@ -79,6 +79,16 @@ Hold the bar between the two lists until the phone buzzes, then drag it to give 
 
 To have the lists read again at once, tap the number beside a title, or pull a list down until the phone buzzes and let go. So that a pull is never mistaken, Controls does not open from this page. If you would rather have Controls there too, [say so in the settings](CONFIGURATION.md#parts-you-can-switch-on), and refresh with a tap.
 
+## Stopwatch
+
+<img src="media/loop-stopwatch.webp" width="620" alt="The page with the apps has 42m at its upper edge. A tap, and the stopwatch fills the screen: 42 minutes and 5 seconds for Write the wall text. Finish, and the page says 42m kept, with 3h 17m for today and seven bars">
+
+Press *Start* when you sit down to work, and see how much time really goes into it. While it runs, the page has the time and nothing else to look at, and on every other page it hangs small at the upper edge. Start it for nothing at all, for a task of today, or for a name of your own, such as Writing. It pauses while the computer is locked or asleep and goes on when you are back, so no lunch is counted and no night. After that: today's total and the last seven days.
+
+<img src="media/stopwatch.webp" width="620" alt="Before it runs: a big green Start, the names Writing, Study and Client work, the tasks of today, and beside them 2h 35m for today with seven bars">
+
+The times are in a file on your computer that Numbers and Excel open, and nowhere else. Optional. [What counts](SETUP.md#stopwatch)
+
 ## Music
 
 <img src="media/desk-music.webp" width="620" alt="The phone shows Brand New by Seedhe Maut with the cover of Lunch Break, on a background in the cover's colours">
@@ -105,7 +115,7 @@ On Windows and Linux the notifications of your apps can come there too: from the
 
 ## And from the keyboard
 
-On a Mac, seven small [Raycast](https://www.raycast.com) scripts turn the phone to the next, the previous or any one page. Add the `raycast` folder under *Raycast Settings > Extensions > Script Commands*, and give them hotkeys. The same key again goes back: from Controls to the page under it, from Tasks to the page you were on before.
+On a Mac, eight small [Raycast](https://www.raycast.com) scripts turn the phone to the next, the previous or any one page, and a ninth starts and pauses the stopwatch. Add the `raycast` folder under *Raycast Settings > Extensions > Script Commands*, and give them hotkeys. The same key again goes back: from Controls to the page under it, from Tasks to the page you were on before.
 
 ## On every phone and tablet
 

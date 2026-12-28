@@ -32,6 +32,7 @@ On Windows `~/.config/dekko` is `%APPDATA%\Dekko`, and `~/.local/share/dekko` is
 | `~/.config/dekko/config.before.json` | The version before the last change made with `./dekko settings` |
 | `~/.config/dekko/icons/` | Icons you put there, and in `chosen/` those you picked on the settings page |
 | `~/.config/dekko/todoist-token` | Your token. Readable only by you |
+| `~/.config/dekko/stopwatch.csv` | If you use the stopwatch: when you worked, how long and on what. Readable only by you. Uninstalling leaves it there |
 | `~/.config/dekko/backups/` | PhoneBox's settings before each change, the last ten. PhoneBox leaves its keys and tokens out of what it hands over. Addresses of your calendars and feeds and the commands of your shortcuts are in there, so do not share these files. Readable only by you |
 | `~/.local/share/dekko/` | The programs, what the last look for a new version found, on Windows and with Homebrew the version before the last update, a checked copy of your settings, which number stands for which task and meeting link, what each of your commands printed the last time, and logs of what went wrong |
 | `~/Library/Caches/dekko/`, on Linux `~/.cache/dekko/`, on Windows `%LOCALAPPDATA%\Dekko\cache` | The programs again, built for a dry run or for the icons on the settings page |
@@ -44,6 +45,7 @@ The logs hold error texts. They do not record what you opened, played or typed.
 
 - **Shortcuts:** their names and icons, and which are running
 - **Tasks:** title, the first line of the description, project, labels, date and how it repeats. A link you typed into a task is part of that text. From Todoist: also the names and colours of your projects, to choose from, and of the sections of the one that is shown. If they come from your notes: also the name of the note and of the folder, but not where they are. From Reminders: the name and colour of the list
+- **Stopwatch:** what runs and since when, the minutes of the last seven days, and the names or tasks they went to
 - **Meetings:** title, times, the name and colour of the calendar or group, and in the popup the place
 - **Notifications of your apps,** on Windows and Linux and only if you turn them on: from the apps you chose, the name of the app and, unless you want only that, the title and the text. Dekko writes them down nowhere, and takes each one back from PhoneBox as soon as the phone has it. PhoneBox saves its last values every few seconds: if that falls into the same moment, the text is in its `data.json` until it saves again, about two seconds later
 - **Microphone and camera:** whether one is in use, and the name of the app that listens. Never what is said or seen: the light does not open them. The one part that can is the screen recorder, which is off until you turn it on and records only after a tap on *Record*

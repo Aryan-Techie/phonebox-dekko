@@ -56,8 +56,18 @@ const withOpenCode = async (deck) => {
   });
   await deck.wait(700);
 };
+/** Somebody has been at it for a while. */
+const works = (minutes, seconds) => async (deck) => {
+  await deck.tab.evaluate((ago) => {
+    const { mac } = window.demo;
+    Object.assign(mac.watch, { state: 'running', name: 'Write the wall text', since: Date.now() - ago });
+    mac.tellWatch();
+  }, (minutes * 60 + seconds) * 1000);
+  await deck.wait(700);
+};
 const STILLS = {
   shortcuts: ['shortcuts'],
+  stopwatch: ['stopwatch'],
   tasks: ['tasks'],
   music: ['music'],
   agents: ['agents'],
@@ -207,6 +217,13 @@ const SCENES = {
     await d.slide([200, 110], [202, 250], 700);
     await d.rest(1400);
   } },
+  stopwatch: { page: 'shortcuts', line: 'See how much time really goes into it', prepare: works(41, 58), async play(d) {
+    await d.rest(3300);
+    await d.touch(await d.frame('shortcuts'), '#ticker');
+    await d.rest(3300);
+    await d.touch(await d.frame('stopwatch'), '#finish');
+    await d.rest(3600);
+  } },
   split: { page: 'tasks', line: 'Give one list more room', async play(d) {
     const page = await d.frame('tasks');
     await d.rest(700);
@@ -344,6 +361,7 @@ async function record(browser, name) {
     },
   };
 
+  if (scene.prepare) await scene.prepare(deck);
   await deck.wait(600);
   director.begin();
   let running = true;

@@ -108,8 +108,8 @@ async function preview() {
   } catch (error) { if (turn === asked) say(error.message, true); }
 }
 
-function drawViews({ tasks, agents }) {
-  const views = [['shortcuts', 'Shortcuts'], tasks && ['tasks', 'Tasks'], ['music', 'Music'], agents && ['agents', 'Agents'], ['controls', state.linux ? 'Controls' : 'Mac controls'], ['standby', 'Standby']].filter(Boolean);
+function drawViews({ stopwatch, tasks, agents }) {
+  const views = [['shortcuts', 'Shortcuts'], tasks && ['tasks', 'Tasks'], stopwatch && ['stopwatch', 'Stopwatch'], ['music', 'Music'], agents && ['agents', 'Agents'], ['controls', state.linux ? 'Controls' : 'Mac controls'], ['standby', 'Standby']].filter(Boolean);
   redraw($('views'), () => $('views').replaceChildren(...views.map(([name, label]) => el('button', { 'aria-pressed': String(view === name), onclick: () => { view = name; soon(0); } }, label)),
     el('button', { id: 'tablet', 'aria-pressed': String(onTablet), onclick: () => showTablet(!onTablet) }, 'On a tablet')));
 }
@@ -478,6 +478,10 @@ function drawParts() {
       choice('tasks.refresh', 'Refresh', [['pull', 'Pull a list down'], ['tap', 'Only with a tap']], drawParts, get('tasks.from') === 'todoist'
         ? { pull: 'Let go once the phone buzzes, or tap the number beside a title. Controls does not open from this page', tap: 'Tap the number beside a title, or Today. A swipe down opens Controls, as on every page' }[get('tasks.refresh')]
         : { pull: 'Let go once the phone buzzes, or tap the number beside a title. Controls does not open from this page', tap: 'Tap a title or the number beside it. A swipe down opens Controls, as on every page' }[get('tasks.refresh')]))),
+    section('Stopwatch',
+      flick('stopwatch.enabled', 'Stopwatch page', 'How long you really worked, today and in the last seven days', drawParts),
+      ...on('stopwatch.enabled', list('stopwatch.names', 'Names of your own', 'What you spend your time on, with commas between them, such as Writing, Study. A tap on one starts the stopwatch for it. '
+        + (get('tasks.enabled') ? 'The tasks of today stand below them' : 'Without any there is one big Start')))),
     section('Music',
       flick('music.openPage', 'Open when music starts', 'The phone goes to Music by itself'),
       flick('music.lyrics', 'Lyrics', 'Asks lrclib.net for the words, only while they are open'),

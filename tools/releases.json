@@ -1,4 +1,8 @@
 {
+  "1.22.0": [
+    { "after": "A stopwatch, to see how much time really goes into your work", "picture": "loop-stopwatch.webp", "alt": "The page with the apps has 42m at its upper edge. A tap, and the stopwatch fills the screen: 42 minutes and 5 seconds for Write the wall text. Finish, and the page says 42m kept, with 3h 17m for today and seven bars" },
+    { "after": "A stopwatch, to see how much time really goes into your work", "picture": "stopwatch.webp", "alt": "Before it runs: a big green Start, the names Writing, Study and Client work, the tasks of today, and beside them 2h 35m for today with seven bars" }
+  ],
   "1.21.0": [
     { "after": "Notifications of your apps on the phone", "picture": "loop-notices.webp", "alt": "A pill says that Maria wrote in Slack. A tap opens it, and her message can be read. A swipe takes it away" }
   ],

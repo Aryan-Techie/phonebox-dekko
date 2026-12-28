@@ -2,11 +2,11 @@
 import { shine, working } from './live.js';
 
 const sections = [...document.querySelectorAll('.tour section, .tour header')];
-let mac = null, demo = null, now = null, waiting = 0, themes = 0;
+let mac = null, demo = null, now = null, waiting = 0, themes = 0, starting = 0;
 
 /** The pages do not hear it while they still load, so the phone is told, too. */
 function turn(page) { mac.turn(page); demo.show(page); }
-const LIGHT = { live: '#ff5d50', music: '#ff8a5c', controls: '#c9ced6', standby: '#9fb0ff', tasks: '#8fd3a4', agents: '#c4b1f5', popups: '#f2a7b5', commands: '#86cdbf' };
+const LIGHT = { live: '#ff5d50', music: '#ff8a5c', controls: '#c9ced6', standby: '#9fb0ff', tasks: '#8fd3a4', stopwatch: '#8fd3a4', agents: '#c4b1f5', popups: '#f2a7b5', commands: '#86cdbf' };
 const SHOW = {
   top() { turn('shortcuts'); },
   shortcuts() { turn('shortcuts'); },
@@ -14,6 +14,7 @@ const SHOW = {
   live() { turn('shortcuts'); mac.call(true); },
   music() { turn('music'); mac.run('lyrics', 1); },
   tasks() { turn('tasks'); },
+  stopwatch() { turn('stopwatch'); starting = setTimeout(() => mac.run('stopwatch-start', 2), 1800); },
   agents() { turn('agents'); },
   controls() { mac.turn('controls'); },
   standby() { mac.lock(true); },
@@ -32,6 +33,7 @@ const TIDY = {
   live() { mac.call(false); },
   music() { mac.run('lyrics', 0); },
   standby() { mac.lock(false); },
+  stopwatch() { clearTimeout(starting); if (mac.watch.state !== 'idle') mac.changeWatch('finish'); },
   themes() { clearInterval(themes); mac.push('theme', false); },
 };
 function show(name) {

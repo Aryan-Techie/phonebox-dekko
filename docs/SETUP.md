@@ -221,6 +221,34 @@ The page has what is due today or earlier on the left and what has no date on th
 
 **On a Mac,** if the notes are in Documents, on the Desktop or in iCloud Drive, macOS asks before a program may read them: for `python3`, and perhaps once more for PhoneBox at the first tick. Notes that are in iCloud only, and not on the Mac, are passed over.
 
+## Stopwatch
+
+Switch it on in `dekko settings`, under *Stopwatch*, or here:
+
+```json
+"stopwatch": { "enabled": true, "names": ["Writing", "Study"] }
+```
+
+Press *Start* when you sit down to work. Then the page has only the time, what it is for, *Pause* and *Finish*. On every other page the time hangs small at the upper edge, and a tap on it leads back. While nothing runs you see today's total and the last seven days. Tap the bars, and they say where the time went, by name.
+
+You can start it for nothing at all, for a name of your own, or for a task of today if the [Tasks page](#tasks) is on. New tasks go where yours are, not onto the phone. `names` holds up to twelve.
+
+**What counts.** The time from *Start* to *Finish*, without the pauses.
+
+- **The computer is locked or sleeps:** it pauses by itself. If you are back within 30 minutes, it goes on by itself. If you come later, the session ended when you left.
+- **You do not touch the computer:** it goes on, because reading on paper is work too. Only after three hours without a touch does it end, and then at the last touch.
+- **You press *Start* or *Go on* on the phone while the computer is locked:** it runs until the next time you lock it.
+- Less than a minute is not kept. After *Finish* there is *Undo* for a few seconds.
+
+**What the phone shows.** As long as a session is open, the phone stays on this page. From other pages PhoneBox goes back to its first one after a while. Two things still come first:
+
+- **At night,** from 00:30 to 07:30, PhoneBox puts its own dim clock over every page. The stopwatch counts on behind it, and a tap shows it. The hours are in PhoneBox's settings.
+- **When music starts,** the phone goes to Music, with the small time on it. If it should not, switch off *Open when music starts* in `dekko settings`.
+
+**Where the times are.** In `~/.config/dekko/stopwatch.csv`, on Windows `%APPDATA%\Dekko\stopwatch.csv`, and nowhere else. Only you can read it. Each stretch without a pause is a line: from, to, minutes, name. A stretch over midnight has two. Numbers, Excel and LibreOffice open it. If Excel puts everything into the first column, as it does in countries that write 1,5 instead of 1.5, use *Data > From Text/CSV*. To take out a wrong line, use a text editor: Excel can write the dates in another way when it saves, and Dekko passes over lines it cannot read. Uninstalling leaves the file where it is.
+
+**From the keyboard.** On a Mac, *Stopwatch: Start, Pause or Go On* is one of the [Raycast scripts](FEATURES.md#and-from-the-keyboard). On Linux, give this a key: `python3 ~/.local/share/dekko/lib/dekko_stopwatch.py toggle`.
+
 ## AI agents
 
 Switch the page on in `dekko settings`, under *AI agents*, or with `"agents": { "enabled": true }`. There is nothing to connect: PhoneBox sees the sessions of Claude Code, Codex and others on your computer, and reads the limits of your accounts from where those programs keep them.
@@ -275,7 +303,7 @@ Dekko adds pages, shortcuts and rules to PhoneBox, all with ids that start with 
 dekko status      # what is installed and running
 dekko update      # says what is new, and brings it after your yes
 dekko rollback    # goes back to the version before
-dekko uninstall   # takes it out of PhoneBox and off your computer; keeps your config, icons, token and backups
+dekko uninstall   # takes it out of PhoneBox and off your computer; keeps your config, icons, token, backups and the times of the stopwatch
 ```
 
 Dekko never updates itself. It takes only releases that are signed with its key, and if a new one does not install, the one from before comes back. It can tell you about new versions on its settings page, if you switch that on: [docs/UPDATING.md](UPDATING.md).

@@ -24,7 +24,7 @@ The phone sends the id of a shortcut and at most one number. Never a command, a 
 
 | | |
 |---|---|
-| `pages/` | The six pages. `shared/` is what they have in common |
+| `pages/` | The seven pages. `shared/` is what they have in common |
 | `src/dekko/pages.py` | Puts the files of a page together, in order. No bundler, no framework |
 | `src/dekko/config.py` | Reads and checks `config.json` |
 | `src/dekko/settings.py` | What Dekko adds to PhoneBox's settings. Plain functions from old settings to new ones |
@@ -34,6 +34,7 @@ The phone sends the id of a shortcut and at most one number. Never a command, a 
 | `src/dekko/dashboard.py`, `dashboard/` | `./dekko settings`: a small server for this computer only, and its page. The preview is the demo with your settings |
 | `src/dekko/computer.py`, `mac.py`, `linux.py`, `windows.py` | What is different between them: which tools, how they are built and started. All have the same functions |
 | `src/dekko/tasks.py`, `notes.py` | Tasks from Todoist, or from Markdown and `todo.txt` files. They run on the computer by themselves, so they import nothing else of Dekko. Taps on reminders are handed on to `mac/reminders` |
+| `src/dekko/stopwatch.py` | The stopwatch: what counts, the file with the times, and a look every ten seconds whether the computer is locked. On its own as well, with a little help from `tasks.py` |
 | `mac/helper/` | `dekko-mac`: what taps do, and the watcher |
 | `helper/dekko_helper/` | The same in Python, with calendars and the desktop's colours. What Linux and Windows share is in the folder itself, the rest in `linux/` and `windows/` |
 | `install.sh`, `install.ps1` | Get Dekko, on Windows with a Python of its own |
@@ -67,6 +68,7 @@ PhoneBox keeps the page on screen and its neighbours alive. So:
 | `dekko-cover` | The cover as a square JPEG in a data address, below PhoneBox's 64 KB limit |
 | `dekko-tasks` | `{ today: [...], inbox: [...] }`, with Todoist also `projects` to choose from, and `project` if one is shown instead of the inbox |
 | `dekko-tasks-split` | What Today gets of the page, in percent: 28 to 72. Nothing is there until somebody moved the bar |
+| `dekko-stopwatch` | `{ state, name, since, before, day, days, names, undo }`: what runs, since when and how long before that, and the minutes of the last seven days. The phone counts on from there by itself |
 | `dekko-meetings` | `{ calendars: [...], events: [...] }` |
 | `dekko-live` | `{ microphone: ["zoom.us"], camera, muted, canMute }`: what is in use |
 | `dekko-away`, `dekko-dark` | `true` when nobody has been there for a while. Two more rules: Standby, and PhoneBox's night screen |
@@ -105,6 +107,16 @@ GNOME neither answers nor takes scripts. Its extension Window Calls gives the li
 Whatever is asked, over the network or on the computer itself, has a deadline for the whole answer and a largest size: `Agent.load` in Swift, `whole` in Python. A timeout alone is not enough, because it starts anew with every byte that comes.
 
 On Windows it is told when another window comes to the front, when the screens go off, and when Windows writes down that an app took the microphone or camera or that a sound output came. Every 2 s it asks PhoneBox for the song, and Windows whether the screen is locked, whether it is light or dark and how long nobody has touched the computer. There are no libraries for this: `api.py` calls Windows and its COM objects through Python's `ctypes`. Windows has nothing without an administrator that starts a program again when it fails, so `keeper.py` does; it starts at sign-in.
+
+## The stopwatch
+
+The computer keeps the time and the phone only shows it. So nothing is lost when the phone reloads, sleeps or is not there at all. A tap starts `stopwatch.py` for a moment, which changes `state/stopwatch.json`, writes finished sessions into the file with the times, and pushes `dekko-stopwatch`. The same program runs as a service and looks every ten seconds, but only while something runs.
+
+The rules are plain functions that get the time and know no files, so the tests can let a night pass in a moment. That the computer slept is seen without asking the system for its events: every system has a clock that stands still while it does, and the service compares it with the time of day. A service that was stopped or updated in between has therefore missed nothing.
+
+Whether somebody is there is asked where the answer is sure: on a Mac and on Windows the system, on Linux first Hyprland and the desktop's own word for it (`linux/idle.py`), then logind. Omarchy's lock is a part of its own shell, and logind never hears of that one.
+
+PhoneBox turns to its first page after 90 seconds without a touch. So that a running time stays on the phone, the page sends what PhoneBox's bridge sends for a touch, every five seconds and only while a session is open. PhoneBox counts it only from the page on the screen.
 
 ## Notifications of other apps
 

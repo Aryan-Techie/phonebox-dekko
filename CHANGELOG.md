@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.22.0 (2026-12-29)
+
+- **A stopwatch, to see how much time really goes into your work.** Press *Start* when you sit down. The page then has only the time, and on every other page it hangs small at the upper edge. Start it for nothing at all, for a task of today, or for a name of your own, such as Writing. It pauses while the computer is locked or asleep, and goes on when you are back. After that you see today's total and the last seven days. The times are in a file on your computer and nowhere else. Off until you turn it on in `dekko settings`: [Stopwatch](docs/SETUP.md#stopwatch)
+- **Two more scripts for Raycast** on a Mac: one shows the stopwatch on the phone, the other starts it, pauses it and lets it go on
+
 ## 1.21.0 (2026-12-29)
 
 - **Notifications of your apps on the phone,** on Windows and Linux. What Slack, Telegram or another app says comes up on the phone as well. You choose the apps, and how much shows: only the app, its title with the text after a tap, or everything at once. Off until you turn it on in `dekko settings`, and silent while the computer is locked or on Do Not Disturb: [Notifications of your apps](docs/CONFIGURATION.md#notifications-of-your-apps)

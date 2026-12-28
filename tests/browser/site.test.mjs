@@ -466,8 +466,12 @@ describe('The website', { concurrency: 3 }, () => {
     await until('mac.live.microphone', ['Meet']);
     await read('tasks');
     await until('page', 'tasks');
+    await read('stopwatch');
+    await until('page', 'stopwatch');
+    await until('mac.watch.state', 'running');
     await read('standby');
     await until('mac.locked', true);
+    await until('mac.watch.state', 'idle');
     await read('themes');
     await until('mac.locked', false);
     await end();

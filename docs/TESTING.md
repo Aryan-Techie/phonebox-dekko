@@ -1,6 +1,6 @@
 # What was tested
 
-Dekko says only what was tried. This is the state of version 1.21.0.
+Dekko says only what was tried. This is the state of version 1.22.0.
 
 ## Tested by the test suite
 
@@ -16,6 +16,7 @@ Dekko says only what was tried. This is the state of version 1.21.0.
 | The bar between the lists | Its size went through a real PhoneBox 0.13 on Linux and was still there after PhoneBox had been restarted. Dragging it was tried in browsers, not yet on a real phone |
 | Tasks from notes | Against files made for it: what counts as a task, daily notes, filters, dates, priorities, repeats, and that a change touches one line and nothing else. The marks were compared with the source code of Obsidian's Tasks plugin. In Obsidian itself nobody has tried it yet |
 | Tasks from Reminders | With reminders the test makes up: what is shown, moves, priorities, alarms and time zones |
+| The stopwatch | Its sums, with whole days made up for it: pauses, midnight, a short lock and a long one, sleep, a clock that is set back, and nobody there for three hours. Its file, when another program holds it, has written it anew or left nonsense in it. The page and the small time, in a browser: starting, pausing, finishing and taking that back, an answer that never comes, and that the phone stays on the page while a session is open. A Mac of GitHub's locks its screen for real, and Dekko has to notice |
 | The Mac programs | They build without warnings. The helper reads icons, sends its values to the stand-in, and runs and stops commands |
 | The Linux programs | Against stand-ins for Hyprland, the sound server and the desktop's tools: opening, showing, closing, sound, locking, themes, meetings, commands, and that the watcher hears of changes and asks for little |
 | Recording on Windows | A film from tap to tap: that it has a picture and a sound track of the same length, 30 pictures a second and none out of order, and that uninstalling saves one that runs. Where the Windows it runs on has no screen or no encoder, this is left out and says so |
@@ -45,6 +46,8 @@ Dekko says only what was tried. This is the state of version 1.21.0.
 Yours is missing? [Say how it went](https://github.com/Aryan-Techie/phonebox-dekko/issues), also when it went well.
 
 ## Tried by hand
+
+Version 1.22.0, the stopwatch. On the Linux laptop with the real PhoneBox 0.13.5 and its panel in a browser, in a Hyprland 0.57 of its own: a tap on a name started it after 0.2 seconds, and after 68 seconds the page said 1:08. The screen was locked the way Omarchy's own shell does it. Dekko noticed after 3 to 5 seconds, and once it was open again the time went on without the 20 seconds in between. *Finish* put a line into the file, *Undo* took it out, and the command for the keyboard paused it and let it go on. Untouched for two minutes, the panel stayed on the stopwatch; with nothing running, PhoneBox went back to its first page as always. With one minute in place of the three hours, a session nobody came back to ended at the last key that was pressed. On Windows 11 in a virtual machine with PhoneBox 0.13.6: the same taps, and the lock of Windows itself, noticed after 1 to 5 seconds and over 2 seconds after the password. A file held open by another program got its line within a minute of being free. LibreOffice 26.8 shows the file in four columns, with the minutes as numbers. Not tried: a real phone, a computer that really sleeps on Windows and Linux, Numbers, and Excel.
 
 Version 1.21.0, notifications of apps. On the Linux laptop, on the desktop's own message bus: one from `notify-send` was heard. Then with an installed Dekko, the real PhoneBox 0.13.5 and its panel in a browser on the same laptop, on a bus of its own: two messages of an app that was picked came up, the code from a bank that was not picked did not, and one made of nonsense stopped nothing. Since PhoneBox only counts a paired phone, the watcher was told that one was there. 30 popups in a row were each sent and taken back at once: all 30 came up, and in more than 4,000 looks at PhoneBox's `data.json` none of their words was found in it. On Windows 11 in a virtual machine, with real notifications and the sending written down instead of sent: a new one was found once, what was there before and what came during a pause was left out, and nothing went out while Do Not Disturb was on. Asking Windows takes 22 ms every two seconds there. Not tried: a real phone, real messengers, a locked computer, a complete KDE or GNOME desktop, and the question Windows asks where nobody has decided yet.
 
