@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.21.0 (2026-12-28)
+## 1.21.0 (2026-12-29)
 
 - **Notifications of your apps on the phone,** on Windows and Linux. What Slack, Telegram or another app says comes up on the phone as well. You choose the apps, and how much shows: only the app, its title with the text after a tap, or everything at once. Off until you turn it on in `dekko settings`, and silent while the computer is locked or on Do Not Disturb: [Notifications of your apps](docs/CONFIGURATION.md#notifications-of-your-apps)
 

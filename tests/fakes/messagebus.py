@@ -60,4 +60,8 @@ class FakeBus:
     def close(self):
         self.link.close()
         for link in list(self.links.values()):
+            try:
+                link.shutdown(socket.SHUT_RDWR)      # on Linux a close alone does nothing while another thread reads from it
+            except OSError:      # its other end was faster
+                continue
             link.close()
