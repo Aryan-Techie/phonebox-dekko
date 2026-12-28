@@ -4,10 +4,10 @@ description: Stream Deck, its phone app, Touch Portal, Macro Deck, Deckboard, Co
 short: Eight ways to get keys that do things, with prices, and an honest word on when to buy the real one.
 answer: If you want keys that click, buy a Stream Deck. If you want keys that open things, and a phone lies in your drawer, you need not buy anything. Here is what the phone can do, with which app, and what it costs.
 date: 2026-12-25
-updated: 2026-12-26
+updated: 2026-12-28
 order: 4
 shows: keys
-next: now-playing plugged-in second-monitor
+next: macro-pad now-playing plugged-in
 ---
 ## What you would pay
 
@@ -34,7 +34,7 @@ Open source are Macro Deck’s desktop part, Companion, Nookdeck, PhoneBox and D
 
 - **You stream or run a show.** Buy the real thing, or take Companion, which is made for studios and stages.
 - **You are on Windows.** Macro Deck and [PhoneBox](/guides/phonebox/) are free and have the longest lists of things they can do. [Dekko runs there too](/guides/windows/), but is new on it.
-- **You want to build your own buttons.** Touch Portal and Macro Deck are workshops. You start with an empty grid and make every key yourself. Nookdeck is a young one, best on a Mac. All three can press key combinations for you. A tile of Dekko can too, but it presses the same one whatever app is in front.
+- **You want to build your own buttons.** Touch Portal and Macro Deck are workshops. You start with an empty grid and make every key yourself. Nookdeck is a young one, best on a Mac. All three can press key combinations for you. [A tile of Dekko can too](/guides/macro-pad/), but it presses the same one whatever app is in front.
 - **You want it done.** That is what Dekko is for. It reads your apps and their icons when you install it, so the first page is there after a minute. A dot shows what is running, a second tap puts it away, and the same phone shows [the song with its lyrics](/features/#music), your tasks and a clock.
 
 ## What a phone cannot do
