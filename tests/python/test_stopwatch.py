@@ -424,6 +424,8 @@ class Taps(unittest.TestCase):
         (self.private / "stopwatch.csv").mkdir(parents=True)
         value = self.tap("finish")
         self.assertEqual((value["state"], sum(value["days"])), ("idle", 10), "it counts, although it is not in the file yet")
+        self.assertEqual(self.tap("undo")["state"], "running", "it can be taken back all the same")
+        self.tap("finish")
         (self.private / "stopwatch.csv").rmdir()
         for _ in range(2):
             self.assertEqual(sum(self.tap("sync")["days"]), 10)
