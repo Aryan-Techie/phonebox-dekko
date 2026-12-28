@@ -246,6 +246,7 @@ describe('The stopwatch', { concurrency: 3 }, () => {
     await deck.press(page, '#start');
     await deck.wait(8500);
     assert.equal(await deck.shown(), 'stopwatch', 'while it runs');
+    assert.equal(await page.locator('#popup.show').count(), 0, 'and the computer did answer');
     await deck.press(page, '#hold');
     await deck.wait(8500);
     assert.equal(await deck.shown(), 'stopwatch', 'while it stands');

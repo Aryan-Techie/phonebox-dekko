@@ -43,7 +43,7 @@ The old iPhone, iPad or Android phone in your drawer still has a good screen. De
 <a href="docs/FEATURES.md#buttons-that-do-something"><img src="docs/media/tile-commands.webp" width="362" alt="Buttons for your commands. Tapping Publish runs a command. A dot shows while it runs, then a green tick"></a>
 </p>
 
-It wears [your colours](docs/FEATURES.md#your-colours), works upright or on its side, and shows [two pages at once on a tablet](docs/FEATURES.md#on-every-phone-and-tablet). [Everything on it](docs/FEATURES.md)
+It wears [your colours](docs/FEATURES.md#your-colours), [counts the time you really work](docs/FEATURES.md#stopwatch), stands upright or lies on its side, and shows [two pages at once on a tablet](docs/FEATURES.md#on-every-phone-and-tablet). [Everything on it](docs/FEATURES.md)
 
 > “Tap to open and hold to stop feels really natural, and running my own commands from a button is my favourite part.”
 > <br>[hello_humen on Reddit](https://www.reddit.com/r/MacOS/comments/1ytve7e/comment/19upo2cfghatg/), with a tablet from the drawer and a MacBook
