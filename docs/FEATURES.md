@@ -87,7 +87,7 @@ Press *Start* when you sit down to work, and see how much time really goes into 
 
 <img src="media/stopwatch.webp" width="620" alt="Before it runs: a big green Start, the names Writing, Study and Client work, the tasks of today, and beside them 2h 35m for today with seven bars">
 
-The times are in a file on your computer that Numbers and Excel open, and nowhere else. Optional. [What counts](SETUP.md#stopwatch)
+The times are in a CSV file on your computer, for Numbers or Excel, and nowhere else. Optional. [What counts](SETUP.md#stopwatch)
 
 ## Music
 
