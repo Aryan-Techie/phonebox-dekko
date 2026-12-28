@@ -1,4 +1,7 @@
 {
+  "1.19.1": [
+    { "after": "How warm the processor is", "picture": "controls.webp", "alt": "The Controls page: volume, sound output, six buttons and four rings. Under the second one stands CPU and its temperature" }
+  ],
   "1.19.0": [
     { "after": "More pages of tiles", "picture": "loop-pages.webp", "alt": "A thumb swipes from the apps to a page of tiles for editing and on to one for servers. The dock stays, and a tap on Tests runs them" },
     { "after": "The phone speaks Brazilian Portuguese", "picture": "portuguese.webp", "alt": "Tasks, Agents, Controls and Standby with Portuguese words: Hoje, Entrada, Precisa de você, Saída de som, A seguir" }
