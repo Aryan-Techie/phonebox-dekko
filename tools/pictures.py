@@ -3,7 +3,7 @@ tools/pictures.json, and the icons this computer has for them. Icons and covers 
 pictures only and not in this repository. The folder DEKKO_ICONS holds one for each website, by name, and the cover in
 covers/. Without them a drawn tile is shown, and the demo's own songs.
 
-python3 tools/pictures.py FILE [--notes: the tasks are from a folder of notes] [--kde or --gnome: the apps of such a desktop,
+python3 tools/pictures.py FILE [--notes: the tasks are from a folder of notes] [--pages: with further pages of tiles] [--kde or --gnome: the apps of such a desktop,
 their icons in DEKKO_ICONS/kde/ or DEKKO_ICONS/gnome/]"""
 import json
 import os
@@ -17,7 +17,9 @@ from dekko import config, demo, icons  # noqa: E402
 from dekko.computer import computer  # noqa: E402
 
 own = json.loads((ROOT / "tools/pictures.json").read_text(encoding="utf-8"))
-song, desktops = own.pop("song"), own.pop("desktops")
+song, desktops, more = own.pop("song"), own.pop("desktops"), own.pop("more")
+if "--pages" in sys.argv:
+    own["shortcuts"]["more"] = more
 desktop = next((name for name in desktops if f"--{name}" in sys.argv), None)
 if desktop:
     own["shortcuts"] = {part: [{"name": name, "url": f"https://{name.lower().replace(' ', '-')}.example.com"} for name in names] for part, names in desktops[desktop].items()}

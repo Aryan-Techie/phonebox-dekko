@@ -124,6 +124,22 @@ const SCENES = {
     await d.touch(page, '.app[data-id="whatsapp"]', 650);
     await d.rest(1100);
   } },
+  // with pages of tiles that no other picture has
+  pages: { page: 'shortcuts', line: 'A page of tiles for every job', more: '--pages', async play(d) {
+    await d.rest(900);
+    await d.slide([600, 170], [330, 174]);
+    await d.rest(1100);
+    await d.touch(await d.frame('more-editing'), '.app[data-id="cut"]');
+    await d.rest(900);
+    await d.slide([600, 170], [330, 174]);
+    await d.rest(900);
+    await d.touch(await d.frame('more-servers'), '.app[data-id="tests"]');
+    await d.rest(3300);
+    await d.slide([176, 170], [440, 173]);
+    await d.rest(700);
+    await d.slide([176, 170], [440, 173]);
+    await d.rest(700);
+  } },
   layers: { page: 'shortcuts', line: 'Down for controls, up for Standby', async play(d) {
     await d.rest(500);
     await d.slide([462, 70], [464, 270], 380);
@@ -731,7 +747,7 @@ await each(wants(Object.keys(MIXES)), 1, (name) => mix(browser, name));
 await browser.close();
 // a browser of its own per film, and only two at once: more would stutter
 const films = wants(Object.keys(SCENES)), stutters = [];
-await each(films, 2, async (name) => {
+const film = async (name) => {
   for (let take = 1; ; take++) {
     const own = await openBrowser({ flat: true });
     try {
@@ -739,7 +755,13 @@ await each(films, 2, async (name) => {
     } finally { await own.close(); }
     if (take === 4) return stutters.push(name);
   }
-});
+};
+await each(films.filter((name) => !SCENES[name].more), 2, film);
+for (const name of films.filter((one) => SCENES[one].more)) {
+  buildPictures(SCENES[name].more);
+  await film(name);
+  buildPictures();
+}
 films.filter((name) => name !== 'desk' && !stutters.includes(name)).forEach((name) => loop(name));
 if (wants(['desk']).length) {
   const own = await openBrowser({ flat: true });

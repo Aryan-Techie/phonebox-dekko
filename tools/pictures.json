@@ -29,6 +29,24 @@
       { "name": "Calendar", "app": "Calendar" }
     ]
   },
+  "more": [
+    { "name": "Editing", "grid": [
+      { "name": "Play", "keys": "space", "glyph": "play", "colours": ["#59dccb", "#128f86"] },
+      { "name": "Cut", "keys": "cmd+b", "glyph": "cut", "colours": ["#ff7a6e", "#e5342b"] },
+      { "name": "Marker", "keys": "m", "glyph": "flag", "colours": ["#ffd84d", "#f0a400"] },
+      { "name": "Undo", "keys": "cmd+z", "glyph": "undo", "colours": ["#a5a5ad", "#63636b"] },
+      { "name": "Copy", "keys": "cmd+c", "glyph": "copy", "colours": ["#52b6ff", "#1a6ff0"] },
+      { "name": "Save", "keys": "cmd+s", "glyph": "save", "colours": ["#5ee07b", "#1fb141"] },
+      { "name": "Export", "keys": "cmd+e", "glyph": "rocket", "colours": ["#c78bff", "#7a35d9"] },
+      { "name": "Redo", "keys": "cmd+shift+z", "glyph": "redo", "colours": ["#a5a5ad", "#63636b"] }
+    ] },
+    { "name": "Servers", "grid": [
+      { "name": "Website", "run": "npm run dev", "glyph": "globe", "colours": ["#6aa8ff", "#2257d8"] },
+      { "name": "Database", "run": "docker compose up db", "glyph": "server", "colours": ["#5ed6a4", "#159362"] },
+      { "name": "Tests", "run": "npm test", "glyph": "done", "colours": ["#ffb066", "#ee6a1f"] },
+      { "name": "Backup", "run": "./backup.sh", "glyph": "cloud", "colours": ["#8b7bff", "#4a35d6"] }
+    ] }
+  ],
   "desktops": {
     "kde": {
       "grid": ["Firefox", "Dolphin", "Kate", "Konsole", "Okular", "Krita", "Kdenlive", "GIMP", "Gwenview", "Elisa"],

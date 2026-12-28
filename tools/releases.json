@@ -1,4 +1,7 @@
 {
+  "1.19.0": [
+    { "after": "More pages of tiles", "picture": "loop-pages.webp", "alt": "A thumb swipes from the apps to a page of tiles for editing and on to one for servers. The dock stays, and a tap on Tests runs them" }
+  ],
   "1.18.0": [
     { "after": "Tiles that press keys", "picture": "settings-keys.webp", "alt": "The settings of one tile: its name Save, its keys cmd+s and a button Press them" },
     { "after": "Tiles that press keys", "picture": "keys.webp", "alt": "A page of tiles for Ableton Live: Play, Record, Click, Loop, Quantize, Split and more, with Undo, Redo, Save and Export below" }

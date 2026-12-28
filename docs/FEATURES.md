@@ -23,6 +23,10 @@ Your apps and websites, with their own icons, read from your computer when you i
 
 A tile can run a command of yours, a shortcut from Apple's Shortcuts app, open a folder or [press keys](CONFIGURATION.md#keys) in the app you are working in: save, undo, mute the call. Publish your site, start your dev server, turn the lights on. You see a dot while it runs and a tick or a cross at the end. Hold to stop it.
 
+<img src="media/loop-pages.webp" width="620" alt="A thumb swipes from the apps to a page of tiles for editing and on to one for servers. The dock stays">
+
+Full? Add up to four more pages of tiles, one for each job. The dock stays, and dots show where you are.
+
 ## Your colours
 
 <img src="media/loop-themes.webp" width="620" alt="The page changes from black to Tokyo Night, Gruvbox, Rosé Pine and Latte">

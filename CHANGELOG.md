@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.19.0 (2026-12-28)
+
+- **More pages of tiles.** Up to four beside the first, each with a name and up to twelve tiles: one for editing, one for your servers. A swipe goes from one to the next, small dots show where you are, and the dock of the first page stays, as on the home screen of a phone. A page can have its own dock too, or none. *Add a page* in `dekko settings`, then drop a tile on the page's name to move it there. They lie between Shortcuts and Music, and the hotkeys for the next and the previous page go through them: [More pages of tiles](docs/CONFIGURATION.md#more-pages-of-tiles)
+- One, two or three tiles in a row now stand in the middle of the screen instead of on the left
+
 ## 1.18.0 (2026-12-28)
 
 - **Tiles that press keys.** Save, undo, mute the call, whatever your app has a shortcut for: *Keys* in `dekko settings`, then press the combination on your keyboard, or type it, such as `cmd+s`. With commas several are pressed one after another. They go to the app you are working in, on a Mac, Windows and Linux. PhoneBox presses them, so on a Mac you switch it on once under Accessibility, and Linux needs `xdotool`, `wtype` or `ydotool`: [Keys](docs/CONFIGURATION.md#keys). [A page for Ableton Live](examples/decks/ableton.json) is ready to copy. Asked for on Reddit by somebody who makes music with it

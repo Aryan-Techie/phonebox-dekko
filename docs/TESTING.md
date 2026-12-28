@@ -1,6 +1,6 @@
 # What was tested
 
-Dekko says only what was tried. This is the state of version 1.18.0.
+Dekko says only what was tried. This is the state of version 1.19.0.
 
 ## Tested by the test suite
 
@@ -45,6 +45,8 @@ Dekko says only what was tried. This is the state of version 1.18.0.
 Yours is missing? [Say how it went](https://github.com/Aryan-Techie/phonebox-dekko/issues), also when it went well.
 
 ## Tried by hand
+
+Version 1.19.0, more pages of tiles. With the real PhoneBox 0.13 on the Linux laptop and its panel in a browser, in a home folder of its own: two further pages installed, swiped through from Shortcuts to Music, a tile on the second one tapped, and its command ran and showed its tick. Then one page fewer, none, and uninstalled: PhoneBox had its own pages back in the same order each time. Not on a real phone.
 
 Version 1.18.0, tiles that press keys. In a separate Sway desktop on the Linux laptop, with the real PhoneBox 0.13 and `wtype`, and a terminal that wrote down what it got: Ctrl+Shift+S, then Alt+A and F5 from one tile and in this order, then Ctrl+comma, each exactly as set. Not tried: the press itself on a Mac, on Windows, on X11, on KDE and on GNOME. PhoneBox does it, the same way as for its own keys.
 
