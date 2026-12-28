@@ -218,7 +218,7 @@ function skyPicture(name) {
   holder.innerHTML = '<svg class="sky" viewBox="0 0 24 24" fill="none">' + SKY[name] + '</svg>';
   return holder.content.firstChild;
 }
-const degrees = (value) => Math.round(value) + '°';
+const degrees = (celsius) => temperature(celsius, CONFIG.fahrenheit);
 
 panel.on('weather', (value) => {
   const data = value && (value.current ? value : value.data);

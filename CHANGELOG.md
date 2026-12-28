@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.19.1 (2026-12-28)
+
+- **Weather in Fahrenheit.** If you chose Fahrenheit in PhoneBox, the clock's weather still said Celsius. It now follows PhoneBox's setting. Changed it there later? Press *Apply* in `dekko settings` once
+- **How warm the processor is,** under its ring on the Controls page, where PhoneBox can read it. On a Mac that takes Apple silicon and macOS 14
+
 ## 1.19.0 (2026-12-28)
 
 - **More pages of tiles.** Up to four beside the first, each with a name and up to twelve tiles: one for editing, one for your servers. A swipe goes from one to the next, small dots show where you are, and the dock of the first page stays, as on the home screen of a phone. A page can have its own dock too, or none. *Add a page* in `dekko settings`, then drop a tile on the page's name to move it there. They lie between Shortcuts and Music, and the hotkeys for the next and the previous page go through them: [More pages of tiles](docs/CONFIGURATION.md#more-pages-of-tiles)

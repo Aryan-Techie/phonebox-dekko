@@ -78,8 +78,10 @@ def themes():
 
 
 def read(name):
-    """Scripts without the lines that only explain them: PhoneBox keeps every page in its settings, and saves those often."""
+    """Scripts and style sheets without what only explains them: PhoneBox keeps every page in its settings, and saves those often."""
     text = (PAGES_DIR / name).read_text(encoding="utf-8")
+    if name.endswith(".css"):
+        return re.sub(r"[ \t]*/\*.*?\*/|^[ \t]+", "", text, flags=re.M | re.S)
     return re.sub(r"^[ \t]*(//.*|/\*\*([^*]|\*(?!/))*\*/)\n", "", text, flags=re.M) if name.endswith(".js") else text
 
 
@@ -148,8 +150,9 @@ def build_page(name, settings, layers=None, font=None, head="", said={}):
     return f"{head}<style>\n{css}</style>\n{markup(body, said)}<script>\n(() => {{\n'use strict';\n{code}\n}})();\n</script>\n"
 
 
-def build_pages(config, apps, font=None, head=""):
-    """All PhoneBox pages: {name: html}. `apps` is what icons.pictures gives: the tiles of every page with ready pictures."""
+def build_pages(config, apps, font=None, head="", fahrenheit={}):
+    """All PhoneBox pages: {name: html}. `apps` is what icons.pictures gives: the tiles of every page with ready pictures.
+    `fahrenheit` is what settings.fahrenheit gives."""
     font, said = font or font_css(config["font"]), words(config["locale"])
     shared = {
         "clock24": config["clock"] == "24h",
@@ -170,8 +173,8 @@ def build_pages(config, apps, font=None, head=""):
         "tasks": {**shared, "source": tasks_source(config["tasks"], said)},
         "music": {**shared, "beside": "tasks" if beside and with_tasks else None, "lyrics": config["music"]["lyrics"]},
         "agents": {**shared, **{key: config["agents"][key] for key in ("show", "count", "clear", "hide")}},
-        "controls": {**shared, "hiddenControls": hidden_controls(config)},
-        "standby": {**shared, "meetings": config["meetings"]["enabled"], "quotes": quotes(config)},
+        "controls": {**shared, "hiddenControls": hidden_controls(config), "fahrenheit": fahrenheit.get("sensors", False)},
+        "standby": {**shared, "meetings": config["meetings"]["enabled"], "quotes": quotes(config), "fahrenheit": fahrenheit.get("weather", False)},
     }
     options.update({MORE + page["id"]: {**shared, "grid": page["grid"], "dock": apps["dock"] if page["dock"] is None else page["dock"], "widest": widest} for page in apps["more"]})
     with_agents = config["agents"]["enabled"]

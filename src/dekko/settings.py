@@ -45,6 +45,13 @@ def wanted(config, pages):
     }
 
 
+def fahrenheit(settings):
+    """What the owner chose in PhoneBox, which always sends Celsius: {"weather": bool, "sensors": bool}."""
+    weather = (settings.get("weather") or {}).get("unit") == "fahrenheit"
+    sensors = (settings.get("display") or {}).get("sensorTemperatureUnit")      # "weather": the same as there
+    return {"weather": weather, "sensors": sensors == "fahrenheit" if sensors in ("celsius", "fahrenheit") else weather}
+
+
 def _page(name, title, html):
     title, icon = title
     return {

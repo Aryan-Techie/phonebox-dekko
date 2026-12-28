@@ -44,6 +44,9 @@ function setText(node, text) {
   if (node.textContent !== String(text)) node.textContent = text;
 }
 
+/** PhoneBox sends every temperature in Celsius. In which unit it is shown was chosen there. */
+const temperature = (celsius, fahrenheit) => Math.round(fahrenheit ? celsius * 9 / 5 + 32 : celsius) + '°';
+
 /** Fills a bar up to `part`, from 0 to 1. In steps of a thousandth: a phone draws the screen anew for every move, also for one nobody can see. */
 function fill(node, part) {
   const scale = 'scaleX(' + Math.round(clamp(part, 0, 1) * 1000) / 1000 + ')';

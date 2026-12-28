@@ -128,7 +128,7 @@ const mac = {
       media: { app: 'Music', title, artist, album, durMs, posMs: this.now(), playing: this.playing, canSeek: true, artId: this.song + 1 },
       audio: { volume: this.volume, muted: this.muted, canControl: true },
       pc: {
-        cpu: wave(37, 9, 34), ramUsedGb: wave(120, 13.2, 14.6), ramTotalGb: 24, netDownBps: wave(23, 2e5, 6.4e6), netUpBps: wave(17, 4e4, 5e5, 1),
+        cpu: wave(37, 9, 34), cpuTemp: wave(61, 46, 53), ramUsedGb: wave(120, 13.2, 14.6), ramTotalGb: 24, netDownBps: wave(23, 2e5, 6.4e6), netUpBps: wave(17, 4e4, 5e5, 1),
         battery: { percent: 86, status: 'battery' }, disks: [{ name: '/', usedGb: 292, totalGb: 494, isSystem: true }],
       },
     };

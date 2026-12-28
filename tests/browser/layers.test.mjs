@@ -110,6 +110,13 @@ describe('Mac controls and Standby', { concurrency: 3 }, () => {
     assert.ok(page);
   }));
 
+  it('says how warm the processor is, where the computer knows it', at({}, async (deck) => {
+    const page = await open(deck, 'controls'), label = page.locator('#ring-cpu span');
+    await until(async () => /^CPU (4[6-9]|5\d|6[01])°$/.test(await label.innerText()), 'the temperature under the ring');
+    await deck.tab.evaluate(() => { const { mac } = window.demo, tell = mac.onChange; mac.onChange = function (kind) { if (kind === 'state') delete this.data.state.pc.cpuTemp; tell.call(this, kind); }; });
+    await until(async () => (await label.innerText()) === 'CPU', 'no temperature where nobody knows it');
+  }));
+
   it('Standby shows the clock, the weather, meetings and the song', at({}, async (deck) => {
     const standby = await open(deck, 'standby');
     assert.match(await standby.locator('#time').innerText(), /^\d{1,2}:\d\d$/);

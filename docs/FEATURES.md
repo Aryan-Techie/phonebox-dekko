@@ -39,7 +39,7 @@ Black by default. Or Tokyo Night, Catppuccin, Gruvbox, Nord, Rosé Pine, Everfor
 
 <img src="media/loop-layers.webp" width="620" alt="Swiping down shows the controls, swiping up shows Standby">
 
-Swipe down: volume, sound output, battery, processor, memory, storage and network, Do Not Disturb, screenshot, screen recording, lock, screens off and sleep. Hold *Screenshot* for the folder, hold *Lock* for the screen saver.
+Swipe down: volume, sound output, battery, processor and how warm it is, memory, storage and network, Do Not Disturb, screenshot, screen recording, lock, screens off and sleep. Hold *Screenshot* for the folder, hold *Lock* for the screen saver.
 
 <img src="media/loop-volume.webp" width="620" alt="The volume slider follows a finger, then the sound output changes">
 

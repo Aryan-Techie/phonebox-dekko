@@ -5,6 +5,7 @@ import json
 import os
 import platform
 import plistlib
+import re
 import stat
 import time
 import unittest
@@ -51,6 +52,18 @@ class Install(unittest.TestCase):
         self.assertEqual([rule["id"] for rule in now["rules"]], ["night", "dekko-locked", "dekko-music", "dekko-away", "dekko-dark"])
         self.assertEqual([place.name for place in home.agents.iterdir()], ["io.github.aryan-techie.dekko.watcher.plist"])
         self.assertIn("bootstrap", home.log.read_text())
+
+    def test_temperatures_have_phoneboxs_unit(self):
+        def units():
+            self.assertEqual(home.dekko("install"), 0, home.said)
+            html = next(page for page in self.box.settings["pages"] if page["id"] == "dekko-shortcuts")["widgets"][0]["options"]["html"]
+            return re.findall(r'fahrenheit\W+(true|false)', html)      # Controls, then Standby
+        home = self.home(CONFIG)
+        self.assertEqual(units(), ["false", "false"])
+        self.box.settings["weather"] = {**(self.box.settings.get("weather") or {}), "unit": "fahrenheit"}
+        self.assertEqual(units(), ["true", "true"])
+        self.box.settings["display"] = {**(self.box.settings.get("display") or {}), "sensorTemperatureUnit": "celsius"}
+        self.assertEqual(units(), ["false", "true"])
 
     def test_phonebox_grids_leave_dekko_out(self):
         home = self.home(CONFIG)

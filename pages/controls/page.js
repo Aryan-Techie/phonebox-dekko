@@ -73,6 +73,7 @@ panel.on('state', (state) => {
   if (pc.battery) setRing('battery', pc.battery.percent, pc.battery.percent <= 20 && pc.battery.status === 'battery');
   else $('ring-battery').hidden = true;   // a desktop computer
   setRing('cpu', pc.cpu);
+  setText($('ring-cpu').querySelector('span'), say('CPU') + (Number.isFinite(pc.cpuTemp) ? ' ' + temperature(pc.cpuTemp, CONFIG.fahrenheit) : ''));   // not every computer tells
   setRing('memory', pc.ramUsedGb / pc.ramTotalGb * 100);
   const disk = (pc.disks || []).find((item) => item.isSystem) || (pc.disks || [])[0];
   if (disk) setRing('storage', disk.usedGb / disk.totalGb * 100, disk.usedGb / disk.totalGb > .92);

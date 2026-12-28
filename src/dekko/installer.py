@@ -46,9 +46,10 @@ def install(recommended=False, untested=False, dry_run=False, say=print):
     if computer.NAME == "Mac":
         say("Building the Mac tools" + ("" if computer.PROGRAM.exists() else " (the first time takes a minute)"))
     helper = computer.build_tools(chosen, dry_run)
-    built = pages.build_pages(chosen, icons.pictures(chosen, helper, say, config.ICONS_DIR))
+    pictures = icons.pictures(chosen, helper, say, config.ICONS_DIR)
 
     before, revision = box.settings()
+    built = pages.build_pages(chosen, pictures, fahrenheit=settings.fahrenheit(before))
     want = settings.wanted(chosen, built)
     after, grids = settings.keep_grids(settings.apply(before, want, state.get("items")), state.get("grids") or [])
     display_before = state.get("displayBefore") or {}
