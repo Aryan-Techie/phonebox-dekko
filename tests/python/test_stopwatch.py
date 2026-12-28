@@ -418,6 +418,8 @@ class Taps(unittest.TestCase):
         (self.home / "lib").mkdir()
         for file, name in (("tasks.py", "dekko_tasks.py"), ("notes.py", "notes.py"), ("stopwatch.py", "dekko_stopwatch.py")):      # as the installer names them
             shutil.copy(ROOT / "src/dekko" / file, self.home / "lib" / name)
+        if sys.platform != "darwin":      # there it says whether the computer is locked. On a Mac the program knows that by itself
+            shutil.copytree(ROOT / "helper/dekko_helper", self.home / "lib/dekko_helper", ignore=shutil.ignore_patterns("__pycache__"))
         self.env = {**os.environ, "HOME": str(self.home), "APPDATA": str(self.home), "LOCALAPPDATA": str(self.home), "DEKKO_HOME": str(self.home)}
         (self.home / "config.json").write_text(json.dumps({"phonebox": self.box.address, "stopwatch": {"enabled": True, "names": ["Writing", "Étude 🎹"]}}, ensure_ascii=False), encoding="utf-8")
         self.box.pushed["dekko-tasks"] = {"data": {"today": [{"n": 5, "text": "Send the [poster](https://example.com) to **Maya**"}], "inbox": [{"n": 6, "text": "Later"}]}, "at": 0}
