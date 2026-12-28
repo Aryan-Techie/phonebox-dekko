@@ -421,7 +421,20 @@ class Taps(OnLinux):
         self.assertTrue(self.computer.ran("hyprlock"))
         self.computer.helper("page", "standby")
         self.assertEqual(self.pushed("go")["to"], "standby")
+        self.assertIs(self.pushed("go").get("turn"), True, "no page of Dekko's is known to be on screen")
         self.assertIn(("POST", "/api/goto/dekko-shortcuts"), self.box.asked)
+        self.box.asked.clear()
+        self.computer.helper("shown", "41")      # Music before, Tasks now
+        self.assertEqual(self.pushed("page"), 41)
+        self.computer.helper("page", "controls")
+        self.assertEqual((self.pushed("go")["to"], self.pushed("go").get("turn")), ("controls", None), "that page does it itself")
+        self.computer.helper("shown", "10")      # a page that is not Dekko's
+        self.assertFalse([path for _, path in self.box.asked if "goto" in path])
+        self.computer.helper("page", "music")
+        self.assertIn(("POST", "/api/goto/dekko-music"), self.box.asked)
+        self.box.asked.clear()
+        self.computer.helper("page", "next")
+        self.assertFalse([path for _, path in self.box.asked if "goto" in path])
         self.computer.helper("seek", "61000")
         self.assertIn(("POST", "/api/media/seek?ms=61000"), self.box.asked)
 

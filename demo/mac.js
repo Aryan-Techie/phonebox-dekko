@@ -40,6 +40,20 @@ function firstTasks() {
   };
 }
 
+/** What Todoist has beside the inbox: [{ n, name, colour, in }], and the tasks in each. */
+const PROJECTS = [{ n: 71, name: 'Studio', colour: '#4073ff' }, { n: 72, name: 'Spring exhibition', colour: '#884dff', in: 'Studio' }, { n: 73, name: 'Home', colour: '#299438' }, { n: 74, name: 'Trip', colour: '#ff9933' }, { n: 75, name: 'Someday', colour: '#808080' }];
+function projectTasks() {
+  const task = (n, text, priority, due, more) => Object.assign({ n, text, note: '', priority, due, again: '', project: '', colour: '#808080', labels: [], child: false }, more);
+  return {
+    71: [task(31, 'Order new paper', 3, day(3)), task(32, 'Archive last year’s files', 4, null)],
+    72: [task(33, 'Write the wall text', 2, day(5)), task(34, 'Ask Theo for the ladder', 4, null, { section: 'Setting up' }), task(35, 'Measure the long wall', 3, day(1), { section: 'Setting up' }),
+      task(36, 'Mark the hooks', 4, null, { section: 'Setting up', child: true }), task(37, 'Print the invitations', 1, day(2), { section: 'Opening' }), task(38, 'Choose the music', 4, null, { section: 'Opening' })],
+    73: [task(39, 'Descale the kettle', 4, null), task(40, 'Oil the garden gate', 4, day(6))],
+    74: [task(41, 'Find the big suitcase', 4, null), task(42, 'Reserve a table by the harbour', 3, day(9))],
+    75: [],
+  };
+}
+
 function weather() {
   const hour = new Date(); hour.setMinutes(0, 0, 0);
   const hours = Array.from({ length: 24 }, (_, i) => new Date(hour.getTime() + i * 60 * MINUTE));
@@ -68,6 +82,8 @@ const mac = {
       'whatsapp', 'claude', 'youtube-music', 'vs-code', 'safari', 'todoist',
     ]);
     this.tasks = firstTasks();
+    this.boxes = Object.assign({ 0: this.tasks.inbox }, projectTasks());      // the second list, by the number of its project
+    if (!UNDATED) this.tasks.projects = PROJECTS;
     this.outputs = [{ n: 1, name: 'MacBook speakers', kind: 'laptop', on: true }, { n: 2, name: 'Studio headphones', kind: 'headphones', on: false }, { n: 3, name: 'Desk monitor', kind: 'monitor', on: false }];
     this.data.weather = weather();
     this.data.work = { sessions: [
@@ -83,6 +99,7 @@ const mac = {
       { id: 'codex', name: 'Codex', plan: 'Pro', updatedAt: Date.now(), limits: [limit('5-hour', 12, session, 4.1), limit('Weekly', 81, 7, 44)] },
     ] };
     this.data.push = {};
+    this.push('go', { to: 'shortcuts', id: 0 });      // hotkeys are in use here, so the pages say which one is on screen
     this.push('running', [...this.running]);
     this.push('locked', false);
     this.push('music', true);
@@ -152,7 +169,17 @@ const mac = {
     this.onCall(on);
   },
   onCall() {},
-  go(page) { this.push('go', { to: page, id: Date.now() }); },
+  /** A hotkey, as the helpers do it: a page of ours on the screen acts itself, and pressed again it goes back. */
+  go(page) {
+    const shown = this.data.push['dekko-page'];
+    if (page === 'next' || page === 'previous' || (shown && shown.data % 10)) return this.push('go', { to: page, id: Date.now() });
+    this.turn(page);
+  },
+  /** To this page, wherever the phone is, and to nothing above or below it. */
+  turn(page) {
+    this.push('go', { to: page, id: Date.now(), turn: true });
+    this.openPage(['controls', 'standby'].includes(page) ? 'shortcuts' : page);
+  },
   finishSession() {
     const sessions = this.data.work.sessions, busy = sessions.find((item) => item.status === 'busy');
     if (!busy) {   // the next press has one to finish again
@@ -177,6 +204,11 @@ const mac = {
 
   run(id, value) {
     const task = this.tasks.today.concat(this.tasks.inbox).find((item) => item.n === value);
+    if (id === 'shown') return this.push('page', value);
+    if (id === 'task-project') return setTimeout(() => {
+      this.tasks = Object.assign({}, this.tasks, { inbox: this.boxes[value], project: PROJECTS.find((project) => project.n === value) });
+      this.push('tasks', this.tasks);
+    }, 600);
     if (id.startsWith('open-')) {
       const name = id.slice(5);
       if (KEYS.includes(name)) return;
@@ -220,7 +252,10 @@ const mac = {
 
   changeTask(what, task) {
     if (what === 'sync' || !task) return this.push('tasks', Object.assign({}, this.tasks));
-    if (what === 'done') this.tasks = { today: this.tasks.today.filter((item) => item !== task), inbox: this.tasks.inbox.filter((item) => item !== task) };
+    if (what === 'done') {
+      for (const n in this.boxes) this.boxes[n] = this.boxes[n].filter((item) => item !== task);
+      this.tasks = Object.assign({}, this.tasks, { today: this.tasks.today.filter((item) => item !== task), inbox: this.tasks.inbox.filter((item) => item !== task) });
+    }
     else if (/^p\d$/.test(what)) task.priority = Number(what[1]);
     else {
       const weekday = (new Date().getDay() + 6) % 7;

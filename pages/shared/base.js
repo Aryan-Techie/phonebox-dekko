@@ -3,7 +3,8 @@
 
 const PREFIX = 'dekko-';
 const panel = window.phonebox;
-const layer = window.dekkoLayer;   // set when this page is a layer inside Shortcuts (Mac controls, Standby)
+const layer = window.dekkoLayer;   // set when this page is inside another one (Controls, Standby, the other half of a tablet)
+const own = layer || {};           // what a page does with a finger itself: busy() and pull(node), for swipe.js
 
 // ---- elements. Text from outside always goes in as text, never as HTML.
 
@@ -171,7 +172,7 @@ function shortTime(ms) {
 }
 
 const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
-const buzz = () => { try { navigator.vibrate(12); } catch (_) { /* no motor, or not allowed */ } };
+const buzz = (ms = 12) => { try { navigator.vibrate(ms); } catch (_) { /* no motor, or not allowed */ } };
 
 document.addEventListener('contextmenu', (event) => event.preventDefault());
 document.querySelectorAll('[data-glyph]').forEach((node) => node.prepend(glyph(node.dataset.glyph)));

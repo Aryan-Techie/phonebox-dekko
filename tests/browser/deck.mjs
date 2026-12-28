@@ -94,6 +94,7 @@ export async function openDeck(browser, { page = 'shortcuts', width = 780, heigh
       }
       if (lift) await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     },
+    lift: () => touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }),
     async tap(x, y, hold = 40) {
       await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
       await tab.waitForTimeout(hold);

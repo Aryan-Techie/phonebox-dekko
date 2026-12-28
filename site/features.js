@@ -5,7 +5,7 @@ const sections = [...document.querySelectorAll('.tour section, .tour header')];
 let mac = null, demo = null, now = null, waiting = 0, themes = 0;
 
 /** The pages do not hear it while they still load, so the phone is told, too. */
-function turn(page) { mac.go(page); demo.show(page); }
+function turn(page) { mac.turn(page); demo.show(page); }
 const LIGHT = { live: '#ff5d50', music: '#ff8a5c', controls: '#c9ced6', standby: '#9fb0ff', tasks: '#8fd3a4', agents: '#c4b1f5', popups: '#f2a7b5', commands: '#86cdbf' };
 const SHOW = {
   top() { turn('shortcuts'); },
@@ -15,7 +15,7 @@ const SHOW = {
   music() { turn('music'); mac.run('lyrics', 1); },
   tasks() { turn('tasks'); },
   agents() { turn('agents'); },
-  controls() { mac.go('controls'); },
+  controls() { mac.turn('controls'); },
   standby() { mac.lock(true); },
   popups() { turn('shortcuts'); mac.announceMeeting(); },
   upright() { turn('shortcuts'); },

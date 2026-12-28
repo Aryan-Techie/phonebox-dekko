@@ -13,6 +13,7 @@ usage: dekko-mac <command>
   join <n>                      open a meeting's link
   session <n>                   the window an AI session runs in
   page <name>                   tasks, shortcuts, music, agents, controls, standby, next or previous
+  shown <n>                     the pages say where the phone is, for the way back
   icon <app or picture> <file.png> <size>
 """
 
@@ -138,9 +139,16 @@ case "session":
 case "page":
     let pages = ["tasks": "tasks", "shortcuts": "shortcuts", "music": "music", "agents": "agents", "controls": "shortcuts", "standby": "shortcuts"]
     guard ["next", "previous"].contains(word) || pages[word] != nil else { fail(usage) }
-    agent.push("go", ["to": word, "id": Int(Date().timeIntervalSince1970 * 1000)])
-    // a page that is not Dekko's cannot hear the push, so PhoneBox is asked to turn to the right one as well
-    if let page = pages[word] { agent.request("goto/dekko-" + page, method: "POST") }
+    // A page of Dekko's on the screen does it itself, and knows the way back (pages/shared/hotkeys.js). Any other page cannot
+    // hear this, so then PhoneBox is asked to turn to the right one.
+    let shown = (agent.json("push/dekko-page") as? [String: Any])?["data"] as? Int ?? 0
+    var go: [String: Any] = ["to": word, "id": Int(Date().timeIntervalSince1970 * 1000)]
+    guard shown % 10 == 0, let page = pages[word] else { agent.push("go", go); break }
+    go["turn"] = true
+    agent.push("go", go)
+    agent.request("goto/dekko-" + page, method: "POST")
+case "shown":
+    agent.push("page", min(99, max(0, value())))
 default:
     fail(usage)
 }

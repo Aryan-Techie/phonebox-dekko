@@ -8,9 +8,10 @@ Apple's Reminders, Dekko Reminders (mac/reminders) does both, and this only hand
   done N      open N      complete a task, or show it where it is from
   today N     tomorrow N  weekend N  next-week N  no-date N     move it; its time and repeat rule stay
   p1 N        ... p4 N    set its priority
+  project N   the second list shows this project of Todoist's, 0 for the inbox
   split N     Today gets N percent of the page. PhoneBox keeps that, as it keeps the lists
 
-The phone knows tasks by a number. Which task that is stays in a file on this computer, and so does the token.
+The phone knows tasks and projects by a number. Which one that is stays on this computer, and so does the token.
 The installer copies this file and notes.py into place, so they use nothing but Python itself.
 """
 import http.client
@@ -40,9 +41,11 @@ else:
     import fcntl
     HOME, TOKEN_FILE = Path(os.environ.get("DEKKO_HOME") or "~/.local/share/dekko").expanduser(), Path("~/.config/dekko/todoist-token").expanduser()
 IDS_FILE = HOME / "state" / "task-ids.json"
+PROJECT_FILE = HOME / "state" / "task-project"      # Todoist's id of the project in the second list. None, or an empty one: the inbox
 API = os.environ.get("DEKKO_TODOIST") or "https://api.todoist.com/api/v1"     # the tests bring their own
 
 SHOWN = 60               # rows per list; the page counts the rest
+MOST_PROJECTS = 150      # to choose from
 KEPT_IDS = 2000
 FAST, SLOW, IDLE = 30, 120, 120     # seconds
 MOST_BYTES = 60_000      # PhoneBox takes 64 KB per value
@@ -110,30 +113,110 @@ def number(text):
     return value % 900000 + 1
 
 
+def is_inbox(project):
+    return bool(project.get("inbox_project") or project.get("is_inbox_project"))
+
+
+def colour(thing):
+    return COLOURS.get(thing.get("color"), "#808080")
+
+
 def row(task, projects):
     due, project = task.get("due") or {}, projects.get(task.get("project_id")) or {}
-    is_inbox = bool(project.get("inbox_project") or project.get("is_inbox_project"))
     return {
         "text": task.get("content", "")[:300],
         "note": (task.get("description") or "").strip().split("\n")[0][:140],
         "priority": 5 - task.get("priority", 1),      # Todoist's own apps call the highest 1, its API calls it 4
         "due": due.get("date"),
         "again": (due.get("string") or "repeats") if due.get("is_recurring") else "",
-        "project": "" if is_inbox else project.get("name", ""),
-        "colour": COLOURS.get(project.get("color"), "#808080"),
+        "project": "" if is_inbox(project) else project.get("name", ""),
+        "colour": colour(project),
         "labels": task.get("labels") or [],
         "child": bool(task.get("parent_id")),
     }
 
 
 def from_todoist():
+    """(today, the second list, what else the page has to know: the projects, and which one the second list shows)"""
+    while True:      # somebody chose another project meanwhile: once more, or its name would stand above the wrong tasks
+        wanted = chosen_project()
+        found = read_todoist(wanted)
+        if chosen_project() == wanted:
+            return found
+
+
+def read_todoist(wanted):
     projects = {project["id"]: project for project in ask_all("/projects")}
-    inbox = next((key for key, project in projects.items() if project.get("inbox_project") or project.get("is_inbox_project")), None)
+    inbox = next((key for key, project in projects.items() if is_inbox(project)), None)
+    shown = wanted if wanted in projects and wanted != inbox else None      # one that is gone, or put away: the inbox again
+    place = shown or inbox
     today = ask_all("/tasks/filter", {"query": "today | overdue"})
-    waiting = ask_all("/tasks", {"project_id": inbox}) if inbox else []
+    waiting = ask_all("/tasks", {"project_id": place}) if place else []
     today.sort(key=lambda task: ((task.get("due") or {}).get("date") or "", -task.get("priority", 1), task.get("day_order") or 0))
-    waiting.sort(key=lambda task: task.get("child_order") or 0)
-    return tuple([(task["id"], row(task, projects)) for task in some] for some in (today, waiting))
+    names = in_order(waiting, place)
+    numbers = project_numbers(projects)
+    more = {"projects": to_choose(projects, numbers)}
+    if shown:
+        more["project"] = {"n": numbers[shown], "name": projects[shown]["name"][:80], "colour": colour(projects[shown])}
+    second = [(task["id"], {**row(task, projects), **({"section": names[task["section_id"]]} if task.get("section_id") in names else {})}) for task in waiting]
+    return [(task["id"], row(task, projects)) for task in today], second, more
+
+
+def in_order(tasks, project):
+    """Sorts the tasks of a project as Todoist shows them: first those without a section, each task followed by its own.
+    Gives the names of the sections."""
+    sections = {section["id"]: section for section in ask_all("/sections", {"project_id": project})} if any(task.get("section_id") for task in tasks) else {}
+    known = {task["id"]: task for task in tasks}
+
+    def place(task, deep=0):
+        above = known.get(task.get("parent_id")) if deep < 10 else None
+        section = sections.get(task.get("section_id"))
+        return (place(above, deep + 1) if above else [(section.get("section_order") or 0) if section else -1]) + [task.get("child_order") or 0]
+    tasks.sort(key=place)
+    return {key: section["name"][:80] for key, section in sections.items()}
+
+
+def project_numbers(projects):
+    """A number for each that no other one has: a tap must never reach the wrong project."""
+    numbers = {}
+    for project in sorted(projects):
+        n = number(project)
+        while n in numbers.values():
+            n = n % 900000 + 1
+        numbers[project] = n
+    return numbers
+
+
+def to_choose(projects, numbers):
+    """The projects in the order of Todoist's own list, one inside another right after it."""
+    found = []
+
+    def add(parent):
+        inside = [project for project in projects.values() if not is_inbox(project) and not project.get("is_archived")
+                  and (project.get("parent_id") if project.get("parent_id") in projects else None) == parent]
+        for project in sorted(inside, key=lambda project: project.get("child_order") or 0):
+            above = projects[parent]["name"][:40] if parent else ""
+            found.append({"n": numbers[project["id"]], "name": project["name"][:80], "colour": colour(project), **({"in": above} if above else {})})
+            add(project["id"])
+    add(None)
+    return found[:MOST_PROJECTS]
+
+
+def chosen_project():
+    try:
+        return PROJECT_FILE.read_text(encoding="utf-8").strip()
+    except OSError:
+        return ""
+
+
+def choose_project(n):
+    projects = {project["id"]: project for project in ask_all("/projects")} if n else {}
+    chosen = next((project for project, known in project_numbers(projects).items() if known == n), "")
+    if n and not chosen:
+        log(f"project: no project {n}")
+    else:
+        write_private(PROJECT_FILE, chosen)
+    push(lists())
 
 
 def from_notes(place):
@@ -145,7 +228,8 @@ def from_notes(place):
         colours = list(COLOURS.values())
         return {"text": task["text"][:300], "note": task["note"][:140], **{key: task[key] for key in ("priority", "due", "again", "project", "labels", "child")},
                 "colour": colours[number(task["project"]) % len(colours)]}
-    return tuple([(task["id"], shown(task)) for task in some] for some in reader.lists())
+    today, waiting = ([(task["id"], shown(task)) for task in some] for some in reader.lists())
+    return today, waiting, {}
 
 
 reader = None
@@ -173,12 +257,12 @@ def hand_over(words):
 def lists():
     """What the page shows."""
     place = place_of_notes()
-    today, waiting = from_notes(place) if place else from_todoist()
+    today, waiting, more = from_notes(place) if place else from_todoist()
     numbers = remember([task for task, _ in today[:SHOWN] + waiting[:SHOWN]])
     rows = {name: [{"n": numbers[task], **shown} for task, shown in some[:SHOWN]] for name, some in (("today", today), ("inbox", waiting))}
-    while len(packed(rows)) > MOST_BYTES:      # long texts: the longer list gives way
+    while len(packed({**rows, **more})) > MOST_BYTES:      # long texts: the longer list gives way
         max(rows.values(), key=len).pop()
-    shown = dict(rows)
+    shown = {**rows, **more}
     for name, everything, some in (("moreToday", today, rows["today"]), ("moreInbox", waiting, rows["inbox"])):
         if len(everything) > len(some):
             shown[name] = len(everything) - len(some)
@@ -440,7 +524,7 @@ def watch():
 def main(words):
     if words == ["watch"]:
         watch()
-    elif words != ["sync"] and not (len(words) == 2 and words[1].isdigit() and re.fullmatch("split|done|open|today|tomorrow|weekend|next-week|no-date|p[1-4]", words[0])):
+    elif words != ["sync"] and not (len(words) == 2 and words[1].isdigit() and re.fullmatch("split|project|done|open|today|tomorrow|weekend|next-week|no-date|p[1-4]", words[0])):
         sys.exit(__doc__)
     elif words[0] == "split":
         push(min(72, max(28, int(words[1]))), "tasks-split")
@@ -448,6 +532,9 @@ def main(words):
         hand_over(words)
     elif words == ["sync"]:
         push(lists())
+    elif words[0] == "project":
+        if not place_of_notes():
+            choose_project(int(words[1]))
     else:
         act(words[0], int(words[1]))
 

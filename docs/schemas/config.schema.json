@@ -179,6 +179,14 @@
             "$ref": "#/$defs/name"
           },
           "description": "For \"reminders\": the lists to show. Empty shows all."
+        },
+        "refresh": {
+          "enum": [
+            "pull",
+            "tap"
+          ],
+          "default": "pull",
+          "description": "How the lists are read again at once. A tap on the number beside a title always does it. pull: so does pulling a list down, and Controls does not open from this page. tap: so does a tap on Today, and a swipe down opens Controls."
         }
       }
     },

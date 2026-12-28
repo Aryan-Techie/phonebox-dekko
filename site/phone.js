@@ -9,6 +9,6 @@ working.then(({ mac, show }) => {
   setInterval(() => {
     if (touched || document.hidden || scrollY > innerHeight) return;
     const [page, lit] = PAGES[at = (at + 1) % PAGES.length];
-    mac.go(page); show(page); shine(lit);
+    mac.turn(page); show(page); shine(lit);
   }, 4200);
 });

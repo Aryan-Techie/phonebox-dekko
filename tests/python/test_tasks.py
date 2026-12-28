@@ -48,12 +48,47 @@ class Sync(unittest.TestCase):
     def test_lists(self):
         shown = self.run_tool("sync")
         self.assertEqual([row["text"] for row in shown["today"]], ["Late", "Now"])
-        self.assertEqual([row["text"] for row in shown["inbox"]], ["Child", "Some day"])
+        self.assertEqual([row["text"] for row in shown["inbox"]], ["Some day", "Child"], "a task inside another one comes right after it")
         late, now = shown["today"]
         self.assertEqual((late["priority"], late["again"], late["project"], late["colour"]), (1, "every day", "Studio", "#4073ff"))
         self.assertEqual((now["priority"], now["note"], now["again"]), (4, "first line", ""))
-        self.assertTrue(shown["inbox"][0]["child"])
-        self.assertEqual(shown["inbox"][1]["project"], "")
+        self.assertTrue(shown["inbox"][1]["child"])
+        self.assertEqual(shown["inbox"][0]["project"], "")
+        self.assertNotIn("project", shown, "the second list is the inbox")
+
+    def test_another_project_in_the_second_list(self):
+        self.todoist.projects = [*PROJECTS, {"id": "sp", "name": "Spring", "color": "grape", "parent_id": "st", "child_order": 1}, {"id": "ho", "name": "Home", "color": "red", "child_order": 1},
+                                 {"id": "old", "name": "Old", "is_archived": True}]
+        self.todoist.sections = [{"id": "s2", "name": "Opening", "section_order": 2, "project_id": "sp"}, {"id": "s1", "name": "Setting up", "section_order": 1, "project_id": "sp"}]
+        self.todoist.tasks += [task("e", "Invite", "sp", section_id="s2", child_order=1), task("f", "Hooks", "sp", section_id="s1", child_order=1, parent_id="g"),
+                               task("g", "Wall", "sp", section_id="s1", child_order=2), task("h", "Lamp", "sp", section_id="s1", child_order=1), task("i", "Text", "sp", child_order=9)]
+        choices = self.run_tool("sync")["projects"]
+        self.assertEqual([(one["name"], one.get("in"), one["colour"]) for one in choices], [("Studio", None, "#4073ff"), ("Spring", "Studio", "#884dff"), ("Home", None, "#db4035")])
+        n = choices[1]["n"]
+        shown = self.run_tool("project", str(n))
+        self.assertEqual(shown["project"], {"n": n, "name": "Spring", "colour": "#884dff"})
+        self.assertEqual([(row["text"], row.get("section")) for row in shown["inbox"]], [("Text", None), ("Lamp", "Setting up"), ("Wall", "Setting up"), ("Hooks", "Setting up"), ("Invite", "Opening")])
+        self.assertEqual(self.run_tool("sync")["project"]["n"], n, "it stays")
+        self.assertEqual(self.run_tool("done", str(shown["inbox"][1]["n"]))["project"]["n"], n)
+        self.assertNotIn("sp", [value for row in shown["inbox"] for value in row.values()], "no id of Todoist's goes to the phone")
+        self.assertEqual(self.run_tool("project", "5")["project"]["n"], n, "a number nobody has changes nothing")
+        self.todoist.projects = [project for project in self.todoist.projects if project["id"] != "sp"]
+        self.assertNotIn("project", self.run_tool("sync"), "a project that is gone gives way to the inbox")
+        self.todoist.projects.append({"id": "sp", "name": "Spring", "color": "grape"})
+        self.assertIn("project", self.run_tool("sync"))
+        self.assertNotIn("project", self.run_tool("project", "0"))
+
+    def test_two_projects_never_share_a_number(self):
+        taken = tasks.number("a")
+        found = tasks.project_numbers(["a", *(f"p{i}" for i in range(400))])
+        self.assertEqual((found["a"], len(set(found.values()))), (taken, 401))
+
+    def test_notes_have_no_projects(self):
+        (self.home / "todo.txt").write_text("Water the plants\n")
+        (self.home / "config.json").write_text(json.dumps({"phonebox": self.box.address, "tasks": {"from": "notes", "notes": str(self.home / "todo.txt")}}))
+        self.assertIsNone(self.run_tool("project", "7"))
+        self.assertNotIn("projects", self.run_tool("sync"))
+        self.assertEqual(self.todoist.asked, [])
 
     def test_taps_go_to_the_app_that_may_change_the_reminders(self):
         (self.home / "config.json").write_text(json.dumps({"phonebox": self.box.address, "tasks": {"from": "reminders", "lists": []}}))

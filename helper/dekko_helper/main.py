@@ -17,6 +17,7 @@ USAGE = """these are the words it knows:
   task <address or file>        show a task in Todoist or in your notes
   session <n>                   the window an AI session runs in
   page <name>                   tasks, shortcuts, music, agents, controls, standby, next or previous
+  shown <n>                     the pages say where the phone is, for the way back
   icon <app or picture> <file.png> <size>"""
 PAGES = {"tasks": "tasks", "shortcuts": "shortcuts", "music": "music", "agents": "agents", "controls": "shortcuts", "standby": "shortcuts"}
 BUTTONS = ("dnd", "screenshot", "screenshots-folder", "record", "lock", "screen-saver", "sleep")
@@ -81,9 +82,15 @@ def main(words):
     elif command == "lyrics":
         agent.push("lyrics", value() == 1)
     elif command == "page" and (word in PAGES or word in ("next", "previous")):
-        agent.push("go", {"to": word, "id": int(time.time() * 1000)})
-        if word in PAGES:      # a page that is not Dekko's cannot hear the push, so PhoneBox is asked to turn to the right one as well
+        # A page of Dekko's on the screen does it itself, and knows the way back (pages/shared/hotkeys.js). Any other page
+        # cannot hear this, so then PhoneBox is asked to turn to the right one.
+        shown = (agent.json("push/dekko-page") or {}).get("data")
+        turn = word in PAGES and not (isinstance(shown, int) and shown % 10)
+        agent.push("go", {"to": word, "id": int(time.time() * 1000), **({"turn": True} if turn else {})})
+        if turn:
             agent.request("goto/dekko-" + PAGES[word], "POST")
+    elif command == "shown":
+        agent.push("page", min(99, value()))
     elif command == "join":
         from . import meetings
         part("programs").get_ready()

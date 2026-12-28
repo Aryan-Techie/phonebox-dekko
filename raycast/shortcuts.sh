@@ -5,6 +5,6 @@
 # @raycast.mode silent
 # @raycast.icon 📱
 # @raycast.packageName Dekko
-# @raycast.description Show Shortcuts on the phone
+# @raycast.description Show Shortcuts on the phone; again goes back
 
 exec "$HOME/.local/share/dekko/bin/dekko-mac" page shortcuts

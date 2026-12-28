@@ -1,5 +1,5 @@
-// Pages of ours inside this one, each in a frame: Controls and Standby above and below Shortcuts, and on a tablet the
-// page in the other half. They get what PhoneBox tells this page, and what they ask for goes through this page.
+// Pages of ours inside this one, each in a frame: Controls and Standby above and below it, and on a tablet the page in
+// the other half. They get what PhoneBox tells this page, and what they ask for goes through this page.
 
 // What a layer gets in place of PhoneBox's bridge: the same phonebox.on, run and goto, passed on by this page.
 // This function runs inside the layer, so like verticalSwipe it uses nothing from outside.
@@ -26,6 +26,8 @@ function layerBridge(verticalSwipe) {
     move(dy) { tell('move', { dy }); },
     end(speed) { tell('end', { speed }); },
     side(step) { tell('side', { step }); },
+    busy() { return !!window.dekkoLayer.busy && window.dekkoLayer.busy(); },
+    pull(node) { return window.dekkoLayer.pull ? window.dekkoLayer.pull(node) : undefined; },
   });
   addEventListener('load', () => tell('ready'));
 }
@@ -34,13 +36,16 @@ const LAYER_HEAD = '<!doctype html><meta charset="utf-8"><meta name="viewport" c
   + '<meta name="color-scheme" content="dark"><script>(' + layerBridge + ')(' + verticalSwipe + ')</' + 'script>';
 const KINDS = ['state', 'push', 'weather', 'work', 'quotas'];
 
+// The scripts every page starts with are in this one already, between two seams (pages.py). A second copy in each page would only make PhoneBox's settings larger.
+const BASE = document.currentScript.textContent.split('\n//----\n')[1];
+
 const latest = {};
 
-/** A page of ours in a frame inside this one. What all of them share is in LAYERS once. */
+/** A page of ours in a frame inside this one. The styles all of them share are in LAYERS once. */
 function inside(name, title, more = '') {
   const { css, html, start, js } = LAYERS.pages[name], frame = el('iframe', { title });
   frame.srcdoc = LAYER_HEAD + LAYERS.head + '<style>' + LAYERS.css + css + more + '</style>' + html
-    + '<script>(() => {\n"use strict";\n' + start + '\n' + LAYERS.js + '\n' + js + '\n})();</' + 'script>';
+    + '<script>(() => {\n"use strict";\n' + start + '\n' + BASE + '\n' + js + '\n})();</' + 'script>';
   return { name, frame, shown: false, ready: false, told: false };
 }
 

@@ -18,42 +18,45 @@ SYSTEM_FONT = '-apple-system, "SF Pro Text", Roboto, system-ui, sans-serif'
 # what every page starts with. The pages inside another one get it once for all of them
 BASE_STYLES = ["shared/base.css"]
 BASE_SCRIPTS = ["shared/glyphs.js", "shared/base.js", "shared/theme.js", "shared/press.js"]
-POPUP_SCRIPTS = ["shared/agents.js", "shared/popups.js", "shared/live.js", "shared/hotkeys.js"]
+SEAM = "//----"      # stands before and after these, for inside.js
+# and what every page has around it: popups, the red light, hotkeys, and Controls and Standby above and below
+AROUND_STYLES = ["shared/layers.css", "shared/popups.css", "shared/live.css"]
+AROUND_SCRIPTS = ["shared/agents.js", "shared/popups.js", "shared/live.js", "shared/hotkeys.js", "shared/swipe.js", "shared/inside.js", "shared/layers.js"]
 
 # page -> its styles, its markup, its scripts, in order
 PARTS = {
     "shortcuts": (
-        ["shared/base.css", "shortcuts/page.css", "shortcuts/layers.css", "shared/beside.css", "shared/popups.css", "shared/live.css"],
+        ["shared/base.css", "shortcuts/page.css", "shared/beside.css", *AROUND_STYLES],
         "shortcuts/page.html",
-        [*BASE_SCRIPTS, "shortcuts/page.js", *POPUP_SCRIPTS, "shared/swipe.js", "shared/inside.js", "shortcuts/layers.js", "shared/beside.js"],
+        [*BASE_SCRIPTS, "shortcuts/page.js", *AROUND_SCRIPTS, "shared/beside.js"],
     ),
-    "more": (      # another page of tiles: the same, without the layers above and below
-        ["shared/base.css", "shortcuts/page.css", "shared/popups.css", "shared/live.css"],
+    "more": (      # another page of tiles
+        ["shared/base.css", "shortcuts/page.css", *AROUND_STYLES],
         "shortcuts/page.html",
-        [*BASE_SCRIPTS, "shortcuts/page.js", *POPUP_SCRIPTS],
+        [*BASE_SCRIPTS, "shortcuts/page.js", *AROUND_SCRIPTS],
     ),
     "tasks": (
-        ["shared/base.css", "tasks/page.css", "shared/popups.css", "shared/live.css"],
+        ["shared/base.css", "tasks/page.css", *AROUND_STYLES],
         "tasks/page.html",
-        [*BASE_SCRIPTS, "tasks/page.js", *POPUP_SCRIPTS],
+        [*BASE_SCRIPTS, "tasks/page.js", *AROUND_SCRIPTS],
     ),
     "music": (
-        ["shared/base.css", "music/page.css", "shared/beside.css", "shared/popups.css", "shared/live.css"],
+        ["shared/base.css", "music/page.css", "shared/beside.css", *AROUND_STYLES],
         "music/page.html",
-        [*BASE_SCRIPTS, "shared/volume.js", "music/page.js", *POPUP_SCRIPTS],
+        [*BASE_SCRIPTS, "shared/volume.js", "music/page.js", *AROUND_SCRIPTS],
     ),
     "agents": (
-        ["shared/base.css", "agents/page.css", "shared/popups.css", "shared/live.css"],
+        ["shared/base.css", "agents/page.css", *AROUND_STYLES],
         "agents/page.html",
-        [*BASE_SCRIPTS, *POPUP_SCRIPTS, "agents/page.js"],
+        [*BASE_SCRIPTS, *AROUND_SCRIPTS, "agents/page.js"],
     ),
 }
 
 # only when Music has another page to show beside it
-BESIDE_MUSIC = ["shared/swipe.js", "shared/inside.js", "shared/beside.js"]
+BESIDE_MUSIC = ["shared/beside.js"]
 
-# The pages that can be inside another one, beyond the base: Controls above Shortcuts, Standby below it, and on a tablet the
-# page in the other half. Popups, the red light and hotkeys stay with the page around them.
+# The pages that can be inside another one, beyond the base: Controls above it, Standby below it, and on a tablet the page
+# in the other half. Popups, the red light and hotkeys stay with the page around them.
 INSIDE = {
     "controls": (["controls/page.css"], "controls/page.html", ["shared/volume.js", "controls/page.js"]),
     "standby": (["standby/page.css"], "standby/page.html", ["standby/page.js"]),
@@ -125,25 +128,24 @@ def start(name, settings):
 
 
 def build_layers(names, options, font, head="", said={}):
-    """The pages inside another one, in parts that inside.js puts together."""
+    """The pages inside another one, in parts that inside.js puts together. The scripts they all start with it takes from the page around them."""
     return {
         "head": head,
         "css": sheet(BASE_STYLES, font),
-        "js": "\n".join(script(part, said) for part in BASE_SCRIPTS),
         "pages": {name: {"css": sheet(INSIDE[name][0], ("", font[1])), "html": markup(INSIDE[name][1], said), "start": "\n".join(start(name, options[name])),
                          "js": "\n".join(script(part, said) for part in INSIDE[name][2])} for name in names},
     }
 
 
-def build_page(name, settings, layers=None, font=None, head="", said={}):
+def build_page(name, settings, layers, font=None, head="", said={}):
     """One page as HTML. `head` is put first; only the demo uses it."""
     styles, body, scripts = PARTS["more" if name.startswith(MORE) else name]
     css = sheet(styles, font or font_css(None))
-    code = start(name, settings)
-    if layers:
-        code.append(f"const LAYERS = {script_json(layers)};")
-        scripts = scripts + (BESIDE_MUSIC if name == "music" else [])
-    code += [script(part, said) for part in scripts]
+    code = [*start(name, settings), f"const LAYERS = {script_json(layers)};"]
+    if name == "music" and settings["beside"]:
+        scripts = scripts + BESIDE_MUSIC
+    base = len(BASE_SCRIPTS)
+    code += [SEAM, *(script(part, said) for part in scripts[:base]), SEAM, *(script(part, said) for part in scripts[base:])]
     code = "\n".join(code)
     if "</script" in code:
         raise ValueError(f"{name}: a script may not contain </script")
@@ -170,7 +172,7 @@ def build_pages(config, apps, font=None, head="", fahrenheit={}):
     with_tasks = config["tasks"]["enabled"]
     options = {
         "shortcuts": {**shared, "grid": apps["grid"], "dock": apps["dock"], "widest": widest, "beside": beside, "standbyOnLock": config["standby"]["onLock"], "standbyWhenAway": bool(config["standby"]["whenAway"])},
-        "tasks": {**shared, "source": tasks_source(config["tasks"], said)},
+        "tasks": {**shared, "source": tasks_source(config["tasks"], said), "refresh": config["tasks"]["refresh"]},
         "music": {**shared, "beside": "tasks" if beside and with_tasks else None, "lyrics": config["music"]["lyrics"]},
         "agents": {**shared, **{key: config["agents"][key] for key in ("show", "count", "clear", "hide")}},
         "controls": {**shared, "hiddenControls": hidden_controls(config), "fahrenheit": fahrenheit.get("sensors", False)},
@@ -178,11 +180,11 @@ def build_pages(config, apps, font=None, head="", fahrenheit={}):
     }
     options.update({MORE + page["id"]: {**shared, "grid": page["grid"], "dock": apps["dock"] if page["dock"] is None else page["dock"], "widest": widest} for page in apps["more"]})
     with_agents = config["agents"]["enabled"]
-    inside = {"shortcuts": ["controls", "standby"], "music": [], "tasks": [], "agents": [], **{name: [] for name in shared["more"]}}
+    inside = {name: ["controls", "standby"] for name in ("shortcuts", "music", "tasks", "agents", *shared["more"])}
     if beside:
         inside["shortcuts"] += ["tasks"] * with_tasks + ["music"] + ["agents"] * with_agents
         inside["music"] += ["tasks"] if with_tasks else []
-    return {name: build_page(name, options[name], inside[name] and build_layers(inside[name], options, font, head, said), font, head, said)
+    return {name: build_page(name, options[name], build_layers(inside[name], options, font, head, said), font, head, said)
             for name in inside if {"tasks": with_tasks, "agents": with_agents}.get(name, True)}
 
 

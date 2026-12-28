@@ -85,7 +85,7 @@ Twelve are not enough, or one job has buttons of its own? Give it a page:
 }
 ```
 
-Up to 4 pages, each with a `name`, a `grid` of up to 12 and, if you like, a `dock` of up to 6. They lie to the right of the first page, one sideways swipe apart, and small dots at the bottom show where you are. Without a `dock` of its own a page keeps the first one's, as on the home screen of a phone; `"dock": []` shows none. Mac controls and Standby stay above and below the first page. In `dekko settings` you add, fill and rename them with the mouse.
+Up to 4 pages, each with a `name`, a `grid` of up to 12 and, if you like, a `dock` of up to 6. They lie to the right of the first page, one sideways swipe apart, and small dots at the bottom show where you are. Without a `dock` of its own a page keeps the first one's, as on the home screen of a phone; `"dock": []` shows none. Controls and Standby are above and below each of them, as everywhere. In `dekko settings` you add, fill and rename them with the mouse.
 
 ### Commands
 
@@ -124,7 +124,7 @@ macOSicons is a good place to look, above all for sites: thousands of icons in t
 
 **Drawings:** `message` `chat` `mail` `globe` `terminal` `code` `branch` `notes` `calendar` `tasks` `music` `photos` `folder` `pen` `book` `sliders` `cloud` `chart` `camera` `home` `heart` `pin` `bag` `game` `feather` `bolt` `rocket` `timer` `server` `keyboard` `undo` `redo` `save` `copy` `cut` `join`
 
-The drawings of the pages themselves work too: `speaker` `muted` `moon` `capture` `record` `lock` `screens` `power` `laptop` `headphones` `monitor` `star` `inbox` `check` `arrow` `repeat` `flag` `today` `sun` `sofa` `nextweek` `nodate` `done` `open` `refresh` `cross` `play` `pause` `previous` `next` `lyrics` `bell` `spark` `video` `clock` `alert`
+The drawings of the pages themselves work too: `speaker` `muted` `moon` `capture` `record` `lock` `screens` `power` `laptop` `headphones` `monitor` `star` `inbox` `check` `down` `arrow` `repeat` `flag` `today` `sun` `sofa` `nextweek` `nodate` `done` `open` `refresh` `cross` `play` `pause` `previous` `next` `lyrics` `bell` `spark` `video` `clock` `alert`
 
 ## Parts you can switch on
 
@@ -134,6 +134,7 @@ The drawings of the pages themselves work too: `speaker` `muted` `moon` `capture
 | `tasks.from` | `"todoist"` | Where the tasks are: `"todoist"`, which needs a [token](SETUP.md#tasks), `"notes"`, or on a Mac `"reminders"` |
 | `tasks.notes` | `null` | For `"notes"`: the path of a Markdown file, a `todo.txt`, or a folder such as an Obsidian vault. [What it reads and writes](SETUP.md#tasks-from-your-notes) |
 | `tasks.lists` | `[]` | For `"reminders"`: the names of the lists to show. Empty shows all. [More](SETUP.md#tasks-from-apples-reminders) |
+| `tasks.refresh` | `"pull"` | How you have the lists read again at once. A tap on the number beside a title always does it. `"pull"`: so does pulling a list down until the phone buzzes, and Controls does not open from this page. `"tap"`: so does a tap on *Today*, and a swipe down opens Controls as on every other page. With Todoist a tap on *Inbox* opens [your projects](SETUP.md#tasks-from-todoist) either way |
 | `meetings.enabled` | `false` | Meetings on Standby, and a popup before one starts |
 | `meetings.calendars` | `[]` | Groups of calendars: `{ "name": "Work", "include": ["Team"] }`, on a Mac also whole accounts. Empty shows all of them together |
 | `meetings.minutesBefore` | `2` | When the popup comes. `0` turns it off |

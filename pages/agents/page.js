@@ -231,6 +231,7 @@ function openAbout(session) {
     ...(session.pid ? [el('div', { class: 'show-window' }, glyph('open'), say('Show its window'))] : []));
   $('about').classList.add('show');
 }
+own.busy = () => $('about').classList.contains('show');
 function closeAbout() { told = null; $('about').classList.remove('show'); }
 
 pressable(list, '.agent', {

@@ -10,7 +10,7 @@ const POPUP_LOOKS = {          // lead glyph and its colour, by kind
 };
 const POPUP_BADGES = { done: ['check', 'var(--green)'], video: ['video', 'var(--green)'], alert: ['alert', 'var(--orange)'] };
 
-const popup = el('div', { id: 'popup' });
+const popup = el('div', { id: 'popup', 'data-drag': true });
 document.body.append(popup);
 const popupQueue = [];
 let popupNow = null, popupTimers = [];

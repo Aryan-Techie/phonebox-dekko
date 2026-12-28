@@ -191,12 +191,10 @@ const SCENES = {
     await d.rest(700);
     for (const way of [128, -262]) {
       const [x, y] = await d.middle(page, '#split');
-      await d.slide([x, y + 20], [x + way, y + 24], 900, (t) => t * t * (3 - 2 * t));
+      await d.slide([x, y + 20], [x + way, y + 24], 900, (t) => t * t * (3 - 2 * t), 420);
       await d.rest(900);
     }
-    await d.touch(page, '#split', 60);
-    await d.touch(page, '#split', 60);
-    await d.rest(1300);
+    await d.rest(900);
   } },
   agents: { page: 'agents', line: 'See which AI agent waits for you', async play(d) {
     const page = await d.frame('agents');
@@ -296,11 +294,12 @@ async function record(browser, name) {
       await finger(null, null, false);
     },
     /** In the screen's own px. Starts slow and lets go in full movement, as a thumb does. */
-    async slide(from, to, ms = 240, way = (t) => t * t * (2.2 - 1.2 * t)) {
+    async slide(from, to, ms = 240, way = (t) => t * t * (2.2 - 1.2 * t), hold = 0) {
       const place = (t) => [0, 1].map((k) => origin[k] + from[k] + (to[k] - from[k]) * way(t));
       await finger(...place(0), true);
       await wait(100);
       await input('touchStart', ...place(0));
+      await wait(hold);
       const start = Date.now();
       for (let t = 0; t < 1;) {
         t = Math.min(1, (Date.now() - start) / (ms * SLOW));

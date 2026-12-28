@@ -132,6 +132,8 @@ class FakePhoneBox(FakeServer):
                 self.pushed[key] = {"data": json.loads(body), "at": time.time() * 1000}
             elif method == "DELETE":
                 self.pushed.pop(key, None)
+            elif method == "GET":
+                return (200, self.pushed[key], {}) if key in self.pushed else (404, b"", {})
             return ok
         if method == "POST" and path.startswith(("/api/goto/", "/api/media/")):
             return ok
@@ -142,12 +144,15 @@ class FakeTodoist(FakeServer):
     def __init__(self, projects, tasks):
         super().__init__()
         self.projects, self.tasks, self.commands, self.tokens = projects, tasks, [], set()
+        self.sections = []
         self.page = 200
 
     def answer(self, method, path, query, body, headers):
         self.tokens.add(headers.get("Authorization"))
         if (method, path) == ("GET", "/projects"):
             return 200, {"results": self.projects, "next_cursor": None}, {}
+        if (method, path) == ("GET", "/sections"):
+            return self._page([section for section in self.sections if section["project_id"] == query["project_id"][0]], query)
         if (method, path) == ("GET", "/tasks/filter"):
             return self._page([task for task in self.tasks if task.get("today")], query)
         if (method, path) == ("GET", "/tasks"):

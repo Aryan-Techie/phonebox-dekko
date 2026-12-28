@@ -99,12 +99,120 @@ describe('Tasks', { concurrency: 3 }, () => {
     assert.deepEqual(await deck.state('runs'), ['dekko-task-p1 13']);
   }));
 
-  it('a pull at the top syncs, a scroll does not', at(async (deck) => {
-    await deck.drag([190, 250], [190, 120], { ms: 300 });
-    await deck.wait(300);
+  // ---- a pull that is meant, and one that is not
+
+  const top = (page) => page.evaluate(() => Math.round(document.getElementById('tasks').getBoundingClientRect().top));
+  const layer = (page) => page.evaluate(() => { const open = [...document.querySelectorAll('iframe.layer')].find((frame) => getComputedStyle(frame).visibility === 'visible' && Math.abs(frame.getBoundingClientRect().top) < 2); return open ? open.title : ''; });
+
+  it('a list that is pulled down far enough refreshes once it is let go', at(async (deck, page) => {
+    await deck.drag([580, 110], [580, 160], { ms: 200, lift: false });
+    assert.equal(await page.locator('#inbox .pull span').innerText(), 'Pull to refresh');
+    await deck.lift();
+    await deck.wait(400);
+    assert.deepEqual(await deck.state('runs'), [], 'not far enough');
+    await deck.drag([580, 110], [580, 230], { ms: 200, lift: false });
+    assert.equal(await page.locator('#inbox.armed .pull span').innerText(), 'Let go to refresh');
+    assert.deepEqual(await deck.state('runs'), [], 'not before the finger is up');
+    await deck.lift();
+    await until(async () => (await deck.state('runs')).includes('dekko-task-sync'), 'the refresh');
+    await until(async () => !(await page.locator('.pulling, .syncing, .armed').count()), 'all is in its place again');
+    await until(() => page.evaluate(() => { const hint = document.querySelector('#inbox .pull'); return getComputedStyle(hint).opacity === '0' && !hint.offsetHeight; }), 'the hint is gone: flat alone leaves a row of it on the screen');
+    await deck.drag([580, 110], [580, 230], { ms: 200, lift: false });
+    await deck.wait(6200);      // longer than a refresh may take
+    assert.equal(await page.locator('#inbox.pulling.armed').count(), 1, 'the one before does not end this pull');
+    await deck.lift();
+    assert.equal(await top(page), 0);
+    assert.equal(await layer(page), '');
+  }));
+
+  it('no swipe down opens Controls, wherever it starts and however quick it is', at(async (deck, page) => {
+    for (const [from, ms] of [[[580, 90], 100], [[580, 90], 900], [[250, 30], 160], [[390, 60], 160]]) {
+      await deck.drag(from, [from[0], from[1] + 240], { ms });
+      await deck.wait(500);
+      assert.equal(await layer(page), '', `${from} in ${ms} ms`);
+      await until(async () => !(await page.locator('.syncing').count()), 'the answer');
+    }
+    assert.equal(await top(page), 0);
+  }));
+
+  it('scrolled, nothing is refreshed', at(async (deck, page) => {
+    await deck.drag([190, 250], [190, 120], { ms: 300 });      // this list is longer than the screen
+    await deck.wait(600);
+    assert.ok(await page.evaluate(() => document.querySelector('#today .list').scrollTop) > 20, 'it scrolled');
+    await deck.drag([190, 150], [190, 280], { ms: 300 });      // and back
+    await deck.wait(700);
     assert.deepEqual(await deck.state('runs'), []);
-    await deck.drag([580, 110], [580, 260], { ms: 300 });
-    await until(async () => (await deck.state('runs')).includes('dekko-task-sync'), 'sync');
+    assert.equal(await layer(page), '');
+  }));
+
+  it('a tap on a number refreshes, also the one beside Inbox', at(async (deck, page) => {
+    for (const [i, id] of ['today', 'inbox'].entries()) {
+      const box = await page.locator(`#${id} .count`).boundingBox();
+      assert.ok(box.width >= 40 && box.height >= 40, `room for a thumb: ${box.width} by ${box.height}`);
+      await deck.press(page, `#${id} .count`);
+      await until(() => page.locator(`#${id}.syncing`).count(), 'it says so');
+      assert.equal((await deck.state('runs')).filter((run) => run === 'dekko-task-sync').length, i + 1);
+      assert.equal(await page.locator('#pick.show').count(), 0, 'no projects');
+      await until(async () => !(await page.locator('.syncing').count()), 'the answer');
+    }
+  }));
+
+  it('while a menu is open the page keeps still', at(async (deck, page) => {
+    await deck.press(page, '.task[data-n="13"] h2', 650);
+    await until(() => page.locator('#menu.show').count(), 'the menu');
+    await deck.drag([400, 60], [400, 300]);
+    await deck.wait(500);
+    assert.equal(await layer(page), '');
+  }));
+
+  // ---- another project in the second list
+
+  it('a tap on Inbox shows the projects, and one of them takes its place', at(async (deck, page) => {
+    const title = () => page.locator('#inbox h1').innerText();
+    await deck.press(page, '#inbox header');
+    await until(() => page.locator('#pick.show').count(), 'the projects');
+    assert.deepEqual((await page.locator('#projects .choice').allInnerTexts()).map((text) => text.replace(/\s+/g, ' ').trim()), ['Inbox', 'Studio', 'Studio / Spring exhibition', 'Home', 'Trip', 'Someday']);
+    assert.equal(await page.locator('#projects .current').innerText(), 'Inbox');
+    await deck.wait(350);
+    await deck.press(page, '#projects [data-project="72"]');
+    await until(async () => (await title()) === 'Spring exhibition', 'its name');
+    assert.match(await page.locator('#inbox .list').innerText(), /Waiting for Todoist/, 'and none of the tasks from before');
+    await until(async () => (await page.locator('#inbox .task').count()) === 6, 'its tasks');
+    assert.deepEqual(await page.locator('#inbox .group').allInnerTexts(), ['SETTING UP', 'OPENING']);
+    assert.deepEqual(await deck.state('runs'), ['dekko-task-project 72']);
+    await deck.press(page, '#inbox header');
+    await until(() => page.locator('#pick.show').count(), 'the projects');
+    assert.match(await page.locator('#projects .current').innerText(), /Spring exhibition/);
+    await deck.wait(350);
+    await deck.press(page, '#projects [data-project="0"]');
+    await until(async () => (await title()) === 'Inbox' && (await page.locator('#inbox .task').count()) === 6 && !(await page.locator('#inbox .group').count()), 'the inbox');
+  }));
+
+  it('Refresh stands above the projects, and a tap beside them closes the list', at(async (deck, page) => {
+    await deck.press(page, '#inbox header');
+    await until(() => page.locator('#pick.show').count(), 'the projects');
+    await deck.wait(350);
+    await deck.press(page, '#refresh');
+    await until(async () => (await deck.state('runs')).length, 'the refresh');
+    await until(async () => !(await page.locator('#pick.show').count()), 'the list closes');
+    await deck.wait(300);
+    await deck.press(page, '#inbox header');
+    await until(() => page.locator('#pick.show').count(), 'the projects');
+    await deck.wait(350);
+    await deck.tap(12, 200);
+    await until(async () => !(await page.locator('#pick.show').count()), 'the list closes');
+    assert.deepEqual(await deck.state('runs'), ['dekko-task-sync']);
+  }));
+
+  it('a project nobody answers for gives way to the list from before', at(async (deck, page) => {
+    await deck.tab.evaluate(() => { window.demo.mac.run = () => {}; });
+    await deck.press(page, '#inbox header');
+    await until(() => page.locator('#pick.show').count(), 'the projects');
+    await deck.wait(350);
+    await deck.press(page, '#projects [data-project="73"]');
+    await until(async () => (await page.locator('#inbox h1').innerText()) === 'Home', 'its name');
+    await until(async () => (await page.locator('#inbox h1').innerText()) === 'Inbox', 'the inbox again', 14000);
+    assert.equal(await page.locator('#inbox .task').count(), 6);
   }));
 
   // ---- the bar between the two lists
@@ -115,20 +223,20 @@ describe('Tasks', { concurrency: 3 }, () => {
     return { part: Math.round(one / (one + two) * 1000) / 10, end: upright ? innerHeight - b.bottom : innerWidth - b.right };
   });
   const settles = (page, part) => until(async () => Math.abs((await parts(page)).part - part) < .6, 'Today gets ' + part + ' %');
-  /** Drags the bar by so many px along the screen. */
+  /** Holds the bar until the phone buzzes, and drags it by so many px along the screen. */
   async function pull(deck, page, by, how) {
     const [x, y] = await deck.middle(page, '#split'), upright = await page.evaluate(() => innerHeight > innerWidth);
-    await deck.drag([x, y], upright ? [x, y + by] : [x + by, y], how);
+    await deck.drag([x, y], upright ? [x, y + by] : [x + by, y], { hold: 330, ...how });
   }
 
   it('the bar makes one list wider and the other narrower, and the computer remembers it', at(async (deck, page) => {
     assert.equal((await parts(page)).part, 50);
-    await pull(deck, page, 110, { lift: false });
+    await pull(deck, page, 124, { lift: false });
     const { part, end } = await parts(page);
-    assert.ok(part > 62 && part < 68, 'under the finger: ' + part);
+    assert.ok(part > 60 && part < 68, 'under the finger: ' + part);
     assert.ok(Math.abs(end - 10.8) < 1, 'the inbox still ends where it did');
     assert.deepEqual(await deck.state('runs'), [], 'nothing leaves the page while the finger is down');
-    await pull(deck, page, 0);
+    await deck.lift();
     await deck.wait(400);
     const runs = await deck.state('runs');
     assert.equal(runs.length, 1);
@@ -139,11 +247,29 @@ describe('Tasks', { concurrency: 3 }, () => {
     await settles(await deck.frame('tasks'), Number(runs[0].split(' ')[1]));
   }));
 
-  it('a quick flick on the bar does not turn the page', at(async (deck, page) => {
-    await pull(deck, page, -170, { ms: 90 });
+  it('a tap on the bar, or a finger that only passes over it, moves nothing', at(async (deck, page) => {
+    await deck.press(page, '#split');
+    await deck.wait(60);
+    await deck.press(page, '#split');
+    await deck.press(page, '#split', 700);      // held, but not moved
+    await pull(deck, page, 170, { hold: 0, ms: 1100 });      // too slow to turn the page
+    await deck.wait(400);
+    assert.equal((await parts(page)).part, 50);
+    assert.deepEqual(await deck.state('runs'), []);
+    assert.equal(await deck.shown(), 'tasks');
+  }));
+
+  it('held first, even a quick finger moves the bar and turns no page', at(async (deck, page) => {
+    await pull(deck, page, -200, { ms: 90 });
     await deck.wait(700);
     assert.equal(await deck.shown(), 'tasks');
     await settles(page, 28);
+  }));
+
+  it('a finger that turns the page may start on the bar', at(async (deck, page) => {
+    await pull(deck, page, -200, { hold: 0, ms: 90 });
+    await until(async () => (await deck.shown()) === 'shortcuts', 'the next page');
+    assert.deepEqual(await deck.state('runs'), []);
   }));
 
   it('each list keeps 28 percent', at(async (deck, page) => {
@@ -155,17 +281,10 @@ describe('Tasks', { concurrency: 3 }, () => {
     assert.deepEqual(await deck.state('runs'), ['dekko-task-split 72', 'dekko-task-split 28']);
   }));
 
-  it('near the middle it snaps to halves, and two taps bring them back', at(async (deck, page) => {
-    await pull(deck, page, 21);
-    await settles(page, 50);
+  it('the middle holds on to the bar', at(async (deck, page) => {
     await pull(deck, page, 120);
     await until(async () => (await parts(page)).part > 60, 'a wide Today');
-    await deck.press(page, '#split');
-    await deck.wait(600);
-    assert.ok((await parts(page)).part > 60, 'one tap does nothing');
-    await deck.press(page, '#split');
-    await deck.wait(60);
-    await deck.press(page, '#split');
+    await pull(deck, page, -106);
     await settles(page, 50);
     assert.equal((await deck.state('runs')).pop(), 'dekko-task-split 50');
   }));
@@ -201,5 +320,43 @@ describe('Tasks', { concurrency: 3 }, () => {
     await until(async () => (await deck.state('runs')).length === 1, 'the size is kept');
     assert.ok((await parts(page)).part < 42);
     assert.equal(await page.locator('.pulling, .syncing').count(), 0, 'no list was pulled');
+  }));
+});
+
+describe('Tasks, refreshed with a tap', { concurrency: 3 }, () => {
+  let browser;
+  before(async () => { buildDemo('tasks-tap', { tasks: { refresh: 'tap' } }); browser = await openBrowser(); });
+  after(() => browser.close());
+
+  it('Today refreshes both lists, Inbox still shows the projects, and a pull is a swipe', () => withDeck(browser, { page: 'tasks' }, async (deck) => {
+    const page = await deck.frame('tasks');
+    await deck.press(page, '#today header');
+    await until(() => page.locator('#today.syncing ~ #inbox.syncing').count(), 'both turn');
+    await until(async () => !(await page.locator('.syncing').count()), 'the answer');
+    await deck.press(page, '#inbox header');
+    await until(() => page.locator('#pick.show').count(), 'the projects');
+    await deck.wait(350);
+    await deck.tap(12, 200);
+    await until(async () => !(await page.locator('#pick.show').count()), 'the list closes');
+    await deck.wait(300);
+    await deck.drag([580, 90], [580, 280], { ms: 200 });
+    await until(async () => page.evaluate(() => [...document.querySelectorAll('iframe.layer')].some((frame) => frame.title === 'controls' && getComputedStyle(frame).visibility === 'visible' && Math.abs(frame.getBoundingClientRect().top) < 2)), 'Controls');
+    assert.equal(await page.locator('.pulling, .armed').count(), 0);
+    assert.deepEqual(await deck.state('runs'), ['dekko-task-sync']);
+  }));
+});
+
+describe('Tasks from notes', { concurrency: 3 }, () => {
+  let browser;
+  before(async () => { buildDemo('tasks-notes', { tasks: { from: 'notes', notes: '~/Notes', refresh: 'tap' } }); browser = await openBrowser(); });
+  after(() => browser.close());
+
+  it('have no projects to choose from, so either title refreshes', () => withDeck(browser, { page: 'tasks' }, async (deck) => {
+    const page = await deck.frame('tasks');
+    assert.equal(await page.locator('#inbox h1').innerText(), 'No date');
+    await deck.press(page, '#inbox header');
+    await until(async () => (await deck.state('runs')).length, 'the refresh');
+    assert.deepEqual(await deck.state('runs'), ['dekko-task-sync']);
+    assert.equal(await page.locator('#pick.show').count(), 0);
   }));
 });

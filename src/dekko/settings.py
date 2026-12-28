@@ -16,6 +16,8 @@ PAGE_TITLES = {"tasks": ("Tasks", "✅"), "shortcuts": ("Shortcuts", "📱"), "m
 NUMBER = {"min": 1, "max": 999999, "step": 1}      # a task, a meeting or a sound output, named by its number
 SPLIT = {"min": 28, "max": 72, "step": 1}      # what Today gets of the Tasks page, in percent
 PROCESS_MAX = 2 ** 32 - 1      # a session is named by the number of its process
+TRAIL = {"min": 1, "max": 99, "step": 1}      # the page before times ten plus the page on screen (pages/shared/hotkeys.js)
+PROJECT = {"min": 0, "max": 999999, "step": 1}      # a project of Todoist's by its number, 0 for the inbox
 TASK_MOVES = ("today", "tomorrow", "weekend", "next-week", "no-date", "p1", "p2", "p3", "p4")
 
 # Display settings that suit the pages. Only `install --recommended` touches them, and uninstall puts them back.
@@ -116,6 +118,8 @@ def _shortcuts(config):
     if config["meetings"]["enabled"]:
         yield _shortcut("join", "join a meeting", tap("join {value}"), NUMBER)
 
+    yield _shortcut("shown", "which page is on screen, for the hotkeys", tap("shown {value}"), TRAIL)
+
     if config["agents"]["enabled"] or config["popups"]["sessions"]:
         yield _shortcut("session", "show the window of an AI session", tap("session {value}"), {**NUMBER, "max": PROCESS_MAX})
 
@@ -124,6 +128,8 @@ def _shortcuts(config):
         yield _shortcut("task-done", "complete a task", task("done {value}"), NUMBER)
         yield _shortcut("task-open", "open a task", task("open {value}"), NUMBER)
         yield _shortcut("task-split", "how wide today's tasks are", task("split {value}"), SPLIT)
+        if config["tasks"]["from"] == "todoist":
+            yield _shortcut("task-project", "which project the second list shows", task("project {value}"), PROJECT)
         for move in TASK_MOVES:
             yield _shortcut("task-" + move, "task to " + move, task(move + " {value}"), NUMBER)
 

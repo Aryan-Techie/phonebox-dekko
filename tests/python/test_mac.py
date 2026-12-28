@@ -131,7 +131,20 @@ class MacTools(unittest.TestCase, RunsCommands):
     def test_pages_and_media(self):
         self.assertEqual(self.run_helper("page", "standby").returncode, 0)
         self.assertEqual(self.pushed("go")["to"], "standby")
+        self.assertIs(self.pushed("go").get("turn"), True, "no page of Dekko's is known to be on screen")
         self.assertIn(("POST", "/api/goto/dekko-shortcuts"), self.box.asked)
+        self.box.asked.clear()
+        self.run_helper("shown", "41")      # Music before, Tasks now
+        self.assertEqual(self.pushed("page"), 41)
+        self.run_helper("page", "controls")
+        self.assertEqual((self.pushed("go")["to"], self.pushed("go").get("turn")), ("controls", None), "that page does it itself")
+        self.run_helper("shown", "10")      # a page that is not Dekko's
+        self.assertFalse([path for _, path in self.box.asked if "goto" in path])
+        self.run_helper("page", "music")
+        self.assertIn(("POST", "/api/goto/dekko-music"), self.box.asked)
+        self.box.asked.clear()
+        self.run_helper("page", "next")
+        self.assertFalse([path for _, path in self.box.asked if "goto" in path])
         self.run_helper("media", "next")
         self.assertIn(("POST", "/api/media/next"), self.box.asked)
         self.run_helper("seek", "61000")

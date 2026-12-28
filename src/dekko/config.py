@@ -37,7 +37,7 @@ DEFAULTS = {
     "wallpaper": False,
     "browsers": ["Google Chrome"],
     "shortcuts": {"grid": [], "dock": [], "more": []},
-    "tasks": {"enabled": False, "from": "todoist", "notes": None, "lists": []},
+    "tasks": {"enabled": False, "from": "todoist", "notes": None, "lists": [], "refresh": "pull"},
     "agents": {"enabled": False, "show": "both", "count": "used", "branch": "auto", "clear": 0, "hide": []},
     "meetings": {"enabled": False, "calendars": [], "minutesBefore": 2, "links": []},
     "recorder": {"enabled": False, "folder": "~/Movies", "microphone": True},
@@ -88,6 +88,7 @@ def check(raw):
     _need(_is_names(config["controls"]["hideOutputs"]), "controls.hideOutputs", "must be a list of names")
     _need(config["tasks"]["from"] in computer.TASKS_FROM, "tasks.from", "must be " + " or ".join(f'"{name}"' for name in computer.TASKS_FROM))
     _need(_is_names(config["tasks"]["lists"]), "tasks.lists", "must be a list of names")
+    _need(config["tasks"]["refresh"] in ("pull", "tap"), "tasks.refresh", 'must be "pull" or "tap"')
     notes = config["tasks"]["notes"]
     _need((notes is None and config["tasks"]["from"] != "notes") or (notes and _is_full_path(notes) and notes != "~" and "\n" not in notes), "tasks.notes",
           'must be the full path of a file or folder with your tasks, such as "~/Notes" or "~/todo.txt"')

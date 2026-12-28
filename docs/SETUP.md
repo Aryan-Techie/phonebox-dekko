@@ -184,6 +184,8 @@ From Todoist, from your own notes, or on a Mac from Apple's Reminders. The setti
 2. Run `./dekko token` and paste it. It is saved in `~/.config/dekko/todoist-token`, readable only by you.
 3. Set `"tasks": { "enabled": true }` and run `./dekko install`.
 
+Beside Today is your inbox. Tap its title and choose a project to have that there instead, with its sections as headings. It stays until you choose another one. Your computer remembers it, and Todoist hears nothing of it.
+
 ### Tasks from Apple's Reminders
 
 ```json

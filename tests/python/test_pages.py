@@ -112,12 +112,22 @@ class Build(unittest.TestCase):
         inside = lambda page: set(re.findall(r'"(\w+)": {"css"', page)) or set(re.findall(r'"(\w+)":{"css"', page))
         built = self.build(tasks={"enabled": True})
         self.assertEqual(inside(built["shortcuts"]), {"controls", "standby", "tasks", "music"})
-        self.assertEqual(inside(built["music"]), {"tasks"})
+        self.assertEqual(inside(built["music"]), {"controls", "standby", "tasks"})
         self.assertEqual(inside(self.build()["shortcuts"]), {"controls", "standby", "music"})
-        self.assertEqual(inside(self.build()["music"]), set())
+        self.assertEqual(inside(self.build()["music"]), {"controls", "standby"})
         off = self.build(tasks={"enabled": True}, tablet={"beside": "none"})
         self.assertEqual(inside(off["shortcuts"]), {"controls", "standby"})
-        self.assertEqual(inside(off["music"]), set())
+        self.assertEqual(inside(off["music"]), {"controls", "standby"})
+        self.assertNotIn("SIDES", off["music"], "a phone's page has nothing of a tablet's in it")
+
+    def test_controls_and_standby_are_in_every_page(self):
+        built = self.build(tasks={"enabled": True}, agents={"enabled": True}, shortcuts={**CONFIG["shortcuts"], "more": [{"name": "Edit", "grid": [{"name": "Save", "keys": "ctrl+s"}]}]})
+        self.assertEqual(set(built), {"shortcuts", "more-edit", "tasks", "music", "agents"})
+        for name, page in built.items():
+            for layer in ("controls", "standby"):
+                self.assertRegex(page, f'"{layer}": ?{{"css"', name)
+            self.assertEqual(page.count("\n//----\n"), 2, f"{name}: what it shares with the pages inside it")
+            self.assertEqual(page.count("const clamp ="), 1, f"{name}: and that is in it once")
 
     def test_tasks_only_when_on(self):
         self.assertNotIn("tasks", self.build())

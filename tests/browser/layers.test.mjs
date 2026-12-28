@@ -4,17 +4,17 @@ import { buildDemo, openBrowser, until, withDeck } from './deck.mjs';
 
 describe('Mac controls and Standby', { concurrency: 3 }, () => {
   let browser;
-  before(async () => { buildDemo('layers'); browser = await openBrowser(); });
+  before(async () => { buildDemo('layers', { shortcuts: { more: [{ name: 'Edit', grid: [{ name: 'Save', keys: 'cmd+s', glyph: 'save' }] }] } }); browser = await openBrowser(); });
   after(() => browser.close());
   const at = (options, test) => () => withDeck(browser, { page: 'shortcuts', ...options }, test);
 
   /** Which of the three is on screen: the frame's own y position says it. */
-  const shown = async (deck) => {
-    const page = await deck.frame('shortcuts');
-    return page.evaluate(() => {
+  const shown = async (deck, name = 'shortcuts') => {
+    const page = await deck.frame(name);
+    return page.evaluate((name) => {
       const layer = [...document.querySelectorAll('iframe.layer')].find((frame) => getComputedStyle(frame).visibility === 'visible' && Math.abs(frame.getBoundingClientRect().top) < 2);
-      return layer ? layer.title : 'shortcuts';
-    });
+      return layer ? layer.title : name;
+    }, name);
   };
   const open = async (deck, name) => {
     await deck.mac('go', name);
@@ -199,24 +199,160 @@ describe('Mac controls and Standby', { concurrency: 3 }, () => {
   it('a sideways swipe leaves a layer for the next page, and Shortcuts is back in place', at({}, async (deck) => {
     await open(deck, 'standby');
     await deck.drag([330, 60], [130, 62], { ms: 150 });
-    await until(async () => (await deck.shown()) === 'music', 'Music');
+    await until(async () => (await deck.shown()) === 'more-edit', 'the next page');
     await deck.wait(700);
     await deck.mac('go', 'shortcuts');
     await until(async () => (await deck.shown()) === 'shortcuts' && (await shown(deck)) === 'shortcuts', 'Shortcuts');
   }));
 
-  it('hotkeys: a second press closes a layer, next and previous turn pages', at({ page: 'music' }, async (deck) => {
-    await deck.mac('go', 'controls');
-    await until(async () => (await deck.shown()) === 'shortcuts' && (await shown(deck)) === 'controls', 'Mac controls from Music');
+  // ---- the same from every page
+
+  /** A layer's own document, on that page: every page has two. */
+  const layerOn = async (deck, page, name) => (await (await deck.frame(page)).locator(`iframe.layer[title="${name}"]`).elementHandle()).contentFrame();
+  const START = { tasks: [250, 60], music: [470, 60], agents: [600, 60], 'more-edit': [390, 60] };
+
+  for (const page of Object.keys(START)) it('Controls and Standby lie above and below ' + page + ', and closing one leaves you there', () => withDeck(browser, { page }, async (deck) => {
+    const [x, y] = START[page];
+    if (page === 'tasks') { await deck.wait(700); await deck.mac('go', 'controls'); }      // a pull refreshes there, but the hotkey opens it
+    else await deck.drag([x, y], [x + 2, y + 220]);
+    await until(async () => (await shown(deck, page)) === 'controls', 'Controls');
+    await until(async () => /\d/.test(await (await layerOn(deck, page, 'controls')).locator('#ring-cpu b').innerText()), 'with what the computer says');
+    await deck.wait(100);
+    await deck.press(await layerOn(deck, page, 'controls'), '#dnd');
+    await until(async () => (await deck.state('runs')).includes('dekko-dnd'), 'its keys work');
+    await deck.drag([250, 300], [252, 80]);
+    await until(async () => (await shown(deck, page)) === page, page);
+    await (await deck.frame(page)).evaluate(() => document.querySelectorAll('.scroll').forEach((list) => { list.scrollTop = 1e4; }));      // a list that goes on scrolls first
+    await deck.wait(600);
+    await deck.drag([x, 300], [x, 80]);
+    await until(async () => (await shown(deck, page)) === 'standby', 'Standby');
+    await deck.wait(100);
+    await deck.drag([390, 80], [390, 300]);
+    await until(async () => (await shown(deck, page)) === page, page);
+    await deck.wait(400);
+    assert.equal(await deck.shown(), page, 'no page turned');
+    assert.equal(await (await deck.frame(page)).evaluate(() => [...document.body.children].some((node) => !node.matches('script, style, .layer, #popup') && node.style.transform)), false, 'all is back in its place');
+  }));
+
+  it('a sideways swipe on a layer goes to the neighbour of the page under it', () => withDeck(browser, { page: 'music' }, async (deck) => {
+    await deck.drag([470, 300], [470, 80]);
+    await until(async () => (await shown(deck, 'music')) === 'standby', 'Standby');
+    await deck.wait(100);
+    await deck.drag([330, 60], [130, 62], { ms: 150 });
+    await until(async () => (await deck.shown()) === 'agents', 'Agents');
+    await until(async () => (await shown(deck, 'music')) === 'music', 'Music is back in its place');
+  }));
+
+  it('the song on Standby leads back to the Music page it lies under', () => withDeck(browser, { page: 'music' }, async (deck) => {
+    await deck.drag([470, 300], [470, 80]);
+    await until(async () => (await shown(deck, 'music')) === 'standby', 'Standby');
+    await deck.wait(200);
+    await deck.press(await layerOn(deck, 'music', 'standby'), '#quote');
+    await until(async () => (await shown(deck, 'music')) === 'music', 'Music');
+    assert.equal(await deck.shown(), 'music');
+  }));
+
+  it('lyrics and the volume keep the finger', () => withDeck(browser, { page: 'music' }, async (deck) => {
+    const page = await deck.frame('music');
+    await deck.press(page, '#toggle');
+    await until(() => page.locator('.line').count(), 'the lyrics');
     await deck.wait(300);
+    await deck.drag(await deck.middle(page, '#lyrics'), [(await deck.middle(page, '#lyrics'))[0], 330]);
+    const [x, y] = await deck.middle(page, '#volume');
+    await deck.drag([x, y], [x, y + 90]);
+    await deck.wait(400);
+    assert.equal(await shown(deck, 'music'), 'music');
+  }));
+
+  it('the computer locks while Controls is open elsewhere: Standby on Shortcuts, and that page is tidy again', () => withDeck(browser, { page: 'music' }, async (deck) => {
+    await deck.drag([470, 60], [470, 280]);
+    await until(async () => (await shown(deck, 'music')) === 'controls', 'Controls');
+    await deck.mac('lock', true);
+    await until(async () => (await deck.shown()) === 'shortcuts' && (await shown(deck)) === 'standby', 'Standby');
+    await until(async () => (await shown(deck, 'music')) === 'music', 'Music without Controls');
+  }));
+
+  // ---- hotkeys
+
+  const page = (deck, name) => until(async () => (await deck.shown()) === name, name);
+  /** Long enough on a page for the computer to know. */
+  const stay = (deck, value) => until(async () => (await deck.tab.evaluate(() => (window.demo.mac.data.push['dekko-page'] || {}).data)) === value, 'the computer knows: ' + value);
+
+  it('a key opens Controls over the page one is on, and closes it again', at({ page: 'music' }, async (deck) => {
+    await stay(deck, 4);
     await deck.mac('go', 'controls');
-    await until(async () => (await shown(deck)) === 'shortcuts', 'closed again');
+    await until(async () => (await shown(deck, 'music')) === 'controls', 'Controls over Music');
     await deck.wait(300);
+    await deck.mac('go', 'standby');
+    await until(async () => (await shown(deck, 'music')) === 'standby', 'the other one');
+    await deck.wait(300);
+    await deck.mac('go', 'standby');
+    await until(async () => (await shown(deck, 'music')) === 'music', 'closed again');
+    assert.equal(await deck.shown(), 'music');
+  }));
+
+  it('the key of the page one is on goes back to the one before, and there and back again', at({ page: 'music' }, async (deck) => {
+    await stay(deck, 4);
+    await deck.mac('go', 'tasks');
+    await page(deck, 'tasks');
+    await stay(deck, 41);
+    await deck.mac('go', 'tasks');
+    await page(deck, 'music');
+    await stay(deck, 14);
+    await deck.mac('go', 'tasks');
+    await page(deck, 'tasks');
+    await deck.wait(480);
+    await deck.mac('go', 'tasks');      // before the computer was told
+    await page(deck, 'music');
+    await deck.wait(480);
+    await deck.mac('go', 'music');
+    await page(deck, 'tasks');
+  }));
+
+  it('with Controls open the key of the page closes it, and only then goes back', at({ page: 'tasks' }, async (deck) => {
+    await stay(deck, 1);
+    await deck.mac('go', 'music');
+    await page(deck, 'music');
+    await stay(deck, 14);
+    await deck.mac('go', 'controls');
+    await until(async () => (await shown(deck, 'music')) === 'controls', 'Controls');
+    await deck.wait(300);
+    await deck.mac('go', 'music');
+    await until(async () => (await shown(deck, 'music')) === 'music', 'closed');
+    await deck.wait(300);
+    assert.equal(await deck.shown(), 'music');
+    await deck.mac('go', 'music');
+    await page(deck, 'tasks');
+  }));
+
+  it('where nobody knows the page before, the key goes to Shortcuts, and stays there', at({ page: 'agents' }, async (deck) => {
+    await stay(deck, 5);
+    await deck.mac('go', 'agents');
+    await page(deck, 'shortcuts');
+    await deck.tab.evaluate(() => { window.demo.mac.push('page', 2); });
+    await deck.mac('go', 'shortcuts');
+    await deck.wait(600);
+    assert.equal(await deck.shown(), 'shortcuts');
+  }));
+
+  it('from a page that is not Dekko\'s PhoneBox turns to the right one', at({ page: 'music' }, async (deck) => {
+    await stay(deck, 4);
+    await deck.mac('push', 'page', 40);      // it was Music, and then one of PhoneBox's own
+    await deck.mac('go', 'controls');
+    await until(async () => (await deck.shown()) === 'shortcuts' && (await shown(deck)) === 'controls', 'Controls on Shortcuts');
+  }));
+
+  it('nobody who never pressed a hotkey tells the computer where the phone is', () => withDeck(browser, { page: 'music', init: [() => { window.addEventListener('DOMContentLoaded', () => { const { mac } = window.demo || {}; if (mac) delete mac.data.push['dekko-go']; }); }] }, async (deck) => {
+    await deck.wait(1500);
+    assert.equal(await deck.tab.evaluate(() => 'dekko-page' in window.demo.mac.data.push), false);
+  }));
+
+  it('next and previous turn pages', at({ page: 'shortcuts' }, async (deck) => {
     await deck.mac('go', 'next');
-    await until(async () => (await deck.shown()) === 'music', 'next');
+    await page(deck, 'more-edit');
     await deck.wait(600);
     await deck.mac('go', 'previous');
-    await until(async () => (await deck.shown()) === 'shortcuts', 'previous');
+    await page(deck, 'shortcuts');
   }));
 });
 

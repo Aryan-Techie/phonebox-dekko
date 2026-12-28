@@ -113,8 +113,11 @@ test('turning the phone moves the volume and the backdrop with it', async () => 
   await deck.close();
 });
 
+/** Controls or Standby of that page: each has its own. */
+const layerOf = async (frame, name) => (await frame.locator(`iframe.layer[title="${name}"]`).elementHandle()).contentFrame();
+
 /** A finger that moves on a page. It is made in the page, because Safari's engine cannot be told to swipe from outside. */
-const swipe = (frame, from, to) => frame.evaluate(async ([[x, start], [, end]]) => {
+const swipe = (frame, from, to, { slow = 16, hold = 0 } = {}) => frame.evaluate(async ([[x, start], [, end], slow, hold]) => {
   const target = document.elementFromPoint(x, start);
   const send = (type, y) => {
     const touch = { identifier: 1, target, clientX: x, clientY: y, screenX: x, screenY: y }, down = type === 'touchend' ? [] : [touch];
@@ -123,19 +126,20 @@ const swipe = (frame, from, to) => frame.evaluate(async ([[x, start], [, end]]) 
     target.dispatchEvent(event);
   };
   send('touchstart', start);
-  for (let i = 1; i <= 8; i++) { await new Promise((done) => setTimeout(done, 16)); send('touchmove', start + (end - start) * i / 8); }
+  for (let i = 1; i <= 8; i++) { await new Promise((done) => setTimeout(done, slow)); send('touchmove', start + (end - start) * i / 8); }
+  await new Promise((done) => setTimeout(done, hold));
   send('touchend', end);
-}, [from, to]);
+}, [from, to, slow, hold]);
 
-test('the layers above and below Shortcuts fill a standing phone, and leave again', async () => {
-  const deck = await open('shortcuts', 390, 844), { frame, tab } = deck;
+for (const page of ['shortcuts', 'music', 'agents']) test('the layers above and below ' + page + ' fill a standing phone, and leave again', async () => {
+  const deck = await open(page, 390, 844), { frame, tab } = deck;
   const layers = () => frame.evaluate(() => Object.fromEntries([...document.querySelectorAll('iframe')].map((node) => { const box = node.getBoundingClientRect(); return [node.title, [Math.round(box.top) || 0, box.width, box.height]]; })));
   await swipe(frame, [200, 60], [200, 520]);
   // on a slow computer it once said 0 and was still 7 px away a moment later, so it has to say so twice
   const there = async (name) => { const at = async () => (await layers())[name]?.[0] === 0; if (!await at()) return false; await tab.waitForTimeout(120); return at(); };
   await until(() => there('controls'), 'Controls comes down');
   assert.deepEqual((await layers()).controls, [0, 390, 844]);
-  await swipe(await frameOf(tab, 'controls'), [200, 700], [200, 200]);
+  await swipe(await layerOf(frame, 'controls'), [200, 700], [200, 200]);
   await until(async () => (await layers()).controls?.[0] !== 0, 'and leaves');
   await swipe(frame, [200, 700], [200, 200]);
   await until(() => there('standby'), 'Standby comes up');
@@ -242,10 +246,10 @@ test('the other half works: a task is done there, and a list keeps the finger th
   await tasks.locator('.task').first().waitFor();
   const box = await tasks.locator('.list').first().boundingBox();
   assert.ok(box.x > 512);
-  await swipe(tasks, [250, 200], [250, 500]);
+  await swipe(tasks, [250, 200], [250, 700]);
   await tab.waitForTimeout(500);
-  assert.equal(await frame.evaluate(() => document.getElementById('desk').style.transform), 'none', 'Controls stays away');
-  assert.ok((await tab.evaluate(() => window.demo.runs)).includes('dekko-task-sync'), 'pulling the list syncs it');
+  assert.equal(await frame.evaluate(() => document.getElementById('desk').style.transform), '', 'Controls stays away');
+  assert.ok((await tab.evaluate(() => window.demo.runs)).includes('dekko-task-sync'), 'pulling the list refreshes');
   await swipe(frame, [200, 60], [200, 600]);
   await until(() => frame.evaluate(() => document.getElementById('desk').style.visibility === 'hidden'), 'Controls over both halves');
   assert.deepEqual(deck.errors, []);
@@ -253,15 +257,17 @@ test('the other half works: a task is done there, and a list keeps the finger th
 });
 
 /** A real finger, at px of the whole screen. Safari's engine takes none from a test, so there it is a mouse. */
-async function finger(tab, from, to, ms = 400) {
+async function finger(tab, from, to, ms = 400, hold = 0) {
   if (process.env.DEKKO_ENGINE === 'webkit') {
     await tab.mouse.move(...from);
     await tab.mouse.down();
+    await tab.waitForTimeout(hold);
     await tab.mouse.move(...to, { steps: 10 });
     return tab.mouse.up();
   }
   const cdp = await tab.context().newCDPSession(tab), send = (type, touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
   await send('touchStart', [{ x: from[0], y: from[1] }]);
+  await tab.waitForTimeout(hold);
   for (let i = 1; i <= 10; i++) {
     await tab.waitForTimeout(ms / 10);
     await send('touchMove', [{ x: from[0] + (to[0] - from[0]) * i / 10, y: from[1] + (to[1] - from[1]) * i / 10 }]);
@@ -282,13 +288,13 @@ test('the bar between the lists works in the other half, and turns nothing', asy
     for (const ms of [400, 90]) {      // slowly, and as quick as a finger that turns pages
       const before = (await tab.evaluate(() => window.demo.runs)).length, now = await tasks.locator('#split').boundingBox();
       const [left, top] = ms === 90 ? [now.x + now.width / 2, now.y + now.height / 2] : [x, y], back = ms === 90 ? -1.6 : 1;
-      await finger(tab, [left, top], [left + way[0] * back, top + way[1] * back], ms);
+      await finger(tab, [left, top], [left + way[0] * back, top + way[1] * back], ms, 340);
       await until(async () => (await tab.evaluate(() => window.demo.runs)).length > before, 'the size is kept');
       assert.match((await tab.evaluate(() => window.demo.runs)).pop(), /^dekko-task-split \d\d$/);
       await tab.waitForTimeout(500);
       await isBeside(deck, 'tasks');
       assert.equal(await tab.evaluate(() => window.demo.page), 'shortcuts');
-      assert.equal(await frame.evaluate(() => document.getElementById('desk').style.transform), 'none', 'Controls stays away');
+      assert.equal(await frame.evaluate(() => document.getElementById('desk').style.transform), '', 'Controls stays away');
     }
     assert.deepEqual(deck.errors, []);
     await deck.close();

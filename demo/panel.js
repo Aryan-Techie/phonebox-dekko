@@ -21,7 +21,7 @@ const frames = names.map((name, i) => {
   frame.setAttribute('sandbox', 'allow-scripts');
   frame.setAttribute('referrerpolicy', 'no-referrer');
   frame.style.transform = 'translateX(' + (i - current) * 100 + '%)';
-  frame.srcdoc = PRELUDE.replace('__PB_FRAME__', token) + PAGES[name].replaceAll('dekko:font', FONT);
+  frame.srcdoc = PRELUDE.replace('__PB_FRAME__', token) + PAGES[name].replace(/dekko:once:(\d+);/g, (_, i) => ONCE[i]).replaceAll('dekko:font', FONT);
   frame.addEventListener('load', () => { frame.ready = true; KINDS.forEach((kind) => send(frame, kind)); });
   screen_.append(frame);
   return frame;
@@ -65,7 +65,7 @@ addEventListener('message', (event) => {
   if (!frame || !message) return;
   if (message.demo === 'which edges') frame.contentWindow.postMessage({ demo: 'edges', sizes }, '*');
   if (message.phonebox === 'run') {
-    runs.push(message.value === undefined ? message.id : message.id + ' ' + message.value);
+    if (message.id !== 'dekko-shown') runs.push(message.value === undefined ? message.id : message.id + ' ' + message.value);      // that one is for the hotkeys, and nobody pressed anything
     if (!SHORTCUTS.includes(message.id)) problems.push(message.id);
     mac.run(message.id.replace('dekko-', ''), message.value);
   }
@@ -119,6 +119,6 @@ if (['controls', 'standby'].includes(query.get('page'))) {      // the settings 
   const waiting = setInterval(() => {
     if (!frames.every((frame) => frame.ready)) return;
     clearInterval(waiting);
-    setTimeout(() => mac.go(query.get('page')), 300);
+    setTimeout(() => mac.turn(query.get('page')), 300);
   }, 100);
 }

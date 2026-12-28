@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.20.0 (2026-12-28)
+
+- **Controls and Standby from your other pages too.** Swipe down for Controls and up for the clock on Music, Agents and your further pages of tiles, not only on Shortcuts. Tasks has the clock, and Controls if you want it (see *Refresh* below). Closing one leaves you on the page you were on. A list that can go on scrolling still scrolls first, and lyrics and the volume keep your finger
+- **The same hotkey again goes back.** Press the key for Tasks while Tasks is on the phone, and it returns to the page you were on before. The keys for Controls and Standby open them over the page you are on and close them again, where they used to take you to Shortcuts
+- **Tasks: one of your projects instead of the inbox.** With Todoist, tap *Inbox* and choose. The project's sections are there as headings, and it stays until you choose another: [Tasks from Todoist](docs/SETUP.md#tasks-from-todoist)
+- **Tasks: tap the number beside a title to refresh.** Or pull a list down until the phone buzzes and let go, now with a ring that shows how far. Controls does not open from this page, so the two are never mixed up
+- **Tasks: the bar between the lists no longer moves by accident.** Hold it until the buzz, then drag. It holds on a little in the middle. Tapping it twice for halves is gone
+- **New: *Refresh* in `dekko settings`.** If you would rather have Controls above Tasks too: *Only with a tap* leaves the swipe down to it, and *Today* refreshes as well
+- A task inside another one now comes right after it, also when Todoist sends them in another order
+
 ## 1.19.1 (2026-12-28)
 
 - **Weather in Fahrenheit.** If you chose Fahrenheit in PhoneBox, the clock's weather still said Celsius. It now follows PhoneBox's setting. Changed it there later? Press *Apply* in `dekko settings` once

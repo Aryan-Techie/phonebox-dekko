@@ -274,7 +274,7 @@ function usual() {
 // ---- the phone that works
 let demo, mac;
 const say = (text) => { note.textContent = ''; note.textContent = text; note.classList.add('told'); clearTimeout(say.timer); say.timer = setTimeout(() => note.classList.remove('told'), 4200); };
-const turn = (page) => { mac.go(page); demo.show(page, 0, stage.classList.contains('dark')); };
+const turn = (page) => { demo.show(page, 0, stage.classList.contains('dark')); mac.turn(page); };
 const label = (id, text) => { const node = $(id).querySelector('b') || $(id).firstElementChild; if (node.textContent !== text) node.textContent = text; };
 /** The act that is reached tells the phone what to show. */
 function arrive() {

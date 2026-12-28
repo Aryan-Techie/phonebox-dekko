@@ -9,7 +9,7 @@ Pages side by side, with two more above and below the second one:
 | **Tasks** | **Shortcuts** | **Music** | **Agents** |
 |  | **Standby**<br>swipe up |  |  |
 
-Tasks and Agents are there once you switch them on.
+Tasks and Agents are there once you switch them on. Controls and Standby are above and below every page, and closing one leaves you where you were. Only on Tasks a pull down refreshes instead.
 
 ## Shortcuts
 
@@ -65,11 +65,13 @@ Red at the edge of every page while an app uses your microphone or camera, with 
 
 <img src="media/loop-tasks.webp" width="620" alt="Holding a task opens a menu that moves it to tomorrow">
 
-From Todoist, from Apple's Reminders, or from your own notes: an Obsidian vault, a Markdown file or a `todo.txt`. Tick a task off (you have six seconds to change your mind), tap to open it on the computer, hold to move it or set its priority. Optional. [Reminders](SETUP.md#tasks-from-apples-reminders), [notes](SETUP.md#tasks-from-your-notes)
+From Todoist, from Apple's Reminders, or from your own notes: an Obsidian vault, a Markdown file or a `todo.txt`. Tick a task off (you have six seconds to change your mind), tap to open it on the computer, hold to move it or set its priority. With Todoist, tap *Inbox* to have one of your projects there instead. Optional. [Reminders](SETUP.md#tasks-from-apples-reminders), [notes](SETUP.md#tasks-from-your-notes)
 
 <img src="media/loop-split.webp" width="620" alt="A finger drags the bar between Today and Inbox: one list gets wider and the other narrower">
 
-Drag the bar between the two lists to give one of them more room. It stays the way you left it, and two taps make them halves again.
+Hold the bar between the two lists until the phone buzzes, then drag it to give one of them more room. It stays the way you left it, and holds on a little in the middle.
+
+To have the lists read again at once, tap the number beside a title, or pull a list down until the phone buzzes and let go. So that a pull is never mistaken, Controls does not open from this page. If you would rather have Controls there too, [say so in the settings](CONFIGURATION.md#parts-you-can-switch-on), and refresh with a tap.
 
 ## Music
 
@@ -93,7 +95,7 @@ A small pill when an AI coding session finishes or needs you, or a meeting is ab
 
 ## And from the keyboard
 
-On a Mac, seven small [Raycast](https://www.raycast.com) scripts turn the phone to the next, the previous or any one page. Add the `raycast` folder under *Raycast Settings > Extensions > Script Commands*, and give them hotkeys.
+On a Mac, seven small [Raycast](https://www.raycast.com) scripts turn the phone to the next, the previous or any one page. Add the `raycast` folder under *Raycast Settings > Extensions > Script Commands*, and give them hotkeys. The same key again goes back: from Controls to the page under it, from Tasks to the page you were on before.
 
 ## On every phone and tablet
 

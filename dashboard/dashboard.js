@@ -474,7 +474,10 @@ function drawParts() {
     section('Colours', themes(), state.wallpapers && get('theme') === 'desktop' ? flick('wallpaper', 'Wallpaper', 'Your desktop’s own, dimmed behind every page') : ''),
     section('Tasks', flick('tasks.enabled', 'Tasks page', state.linux ? 'From Todoist, or from your own notes' : 'From Todoist, Apple’s Reminders, or your own notes', drawParts), ...on('tasks.enabled',
       choice('tasks.from', 'Your tasks are in', [['todoist', 'Todoist'], ...(state.linux ? [] : [['reminders', 'Apple’s Reminders']]), ['notes', 'My notes']], () => { if (get('tasks.from') === 'notes' && !get('tasks.notes') && state.vaults[0]) set('tasks.notes', state.vaults[0]); drawParts(); }),
-      { notes: whereNotes, reminders: lists, todoist: token }[get('tasks.from')]?.())),
+      { notes: whereNotes, reminders: lists, todoist: token }[get('tasks.from')]?.(),
+      choice('tasks.refresh', 'Refresh', [['pull', 'Pull a list down'], ['tap', 'Only with a tap']], drawParts, get('tasks.from') === 'todoist'
+        ? { pull: 'Let go once the phone buzzes, or tap the number beside a title. Controls does not open from this page', tap: 'Tap the number beside a title, or Today. A swipe down opens Controls, as on every page' }[get('tasks.refresh')]
+        : { pull: 'Let go once the phone buzzes, or tap the number beside a title. Controls does not open from this page', tap: 'Tap a title or the number beside it. A swipe down opens Controls, as on every page' }[get('tasks.refresh')]))),
     section('Music',
       flick('music.openPage', 'Open when music starts', 'The phone goes to Music by itself'),
       flick('music.lyrics', 'Lyrics', 'Asks lrclib.net for the words, only while they are open'),

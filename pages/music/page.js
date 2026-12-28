@@ -249,6 +249,7 @@ function showLyrics(found) {
   active = -1;
   setText($('message'), found.message || '');
   $('lyrics').classList.toggle('untimed', !!lines && !found.timed);
+  $('lyrics').toggleAttribute('data-drag', !!lines);      // with nothing to move, a finger there is as good as anywhere
   $('lines').textContent = '';
   if (!lines) return;
   $('lines').append(...lines.map((line, i) => el('div', { class: 'line', 'data-i': i }, line.text)));

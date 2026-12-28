@@ -5,6 +5,6 @@
 # @raycast.mode silent
 # @raycast.icon ✅
 # @raycast.packageName Dekko
-# @raycast.description Show Tasks on the phone
+# @raycast.description Show Tasks on the phone; again goes back
 
 exec "$HOME/.local/share/dekko/bin/dekko-mac" page tasks

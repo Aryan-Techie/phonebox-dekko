@@ -1,6 +1,6 @@
 # What was tested
 
-Dekko says only what was tried. This is the state of version 1.19.1.
+Dekko says only what was tried. This is the state of version 1.20.0.
 
 ## Tested by the test suite
 
@@ -45,6 +45,8 @@ Dekko says only what was tried. This is the state of version 1.19.1.
 Yours is missing? [Say how it went](https://github.com/Aryan-Techie/phonebox-dekko/issues), also when it went well.
 
 ## Tried by hand
+
+Version 1.20.0: Controls and Standby from every page, the pull that refreshes, the bar that waits, projects, and hotkeys that go back. In the demo with a finger made by the browser, lying, standing and as large as a tablet. Not tried: a real finger on a real phone, how the buzz feels, and Todoist's own server.
 
 Version 1.19.0, more pages of tiles. With the real PhoneBox 0.13 on the Linux laptop and its panel in a browser, in a home folder of its own: two further pages installed, swiped through from Shortcuts to Music, a tile on the second one tapped, and its command ran and showed its tick. Then one page fewer, none, and uninstalled: PhoneBox had its own pages back in the same order each time. Not on a real phone.
 

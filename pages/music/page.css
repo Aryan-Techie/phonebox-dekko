@@ -97,9 +97,13 @@ body.with-lyrics { --cover: min(calc(50 * var(--vh)), calc(32 * var(--vw))); }
 .upright .with-lyrics #lyrics { width: 100%; height: auto; min-height: 0; margin: .3rem 0; }
 .upright #lines { left: .6rem; right: .6rem; }
 
-/* A tablet, with Tasks in its other half (shared/beside.js). What is fixed keeps to the half, because of its transform. */
 :root { --vw: 1vw; --vh: 1vh; }
-#half { height: 100%; }
+
+/* The page itself keeps clear of a notch, not the body: while it moves, what is fixed in it is placed by its edges. */
+body { padding: 0; }
+#half { height: 100%; padding: var(--top) var(--right) var(--bottom) var(--left); }
+
+/* A tablet, with Tasks in its other half (shared/beside.js). What is fixed keeps to the half, because of its transform. */
 .split body { display: flex; }
 .split #half { position: relative; flex: none; width: 50%; padding: var(--top) 0 var(--bottom) var(--left); overflow: hidden; transform: translateZ(0); }
 @media (orientation: landscape) { :root.split { --vw: .5vw; } .split #toggle { right: .36rem; } }

@@ -25,14 +25,14 @@ new ResizeObserver(lay).observe(set);
 const say = (text) => { note.textContent = text; note.classList.add('told'); clearTimeout(say.timer); say.timer = setTimeout(() => note.classList.remove('told'), 2600); };
 
 // ---- what the phone can show
-const turn = (page) => { mac.go(page); demo.show(page); };
+const turn = (page) => { mac.turn(page); demo.show(page); };
 const SHOW = {
   apps: ['#ffb84a', () => turn('shortcuts')],
   music: ['#ff8a5c', () => turn('music')],
   tasks: ['#8fd3a4', () => turn('tasks')],
   agents: ['#c4b1f5', () => turn('agents')],
   live: ['#ff5d50', () => { turn('shortcuts'); mac.call(true); }, () => mac.call(false)],
-  controls: ['#c9ced6', () => { turn('shortcuts'); mac.go('controls'); }],
+  controls: ['#c9ced6', () => { turn('shortcuts'); mac.turn('controls'); }],
   clock: ['#9fb0ff', () => mac.lock(true), () => mac.lock(false)],
 };
 const buttons = [...pick.children];

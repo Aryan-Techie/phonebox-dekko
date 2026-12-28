@@ -9,8 +9,22 @@ const waiting = new Map();   // number -> { done or move, label, timer, send }: 
 const sent = new Map();      // number -> { gone, due, priority }: shown until the answer to it is in
 
 if (CONFIG.source) {          // not Todoist, which has an inbox
-  setText($('inbox').querySelector('h1'), say('No date'));
+  setText($('inbox').querySelector('h1 span'), say('No date'));
   setText($('inbox').querySelector('p'), CONFIG.source.name);
+}
+
+// ---- which project the second list shows. The computer keeps the choice; without one it is the inbox
+
+const INBOX = { n: 0, name: say('Inbox'), colour: 'var(--blue)' };
+let asked = null;            // the project just chosen, until its tasks are here
+const shownProject = () => (lists && lists.project) || INBOX;
+
+function paintProject() {
+  if (CONFIG.source) return;
+  const { n, name, colour } = asked || shownProject();
+  setText($('inbox').querySelector('h1 span'), plain(name));
+  $('inbox').style.setProperty('--project', colour);
+  $('inbox').classList.toggle('project', n !== 0);
 }
 
 // ---- texts
@@ -80,7 +94,7 @@ function paint() {
   const day = isoDay(new Date());
   const today = current(lists.today).filter((task) => task.due && dayOf(task.due) <= day);
   const late = today.filter((task) => dayOf(task.due) < day), now = today.filter((task) => !late.includes(task));
-  const inbox = current(lists.inbox);
+  const inbox = asked ? [] : current(lists.inbox);
 
   render(listOf('today'), [today, changes(), day, new Date().getHours()], () => (!today.length
     ? el('div', { class: 'empty' }, glyph('done'), say('All done for today'))
@@ -90,18 +104,24 @@ function paint() {
       late.length && now.length ? el('div', { class: 'group' }, say('Today')) : '',
       now.map((task) => taskNode(task, true)),
     ].flat()));
-  render(listOf('inbox'), [inbox, changes(), day], () => (inbox.length ? inbox.map((task) => taskNode(task, !!CONFIG.source)) : el('div', { class: 'empty' }, glyph('done'), CONFIG.source ? say('Nothing left open') : say('Inbox zero'))));
+  render(listOf('inbox'), [inbox, changes(), day, asked, !!lists.project], () => {
+    if (asked) return el('div', { class: 'empty' }, glyph('refresh'), say('Waiting for {}', 'Todoist'));
+    if (!inbox.length) return el('div', { class: 'empty' }, glyph('done'), CONFIG.source || lists.project ? say('Nothing left open') : say('Inbox zero'));
+    return inbox.flatMap((task, i) => [task.section && task.section !== (inbox[i - 1] || {}).section ? el('div', { class: 'group' }, plain(task.section)) : '', taskNode(task, !!CONFIG.source)]);
+  });
+  paintProject();
 
-  setText($('today').querySelector('.count'), today.length + (lists.moreToday || 0) || '');
-  setText($('inbox').querySelector('.count'), inbox.length + (lists.moreInbox || 0) || '');
+  setText($('today').querySelector('.count'), today.length + (lists.moreToday || 0));
+  setText($('inbox').querySelector('.count'), asked ? '' : inbox.length + (lists.moreInbox || 0));
 }
 
 onPush('tasks', (value) => {
   if (!value || !value.today) return;
   lists = value;
+  if (asked && asked.n === shownProject().n) asked = null;
   const numbers = new Set(value.today.concat(value.inbox).map((task) => task.n));
   sent.forEach((change, n) => { if (change.gone && !numbers.has(n)) sent.delete(n); });
-  document.querySelectorAll('.syncing').forEach((pane) => pane.classList.remove('syncing'));
+  document.querySelectorAll('.syncing').forEach(letGoOf);
   paint();
 });
 whileVisible(60000, paint);
@@ -224,7 +244,7 @@ onVisible((on) => { if (!on) closeMenu(); });
 pressable($('menu'), '.choice, #menu', {
   tap(node, event) {
     const task = menuTask;
-    if (!task || (node === $('menu') && event.target.closest('#sheet'))) return;
+    if (!task || (node === $('menu') && event.target.closest('.sheet'))) return;
     closeMenu();
     const choice = node.dataset;
     if (choice.move) {
@@ -249,11 +269,108 @@ pressable($('tasks'), '.task', {
   hold: (node) => openMenu(Number(node.dataset.n)),
 });
 
-// ---- the bar between the lists: drag it, or tap it twice for halves
+// ---- the lists again, now
 
-const LEAST = 28, NEAR = 4;      // percent: what each list keeps, and how close to the middle a finger has to let go for halves
+const RING = 56.6;      // how long the ring is, as in page.css
+const slack = (pane, height) => { pane.querySelector('.pull').style.height = height ? height + 'px' : ''; };
+const sayPull = (pane, text) => setText(pane.querySelector('.pull span'), text);
+
+function letGoOf(pane) {
+  clearTimeout(pane.dekkoWait);
+  pane.classList.remove('pulling', 'armed', 'syncing');
+  slack(pane, 0);
+}
+
+function refresh(...panes) {
+  run('task-sync');
+  for (const pane of panes) {
+    letGoOf(pane);
+    pane.classList.add('syncing');
+    sayPull(pane, say('Refreshing'));
+    pane.dekkoWait = setTimeout(() => letGoOf(pane), 6000);
+  }
+}
+
+// Pull a list down until the phone buzzes, and let go. Nothing else is up there: with "tap" in the settings Controls is, as on every page.
+if (CONFIG.refresh === 'pull') own.pull = (node) => {
+  const pane = node.closest('.pane');
+  if (!pane || !lists || pane.classList.contains('syncing')) return null;
+  const far = Math.min(innerHeight * .25, 130), ring = pane.querySelector('.pull circle + circle');      // px: a list flicked back to its top does not get there
+  let armed = false;
+  const show = () => {
+    pane.classList.toggle('armed', armed);
+    sayPull(pane, armed ? say('Let go to refresh') : say('Pull to refresh'));
+  };
+  show();
+  pane.classList.add('pulling');
+  return {
+    move(dy) {
+      slack(pane, clamp(dy * .5, 1, far * .56));   // the list resists the finger
+      ring.style.strokeDashoffset = RING * Math.max(0, 1 - dy / far);
+      const now = dy >= far * (armed ? .8 : 1);
+      if (now === armed) return;
+      armed = now;
+      show();
+      if (armed) buzz(18);
+    },
+    end(lifted) {
+      ring.style.strokeDashoffset = '';
+      letGoOf(pane);
+      if (lifted && armed) refresh(pane);
+    },
+  };
+};
+
+// ---- a tap on a number refreshes. One on a title: Inbox lets one choose a project of Todoist's, and either can refresh, as the settings say
+
+const both = () => refresh($('today'), $('inbox'));
+const canPick = !CONFIG.source, tapRefreshes = CONFIG.refresh === 'tap';
+$('inbox').classList.toggle('picks', canPick);
+if (canPick) $('inbox').querySelector('h1').append(glyph('down'));
+
+function openPick() {
+  const now = (asked || shownProject()).n;
+  $('projects').textContent = '';
+  $('projects').append(...[INBOX, ...((lists && lists.projects) || [])].map((project) => el('div', { class: 'choice' + (project.n === now ? ' current' : ''), 'data-project': project.n, style: { '--tint': project.colour } },
+    el('i'), el('span', { class: 'clip' }, project.in ? el('small', {}, plain(project.in) + ' / ') : null, plain(project.name)))));
+  $('projects').scrollTop = 0;
+  $('pick').classList.add('show');
+}
+const closePick = () => $('pick').classList.remove('show');
+onVisible((on) => { if (!on) closePick(); });
+
+function showProject(n) {
+  const project = n ? lists.projects.find((one) => one.n === n) : INBOX;
+  if (!project || n === (asked || shownProject()).n) return;
+  asked = project;
+  run('task-project', n);
+  listOf('inbox').scrollTop = 0;
+  paint();
+  setTimeout(() => { if (asked === project) { asked = null; paint(); } }, 12000);      // no answer: the list from before
+}
+
+pressable($('tasks'), '.pane header, .pane .count', {
+  tap(node) {
+    if (node.matches('.count')) refresh(node.closest('.pane'));
+    else if (canPick && node.closest('#inbox')) openPick();
+    else if (tapRefreshes) both();
+  },
+});
+pressable($('pick'), '.choice, #pick', {
+  tap(node, event) {
+    if (node === $('pick') && event.target.closest('.sheet')) return;
+    closePick();
+    if (node.id === 'refresh') both();
+    else if (node.dataset.project) showProject(Number(node.dataset.project));
+  },
+});
+
+// ---- the bar between the lists: hold it until the phone buzzes, then drag. A tap or a finger on its way does nothing
+
+const LEAST = 28, NEAR = 2.5;      // percent: what each list keeps, and how close to the middle the bar holds on to it
+const HOLD_BAR = 260;              // ms
 const bar = $('split');
-let part = null, held = null, gliding = 0, tapped = 0, keptAt = -1e9;      // part: what Today gets in percent, once somebody chose
+let part = null, held = null, gliding = 0, keptAt = -1e9;      // part: what Today gets in percent, once somebody chose
 
 function give(percent) {
   part = percent;
@@ -274,72 +391,62 @@ function glide(to) {
   step();
 }
 
-function keep(percent) {
-  glide(percent);
-  keptAt = performance.now();
-  run('task-split', percent);
+function leaveBar() {
+  if (held) clearTimeout(held.timer);
+  held = null;
+  bar.classList.remove('touched', 'held');
 }
 
-bar.addEventListener('pointerdown', (event) => {
-  if (held) return;
-  const upright = stands(), place = (at) => (upright ? at.clientY : at.clientX);
-  held = { id: event.pointerId, upright, place, at: place(event), moved: false };
-  bar.setPointerCapture(event.pointerId);
-  bar.classList.add('held');
-});
+// touch events, so that until the bar is held a finger on it can still turn the page or open Controls
+bar.addEventListener('touchstart', (event) => {
+  leaveBar();
+  if (event.touches.length !== 1) return;
+  const upright = stands(), { clientX, clientY } = event.touches[0];
+  const mine = held = { upright, x: clientX, y: clientY, moves: false, from: null };
+  bar.classList.add('touched');
+  mine.timer = setTimeout(() => {
+    cancelAnimationFrame(gliding);
+    const [today, inbox] = ['today', 'inbox'].map((id) => $(id).getBoundingClientRect()).map((box) => (upright ? box.height : box.width));
+    Object.assign(mine, { moves: true, room: today + inbox, first: today / (today + inbox) * 100 });
+    bar.classList.add('held');
+    buzz(18);
+  }, HOLD_BAR);
+}, { passive: true });
 
-bar.addEventListener('pointermove', (event) => {
-  if (!held || event.pointerId !== held.id) return;
-  const way = held.place(event) - held.at;
-  if (!held.moved) {
-    if (Math.abs(way) < 6) return;
-    cancelAnimationFrame(gliding);      // and not before: a tap leaves the lists on their way
-    const [today, inbox] = ['today', 'inbox'].map((id) => $(id).getBoundingClientRect()).map((box) => (held.upright ? box.height : box.width));
-    Object.assign(held, { moved: true, room: today + inbox, from: today / (today + inbox) * 100 });
+bar.addEventListener('touchmove', (event) => {
+  if (!held) return;
+  const { clientX, clientY } = event.touches[0], place = held.upright ? clientY : clientX;
+  if (!held.moves) {
+    if (Math.hypot(clientX - held.x, clientY - held.y) > 8) leaveBar();
+    return;
   }
-  give(clamp(held.from + way / held.room * 100, LEAST, 100 - LEAST));
-});
+  if (event.cancelable) event.preventDefault();
+  if (held.from == null) {      // a finger that only holds is never quite still
+    const start = held.upright ? held.y : held.x;
+    if (Math.abs(place - start) < 4) return;
+    held.from = start + Math.sign(place - start) * 4;
+  }
+  const to = clamp(held.first + (place - held.from) / held.room * 100, LEAST, 100 - LEAST), middle = Math.abs(to - 50) < NEAR;
+  if (middle && part !== 50) buzz(8);
+  give(middle ? 50 : to);
+}, { passive: false });
 
 function letGo(event) {
-  if (!held || event.pointerId !== held.id) return;
-  const { moved } = held, now = performance.now(), twice = now - tapped < 350;
-  held = null;
-  bar.classList.remove('held');
-  tapped = moved || twice || event.type !== 'pointerup' ? -1e9 : now;
-  if (moved) keep(Math.abs(part - 50) < NEAR ? 50 : Math.round(part));
-  else if (twice && event.type === 'pointerup') keep(50);
+  const done = held;
+  leaveBar();
+  if (!done || !done.moves) return;
+  if (event.cancelable) event.preventDefault();
+  if (done.from == null || part == null) return;
+  give(Math.round(part));
+  keptAt = performance.now();
+  run('task-split', part);
 }
-bar.addEventListener('pointerup', letGo);
-bar.addEventListener('pointercancel', letGo);
+bar.addEventListener('touchend', letGo);
+bar.addEventListener('touchcancel', letGo);
 
 onPush('tasks-split', (percent) => {
   if (held || performance.now() - keptAt < 2500) return;      // it only says what the finger just did
   if (percent >= LEAST && percent <= 100 - LEAST) glide(percent);
 });
 
-// ---- pull a list down to sync now
-
-document.querySelectorAll('.pane').forEach((pane) => {
-  const list = pane.querySelector('.list'), room = pane.querySelector('.pull'), arrow = room.querySelector('.glyph');
-  let from = null, pulled = 0;
-  list.addEventListener('touchstart', (event) => { from = list.scrollTop <= 0 ? event.touches[0].clientY : null; pulled = 0; }, { passive: true });
-  list.addEventListener('touchmove', (event) => {
-    if (from == null || menuTask) return;
-    pulled = Math.max(0, event.touches[0].clientY - from) * .45;   // the list resists the finger
-    pane.classList.add('pulling');
-    room.style.height = Math.min(innerHeight * .11, pulled) + 'px';
-    arrow.style.transform = 'rotate(' + pulled * 2.6 + 'deg)';
-  }, { passive: true });
-  const end = () => {
-    if (from == null) return;
-    from = null;
-    pane.classList.remove('pulling');
-    room.style.height = arrow.style.transform = '';
-    if (pulled < innerHeight * .07 || menuTask) return;
-    pane.classList.add('syncing');
-    run('task-sync');
-    setTimeout(() => pane.classList.remove('syncing'), 6000);
-  };
-  list.addEventListener('touchend', end);
-  list.addEventListener('touchcancel', end);
-});
+own.busy = () => !!(held && held.moves) || !!menuTask || $('pick').classList.contains('show');

@@ -8,7 +8,7 @@ import { serveWebsite } from '../tests/browser/website.mjs';
 const OUT = ROOT + 'build/front/', site = await serveWebsite('site-front'), browser = await openBrowser({ flat: true });
 mkdirSync(OUT, { recursive: true });
 const LYING = [780, 360], STUDIO = [805, 360], UPRIGHT = [390, 700];
-const go = (page) => `mac.go('${page}'); demo.show('${page}');`, song = 'mac.position = 47000; mac.run("lyrics", 1); mac.run("play");';
+const go = (page) => `mac.turn('${page}'); demo.show('${page}');`, song = 'mac.position = 47000; mac.run("lyrics", 1); mac.run("play");';
 const theme = (name) => `${go('shortcuts')} mac.push('theme', demo.themes['${name}']);`;
 // name: [window, pixels for each of its pixels, what the panel does, page and card that are cut out (nothing: the whole screen), and what is held down before]
 const PIECES = {
@@ -20,16 +20,16 @@ const PIECES = {
   'stand-tasks': [STUDIO, 2.6, go('tasks')],
   'stand-agents': [STUDIO, 2.6, go('agents')],
   'stand-live': [STUDIO, 2.6, go('shortcuts') + 'mac.call(true);'],
-  'stand-controls': [STUDIO, 2.6, go('shortcuts') + 'mac.go("controls");'],
+  'stand-controls': [STUDIO, 2.6, go('shortcuts') + 'mac.turn("controls");'],
   'stand-theme': [STUDIO, 2.6, theme('tokyo-night')],
   music: [LYING, 2.9, go('music') + song],
   'music-hand': [[390, 640], 2.4, go('music') + song],
   sessions: [[390, 606], 3.2, go('agents'), 'agents', '#sessions'],
   limits: [[390, 700], 3, go('agents'), 'agents', '.account'],
   today: [[390, 760], 3, go('tasks'), 'tasks', '#today'],
-  'task-menu': [LYING, 3, go('tasks'), 'tasks', '#sheet', '.task[data-n="4"] h2'],
-  controls: [LYING, 3.1, "mac.go('controls'); mac.run('record');", 'shortcuts', '.card'],
-  'controls-hand': [[390, 700], 2.4, "mac.go('controls'); mac.run('record');", 'shortcuts', '.card'],
+  'task-menu': [LYING, 3, go('tasks'), 'tasks', '#menu .sheet', '.task[data-n="4"] h2'],
+  controls: [LYING, 3.1, "mac.turn('controls'); mac.run('record');", 'shortcuts', '.card'],
+  'controls-hand': [[390, 700], 2.4, "mac.turn('controls'); mac.run('record');", 'shortcuts', '.card'],
   live: [LYING, 3, go('shortcuts') + 'mac.call(true);'],
   'live-off': [LYING, 3, go('shortcuts') + 'mac.call(true); mac.run("microphone");'],
   tablet: [[1024, 768], 1.9, go('music')],

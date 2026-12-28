@@ -7,12 +7,12 @@ import { serveWebsite } from '../tests/browser/website.mjs';
 const OUT = ROOT + 'build/screens/', site = await serveWebsite('site-screens'), browser = await openBrowser({ flat: true });
 mkdirSync(OUT, { recursive: true });
 const SCREENS = {
-  keys: ({ mac, demo }) => { mac.go('shortcuts'); demo.show('shortcuts'); }, music: ({ mac, demo }) => { mac.go('music'); demo.show('music'); }, tasks: ({ mac, demo }) => { mac.go('tasks'); demo.show('tasks'); },
-  lyrics: ({ mac, demo }) => { mac.go('music'); demo.show('music'); mac.run('next'); mac.position = 38; mac.run('lyrics', 1); mac.tick(); },
-  agents: ({ mac, demo }) => { mac.go('agents'); demo.show('agents'); },
-  controls: ({ mac }) => mac.go('controls'), standby: ({ mac }) => mac.lock(true),
-  live: ({ mac, demo }) => { mac.go('shortcuts'); demo.show('shortcuts'); mac.call(true); },
-  theme: ({ mac, demo }) => { mac.go('shortcuts'); demo.show('shortcuts'); mac.push('theme', demo.themes['tokyo-night']); },
+  keys: ({ mac, demo }) => { mac.turn('shortcuts'); demo.show('shortcuts'); }, music: ({ mac, demo }) => { mac.turn('music'); demo.show('music'); }, tasks: ({ mac, demo }) => { mac.turn('tasks'); demo.show('tasks'); },
+  lyrics: ({ mac, demo }) => { mac.turn('music'); demo.show('music'); mac.run('next'); mac.position = 38; mac.run('lyrics', 1); mac.tick(); },
+  agents: ({ mac, demo }) => { mac.turn('agents'); demo.show('agents'); },
+  controls: ({ mac }) => mac.turn('controls'), standby: ({ mac }) => mac.lock(true),
+  live: ({ mac, demo }) => { mac.turn('shortcuts'); demo.show('shortcuts'); mac.call(true); },
+  theme: ({ mac, demo }) => { mac.turn('shortcuts'); demo.show('shortcuts'); mac.push('theme', demo.themes['tokyo-night']); },
 };
 const only = process.argv.slice(2);
 await Promise.all(Object.entries(SCREENS).filter(([name]) => !only.length || only.includes(name)).map(async ([name, act]) => {

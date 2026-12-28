@@ -42,12 +42,15 @@ def render(chosen, pictures, songs=(), wallpaper=None):
     built = pages.build_pages(chosen, pictures, font=(font_face, '"Dekko Demo", sans-serif'), head=f"<script>\n{inside}</script>\n")
     commands = pages.script_json([item["id"] for item in config.tiles(chosen) if "run" in item or "shortcut" in item])
     presses = pages.script_json([item["id"] for item in config.tiles(chosen) if "keys" in item])
+    names = [page["id"].removeprefix(settings.PREFIX) for page in settings.wanted(chosen, built)["pages"]]
+    shown, once = share({name: built[name] for name in names})
     parts = {
         "__LOGO__": icons.data_uri(LOGO),
         "__CSS__": source("demo.css"),
         "__FONT__": pages.script_json(roboto),
         "__PRELUDE__": pages.script_json(source("prelude.html")),
-        "__PAGES__": pages.script_json({page["id"].removeprefix(settings.PREFIX): built[page["id"].removeprefix(settings.PREFIX)] for page in settings.wanted(chosen, built)["pages"]}),
+        "__PAGES__": pages.script_json(shown),
+        "__ONCE__": pages.script_json(once),
         "__SHORTCUTS__": pages.script_json([item["id"] for item in settings.wanted(chosen, built)["shortcuts"]]),
         "__THEMES__": pages.script_json(pages.themes()),
         "__MAC__": source("mac.js").replace("__COMMANDS__", commands).replace("__KEYS__", presses).replace("__UNDATED__", pages.script_json(chosen["tasks"]["from"] != "todoist")).replace("__COVERS__", pages.script_json(covers)).replace("__SONGS__", pages.script_json(list(songs))).replace("__WALLPAPER__", pages.script_json(wallpaper)),
@@ -55,6 +58,17 @@ def render(chosen, pictures, songs=(), wallpaper=None):
     }
     # one pass, so that nothing in a user's own names is taken for a place to fill
     return re.sub("|".join(parts), lambda place: parts[place.group()], source("index.html"))
+
+
+def share(built):
+    """What several pages have in them, such as Controls, once: ({page: html with places to fill}, [what goes there]). The website is lighter for it."""
+    once = []
+    for html in built.values():
+        inside = json.loads(re.search(r"^const LAYERS = (.*);$", html, re.M)[1])["pages"]
+        once += [text for text in [html.split(f"\n{pages.SEAM}\n")[1], *map(pages.script_json, inside.values())] if text not in once]
+    for i, text in enumerate(once):
+        built = {name: html.replace(text, f"dekko:once:{i};") for name, html in built.items()}
+    return built, once
 
 
 def source(name):

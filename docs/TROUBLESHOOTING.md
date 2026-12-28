@@ -79,7 +79,7 @@ Allow *Dekko Recorder* under *Screen & System Audio Recording* and *Microphone*.
 On Windows, if your voice is missing: *Settings > Privacy & security > Microphone > Let desktop apps access your microphone*. The phone says *no mic* while it records without one. If nothing is recorded at all, `%LOCALAPPDATA%\Dekko\data\state\recorder.log` says why.
 
 **A swipe up or down does nothing**
-In PhoneBox's settings, *Shortcuts* has to be a page of Dekko's. A widget added to that page takes the swipes that start on it.
+On Tasks a swipe down refreshes instead of opening Controls, unless [`tasks.refresh`](CONFIGURATION.md#parts-you-can-switch-on) is `"tap"`. A list that can go on scrolling does that first: start beside it, or go to its end. Lyrics and the volume keep the finger too. In PhoneBox's settings, the page has to be one of Dekko's, and a widget added to it takes the swipes that start on it.
 
 **PhoneBox is gone from this computer, Dekko is not**
 `./dekko uninstall --without-phonebox` stops and deletes Dekko's own programs.

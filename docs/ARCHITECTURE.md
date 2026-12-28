@@ -50,7 +50,9 @@ PhoneBox keeps the page on screen and its neighbours alive. So:
 - **A page that cannot be seen stops its timers.** `whileVisible()` in `base.js` is the only way to start a repeating one.
 - **A page can start without a size.** Its frame may get one only later, and without a `resize` event. Sizes belong in CSS; a script measures when something is shown or touched, not when it starts.
 - **Old news is not news.** A page that comes back gets all values again. `onPush(key, fn)` tells `fn` whether a value is *fresh*, under ten seconds old. Popups and hotkeys act on fresh ones only.
-- **Controls and Standby** are frames inside Shortcuts, since PhoneBox only knows left and right. `shared/inside.js` hands them the same bridge and tells each one with a real `true` or `false` whether it is on screen, and `layers.js` moves them with the finger.
+- **Controls and Standby** are frames inside every page, since PhoneBox only knows left and right. `shared/inside.js` hands them the same bridge and tells each one with a real `true` or `false` whether it is on screen, and `shared/layers.js` moves them with the finger. Shortcuts builds them at once, because it shows Standby when the computer locks; the others when somebody looks at them.
+- **Who gets the finger** is decided in `shared/swipe.js`. A list that can scroll, or did a moment ago, keeps it, and so does anything with `data-drag`. A page can say that it has the finger (`own.busy`) or take every pull downward (`own.pull`), as Tasks does to refresh. Then it has no Controls above it, except by hotkey.
+- **The way back.** Pages cannot see each other. Once a hotkey was used, the page on screen says so (`dekko-shown`), and the computer keeps it in `dekko-page`. So a second press of the same key can go back, and `dekko-mac page` asks PhoneBox to turn the page only when none of Dekko's is on screen to do it.
 - **The other half of a tablet** is made the same way: `shared/beside.js` puts Tasks, Music, Agents or Standby in a frame beside Shortcuts, and Tasks beside Music. A phone builds none of these frames.
 - **Colours** are CSS variables. `theme.js` sets them from a theme's background, foreground and accents and mixes the shades between, so a page names a role (`--card`, `--text-2`) and never a colour.
 - **The wallpaper** is one still picture behind the page, never blurred live. `theme.js` looks at it in 24 by 12 spots and lets as much of it through as leaves every word a contrast of 4.5 to 1, or nine tenths of what the theme itself has if that is less. Cards let a third of it through; what has to cover something uses `--solid`.
@@ -63,7 +65,7 @@ PhoneBox keeps the page on screen and its neighbours alive. So:
 | `dekko-outputs` | `[{ n, name, kind, on }]` |
 | `dekko-locked`, `dekko-music` | `true` or `false`. Two PhoneBox rules turn the page on them |
 | `dekko-cover` | The cover as a square JPEG in a data address, below PhoneBox's 64 KB limit |
-| `dekko-tasks` | `{ today: [...], inbox: [...] }` |
+| `dekko-tasks` | `{ today: [...], inbox: [...] }`, with Todoist also `projects` to choose from, and `project` if one is shown instead of the inbox |
 | `dekko-tasks-split` | What Today gets of the page, in percent: 28 to 72. Nothing is there until somebody moved the bar |
 | `dekko-meetings` | `{ calendars: [...], events: [...] }` |
 | `dekko-live` | `{ microphone: ["zoom.us"], camera, muted, canMute }`: what is in use |
@@ -73,7 +75,8 @@ PhoneBox keeps the page on screen and its neighbours alive. So:
 | `dekko-theme` | The desktop's colours, on Windows and Linux |
 | `dekko-wallpaper` | The desktop's wallpaper, on Linux: at most 1280 pixels wide, under 64 KB |
 | `dekko-notify` | A [popup](CONFIGURATION.md#your-own-popups) |
-| `dekko-go` | `{ to }`: a page, `next` or `previous` |
+| `dekko-go` | `{ to }`: a page, `next` or `previous`. With `turn` PhoneBox turns the page, because none of Dekko's was on screen |
+| `dekko-page` | The page before times ten plus the page on screen, counted from 1 in the order of the pages. 0 is one that is not Dekko's |
 
 Song, volume, battery and load come from PhoneBox itself, and so do AI sessions (`work`) and limits (`quotas`).
 
