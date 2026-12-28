@@ -36,6 +36,11 @@ func value() -> Int {
     return value
 }
 
+/// The page of Dekko's that is on the phone, counted from 1, as the pages said last. 0 if it is another one.
+func onScreen() -> Int {
+    ((agent.json("push/dekko-page") as? [String: Any])?["data"] as? Int ?? 0) % 10
+}
+
 func item() -> Config.Item {
     guard let item = config.items.first(where: { $0.id == word }) else { fail("no shortcut “\(word)” in config.json") }
     return item
@@ -141,14 +146,16 @@ case "page":
     guard ["next", "previous"].contains(word) || pages[word] != nil else { fail(usage) }
     // A page of Dekko's on the screen does it itself, and knows the way back (pages/shared/hotkeys.js). Any other page cannot
     // hear this, so then PhoneBox is asked to turn to the right one.
-    let shown = (agent.json("push/dekko-page") as? [String: Any])?["data"] as? Int ?? 0
     var go: [String: Any] = ["to": word, "id": Int(Date().timeIntervalSince1970 * 1000)]
-    guard shown % 10 == 0, let page = pages[word] else { agent.push("go", go); break }
+    guard onScreen() == 0, let page = pages[word] else { agent.push("go", go); break }
     go["turn"] = true
     agent.push("go", go)
     agent.request("goto/dekko-" + page, method: "POST")
 case "shown":
-    agent.push("page", min(99, max(0, value())))
+    let trail = min(99, max(0, value()))
+    // Ending in 0, the page says that it is gone and none of ours came. PhoneBox tells a page nothing more once it is gone, so it
+    // may not know that one did.
+    if trail % 10 != 0 || [0, trail / 10].contains(onScreen()) { agent.push("page", trail) }
 default:
     fail(usage)
 }

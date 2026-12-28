@@ -151,6 +151,17 @@ const SCENES = {
     await d.slide([200, 70], [202, 270], 380);
     await d.rest(800);
   } },
+  around: { page: 'music', line: 'Controls and the clock, from every page', async play(d) {
+    await d.rest(600);
+    await d.slide([600, 60], [602, 260], 380);
+    await d.rest(1300);
+    await d.slide([250, 290], [252, 90], 380);
+    await d.rest(700);
+    await d.slide([600, 290], [598, 90], 380);
+    await d.rest(1500);
+    await d.slide([200, 70], [202, 270], 380);
+    await d.rest(900);
+  } },
   volume: { page: 'shortcuts', line: 'Volume under your thumb', async play(d) {
     await d.mac('go', 'controls');
     await d.rest(700);
@@ -185,6 +196,16 @@ const SCENES = {
     await d.rest(1100);
     await d.touch(page, '.task[data-n="1"] .tick');
     await d.rest(5900);
+  } },
+  projects: { page: 'tasks', line: 'One of your projects beside Today', async play(d) {
+    const page = await d.frame('tasks');
+    await d.rest(700);
+    await d.touch(page, '#inbox h1');
+    await d.rest(1100);
+    await d.touch(page, '#projects .choice[data-project="72"]');
+    await d.rest(2300);
+    await d.slide([200, 110], [202, 250], 700);
+    await d.rest(1400);
   } },
   split: { page: 'tasks', line: 'Give one list more room', async play(d) {
     const page = await d.frame('tasks');

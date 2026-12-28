@@ -428,7 +428,10 @@ class Taps(OnLinux):
         self.assertEqual(self.pushed("page"), 41)
         self.computer.helper("page", "controls")
         self.assertEqual((self.pushed("go")["to"], self.pushed("go").get("turn")), ("controls", None), "that page does it itself")
+        self.computer.helper("shown", "40")      # Music notices late that it is gone. PhoneBox no longer told it that Tasks came
+        self.assertEqual(self.pushed("page"), 41, "Tasks is still on screen")
         self.computer.helper("shown", "10")      # a page that is not Dekko's
+        self.assertEqual(self.pushed("page"), 10)
         self.assertFalse([path for _, path in self.box.asked if "goto" in path])
         self.computer.helper("page", "music")
         self.assertIn(("POST", "/api/goto/dekko-music"), self.box.asked)

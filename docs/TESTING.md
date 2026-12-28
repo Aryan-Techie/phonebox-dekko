@@ -46,7 +46,7 @@ Yours is missing? [Say how it went](https://github.com/Aryan-Techie/phonebox-dek
 
 ## Tried by hand
 
-Version 1.20.0: Controls and Standby from every page, the pull that refreshes, the bar that waits, projects, and hotkeys that go back. In the demo with a finger made by the browser, lying, standing and as large as a tablet. Not tried: a real finger on a real phone, how the buzz feels, and Todoist's own server.
+Version 1.20.0: Controls and Standby from every page, the pull that refreshes, the bar that waits, projects, and hotkeys that go back. In the demo with a finger made by the browser, lying, standing and as large as a tablet. Then with the real PhoneBox 0.13.5 and its panel in a browser, on the Linux laptop and on Windows 11 in a virtual machine: hotkeys there and back between Shortcuts, Music, Tasks and Agents, and Controls and Standby over them. On Linux also the pull, the bar, and a project chosen and put back, with a stand-in for Todoist. Not tried: a real finger on a real phone, how the buzz feels, Todoist's own server, and the real PhoneBox on a Mac.
 
 Version 1.19.0, more pages of tiles. With the real PhoneBox 0.13 on the Linux laptop and its panel in a browser, in a home folder of its own: two further pages installed, swiped through from Shortcuts to Music, a tile on the second one tapped, and its command ran and showed its tick. Then one page fewer, none, and uninstalled: PhoneBox had its own pages back in the same order each time. Not on a real phone.
 

@@ -1,4 +1,8 @@
 {
+  "1.20.0": [
+    { "after": "Controls and Standby from your other pages too", "picture": "loop-around.webp", "alt": "On the Music page a thumb swipes down and the controls come, up again and Music is back, and up once more for the clock" },
+    { "after": "Tasks: one of your projects instead of the inbox", "picture": "loop-projects.webp", "alt": "A tap on Inbox opens a list of projects. Spring exhibition is chosen, and its tasks stand beside Today under the names of its sections" }
+  ],
   "1.19.1": [
     { "after": "How warm the processor is", "picture": "controls.webp", "alt": "The Controls page: volume, sound output, six buttons and four rings. Under the second one stands CPU and its temperature" }
   ],

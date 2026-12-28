@@ -39,6 +39,10 @@ Black by default. Or Tokyo Night, Catppuccin, Gruvbox, Nord, Rosé Pine, Everfor
 
 <img src="media/loop-layers.webp" width="620" alt="Swiping down shows the controls, swiping up shows Standby">
 
+The same from every other page, here from Music:
+
+<img src="media/loop-around.webp" width="620" alt="On the Music page a thumb swipes down and the controls come, up again and Music is back, and up once more for the clock">
+
 Swipe down: volume, sound output, battery, processor and how warm it is, memory, storage and network, Do Not Disturb, screenshot, screen recording, lock, screens off and sleep. Hold *Screenshot* for the folder, hold *Lock* for the screen saver.
 
 <img src="media/loop-volume.webp" width="620" alt="The volume slider follows a finger, then the sound output changes">
@@ -66,6 +70,8 @@ Red at the edge of every page while an app uses your microphone or camera, with 
 <img src="media/loop-tasks.webp" width="620" alt="Holding a task opens a menu that moves it to tomorrow">
 
 From Todoist, from Apple's Reminders, or from your own notes: an Obsidian vault, a Markdown file or a `todo.txt`. Tick a task off (you have six seconds to change your mind), tap to open it on the computer, hold to move it or set its priority. With Todoist, tap *Inbox* to have one of your projects there instead. Optional. [Reminders](SETUP.md#tasks-from-apples-reminders), [notes](SETUP.md#tasks-from-your-notes)
+
+<img src="media/loop-projects.webp" width="620" alt="A tap on Inbox opens a list of projects. Spring exhibition is chosen, and its tasks stand beside Today">
 
 <img src="media/loop-split.webp" width="620" alt="A finger drags the bar between Today and Inbox: one list gets wider and the other narrower">
 

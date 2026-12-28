@@ -23,6 +23,12 @@ PAGES = {"tasks": "tasks", "shortcuts": "shortcuts", "music": "music", "agents":
 BUTTONS = ("dnd", "screenshot", "screenshots-folder", "record", "lock", "screen-saver", "sleep")
 
 
+def on_screen(agent):
+    """The page of Dekko's that is on the phone, counted from 1, as the pages said last. 0 if it is another one."""
+    trail = (agent.json("push/dekko-page") or {}).get("data")
+    return trail % 10 if isinstance(trail, int) else 0
+
+
 def main(words):
     # what a command does not need is not loaded: this runs on every tap
     from .common import Agent, Config, fail
@@ -84,13 +90,16 @@ def main(words):
     elif command == "page" and (word in PAGES or word in ("next", "previous")):
         # A page of Dekko's on the screen does it itself, and knows the way back (pages/shared/hotkeys.js). Any other page
         # cannot hear this, so then PhoneBox is asked to turn to the right one.
-        shown = (agent.json("push/dekko-page") or {}).get("data")
-        turn = word in PAGES and not (isinstance(shown, int) and shown % 10)
+        turn = word in PAGES and not on_screen(agent)
         agent.push("go", {"to": word, "id": int(time.time() * 1000), **({"turn": True} if turn else {})})
         if turn:
             agent.request("goto/dekko-" + PAGES[word], "POST")
     elif command == "shown":
-        agent.push("page", min(99, value()))
+        trail = min(99, value())
+        # Ending in 0, the page says that it is gone and none of ours came. PhoneBox tells a page nothing more once it is gone, so it
+        # may not know that one did.
+        if trail % 10 or on_screen(agent) in (0, trail // 10):
+            agent.push("page", trail)
     elif command == "join":
         from . import meetings
         part("programs").get_ready()
