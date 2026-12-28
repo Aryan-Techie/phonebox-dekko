@@ -317,9 +317,24 @@ test('the wallpaper can be switched off, where the phone can have one', async ()
   await tab.click('#undo');
 });
 
-test('an iPhone gets an address and a code, and the page says when it was used', async () => {
-  assert.equal(await tab.textContent('#connected'), 'PhoneBox does not answer.');
+test('without PhoneBox the page says what to do, and notices when it is there', async () => {
+  assert.equal(await tab.textContent('#connected'), 'PhoneBox does not answer at http://127.0.0.1:9. Start it, or get it on GitHub. This page looks again by itself.');
+  assert.equal(await tab.getAttribute('#connected a', 'href'), 'https://github.com/ersinkoc/phonebox/releases');
   assert.ok(await tab.isDisabled('#pair'));
+  const page = await browser.newPage();
+  let there = null;
+  await page.clock.install();
+  await page.route('**/api/here', (route) => route.fulfill({ json: { connected: there } }));
+  await page.goto(link);
+  await page.locator('#connected a').waitFor();
+  there = { phone: 1, browser: 0 };
+  await page.clock.runFor(31e3);
+  await page.locator('#connected', { hasText: 'Connected now: 1 phone.' }).waitFor();
+  assert.equal(await page.locator('#connected a').count(), 0);
+  await page.close();
+});
+
+test('an iPhone gets an address and a code, and the page says when it was used', async () => {
   const page = await browser.newPage({ viewport: { width: 1300, height: 1000 } }), asked = [];
   let isOpen = false, isPaired = false;
   const answers = {

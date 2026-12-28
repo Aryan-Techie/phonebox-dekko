@@ -548,7 +548,8 @@ const pause = (ms) => new Promise((done) => setTimeout(done, ms));
 
 function drawConnected(now) {
   const some = Object.entries(now || {}).filter(([, count]) => count).map(([kind, count]) => `${count} ${kind === 'phone' ? 'phone' : 'browser'}${count > 1 ? 's' : ''}`);
-  $('connected').textContent = !now ? 'PhoneBox does not answer.' : some.length ? `Connected now: ${some.join(' and ')}.` : 'Nothing is connected now.';
+  if (now) $('connected').textContent = some.length ? `Connected now: ${some.join(' and ')}.` : 'Nothing is connected now.';
+  else fill($('connected'), `PhoneBox does not answer at ${get('phonebox')}. Start it, or `, el('a', { href: 'https://github.com/ersinkoc/phonebox/releases', target: '_blank', rel: 'noreferrer' }, 'get it on GitHub'), '. This page looks again by itself.');
   $('pair').disabled = !now || !state.installed;
   $('pair').title = state.installed ? '' : 'Apply first, so that there is something to show';
 }
