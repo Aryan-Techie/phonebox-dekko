@@ -231,9 +231,15 @@ Switch it on in `dekko settings`, under *Stopwatch*, or here:
 
 Press *Start* when you sit down to work. Then the page has only the time, what it is for, *Pause* and *Finish*. On every other page the time hangs small at the upper edge, and a tap on it leads back. While nothing runs you see today's total and the last seven days. Tap that card, and it says where the time went. Tap one of the days there, and you see it from morning to night. The switch at the top, or a swipe, leads to twelve weeks and to the year, and the arrow back.
 
-You can start it for nothing at all, for a name of your own, or for a task of today if the [Tasks page](#tasks) is on. New tasks go where yours are, not onto the phone. `names` holds up to twelve. Three of them stand below, the one from last time first, and three dots open the list of all.
+You can start it for nothing at all, for a name of your own, or for a task of today if the [Tasks page](#tasks) is on. New tasks go where yours are, not onto the phone. `names` holds up to fifty. Three of them stand below, the one from last time first, and three dots open the list of all.
 
-**Without Todoist** you miss nothing here: `names` are enough, and tasks can also come from [Apple's Reminders](#tasks-from-apples-reminders) or from [a file with notes](#tasks-from-your-notes), both without an account.
+**A new name** is typed on the computer. Tap *+ New* on the phone: below *Start* as long as there are few names, and at the end of the list behind the three dots. A small window asks what it is. Enter, and the time runs for it, on *Timer* with the green time. If something runs already, or has just ended, the name is for that. The window closes by itself after two minutes, or when you tap *Cancel* on the phone. The name goes into `names`, where `dekko settings` shows it too. To remove one, hold it on the phone. What you type stays on your computer, and the phone gets it like the other names.
+
+The window is the system's own. On Linux it takes what the desktop has: `omarchy-menu-input` on Omarchy, `zenity`, or `kdialog` on KDE. Where there is none of them, the phone says so, and names are added in `dekko settings`.
+
+**Without names and tasks:** switch off *Names and tasks* behind the three dots, or set `"line": false`. Then the page never asks what the time was for.
+
+**Without Todoist** you miss nothing here: names of your own are enough, and tasks can also come from [Apple's Reminders](#tasks-from-apples-reminders) or from [a file with notes](#tasks-from-your-notes), both without an account.
 
 **What it is for,** in one rule: a tap starts, and never asks first.
 

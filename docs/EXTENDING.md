@@ -36,7 +36,7 @@ To go back, copy `config.before.json` over it and install again. PhoneBox's sett
 |---|---|
 | Show a popup | [`examples/popup/popup.py`](../examples/popup/popup.py), or `POST http://127.0.0.1:8765/api/push/dekko-notify` with [this](schemas/popup.schema.json) |
 | Turn the page | `~/.local/share/dekko/bin/dekko-mac page music`, on Linux `dekko-linux`. `raycast/` does it that way |
-| Start, pause or finish the stopwatch | `python3 ~/.local/share/dekko/lib/dekko_stopwatch.py toggle`, or `start 0`, `name 1` for the first of your names, `pause`, `resume`, `finish`. `timer 25` starts one of 25 minutes, `named 1045` your first name for 45, `more` adds five minutes |
+| Start, pause or finish the stopwatch | `python3 ~/.local/share/dekko/lib/dekko_stopwatch.py toggle`, or `start 0`, `name 1` for the first of your names, `pause`, `resume`, `finish`. `timer 25` starts one of 25 minutes, `named 1045` your first name for 45, `new 25` asks for a new one, `more` adds five minutes |
 | Read how things are | `./dekko status --json` |
 | Colours that follow something, on Linux | Write `~/.config/dekko/theme.json` |
 

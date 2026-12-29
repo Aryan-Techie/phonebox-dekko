@@ -241,6 +241,19 @@ const SCENES = {
     await d.touch(await d.frame('stopwatch'), '#finish');
     await d.rest(3600);
   } },
+  // a computer without any tasks. In the demo the name types itself
+  names: { page: 'stopwatch', line: 'Your own things, without any list of tasks', prepare: async (d) => { await d.mac('push', 'music', false); await d.mac('push', 'tasks', { today: [], inbox: [] }); await d.tab.evaluate(() => { const { mac } = window.demo; mac.watch.own = []; mac.tellWatch(); }); await d.wait(5800); }, async play(d) {
+    const page = await d.frame('stopwatch');
+    await d.rest(1500);
+    await d.touch(page, '#line .new');
+    await d.rest(5200);
+    await d.mac('beganBefore', 25 * 60e3);
+    await d.rest(1500);
+    await d.touch(page, '#finish');
+    await d.rest(1900);
+    await d.touch(page, '#kept b');
+    await d.rest(1800);
+  } },
   // the hours in between are left out: the computer in the demo is told that it began earlier
   timer: { page: 'stopwatch', line: 'Or count down, whatever page you are on', async play(d) {
     const page = await d.frame('stopwatch');

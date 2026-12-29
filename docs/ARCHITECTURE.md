@@ -34,6 +34,7 @@ The phone sends the id of a shortcut and at most one number. Never a command, a 
 | `src/dekko/dashboard.py`, `dashboard/` | `./dekko settings`: a small server for this computer only, and its page. The preview is the demo with your settings |
 | `src/dekko/computer.py`, `mac.py`, `linux.py`, `windows.py` | What is different between them: which tools, how they are built and started. All have the same functions |
 | `src/dekko/tasks.py`, `notes.py` | Tasks from Todoist, or from Markdown and `todo.txt` files. They run on the computer by themselves, so they import nothing else of Dekko. Taps on reminders are handed on to `mac/reminders` |
+| `src/dekko/window.py` | The small window that asks for a new name |
 | `src/dekko/stopwatch.py` | The stopwatch: what counts, the file with the times, and a look every ten seconds whether the computer is locked. On its own as well, with a little help from `tasks.py` |
 | `mac/helper/` | `dekko-mac`: what taps do, and the watcher |
 | `helper/dekko_helper/` | The same in Python, with calendars and the desktop's colours. What Linux and Windows share is in the folder itself, the rest in `linux/` and `windows/` |
@@ -72,7 +73,7 @@ PhoneBox keeps the page on screen and its neighbours alive. So:
 | `dekko-cover` | The cover as a square JPEG in a data address, below PhoneBox's 64 KB limit |
 | `dekko-tasks` | `{ today: [...], inbox: [...] }`, with Todoist also `projects` to choose from, and `project` if one is shown instead of the inbox |
 | `dekko-tasks-split` | What Today gets of the page, in percent: 28 to 72. Nothing is there until somebody moved the bar |
-| `dekko-stopwatch` | `{ state, name, task, since, before, length, asked, choice, timed, custom, times, rest, day, days, names, undo, sound, tasks, inbox }`: what runs, for which task, since when, how long before that and, for a timer, how long it is meant to be; what *Start* begins, the time on the last tile, and the time each name had last; until when a break is; what was set on the phone; and the minutes of the last seven days. The phone counts on from there by itself. Then what the page draws of the past: `parts` and `sessions` of those days, `last`, `weeks`, `year`, `goal`, `facts` and `yearFacts` |
+| `dekko-stopwatch` | `{ state, name, task, since, before, length, asked, choice, timed, custom, times, own, asking, rest, day, days, names, undo, sound, line, tasks, inbox }`: what runs, for which task, since when, how long before that and, for a timer, how long it is meant to be; what *Start* begins, the time on the last tile, the user's own names, whether a window for a new one is open, and the time each name had last; until when a break is; what was set on the phone; and the minutes of the last seven days. The phone counts on from there by itself. Then what the page draws of the past: `parts` and `sessions` of those days, `last`, `weeks`, `year`, `goal`, `facts` and `yearFacts` |
 | `dekko-meetings` | `{ calendars: [...], events: [...] }` |
 | `dekko-live` | `{ microphone: ["zoom.us"], camera, muted, canMute }`: what is in use |
 | `dekko-away`, `dekko-dark` | `true` when nobody has been there for a while. Two more rules: Standby, and PhoneBox's night screen |
@@ -121,6 +122,8 @@ A timer is a session with a `length`. It is at zero when it is, to the second, h
 A tap says two things at once where it has to, a task and its minutes, in one number: PhoneBox passes on only one. 5045 is task 5 for 45 minutes. So the phone sends what it shows, and not what the computer may have changed in the meantime.
 
 The name can come later. As long as something runs it is a word in `state/stopwatch.json`. After *Finish* the last lines of the file are taken out and written again with it, if they are still the last ones; otherwise nothing is touched.
+
+A new name is not typed on the phone, which sends ids and numbers and nothing else. The tap starts `stopwatch.py`, which notes that it asks and starts itself once more for the window (`window.py`): PhoneBox waits for a program it starts, and nobody types that fast. The window belongs to the system, so there is nothing to install. It looks five times a second whether the phone has taken the question back. When it closes, the name goes into the config, and the session it was asked for gets it, if that is still there.
 
 What is set on the phone goes into the user's own `config.json` and into the installed copy, so that `dekko settings` shows the same and an update does not take it back.
 

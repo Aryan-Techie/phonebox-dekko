@@ -95,6 +95,12 @@ Press *Start* when you sit down to work, and see how much time really goes into 
 
 <img src="media/stopwatch.webp" width="620" alt="Before it runs: a big green Start, the names Writing, Study and Client work, the tasks of today, and beside them 2h 35m for today with seven bars">
 
+<img src="media/loop-names.webp" width="620" alt="Below Start stands New, and beside it: What do you spend your time on? A tap, and the phone says: Type it on your computer. A moment later 0:01 runs for Learn guitar, and after Finish the name stands below Start">
+
+You need no list of tasks for this. Tap *+ New*, type what it is in the small window that opens on your computer, and press Enter: it runs, and the name stays. Hold it on the phone to remove it. And if you want no names at all, switch them off behind the three dots.
+
+<img src="media/new-name-mac.webp" width="420" alt="The small window on a Mac: What do you want to spend your time on? In the field stands Learn guitar, below it are Cancel and Start">
+
 ### Or a timer
 
 <img src="media/loop-timer.webp" width="620" alt="Timer shows six tiles. A tap on 25, and huge digits count down over a line that fills. A tap at the top says what it is for. On the page with the apps the island says what is left, and at zero it opens in green">

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.28.0 (2026-12-30)
+
+- **Your own things to spend time on, without Todoist.** Tap *+ New* on the Stopwatch page, and a small window opens on your computer. Type *Learn guitar*, press Enter, and the time for it runs. The name stays on the phone from then on. Hold it there for another time, or to remove it; its hours stay in your week. Up to fifty names
+- **Or none of it.** Behind the three dots, *Names and tasks* switches off the names, the tasks and the question what the time was for. Then there are only the stopwatch and the timer
+
 ## 1.27.0 (2026-12-30)
 
 - **The timer is one tap now.** Six large tiles: a tap on 15, 25, 45, 60 or 90 starts at once, and the one you used last is green. The sixth is any time you like, on a ruler you drag, and it stays there
