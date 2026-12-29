@@ -142,11 +142,11 @@ class Pictures(unittest.TestCase):
                 self.assertEqual(re.sub(r"\s*!\[[^\]]*\]\([^)]*\)\s*", "\n", page).split(), news[version].split(), "and nothing else is different")
         self.assertEqual(self.release.with_pictures("- A\n", "0.0.1"), "- A\n")
 
-    def test_a_page_has_a_way_in_the_news_the_bugs_and_who_helped(self):
+    def test_a_page_has_the_news_the_bugs_who_helped_and_a_way_in(self):
         about = [{"after": "Two", "bug": True}, {"after": "Three", "bug": True, "by": "somebody", "number": 17}, {"after": "One", "picture": "live.webp", "alt": "A light"}]
         text = "- **One is new.** Words\n- **Two went wrong.** Words\n  and more of them\n- **Three too**\n"
         page = self.release.page(text, "1.2.3", "1.2.2", about)
-        self.assertEqual(re.findall(r"^## (.*)$", page, re.M), ["Get Dekko", "Improvements", "Bugs fixed"])
+        self.assertEqual(re.findall(r"^## (.*)$", page, re.M), ["Improvements", "Bugs fixed", "Download"])
         better, bugs = page.split("## Improvements")[1].split("## Bugs fixed")
         self.assertTrue("One is new" in better and "media/live.webp" in better and "Two" not in better)
         self.assertIn("- **Two went wrong.** Words\n  and more of them\n", bugs)
@@ -156,8 +156,7 @@ class Pictures(unittest.TestCase):
         for system in ("mac", "windows", "linux"):
             self.assertRegex(page, rf'<a href="https://[^"]+"><img src="https://[^"]+/get-{system}.svg" height="\d+" alt="[^"]+"></a>')
             self.assertTrue((ROOT / f"docs/media/get-{system}.svg").is_file())
-        self.assertIn("install.sh | bash", page)
-        self.assertIn("install.ps1 | iex", page)
+        self.assertNotIn("```", page, "what to type stands where the buttons lead")
         self.assertIn("compare/v1.2.2...v1.2.3", page)
 
     def test_a_page_leaves_out_what_there_is_not(self):

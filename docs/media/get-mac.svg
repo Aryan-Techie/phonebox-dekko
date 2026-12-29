@@ -1,6 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="176" height="56" viewBox="0 0 176 56" role="img" aria-label="Get Dekko for Mac">
-  <defs><linearGradient id="g" x2="0" y2="1"><stop stop-color="#2c2c2e"/><stop offset="1" stop-color="#0b0b0c"/></linearGradient></defs>
-  <rect x=".75" y=".75" width="174.5" height="54.500" rx="14" fill="url(#g)" stroke="#6e6e73" stroke-width="1.500"/>
-  <g transform="translate(16 13) scale(1.250)" fill="none" stroke="#fff" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round"><rect x="4.500" y="5" width="15" height="10.500" rx="1.600"/><path d="M2 19h20"/></g>
-  <g fill="#fff" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"><text x="60" y="22" font-size="11.500" fill-opacity=".72">Get Dekko for</text><text x="59.500" y="42" font-size="20" font-weight="700" letter-spacing="-.2">Mac</text></g>
+<svg xmlns="http://www.w3.org/2000/svg" width="84" height="32" viewBox="0 0 84 32" role="img" aria-label="Dekko for Mac">
+  <rect x=".5" y=".5" width="83" height="31" rx="8" fill="#1c1c1e" stroke="#6e6e73"/>
+  <g transform="translate(10 7) scale(.750)" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4.500" y="5" width="15" height="10.500" rx="1.600"/><path d="M2 19h20"/></g>
+  <text x="35" y="21" font-size="14" font-weight="600" fill="#fff" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">Mac</text>
 </svg>

@@ -81,35 +81,17 @@ def with_pictures(text, version, about=None):
 
 SITE, REPOSITORY = "https://dekko.aroice.in", "https://github.com/Aryan-Techie/phonebox-dekko"
 SYSTEMS = (("mac", "Get Dekko for Mac", SITE + "/#install"), ("windows", "Get Dekko for Windows", SITE + "/guides/windows/"), ("linux", "Get Dekko for Linux", SITE + "/#install"))
-SCRIPTS = "https://raw.githubusercontent.com/Aryan-Techie/phonebox-dekko/main"      # as in the README: the scripts bring the newest release
+PICTURES = "https://raw.githubusercontent.com/Aryan-Techie/phonebox-dekko/main/docs/media"
 
 
 def way_in():
-    """The buttons, and what they lead to: a line for each system. Without a number: what they bring is always the newest."""
-    buttons = "\n".join(f'<a href="{to}"><img src="{SCRIPTS}/docs/media/get-{name}.svg" height="56" alt="{alt}"></a>' for name, alt, to in SYSTEMS)
-    return f"""## Get Dekko
-
-<p>
-{buttons}
-</p>
-
-**Mac and Linux,** in a terminal:
-
-```sh
-curl -fsSL {SCRIPTS}/install.sh | bash
-```
-
-**Windows,** in PowerShell:
-
-```powershell
-irm {SCRIPTS}/install.ps1 | iex
-```
-
-**Homebrew:** `brew install aryan-techie/tap/dekko` · **You have it already?** `dekko update` · **First you need** [PhoneBox](https://github.com/ersinkoc/phonebox/releases), on the computer and on the phone"""
+    """The buttons at the end. Where they lead stands what to type, and it always brings the newest version."""
+    buttons = "\n".join(f'<a href="{to}"><img src="{PICTURES}/get-{name}.svg" height="32" alt="{alt}"></a>' for name, alt, to in SYSTEMS)
+    return f"## Download\n\n<p>\n{buttons}\n</p>"
 
 
 def page(news, version, before, about=None):
-    """The whole page of a release: how to get it, what is better, which bugs are gone, and who helped. `news` is its part of the changelog,
+    """The whole page of a release: what is better, which bugs are gone, who helped, and how to get it. `news` is its part of the changelog,
     one line for each thing. What tools/releases.json says about a line: "bug", and "by" with "number" for somebody else's pull request or issue."""
     about = known_about(version) if about is None else about
     first, *lines = re.split(r"^(?=- )", news.strip() + "\n", flags=re.M)
@@ -123,8 +105,8 @@ def page(news, version, before, about=None):
         line = line.rstrip()
         by = "".join(f"{' By' if re.search(r'[.!?][*]*$', line) else ', by'} @{one['by']} in #{one['number']}" for one in said if "by" in one)      # GitHub makes links of both, and shows who it was
         (bugs if any(one.get("bug") for one in said) else better).append(line + by)
-    parts = [first.strip(), way_in()]
-    parts += [f"## {name}\n\n" + "\n".join(some) for name, some in (("Improvements", better), ("Bugs fixed", bugs)) if some]
+    parts = [first.strip()] + [f"## {name}\n\n" + "\n".join(some) for name, some in (("Improvements", better), ("Bugs fixed", bugs)) if some]
+    parts.append(way_in())
     parts.append(f"[Every change since {before}]({REPOSITORY}/compare/v{before}...v{version}) · " * bool(before) + f"[What was tried, and on what]({REPOSITORY}/blob/v{version}/docs/TESTING.md) · Something is wrong? [Tell me]({REPOSITORY}/issues)")
     return with_pictures("\n\n".join(part for part in parts if part), version, about) + "\n"
 
