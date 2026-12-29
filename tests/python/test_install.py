@@ -67,6 +67,13 @@ class Install(unittest.TestCase):
         self.box.settings["display"] = {**(self.box.settings.get("display") or {}), "sensorTemperatureUnit": "celsius"}
         self.assertEqual(units(), ["false", "true"])
 
+    def test_nothing_of_phoneboxs_look_frames_a_page(self):
+        """Its theme Liquid Glass draws a rim round every card, and a page of Dekko's is one."""
+        home = self.home(CONFIG)
+        self.assertEqual(home.dekko("install"), 0, home.said)
+        looks = [(page["appearance"], page["widgets"][0]["appearance"]) for page in self.box.settings["pages"] if page["id"].startswith("dekko-")]
+        self.assertEqual(looks, [({"pagePadding": 0, "gap": 0}, {"radius": 0, "padding": 0, "border": False, "shadow": False})] * 2)
+
     def test_a_page_knows_what_phonebox_may_show_behind_it(self):
         def behind(*more):
             self.assertEqual(home.dekko("install", *more), 0, home.said)

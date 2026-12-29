@@ -78,7 +78,7 @@ def _page(name, title, html):
             "type": "html",
             "x": 0, "y": 0, "w": 12, "h": 6,
             "options": {"html": NOTE + html, "transparent": True, "swipe": True},
-            "appearance": {"radius": 0, "padding": 0},
+            "appearance": {"radius": 0, "padding": 0, "border": False, "shadow": False},
         }],
     }
 
