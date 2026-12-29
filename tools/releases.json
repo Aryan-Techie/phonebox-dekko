@@ -1,4 +1,9 @@
 {
+  "1.25.0": [
+    { "after": "Your music on every page", "picture": "loop-island.webp", "alt": "A small black island hangs at the upper edge of the page with the apps: a cover, and five bars that move. A tap, and the bars lie flat. Another, and they move again. On Tasks it is there too, and a new song opens it to say its name" },
+    { "after": "One island for all of it", "picture": "island.webp", "alt": "At the upper edge of the Tasks page hangs a black island: the cover of the song with five blue bars, a green clock with 42m, and a red light with a microphone and a camera" },
+    { "after": "Swipes on a busy phone", "bug": true }
+  ],
   "1.24.1": [
     { "after": "Linux: album covers are back", "bug": true, "picture": "desk-music.webp", "alt": "The phone shows Brand New by Seedhe Maut with the cover of Lunch Break, on a background in the cover's colours" }
   ],

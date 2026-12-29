@@ -1,9 +1,10 @@
 # Changelog
 
-## 1.25.0 (2026-12-30)
+## 1.25.0 (2026-12-29)
 
 - **Your music on every page.** While music plays, the song hangs in a small island at the upper edge of every other page, with its cover and moving bars. A tap pauses it or goes on, and the page stays. A hold opens Music. A new song says its name for a moment. Off switch: *Music on every page* in `dekko settings`
 - **One island for all of it.** The time of the stopwatch and the light for the microphone hang in the same shape now, instead of side by side
+- **Swipes on a busy phone.** A slow drag could open Controls or the clock as if it had been a flick, a quick swipe to the side on them could be lost, and the page could trail behind the finger
 
 ## 1.24.1 (2026-12-29)
 

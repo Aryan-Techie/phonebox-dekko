@@ -219,8 +219,8 @@ describe('The website', { concurrency: 3 }, () => {
     const { tab, until, demo, end } = await visit('/tour/', HAND);
     await rest(tab);
     const touch = await tab.context().newCDPSession(tab), finger = async (...spots) => {
-      const sent = [];      // a finger does not wait for the page to keep up
-      for (const [i, [x, y]] of spots.entries()) { sent.push(touch.send('Input.dispatchTouchEvent', { type: i ? 'touchMove' : 'touchStart', touchPoints: [{ x, y }] })); await tab.waitForTimeout(30); }
+      const sent = [], began = Date.now();      // a finger does not wait for the page to keep up, and keeps to the clock: what takes too long is no swipe
+      for (const [i, [x, y]] of spots.entries()) { sent.push(touch.send('Input.dispatchTouchEvent', { type: i ? 'touchMove' : 'touchStart', touchPoints: [{ x, y }] })); await new Promise((done) => setTimeout(done, began + 30 * (i + 1) - Date.now())); }
       await Promise.all([...sent, touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })]);
     };
     await finger(await onGlass(tab, 90, 70));

@@ -1,6 +1,6 @@
 # What was tested
 
-Dekko says only what was tried. This is the state of version 1.24.1.
+Dekko says only what was tried. This is the state of version 1.25.0.
 
 ## Tested by the test suite
 
@@ -46,6 +46,8 @@ Dekko says only what was tried. This is the state of version 1.24.1.
 Yours is missing? [Say how it went](https://github.com/Aryan-Techie/phonebox-dekko/issues), also when it went well.
 
 ## Tried by hand
+
+Version 1.25.0, the music island. On the Linux laptop with the real PhoneBox 0.13.7, its rules and its panel in a browser, and a stand-in for the music player: a key on the computer started music, and the phone went to Music as before. On Shortcuts a tap on the island paused it, and on the next page it was still there, paused. Another tap played on, and the page stayed for the 35 seconds we looked; without the change in the helper PhoneBox would have turned to Music. A new song said its name for four seconds. A hold opened Music. What the helpers say when is tested with the same nine cases for the Mac and for Windows and Linux. Not tried: a real phone, and the real PhoneBox on a Mac or on Windows.
 
 Version 1.24.1, covers on Linux. Its own function on the Linux laptop with the ImageMagick 7 that Omarchy brings: a wide picture became a square of 600 pixels, a small one stayed small. The tests run the same program where it is installed, and look through every file for names that are made nowhere.
 

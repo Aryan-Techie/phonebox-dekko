@@ -68,6 +68,7 @@ const works = (minutes, seconds) => async (deck) => {
 const STILLS = {
   shortcuts: ['shortcuts'],
   stopwatch: ['stopwatch'],
+  island: ['tasks', async (deck) => { await works(42, 5)(deck); await deck.mac('call', true); await deck.wait(6500); }],
   tasks: ['tasks'],
   music: ['music'],
   agents: ['agents'],
@@ -234,6 +235,18 @@ const SCENES = {
     await d.rest(3300);
     await d.touch(await d.frame('stopwatch'), '#finish');
     await d.rest(3600);
+  } },
+  island: { page: 'shortcuts', line: 'Your music on every page', async play(d) {
+    const page = await d.frame('shortcuts');
+    await d.rest(1500);
+    await d.touch(page, '#song');
+    await d.rest(1500);
+    await d.touch(page, '#song');
+    await d.rest(1500);
+    await d.slide([176, 300], [440, 303]);
+    await d.rest(1300);
+    await d.mac('change', 1);
+    await d.rest(6000);
   } },
   split: { page: 'tasks', line: 'Give one list more room', async play(d) {
     const page = await d.frame('tasks');

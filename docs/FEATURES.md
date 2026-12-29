@@ -103,7 +103,7 @@ The cover, a background in its colours, and lyrics in time with the song. Tap a 
 
 ### On every other page
 
-<img src="media/loop-island.webp" width="620" alt="A small black island hangs at the upper edge of the page with the apps: a cover, and five bars that move. A tap, and the bars lie flat. Another, and they move again. A new song comes, and the island opens to say its name">
+<img src="media/loop-island.webp" width="620" alt="A small black island hangs at the upper edge of the page with the apps: a cover, and five bars that move. A tap, and the bars lie flat. Another, and they move again. On Tasks it is there too, and a new song opens it to say its name">
 
 While music plays, the song hangs small at the upper edge of every other page: its cover, and bars that move in one of its colours. Tap it to pause and to go on, without leaving the page you are on. Hold it to open Music. A new song says its name for a moment. Paused, it stays for five minutes. The time of the stopwatch and the light for the microphone hang in the same island, each with its own tap.
 
