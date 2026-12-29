@@ -9,7 +9,8 @@
 - **Settings of the stopwatch on the phone,** behind three dots: the goal for a day, the sound, and whether tasks of today and of the inbox are there
 - **In a call, the whole phone is the button.** Hold the red light at the upper edge, and the screen is red as long as your microphone is live and black once it is muted. A tap anywhere does either. It stays for as long as the call, and a swipe up or down puts it away. It is the microphone of your computer: a mute button inside Zoom or Meet is that program's own
 - **The phone speaks Chinese,** in simplified characters. Set *Language and dates* to `zh-CN` in `dekko settings`. There is a [Chinese page about Dekko](README.zh-CN.md), too. Nobody who speaks it every day has read either yet: [tell us](https://github.com/Aryan-Techie/phonebox-dekko/issues) what sounds wrong
-- **Timer: the lengths stood right against the big Start** when there were no tasks and no names to start with
+- **Your week: a tap on a bar did nothing** where the dashed line of the goal crosses it
+- **A second press of a hotkey was lost** on a busy phone, in the moment in which one page goes and the next one comes
 
 ## 1.26.0 (2026-12-30)
 

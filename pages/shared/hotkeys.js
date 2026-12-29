@@ -37,10 +37,12 @@ const PAGES = ['stopwatch', 'tasks', 'shortcuts', ...CONFIG.more, 'music', 'agen
   // at the first one: it knows where the phone is heading. Twice "next" is two pages. Twice the same name is once, pressed again
   // because nothing had happened yet. After that, while pages slide, two of them are on screen, and the one on its way out leaves
   // the next key to the other. A busy phone takes its time until the next page begins to come in: until then this one is all there
-  // is on the screen, and the key is still for it.
-  let heading = PAGE, turned = -1e9, heard = -1e9, last = '', isMine = false, alone = false;
+  // is on the screen, and the key is still for it. And so it is for a moment longer, until the other one knows for sure that it is
+  // seen: each hears of that by itself. If both take a key they turn to the same page, and that does no harm.
+  let heading = PAGE, turned = -1e9, heard = -1e9, last = '', isMine = false, alone = false, left = -1e9;
   const TURNS = 3000;      // ms after which it is plain that the page does not turn
-  new IntersectionObserver((entries) => { alone = entries[entries.length - 1].intersectionRatio > .95; }, { threshold: [.95] }).observe(document.documentElement);
+  const KNOWS = 400;       // ms after which the next page knows that it is seen
+  new IntersectionObserver((entries) => { const now = entries[entries.length - 1].intersectionRatio > .95; if (alone && !now) left = performance.now(); alone = now; }, { threshold: [.95] }).observe(document.documentElement);
   const turnTo = (page) => { heading = page; turned = performance.now(); sheets.leaveFor(() => openPage(page)); };
 
   const isStep = (to) => to === 'next' || to === 'previous';
@@ -63,7 +65,7 @@ const PAGES = ['stopwatch', 'tasks', 'shortcuts', ...CONFIG.more, 'music', 'agen
       return;
     }
     const now = performance.now();
-    const waits = isMine && alone && heading !== PAGE && now - turned < TURNS;
+    const waits = isMine && (alone || now - left < KNOWS) && heading !== PAGE && now - turned < TURNS;
     if (now - heard > 100 && !waits) {      // the first of those that came together
       isMine = visible && now - turned > 450;
       heading = PAGE;

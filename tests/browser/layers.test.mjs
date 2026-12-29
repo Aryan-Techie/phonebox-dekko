@@ -444,6 +444,23 @@ describe('Mac controls and Standby', { concurrency: 3 }, () => {
     assert.equal(await deck.shown(), to);
   }));
 
+  // the browser tells each page by itself how much of it is on the screen, and a busy one tells the next page late
+  const tellsLate = [() => {
+    if (window !== top) return;
+    const late = `<script>{ const Real = IntersectionObserver; IntersectionObserver = class extends Real { constructor(fn, how) { super((entries) => setTimeout(() => fn(entries), window.late || 0), how); } }; }</` + 'script>';
+    const own = Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype, 'srcdoc');
+    Object.defineProperty(HTMLIFrameElement.prototype, 'srcdoc', { ...own, set(html) { own.set.call(this, late + html); } });
+  }];
+  for (const [first, second, to] of [['previous', 'previous', 'more-edit'], ['tasks', 'next', 'shortcuts'], ['previous', 'agents', 'agents'], ['next', 'next', 'shortcuts']]) it(`${first} and then ${second} is not lost while the next page does not know yet that it is seen`, at({ page: 'agents', init: tellsLate }, async (deck) => {
+    await stay(deck, 5);
+    for (const name of PAGES) if (name !== 'agents') await (await deck.frame(name)).evaluate(() => { window.late = 260; });
+    await deck.mac('go', first);
+    await deck.wait(180);
+    await deck.mac('go', second);
+    await deck.wait(1100);
+    assert.equal(await deck.shown(), to);
+  }));
+
   // PhoneBox asks the computer once a second, so quick presses mostly come to the pages in the same moment.
   const PAGES = ['tasks', 'shortcuts', 'more-edit', 'music', 'agents'];
   const together = (deck, ...keys) => deck.tab.evaluate(async (all) => { for (const key of all) { window.demo.mac.go(key); await new Promise((done) => setTimeout(done, 4)); } }, keys);
