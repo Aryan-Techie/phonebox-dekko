@@ -256,6 +256,18 @@ const SCENES = {
     await d.touch(page, '#break');
     await d.rest(2200);
   } },
+  call: { page: 'shortcuts', line: 'In a call, the whole phone is the button', prepare: async (d) => { await d.mac('push', 'music', false); await d.wait(5500); await d.mac('call', true); await d.wait(6000); }, async play(d) {
+    const page = await d.frame('shortcuts');
+    await d.rest(1000);
+    await d.touch(page, '#live', 650);
+    await d.rest(1900);
+    await d.touch(page, '#call .large');
+    await d.rest(1900);
+    await d.touch(page, '#call .large');
+    await d.rest(1500);
+    await d.slide([390, 250], [392, 60], 260);
+    await d.rest(1300);
+  } },
   week: { page: 'stopwatch', line: 'See where your week went', async play(d) {
     const page = await d.frame('stopwatch');
     await d.rest(1200);

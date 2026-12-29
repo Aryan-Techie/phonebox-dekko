@@ -65,6 +65,24 @@ async function fits(deck, page, edges) {
     assert.deepEqual(await deck.frame.evaluate(misplaced, edges), [], `${page}, ${watch.state} for ${watch.before || watch.since} ms of ${watch.length || 0}`);
   }
   if (page === 'stopwatch') await furtherFits(deck, edges);
+  if (page === 'shortcuts') await callFits(deck, edges);
+}
+
+/** The microphone on the whole screen, with more names than fit. */
+async function callFits({ tab, frame }, edges) {
+  await tab.evaluate((names) => window.demo.mac.push('live', { microphone: names, camera: true, muted: true, canMute: true }), [NAME, 'OBS Studio']);
+  await frame.locator('#live.show').waitFor();
+  await still(frame);
+  await frame.evaluate(() => document.getElementById('live').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, isPrimary: true })));
+  await until(() => frame.locator('#call.show h1').isVisible(), 'the microphone');
+  await frame.evaluate(() => document.getElementById('live').dispatchEvent(new PointerEvent('pointerup', { bubbles: true, isPrimary: true })));
+  await still(frame);
+  const [top, right, bottom, left] = edges || [0, 0, 0, 0];
+  const out = await frame.evaluate(([t, r, b, l]) => [...document.querySelectorAll('#call > div *')].filter((node) => { const box = node.getBoundingClientRect(); return box.width && (box.left < l + 1 || box.top < t + 1 || box.right > innerWidth - r - 1 || box.bottom > innerHeight - b - 1); }).map((node) => node.className || node.tagName), [top, right, bottom, left]);
+  assert.deepEqual(out, [], 'the microphone on the whole screen');
+  await tab.evaluate(() => window.demo.mac.call(false));
+  await until(async () => !(await frame.locator('#call.show').count()), 'it goes with the call');
+  await still(frame);
 }
 
 /** The timer before it runs, your week with a long day in it, and the twelve weeks. */

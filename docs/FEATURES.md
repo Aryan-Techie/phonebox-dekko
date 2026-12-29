@@ -69,6 +69,10 @@ Quotes can be your own. The ones in the pictures come from [Ashes](https://ashes
 
 Red at the upper edge of every page while an app uses your microphone or camera, with its name. A tap mutes the microphone for every app at once, and the mute ends with the call. The light only asks the system who uses them and never opens them.
 
+<img src="media/loop-call.webp" width="620" alt="A hold on the red light, and the whole phone is red: Live, Microphone is live. A tap, and it is black: Muted. Another tap, and it is red again. A finger throws it up, and the page with the apps is back">
+
+**In a call, make the whole phone the button.** Hold the light. The screen is red as long as the microphone is live and black once it is muted, so one glance from across the desk is enough, and a tap anywhere does either. It stays for as long as the call. Swipe it up or down to put it away. It shows the microphone of your computer: a mute button inside Zoom or Meet is that program's own, and Dekko does not see it.
+
 ## Tasks
 
 <img src="media/loop-tasks.webp" width="620" alt="Holding a task opens a menu that moves it to tomorrow">
