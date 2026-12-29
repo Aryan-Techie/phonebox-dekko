@@ -703,6 +703,18 @@ class Taps(unittest.TestCase):
             self.assertEqual(sum(self.tap("sync")["days"]), 10)
         self.assertEqual((self.private / "stopwatch.csv").read_text(encoding="utf-8").count("Send the poster"), 1 if date.fromtimestamp(time.time() - 600) == date.today() else 2)
 
+    def test_an_update_while_something_runs(self):
+        """What 1.25.0 wrote down knows nothing of timers. The time goes on, and so does an end that is taken back."""
+        (self.home / "state").mkdir()
+        old = {"name": "Write the talk", "stretches": [], "since": int(time.time()) - 600, "held": None}
+        for state in ({"session": old, "undo": None}, {"session": None, "undo": {"session": old, "lines": [], "name": "Write the talk", "minutes": 0, "until": int(time.time()) + 50}}):
+            (self.home / "state/stopwatch.json").write_text(json.dumps({"unsaved": [], "seen": None, "awake": None, "left": None, "anyway": False, **state}))
+            if not state["session"]:
+                self.tap("undo")
+            value = self.tap("sync")
+            self.assertEqual((value["state"], value["name"], value["length"]), ("running", "Write the talk", 0))
+        self.assertEqual(sum(self.tap("finish")["days"]), 10)
+
     def test_a_state_that_is_no_use(self):
         (self.home / "state").mkdir()
         for text in ("", "{", "[]", '{"session": 5}', '{"session": {"name": "x"}}'):

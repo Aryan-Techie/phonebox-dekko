@@ -352,8 +352,10 @@ def read_state():
     except (OSError, ValueError):
         state = None
     state = {**BLANK, **(state if isinstance(state, dict) else {})}
-    if not isinstance(state["session"], dict) or not SESSION.keys() <= state["session"].keys():
+    if not isinstance(state["session"], dict) or not {"name", "stretches", "since", "held"} <= state["session"].keys():
         state["session"] = None
+    else:
+        state["session"] = {**SESSION, **state["session"]}      # one from before there were timers has no length
     return state
 
 
