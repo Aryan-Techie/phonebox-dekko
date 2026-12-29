@@ -105,7 +105,7 @@ final class Watcher {
 
     private static let musicSites = ["music.youtube.com", "open.spotify.com", "soundcloud.com", "music.apple.com", "music.amazon.", "jiosaavn.com",
                                      "gaana.com", "deezer.com", "tidal.com", "bandcamp.com"]
-    private var song = "", songIsMusic = false
+    private var song = "", songIsMusic = false, music = Music()
 
     /// The Music page opens for music, not for any video. In a browser the address of the playing tab decides.
     private func isMusic(app: String, title: String) -> Bool {
@@ -133,7 +133,13 @@ final class Watcher {
             songIsMusic = !title.isEmpty && isMusic(app: app, title: title)
         }
         playing = media?["playing"] as? Bool == true
-        send("music", songIsMusic && playing)
+        let said = music.look(isMusic: songIsMusic, plays: playing, now: Date().timeIntervalSince1970) {
+            // when a tap on the island was the last one to play or pause (main.swift)
+            Double(((agent.json("push/dekko-here") as? [String: Any])?["data"] as? NSNumber)?.int64Value ?? 0) / 1000
+        }
+        send("music", said.music)
+        send("open-music", said.opens)
+        send("paused", said.paused)
         sendCover(title: title, artist: artist, art: art, length: media?["durMs"] as? Double ?? 0)
     }
 

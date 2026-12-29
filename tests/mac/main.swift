@@ -1,4 +1,4 @@
-// Which tabs belong to a site, which app a program belongs to, which window of VS Code shows a folder, which branch a folder is on, and what a player is. Built together with the helper's own files by tests/python/test_mac.py.
+// Which tabs belong to a site, which app a program belongs to, which window of VS Code shows a folder, which branch a folder is on, what a player is, and what the phone hears about music. Built together with the helper's own files by tests/python/test_mac.py.
 import Foundation
 
 let cases: [(address: String, match: String?, tab: String, fits: Bool)] = [
@@ -108,4 +108,16 @@ let players: [(names: [String], chosen: Bool?, films: Bool)] = [
 for (names, chosen, films) in players {
     if Players.chosen(names, always: ["nuvio", "both"], ignore: ["talks", "Both"]) != chosen { fail("\(names): should be \(String(describing: chosen))") }
     if Players.areForFilms(names) != films { fail("\(names): should \(films ? "" : "not ")be for films") }
+}
+
+// ---- music: when the phone may turn to its page, and since when it is paused. The same cases as for the other helper
+let songs = try JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: CommandLine.arguments[1]))) as! [String: Any]
+for (name, steps) in songs {
+    guard let steps = steps as? [[Any]] else { continue }   // what the file is about
+    var music = Music()
+    for step in steps {
+        let number = { (value: Any) in (value as? NSNumber)?.doubleValue ?? 0 }, wanted = step[4] as! [Any]
+        let said = music.look(isMusic: step[1] as! Bool, plays: step[2] as! Bool, now: number(step[0])) { number(step[3]) }
+        if said != Music.Said(music: wanted[0] as! Bool, opens: wanted[1] as! Bool, paused: Int(number(wanted[2])) * 1000) { fail("\(name), second \(step[0]): \(said)") }
+    }
 }

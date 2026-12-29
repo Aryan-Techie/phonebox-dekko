@@ -162,6 +162,7 @@ The drawings of the pages themselves work too: `speaker` `muted` `moon` `capture
 
 | Setting | Default | |
 |---|---|---|
+| `music.island` | `true` | The song at the upper edge of every other page while music plays. A tap pauses it or goes on, a hold opens Music |
 | `music.lyrics` | `true` | The Lyrics button. It asks LRCLIB, only while the lyrics are open |
 | `music.openPage` | `true` | Go to Music when music starts |
 | `music.coverSearch` | `null` | A country code such as `"US"` looks covers up in Apple's song search. `null` uses the picture the player gives |

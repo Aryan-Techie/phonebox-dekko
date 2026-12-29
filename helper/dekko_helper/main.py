@@ -11,7 +11,7 @@ USAGE = """these are the words it knows:
   open|close <id>               a shortcut from config.json
   run <id>                      its command, and wait for it
   volume <0-100>                output <n>          refresh
-  media prev|playpause|next     seek <ms>           lyrics 0|1
+  media prev|playpause|here|next     seek <ms>           lyrics 0|1
   dnd   microphone   unmute   screenshot   screenshots-folder   record   lock   screen-saver   sleep
   join <n>                      open a meeting's link
   task <address or file>        show a task in Todoist or in your notes
@@ -78,6 +78,9 @@ def main(words):
             if command == "output":
                 sound.choose(value())
             agent.push("outputs", sound.outputs(config["controls"]["hideOutputs"]))
+    elif command == "media" and word == "here":      # from the island on another page: PhoneBox is not to turn to Music for it (music.py)
+        agent.push("here", int(time.time() * 1000))
+        agent.request("media/playpause", "POST")
     elif command == "media" and word in ("prev", "playpause", "next"):
         agent.request("media/" + word, "POST")
     elif command == "microphone":

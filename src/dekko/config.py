@@ -48,7 +48,7 @@ DEFAULTS = {
         "screenshotFolder": "~/Desktop",
         "focusShortcut": None,
     },
-    "music": {"lyrics": True, "openPage": True, "coverSearch": None, "ignore": [], "always": []},
+    "music": {"island": True, "lyrics": True, "openPage": True, "coverSearch": None, "ignore": [], "always": []},
     "standby": {"onLock": True, "whenAway": 10, "darkAfter": 30, "quotes": "built-in"},
     "tablet": {"beside": "auto"},
     "live": {"show": True, "ignore": []},

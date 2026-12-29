@@ -511,6 +511,7 @@ function drawParts() {
         + (get('tasks.enabled') ? 'The tasks of today stand below them' : 'Without any there is one big Start')))),
     section('Music',
       flick('music.openPage', 'Open when music starts', 'The phone goes to Music by itself'),
+      flick('music.island', 'Music on every page', 'The song, small at the upper edge. A tap pauses it or goes on, a hold opens Music'),
       flick('music.lyrics', 'Lyrics', 'Asks lrclib.net for the words, only while they are open'),
       text('music.coverSearch', 'Better covers', 'A country code, such as US, looks covers up in Apple’s song search. Empty uses what the player gives.', { maxLength: 2, placeholder: 'Off' }),
       list('music.ignore', 'Not music', 'Players that show films or talks, with commas between them. The phone does not go to Music for them'),

@@ -11,6 +11,7 @@ import time
 
 from . import checkouts, covers, meetings, notices, part
 from .common import STATE, Agent, Config, is_ours, log
+from .music import Music
 
 apps, commands, ears, live, pictures, sound, system, theme = map(part, ("apps", "commands", "ears", "live", "pictures", "sound", "system", "theme"))
 
@@ -42,6 +43,7 @@ class Watcher:
         self.phone_online = False
         self.windows, self.last_tap, self.ticks = [], time.monotonic(), 0
         self.song, self.song_is_music, self.cover_for, self.cover = "", False, "", None
+        self.music = Music()
         self.theme_stamp, self.recording = "", None
         self.wallpaper_stamp, self.wallpaper_gone, self.wallpaper = "", None, None
         self.live, self.playing = {}, False
@@ -243,8 +245,14 @@ class Watcher:
         if song != self.song:
             self.song, self.song_is_music = song, bool(title) and self.is_music(app, title)
         self.playing = media.get("playing") is True
-        self.send("music", self.song_is_music and self.playing)
+        for key, value in self.music.look(self.song_is_music, self.playing, time.time(), self.island_tapped).items():
+            self.send(key, value)
         self.send_cover(title, artist, media.get("artId"), media.get("durMs") or 0)
+
+    def island_tapped(self):
+        """When a tap on the island was the last one to play or pause (main.py), in seconds."""
+        at = (self.agent.json("push/dekko-here") or {}).get("data")
+        return at / 1000 if isinstance(at, int) else 0
 
     def send_cover(self, title, artist, art, length):
         wanted = f"{title}|{artist}|{art}"

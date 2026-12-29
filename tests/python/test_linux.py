@@ -485,6 +485,9 @@ class Taps(OnLinux):
         self.box.asked.clear()
         self.computer.helper("page", "next")
         self.assertFalse([path for _, path in self.box.asked if "goto" in path])
+        self.computer.helper("media", "here")      # the island
+        self.assertIn(("POST", "/api/media/playpause"), self.box.asked)
+        self.assertLess(abs(self.pushed("here") - time.time() * 1000), 20_000)
         self.computer.helper("seek", "61000")
         self.assertIn(("POST", "/api/media/seek?ms=61000"), self.box.asked)
 
@@ -509,7 +512,7 @@ class Taps(OnLinux):
             self.assertTrue(until(lambda: self.pushed("music") is not None and self.pushed("dnd") is not None))
             self.assertEqual(self.pushed("running"), ["editor"])
             self.assertIs(self.pushed("locked"), False)
-            self.assertIs(self.pushed("music"), True, "music in a browser's own window is music")
+            self.assertEqual([self.pushed(key) for key in ("music", "open-music", "paused")], [True, True, 0], "music in a browser's own window is music")
             self.assertEqual(self.pushed("theme"), {"background": "#1a1b26", "foreground": "#a9b1d6"})
             self.assertEqual((self.pushed("live")["microphone"], self.pushed("live")["muted"]), (["Meet"], False))
             self.assertTrue(until(lambda: sorted(wayland.waits.values()) == [600_000, 1_800_000]), "it did not ask the desktop when nobody is there")

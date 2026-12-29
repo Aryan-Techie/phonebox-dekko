@@ -8,7 +8,7 @@ usage: dekko-mac <command>
   open|close <id>               a shortcut from config.json
   run <id>                      its command, and wait for it
   volume <0-100>                output <n>          refresh
-  media prev|playpause|next     seek <ms>           lyrics 0|1
+  media prev|playpause|here|next     seek <ms>           lyrics 0|1
   dnd   microphone   unmute   screenshot   screenshots-folder   record   lock   screen-saver   sleep
   join <n>                      open a meeting's link
   session <n>                   the window an AI session runs in
@@ -112,6 +112,9 @@ case "output":
     agent.push("outputs", Sound.list(hidden: config.controls.hideOutputs))
 case "refresh":
     agent.push("outputs", Sound.list(hidden: config.controls.hideOutputs))
+case "media" where word == "here":   // from the island on another page: PhoneBox is not to turn to Music for it (Music.swift)
+    agent.push("here", Int(Date().timeIntervalSince1970 * 1000))
+    agent.request("media/playpause", method: "POST")
 case "media":
     guard ["prev", "playpause", "next"].contains(word) else { fail(usage) }
     agent.request("media/" + word, method: "POST")

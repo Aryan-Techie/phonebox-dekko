@@ -404,6 +404,11 @@
           "type": "string",
           "description": "A note of yours. Dekko ignores it."
         },
+        "island": {
+          "type": "boolean",
+          "default": true,
+          "description": "The song, small at the upper edge of every other page while music plays. A tap pauses it, a hold opens Music."
+        },
         "lyrics": {
           "type": "boolean",
           "default": true,

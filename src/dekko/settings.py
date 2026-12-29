@@ -106,6 +106,8 @@ def _shortcuts(config):
     yield _shortcut("mute", "mute", "builtin:mute")
     yield _shortcut("previous", "previous song", tap("media prev"))
     yield _shortcut("play", "play or pause", tap("media playpause"))
+    if config["music"]["island"]:
+        yield _shortcut("play-here", "play or pause, and stay on the page", tap("media here"))
     yield _shortcut("next", "next song", tap("media next"))
     yield _shortcut("seek", "seek", tap("seek {value}"), {"min": 0, "max": 36000000, "step": 1})
     if config["music"]["lyrics"]:
@@ -155,17 +157,17 @@ def _shortcuts(config):
 
 
 def _rules(config):
-    def rule(name, title, page, priority):
+    def rule(name, title, page, priority, pushed=None):
         then = {"then": "goto", "page": PREFIX + page} if page else {"then": "night"}
         return {
-            "id": PREFIX + name, "name": "Dekko: " + title, "enabled": True, "when": "push", "match": PREFIX + name,
+            "id": PREFIX + name, "name": "Dekko: " + title, "enabled": True, "when": "push", "match": PREFIX + (pushed or name),
             **then, "whileActive": True, "priority": priority, "forSec": 0, "cooldownMin": 0,
             "countdownSec": 0, "sound": False,
         }
     if config["standby"]["onLock"]:
         yield rule("locked", f"Standby while the {computer.NAME} is locked", "shortcuts", 9)
     if config["music"]["openPage"]:
-        yield rule("music", "Music page while music plays", "music", 6)
+        yield rule("music", "Music page while music plays", "music", 6, "open-music")      # not when the island on another page set it going
     if config["standby"]["whenAway"]:
         yield rule("away", "Standby while nobody is there", "shortcuts", 5)
     if config["standby"]["darkAfter"]:

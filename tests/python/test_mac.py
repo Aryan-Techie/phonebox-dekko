@@ -65,7 +65,7 @@ class MacTools(unittest.TestCase, RunsCommands):
         program = self.folder / "sites"
         sources = [*(ROOT / "mac/shared").glob("*.swift"), *(path for path in (ROOT / "mac/helper").glob("*.swift") if path.name != "main.swift"), ROOT / "tests/mac/main.swift"]
         subprocess.run(["swiftc", "-swift-version", "5", "-Onone", "-o", str(program), *map(str, sources)], check=True, capture_output=True)
-        done = subprocess.run([str(program)], capture_output=True, text=True, timeout=20)
+        done = subprocess.run([str(program), str(ROOT / "tests/fakes/music.json")], capture_output=True, text=True, timeout=20)
         self.assertEqual(done.returncode, 0, done.stderr)
 
     def test_what_a_tap_does_to_a_reminder(self):
@@ -150,6 +150,10 @@ class MacTools(unittest.TestCase, RunsCommands):
         self.assertFalse([path for _, path in self.box.asked if "goto" in path])
         self.run_helper("media", "next")
         self.assertIn(("POST", "/api/media/next"), self.box.asked)
+        self.box.asked.clear()
+        self.run_helper("media", "here")      # the island
+        self.assertIn(("POST", "/api/media/playpause"), self.box.asked)
+        self.assertLess(abs(self.pushed("here") - time.time() * 1000), 20_000)
         self.run_helper("seek", "61000")
         self.assertIn(("POST", "/api/media/seek?ms=61000"), self.box.asked)
         self.run_helper("lyrics", "1")

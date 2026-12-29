@@ -1,0 +1,12 @@
+{
+  "about": "What the phone hears about music. Each step: the second, whether it is music, whether it plays, when the island was tapped last, and what is said then: [music, open-music, paused since]. Both helpers must say the same.",
+  "it starts by itself": [[100, true, true, null, [true, true, 0]], [102, true, true, null, [true, true, 0]]],
+  "the island pauses it and sets it going again": [[100, true, true, null, [true, true, 0]], [110, true, false, 109, [false, false, 110]], [200, true, true, 199, [true, false, 0]], [300, true, true, 199, [true, false, 0]]],
+  "the next song comes after a short gap": [[100, true, true, 99, [true, false, 0]], [130, false, false, 99, [false, false, 0]], [134, true, true, 99, [true, false, 0]]],
+  "the keyboard sets it going later": [[100, true, true, 99, [true, false, 0]], [130, true, false, 99, [false, false, 130]], [160, true, true, 99, [true, true, 0]]],
+  "a video": [[100, false, true, null, [false, false, 0]], [110, false, false, null, [false, false, 0]]],
+  "it was paused before anybody looked": [[100, true, false, null, [false, false, 0]], [110, true, true, null, [true, true, 0]]],
+  "the player quits": [[100, true, true, null, [true, true, 0]], [110, true, false, null, [false, false, 110]], [120, false, false, null, [false, false, 0]]],
+  "another song is chosen while it is paused": [[100, true, true, null, [true, true, 0]], [110, true, false, null, [false, false, 110]], [120, true, false, null, [false, false, 110]]],
+  "a video after a song": [[100, true, true, null, [true, true, 0]], [110, true, false, null, [false, false, 110]], [120, false, true, null, [false, false, 0]], [130, true, false, null, [false, false, 0]]]
+}

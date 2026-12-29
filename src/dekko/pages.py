@@ -172,6 +172,7 @@ def build_pages(config, apps, font=None, head="", fahrenheit={}, behind=None):
         "stopwatch": config["stopwatch"]["enabled"],
         "tasks": config["tasks"]["enabled"],
         "agents": config["agents"]["enabled"],
+        "island": config["music"]["island"],
         "sessionPopups": config["popups"]["sessions"],
         "branches": config["agents"]["enabled"] and config["agents"]["branch"] != "never",
         "computer": said.get(computer.NAME, computer.NAME),
