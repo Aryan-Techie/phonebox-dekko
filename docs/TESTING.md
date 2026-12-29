@@ -1,6 +1,6 @@
 # What was tested
 
-Dekko says only what was tried. This is the state of version 1.24.0.
+Dekko says only what was tried. This is the state of version 1.24.1.
 
 ## Tested by the test suite
 
@@ -46,6 +46,8 @@ Dekko says only what was tried. This is the state of version 1.24.0.
 Yours is missing? [Say how it went](https://github.com/Aryan-Techie/phonebox-dekko/issues), also when it went well.
 
 ## Tried by hand
+
+Version 1.24.1, covers on Linux. Its own function on the Linux laptop with the ImageMagick 7 that Omarchy brings: a wide picture became a square of 600 pixels, a small one stayed small. The tests run the same program where it is installed, and look through every file for names that are made nowhere.
 
 Version 1.24.0, a photo behind the pages. On the Linux laptop with the real PhoneBox 0.13.7 and its panel in a browser, as a phone lying and as a tablet: a photo for all pages showed behind Shortcuts, Agents and the stopwatch, with Dekko's own colours and with Latte. So did one that only Shortcuts had, also after Dekko was installed again, and a slideshow. Music, with nothing playing, showed it too; with a song it was only looked at in the demo. A change in PhoneBox, of the photo, of how dark it is or of the blur, was on the panel after 0.3 to 1.3 seconds. That the words stay easy to read was measured in the browser, with a white, a black and a coloured picture under the 45 % of PhoneBox. With PhoneBox's theme *White* and a dark theme of Dekko's, next to nothing of the photo is left. The hotkeys on the same PhoneBox: *next* twice, 0.12 to 1 second apart, went two pages 15 times out of 15; before, it was one page at some of these distances. Not tried: a real phone, and the real PhoneBox on a Mac or on Windows.
 

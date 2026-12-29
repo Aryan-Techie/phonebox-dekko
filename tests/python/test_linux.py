@@ -6,6 +6,7 @@ import io
 import json
 import os
 import select
+import shutil
 import socket
 import subprocess
 import sys
@@ -819,6 +820,23 @@ class Parts(unittest.TestCase):
                 self.assertIsNone(pictures.wallpaper(self.write("words.jpg", "not a picture")))
         with mock.patch.object(pictures, "first", lambda *_: None):
             self.assertIsNone(pictures.wallpaper(photo), "nothing here can make it small")
+
+    def test_a_cover_is_cut_square_and_never_made_larger(self):
+        jpeg, asked = b"\xff\xd8\xff" + b"small", []
+        def tool(words, data=None):      # ImageMagick, asked for a size and for a picture
+            asked.append(words)
+            return b"1280 720" if words[-1] == "info:" else jpeg
+        with mock.patch.object(pictures, "first", lambda *names: names[0]), mock.patch.object(pictures, "_run", tool):
+            self.assertEqual(pictures.cover(b"\xff\xd8\xff" + b"large"), "data:image/jpeg;base64," + base64.b64encode(jpeg).decode())
+            self.assertIn("600x600", asked[-1])
+            with mock.patch.object(pictures, "_run", lambda words, data=None: (asked.append(words), b"300 200" if words[-1] == "info:" else jpeg)[1]):
+                pictures.cover(b"\x89PNG" + b"a small one")
+            self.assertIn("200x200", asked[-1])
+            self.assertIsNone(pictures.cover(b"no picture"))
+
+    @unittest.skipUnless(shutil.which("magick") or shutil.which("convert"), "needs ImageMagick")
+    def test_a_cover_with_the_real_program(self):
+        self.assertTrue(pictures.cover((ROOT / "docs/media/logo.png").read_bytes()).startswith("data:image/jpeg;base64,/9j/"))
 
     def test_calls_in_a_calendar(self):
         feed = ("BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nSUMMARY:Design review\r\nDESCRIPTION:Join here: https://meet.goo\r\n gle.com/abc-defg-hij\\nBring notes\r\nEND:VEVENT\r\n"

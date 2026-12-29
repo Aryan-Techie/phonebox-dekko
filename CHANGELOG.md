@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.24.1 (2026-12-29)
+
+- **Linux: album covers are back.** Since 1.17.0 the Music page had no cover on computers with ImageMagick, which Omarchy brings along
+
 ## 1.24.0 (2026-12-29)
 
 - **Your photo behind the pages.** The picture you choose in PhoneBox, for all pages or for a single one, can now show through Dekko's as well. In `dekko settings`, choose *PhoneBox's picture* under *Behind the pages*. The words stay easy to read, and Music keeps its cover: [A picture behind the pages](docs/CONFIGURATION.md#a-picture-behind-the-pages)

@@ -148,6 +148,12 @@ def cover(data):
     return None
 
 
+def _square(data, size):
+    """The square to cut out, never larger than the picture is."""
+    sides = re.fullmatch(rb"(\d+) (\d+)", (_run([*magick(), "-", "-format", "%w %h", "info:"], data) or b"").strip())
+    return "{0}x{0}".format(min(size, *map(int, sides.groups())) if sides else size)
+
+
 def _is_picture(data):
     return data.startswith((b"\xff\xd8\xff", b"\x89PNG", b"GIF8", b"BM")) or data[8:12] == b"WEBP"
 
