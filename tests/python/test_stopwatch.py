@@ -696,8 +696,9 @@ WINDOW = '''"""In place of the real one: types what is in the file `types`, once
 import os, time
 from pathlib import Path
 HOME = Path(os.environ["DEKKO_HOME"])
-def words(*_): return None if (HOME / "no window").exists() else ["x"]
+def programs(*_): return [] if (HOME / "no window").exists() else [["x"]]
 def ask(text, seconds, goes_on):
+    if (HOME / "broken").exists(): return None
     (HOME / "window").write_text(text)
     while goes_on():
         if (HOME / "types").exists():
@@ -932,6 +933,19 @@ class Taps(unittest.TestCase):
         (self.home / "no window").touch()
         self.assertEqual(self.tap("new", "25")["asking"]["why"], "nowhere")
         self.assertIsNone(self.tap("cancel-new")["asking"])
+        (self.home / "no window").unlink()
+        (self.home / "broken").touch()
+        self.tap("new", "25")
+        value = self.said(lambda value: (value["asking"] or {}).get("why"), "why")
+        self.assertEqual((value["asking"]["why"], value["state"]), ("nowhere", "idle"), "it is there and cannot draw one")
+        self.assertIsNone(self.tap("cancel-new")["asking"])
+
+    def test_the_phone_knows_that_it_was_asked(self):
+        """Also when the window was closed before the phone heard of it."""
+        before = self.tap("sync")["opened"]
+        first = self.tap("new", "25")
+        self.assertEqual((before, first["opened"]), (0, first["asking"]["at"]))
+        self.assertEqual(self.tap("cancel-new")["opened"], first["opened"])
 
     def test_a_window_nobody_closed_is_forgotten(self):
         file = self.home / "state/stopwatch.json"

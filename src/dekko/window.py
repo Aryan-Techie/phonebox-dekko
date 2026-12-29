@@ -12,6 +12,7 @@ import sys
 import time
 
 LONGEST = 100      # characters of a name
+AT_ONCE = .7       # seconds. A program that gives up this soon had no window: nobody is that quick with Escape
 
 MAC = """function run(words) {
   const app = Application.currentApplication();
@@ -45,32 +46,41 @@ def _ready():
         pass
 
 
-def words(text, seconds):
-    """The program that asks, with what it is told. None where there is none."""
+def programs(text, seconds):
+    """What can ask here, the best one first, each with what it is told."""
     if sys.platform == "darwin":
-        return ["/usr/bin/osascript", "-l", "JavaScript", "-e", MAC, text, str(seconds)]
+        return [["/usr/bin/osascript", "-l", "JavaScript", "-e", MAC, text, str(seconds)]]
     if sys.platform == "win32":
-        return ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", WINDOWS % text.replace("'", "''")]
+        return [["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", WINDOWS % text.replace("'", "''")]]
     _ready()
     zenity, kdialog = ["zenity", "--entry", "--title=Dekko", f"--text={text}", "--ok-label=Start"], ["kdialog", "--title", "Dekko", "--inputbox", text, ""]
     there = [["omarchy-menu-input", text], *([kdialog, zenity] if "KDE" in os.environ.get("XDG_CURRENT_DESKTOP", "") else [zenity, kdialog])]
-    return next((one for one in there if shutil.which(one[0])), None)
+    return [one for one in there if shutil.which(one[0])]
 
 
 def ask(text, seconds, goes_on=lambda: True):
-    """What somebody typed, in one line. Nothing if they closed the window, or did not answer, or `goes_on` says no in the meantime."""
-    command = words(text, seconds)
-    if not command:
-        return ""
+    """What somebody typed, in one line. Nothing if they closed the window, or did not answer, or `goes_on` says no in the meantime.
+    None if no program here could open one."""
+    end = time.monotonic() + seconds
+    for command in programs(text, seconds):
+        said = _ask(command, end, goes_on)
+        if said is not None:
+            return said
+    return None
+
+
+def _ask(command, end, goes_on):
+    begun = time.monotonic()
     try:
         window = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     except OSError:
-        return ""
-    end = time.monotonic() + seconds
+        return None
     while True:
         try:
             said, _ = window.communicate(timeout=.2)
-            return clean(said.decode("utf-8", "replace")) if window.returncode == 0 else ""
+            if window.returncode == 0:
+                return clean(said.decode("utf-8", "replace"))
+            return None if time.monotonic() - begun < AT_ONCE else ""
         except subprocess.TimeoutExpired:
             if goes_on() and time.monotonic() < end:
                 continue

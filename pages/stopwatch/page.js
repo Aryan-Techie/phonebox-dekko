@@ -371,7 +371,7 @@ onPush('stopwatch', (value) => {
   const { state, since, before } = current(), near = (a, b) => Math.abs(a - b) < NEAR;
   if (value.state === state && near(value.since, since) && near(value.before, before)) value = Object.assign({}, value, { since, before });      // the seconds on the screen do not jump for the time it took
   told = value;
-  heardOf(value.asking);
+  heardOf(value);
   if (guess && guess.state === value.state) {
     const believe = () => { guess = null; clearTimeout(answer); refresh(); }, same = (key) => (guess[key] || 0) === (value[key] || 0), lastName = ({ undo }) => (undo ? undo.name : '');
     clearTimeout(settling);
@@ -553,7 +553,7 @@ const WHY = {
 function openNew(isName) {
   const value = current();
   if (ownNames(value).length >= MOST) return showPopup({ kind: 'note', badge: 'alert', title: say('The list is full'), text: say('Hold a name to remove it') });
-  waiting = { name: isName, heard: false, timer: setTimeout(() => { closeNew(); showPopup({ kind: 'note', badge: 'alert', title: say('No answer'), text: say('The computer did not hear that') }); }, ANSWER) };
+  waiting = { name: isName, heard: false, before: value.opened, timer: setTimeout(() => { closeNew(); showPopup({ kind: 'note', badge: 'alert', title: say('No answer'), text: say('The computer did not hear that') }); }, ANSWER) };
   if (ended) ended.until = Infinity;
   if (isName) run('stopwatch-for-new');
   else run('stopwatch-new', value.choice > 0 ? lastLength(value) : 0);
@@ -566,14 +566,14 @@ function paintNew(why) {
   setText(node.querySelector('p'), words || (waiting.name ? say('A small window is open there. The time goes on.') : say('A small window is open there. Enter starts it.')));
   setText(node.querySelector('.button'), why ? say('OK') : say('Cancel'));
 }
-/** The computer says that its window is open, why it is not, or that it is closed. */
-function heardOf(asking) {
+/** The computer says that its window is open, why it is not, or that it is closed: that one may be the first thing the phone hears. */
+function heardOf({ asking, opened }) {
   if (!waiting) return;
   if (asking) {
     waiting.heard = true;
     clearTimeout(waiting.timer);
     paintNew(asking.why);
-  } else if (waiting.heard) closeNew();
+  } else if (waiting.heard || opened !== waiting.before) closeNew();
 }
 function closeNew() {
   if (!waiting) return;

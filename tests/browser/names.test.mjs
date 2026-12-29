@@ -75,6 +75,15 @@ describe('Somebody without tasks and names', { concurrency: 3 }, () => {
     assert.equal(await page.locator('#line .chip:not(.new)').count(), 0);
   }));
 
+  it('knows of a window that was closed at once', at(async (deck, page) => {
+    await deck.tab.evaluate(() => { const { mac } = window.demo; mac.run = (id) => { if (id === 'stopwatch-new') setTimeout(() => { mac.watch.opened = Date.now(); mac.watch.asking = null; mac.tellWatch(); }, 200); }; });
+    await deck.press(page, '#line .new');
+    await opens(page);
+    await until(async () => !(await sheet(page)), 'it goes', 3000);
+    await deck.wait(6500);
+    assert.equal(await page.locator('#popup.show').count(), 0, 'and nobody says that there was no answer');
+  }));
+
   it('hears why there is no window', at(async (deck, page) => {
     for (const [why, words] of [['locked', 'Your computer is locked'], ['nowhere', 'Add it in dekko settings']]) {
       await deck.tab.evaluate((reason) => { window.demo.mac.why = reason; }, why);

@@ -114,7 +114,7 @@ const mac = {
     if (WALLPAPER) this.push('wallpaper', WALLPAPER);
     this.push('checkouts', { 501: { repo: 'garden-planner', branch: 'main', folder: '~/code/garden-planner' }, 503: { repo: 'recipe-site', branch: 'new-search', folder: '~/code/recipe-site' }, 504: { repo: 'tide-clock', branch: 'moon-phase', folder: '~/code/tide-clock' } });
     this.push('tasks', this.tasks);
-    this.watch = { state: 'idle', name: '', task: 0, since: 0, before: 0, length: 0, asked: 0, choice: 0, timed: 0, custom: 0, times: [], sound: true, line: true, tasks: true, inbox: false, own: [...NAMES], asking: null, rest: null, day: day(0), days: [125, 190, 75, 0, 45, 260, 155], undo: null,
+    this.watch = { state: 'idle', name: '', task: 0, since: 0, before: 0, length: 0, asked: 0, choice: 0, timed: 0, custom: 0, times: [], sound: true, line: true, tasks: true, inbox: false, own: [...NAMES], asking: null, opened: 0, rest: null, day: day(0), days: [125, 190, 75, 0, 45, 260, 155], undo: null,
       names: [['Client work', 310], ['Write the wall text', 265], ['Writing', 140], ['', 90], ['Study', 45]],
       parts: [[[0, 60], [1, 45], [3, 20]], [[0, 130], [2, 60]], [[1, 50], [4, 25]], [], [[2, 45]], [[0, 120], [1, 100], [3, 40]], [[1, 70], [2, 35], [3, 30], [4, 20]]],
       sessions: [[[540, 600, 0], [630, 675, 1], [840, 860, 3]], [[545, 675, 0], [780, 840, 2]], [[600, 650, 1], [900, 925, 4]], [], [[1080, 1125, 2]],
@@ -167,7 +167,8 @@ const mac = {
     if (what === 'forget') watch.own = watch.own.filter((_, i) => i !== value - 1);
     if (what === 'cancel-new') watch.asking = null;
     if (what === 'new' || what === 'for-new') {      // the window on the computer. Here nobody sees it, so a name comes by itself
-      watch.asking = { at: Date.now(), why: this.why };
+      watch.opened = Date.now();
+      watch.asking = { at: watch.opened, why: this.why };
       this.newOne = { minutes: what === 'new' ? value : null };
       const { at } = watch.asking;
       if (this.types && !this.why) setTimeout(() => { if (watch.asking && watch.asking.at === at) this.typed(this.types); }, 2600);

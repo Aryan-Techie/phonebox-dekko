@@ -73,8 +73,8 @@ ENOUGH = 14          # days with something in them, before anything is said abou
 # anyway: the time runs although it is locked, because somebody said so on the phone. choice: what Start begins, a timer of so many
 # minutes or, with 0, a stopwatch. timed: the last length that was chosen. rest: when the break is over. custom: the last length that is
 # not among those in the settings. times: [name, the length it had last], the newest first. asking: a window is open for a new name:
-# {at: in ms, now: in seconds, why: it is not, "locked" or "nowhere", minutes: what begins then, or None, of: for which session it is}
-BLANK = {"session": None, "undo": None, "unsaved": [], "seen": None, "awake": None, "left": None, "anyway": False, "choice": 0, "timed": 0, "rest": None, "custom": 0, "times": [], "asking": None}
+# {at: in ms, now: in seconds, why: it is not, "locked" or "nowhere", minutes: what begins then, or None, of: for which session it is}. opened: the `at` of the last one
+BLANK = {"session": None, "undo": None, "unsaved": [], "seen": None, "awake": None, "left": None, "anyway": False, "choice": 0, "timed": 0, "rest": None, "custom": 0, "times": [], "asking": None, "opened": 0}
 # held: why it does not run, "finger", "away" or "time": a timer at zero. length: seconds until then, 0 for a stopwatch, and asked: what it was at first
 SESSION = {"name": "", "stretches": [], "since": None, "held": None, "length": 0, "asked": 0, "task": 0}      # task: its number on the Tasks page, 0 for none
 
@@ -426,7 +426,7 @@ def value(state, now, goal=0, chosen={}):
         "timed": state["timed"],
         "custom": state["custom"],
         "times": state["times"],
-        "own": chosen.get("names") or [], "line": chosen.get("line", True), "asking": {key: state["asking"][key] for key in ("at", "why")} if _waits(state, now) else None,
+        "own": chosen.get("names") or [], "line": chosen.get("line", True), "asking": {key: state["asking"][key] for key in ("at", "why")} if _waits(state, now) else None, "opened": state["opened"],
         "sound": chosen.get("sound", True), "tasks": chosen.get("tasks", True), "inbox": chosen.get("inbox", False),
         "rest": state["rest"] * 1000 if state["rest"] else None,
         "day": today.isoformat(),
@@ -568,12 +568,15 @@ def _act(word, n, now, text):
         by_task = word in ("start", "task")
         state = _start(state, now, (title_of(number) if by_task else name_of(number)) if number else "", minutes, number if by_task else 0)
     elif word in ("new", "for-new"):
-        if not _waits(state, now):
-            why = "locked" if is_locked() else "" if window.words("", WAIT) else "nowhere"
+        if not _waits(state, now) or asked["why"]:
+            why = "locked" if is_locked() else "" if window.programs("", WAIT) else "nowhere"
             opens, last = not why, state["session"] or (state["undo"] or {}).get("session")
-            state["asking"] = {"at": time.time_ns() // 1_000_000, "now": now, "why": why, "minutes": n if word == "new" else None, "of": _begun(last) if word == "for-new" else None}
+            state["opened"] = time.time_ns() // 1_000_000
+            state["asking"] = {"at": state["opened"], "now": now, "why": why, "minutes": n if word == "new" else None, "of": _begun(last) if word == "for-new" else None}
     elif word == "cancel-new":
         state["asking"] = None
+    elif word == "typed" and text is None:
+        state["asking"]["why"] = "nowhere"
     elif word == "typed":
         state["asking"], name = None, add_name(text) if text else ""
         if name and asked["minutes"] is not None:
@@ -615,7 +618,7 @@ def _start(state, now, name, minutes, task=0):
 
 
 def ask_for_name(at):
-    """The window, until somebody typed a name, closed it, or took it back on the phone."""
+    """The window, until somebody typed a name, closed it, or took it back on the phone. None: there was no window."""
     waits = lambda: (read_state()["asking"] or {}).get("at") == at
     act("typed", at, window.ask("What do you want to spend your time on?", WAIT, waits))
 
