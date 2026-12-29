@@ -399,6 +399,7 @@ describe('Mac controls and Standby', { concurrency: 3 }, () => {
     await deck.mac('go', 'agents');
     await page(deck, 'shortcuts');
     await deck.tab.evaluate(() => { window.demo.mac.push('page', 2); });
+    await deck.wait(480);
     await deck.mac('go', 'shortcuts');
     await deck.wait(600);
     assert.equal(await deck.shown(), 'shortcuts');
@@ -422,6 +423,27 @@ describe('Mac controls and Standby', { concurrency: 3 }, () => {
     await deck.mac('go', key);
     await deck.wait(700);
     assert.equal(await deck.shown(), to);
+  }));
+
+  // PhoneBox asks the computer once a second, so quick presses mostly come to the pages in the same moment.
+  const PAGES = ['tasks', 'shortcuts', 'more-edit', 'music', 'agents'];
+  const together = (deck, ...keys) => deck.tab.evaluate(async (all) => { for (const key of all) { window.demo.mac.go(key); await new Promise((done) => setTimeout(done, 4)); } }, keys);
+
+  for (const [keys, from, to] of [[['next', 'next'], 'agents', 'shortcuts'], [['next', 'next', 'next'], 'tasks', 'music'], [['previous', 'previous'], 'agents', 'more-edit'], [['next', 'previous'], 'music', 'music'],
+    [['next', 'tasks'], 'music', 'tasks'], [['tasks', 'next'], 'music', 'shortcuts'], [['tasks', 'tasks'], 'music', 'tasks']]) it(`${keys.join(' and ')} in the same moment lead from ${from} to ${to}`, at({ page: from }, async (deck) => {
+    await stay(deck, PAGES.indexOf(from) + 1);
+    await together(deck, ...keys);
+    await deck.wait(900);
+    assert.equal(await deck.shown(), to);
+    await deck.mac('go', 'next');      // and the page that is there hears the next key
+    await page(deck, PAGES[(PAGES.indexOf(to) + 1) % PAGES.length]);
+  }));
+
+  it('Controls twice in the same moment is Controls once: nobody has seen it yet', at({ page: 'music' }, async (deck) => {
+    await stay(deck, 4);
+    await together(deck, 'controls', 'controls');
+    await deck.wait(700);
+    assert.equal(await shown(deck, 'music'), 'controls');
   }));
 
   it('a key twice in a row goes there and back again', at({ page: 'music' }, async (deck) => {
