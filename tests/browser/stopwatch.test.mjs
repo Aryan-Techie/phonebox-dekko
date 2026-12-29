@@ -207,8 +207,7 @@ describe('The stopwatch', { concurrency: 3 }, () => {
   }));
 
   it('shows the last seven days', at(async (deck, page) => {
-    assert.equal(await text(page, '#total'), '2h 35m');
-    assert.equal(await text(page, '#sum'), '14h 10m');
+    assert.match(await text(page, '#week'), /^Today\s+2h 35m\s[\s\S]*\sLast 7 days\s+14h 10m$/);
     assert.deepEqual(await page.locator('#bars .day').allInnerTexts(), ['W', 'T', 'F', 'S', 'S', 'M', 'T']);
     const heights = await page.locator('#bars u').evaluateAll((bars) => bars.map((bar) => Math.round(bar.getBoundingClientRect().height)));
     assert.ok(heights[5] === Math.max(...heights) && heights[6] > heights[2] && heights[3] > 0, String(heights));
