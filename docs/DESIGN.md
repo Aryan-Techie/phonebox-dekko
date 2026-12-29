@@ -56,7 +56,7 @@ Accents each keep one meaning: green for go, on and joined; red for overdue, rec
 
 **Themes** change the values, not the meanings. A theme names a background, a foreground and accents; the shades between are mixed from the first two (8 % for a card, 14 % raised, 21 % pressed), so seven dark themes and a light one need no rules of their own. What is drawn on a cover stays white on dark in all of them.
 
-**A wallpaper** is a guest: the words come first. It is dimmed towards the theme's background until they are easy to read, and a card covers two thirds of what is left.
+**A picture behind the pages** is a guest: the words come first. It is dimmed towards the theme's background until they are easy to read, and a card covers two thirds of what is left.
 
 **Music** takes its colours from the cover. The cover is drawn once into a canvas of 96×54 px, blurred by making it tiny and large again, darkened to 52 %, and laid over with 60 % of its own average colour. That last step is there because dark yellow looks olive; with it a cover keeps one mood. After that it is a still picture and costs nothing.
 

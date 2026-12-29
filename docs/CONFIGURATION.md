@@ -15,7 +15,7 @@ Everything is in `~/.config/dekko/config.json`, on Windows in `%APPDATA%\Dekko\c
 | `locale` | `"en-GB"` | How dates are written, as a language tag. The words on the phone follow where [somebody has translated them](../pages/words): so far Brazilian Portuguese, `"pt-BR"` |
 | `font` | `null` | `null` uses the phone's own font. The name of a [Google font](https://fonts.google.com), such as `"Inter"`, makes the phone load it from Google |
 | `theme` | `"dekko"`, on Windows and Linux `"desktop"` | The colours of every page, see below |
-| `wallpaper` | `false`, on Linux `true` | With `theme` `"desktop"` on Linux: your wallpaper, dimmed, behind every page but Music. [More](#your-wallpaper) |
+| `wallpaper` | `false`, on Linux `true` | What is behind every page but Music. `"phonebox"`: the picture you chose in PhoneBox. `true`, on Linux with `theme` `"desktop"`: your desktop's wallpaper. `false`: nothing. [More](#a-picture-behind-the-pages) |
 | `browsers` | `["Google Chrome"]`, on Windows and Linux `["default"]` | Your browsers, by the name of the app: Safari and those made from Chromium. The first one opens the sites that name no other. `"default"` is the desktop's own choice (not on a Mac) |
 
 ### Themes
@@ -29,9 +29,13 @@ Everything is in `~/.config/dekko/config.json`, on Windows in `%APPDATA%\Dekko\c
 
 Music keeps the colours of the cover in every theme.
 
-### Your wallpaper
+### A picture behind the pages
 
-On Linux, with the theme `"desktop"`, your wallpaper lies behind the pages too. Dekko takes it from Omarchy. With any other desktop, make a link to your picture, and the phone follows whenever you change it:
+**The one you chose in PhoneBox,** on every computer: `"wallpaper": "phonebox"`, or *PhoneBox's picture* under *Behind the pages* in `./dekko settings`. You choose it in PhoneBox's own settings: under *Display*, *Wallpaper*, for every page, or under *Pages*, *Photo background*, for a single one, also a slideshow. How dark it is, a blur and which part of it is shown are set there too, and a change shows on the phone within about a second.
+
+Dekko lays a veil in its own colours over it, thin with a dark theme and thicker with a light one, so that every word stays easy to read with any picture. That holds for the 45 % by which PhoneBox darkens a picture unless you change it: with less, look at the small words. Music keeps its cover, and shows the picture while nothing plays. If you change PhoneBox's own theme to *White*, or from it to another, press *Apply* once more. *White* goes with a light theme here: a dark one leaves next to nothing of the picture.
+
+**Your desktop's wallpaper,** on Linux with the theme `"desktop"`. Dekko takes it from Omarchy. With any other desktop, make a link to your picture, and the phone follows whenever you change it:
 
 ```sh
 ln -sfn ~/Pictures/hills.jpg ~/.config/dekko/wallpaper

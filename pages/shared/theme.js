@@ -97,7 +97,7 @@ let themed = [], theme = CONFIG.theme;
 function paintTheme() {
   const values = themeValues(theme), style = document.documentElement.style, seen = BEHIND || spots;
   if (seen) {
-    const now = theme && isColour(theme.background) && isColour(theme.foreground) ? theme : black, back = channels(now.background);
+    const now = PAGE !== 'music' && theme && isColour(theme.background) && isColour(theme.foreground) ? theme : black, back = channels(now.background);      // Music's words are white in every theme
     const card = mix(back, channels(now.foreground), now === black ? .11 : .08), strength = strengthFor(seen, now, BEHIND ? 1 : .6);
     if (PAGE !== 'music') Object.assign(values, { '--wall': strength.toFixed(2), '--solid': rgb(card), '--card': 'rgba(' + card + ', ' + CARD + ')' });
     if (BEHIND) values['--veil'] = window.dekkoLayer ? 'transparent' : 'rgba(' + back + ', ' + (1 - strength).toFixed(2) + ')';      // one is enough: a page inside this one lies on it too

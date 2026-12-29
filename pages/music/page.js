@@ -131,7 +131,12 @@ function resized(image, ...sizes) {
 function paintBackdrop(image) {
   const canvas = $('backdrop'), context = canvas.getContext('2d');
   [canvas.width, canvas.height] = isUpright() ? [54, 96] : [96, 54];      // this also empties it
-  if (!image) return;
+  if (!image) {
+    if (!BEHIND) return;
+    context.fillStyle = 'rgba(0, 0, 0, .5)';      // PhoneBox's picture is there instead, and darker than on other pages: more of the words here are grey
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    return fadeOut(context, canvas.width, canvas.height);
+  }
   const scale = Math.max(canvas.width / image.naturalWidth, canvas.height / image.naturalHeight) * 1.25;
   const width = image.naturalWidth * scale, height = image.naturalHeight * scale;
   // Not with a canvas filter, which Safari does not have: tiny and then large again is as soft.
@@ -145,6 +150,22 @@ function paintBackdrop(image) {
   context.drawImage(resized(image, 96, 48, 24, 12, 6, 3, 1), 0, 0, canvas.width, canvas.height);
   context.globalCompositeOperation = 'source-over';
   context.globalAlpha = 1;
+  if (BEHIND) fadeOut(context, canvas.width, canvas.height);
+}
+
+/** PhoneBox's picture is behind the page, and alone in the strip below it: the cover ends softly there, with what #shade is elsewhere already on it. */
+function fadeOut(context, width, height) {
+  const lay = (operation, x, y, from, to) => {
+    const black = context.createLinearGradient(0, 0, x, y);
+    for (const [at, alpha] of [from, to]) black.addColorStop(at, 'rgba(0, 0, 0, ' + alpha + ')');
+    Object.assign(context, { globalCompositeOperation: operation, fillStyle: black }).fillRect(0, 0, width, height);
+  };
+  if (isUpright()) lay('source-over', 0, height, [0, .1], [1, .5]);
+  else {
+    lay('source-over', 0, height, [.72, 0], [1, .7]);
+    lay('source-over', width, 0, [0, .15], [1, .45]);
+  }
+  lay('destination-out', 0, height, [isUpright() ? .95 : .9, 0], [1 - .5 / height, 1]);      // nothing is left in the last row
 }
 
 onPush('cover', (address) => {

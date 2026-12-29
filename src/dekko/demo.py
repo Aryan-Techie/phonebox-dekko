@@ -26,20 +26,20 @@ def build(out=None, file=None):
     return out
 
 
-def render_own(chosen, pictures):
-    """Somebody's own settings, in the colours and before the wallpaper their desktop has right now."""
+def render_own(chosen, pictures, behind=None):
+    """Somebody's own settings, in the colours and before the wallpaper their desktop has right now, or before the pictures of their PhoneBox (`behind`)."""
     if chosen["theme"] != "desktop":
-        return render(chosen, pictures)
-    return render({**chosen, "theme": computer.colours() or "dekko"}, pictures, wallpaper=computer.wallpaper() if chosen["wallpaper"] is True else None)
+        return render(chosen, pictures, behind=behind)
+    return render({**chosen, "theme": computer.colours() or "dekko"}, pictures, behind=behind, wallpaper=computer.wallpaper() if chosen["wallpaper"] is True else None)
 
 
-def render(chosen, pictures, songs=(), wallpaper=None):
+def render(chosen, pictures, songs=(), wallpaper=None, behind=None):
     """The whole demo as one HTML text, with these settings and icons. The settings page shows it as its preview."""
     roboto = "data:font/woff2;base64," + base64.b64encode((DEMO_DIR / "roboto.woff2").read_bytes()).decode()
     font_face = '@font-face { font-family: "Dekko Demo"; font-weight: 100 900; src: url(dekko:font) format("woff2"); }\n'      # panel.js puts it in
     covers = {path.stem: icons.data_uri(path) for path in (DEMO_DIR / "covers").iterdir()}
     inside = source("inside.js").replace("__LINES__", pages.script_json({song["title"]: song["lines"] for song in songs if song.get("lines")}))
-    built = pages.build_pages(chosen, pictures, font=(font_face, '"Dekko Demo", sans-serif'), head=f"<script>\n{inside}</script>\n", behind=settings.behind(chosen, {}))
+    built = pages.build_pages(chosen, pictures, font=(font_face, '"Dekko Demo", sans-serif'), head=f"<script>\n{inside}</script>\n", behind=settings.behind(chosen, {"display": {"theme": (behind or {}).get("theme")}}))
     commands = pages.script_json([item["id"] for item in config.tiles(chosen) if "run" in item or "shortcut" in item])
     presses = pages.script_json([item["id"] for item in config.tiles(chosen) if "keys" in item])
     names = [page["id"].removeprefix(settings.PREFIX) for page in settings.wanted(chosen, built)["pages"]]
@@ -53,6 +53,7 @@ def render(chosen, pictures, songs=(), wallpaper=None):
         "__ONCE__": pages.script_json(once),
         "__SHORTCUTS__": pages.script_json([item["id"] for item in settings.wanted(chosen, built)["shortcuts"]]),
         "__THEMES__": pages.script_json(pages.themes()),
+        "__BEHIND__": pages.script_json(behind),
         "__MAC__": source("mac.js").replace("__COMMANDS__", commands).replace("__KEYS__", presses).replace("__UNDATED__", pages.script_json(chosen["tasks"]["from"] != "todoist")).replace("__NAMES__", pages.script_json(chosen["stopwatch"]["names"])).replace("__COVERS__", pages.script_json(covers)).replace("__SONGS__", pages.script_json(list(songs))).replace("__WALLPAPER__", pages.script_json(wallpaper)),
         "__PANEL__": source("panel.js"),
     }

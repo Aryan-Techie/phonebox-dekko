@@ -78,6 +78,7 @@ class FakePhoneBox(FakeServer):
         self.sessions = []      # AI sessions
         self.config_path = None      # where this PhoneBox says it keeps its settings
         self.on_read = None      # called after the settings were read: lets a test change them in between
+        self.papers, self.photos = {}, []      # pictures behind the pages: {id of a page, or "" for all of them: bytes, or None if it cannot be read now}, and those of its photo frame
 
     def answer(self, method, path, query, body, headers):
         ok = (200, b"", {})
@@ -95,6 +96,17 @@ class FakePhoneBox(FakeServer):
                 return 409, {"error": "changed"}, {}
             self.settings, self.revision, self.saves = json.loads(body), self.revision + 1, self.saves + 1
             return ok
+        if (method, path) == ("GET", "/api/config"):      # what a phone gets, as far as anybody here asks for it
+            rev = lambda id: str(len(self.papers[id] or b"")) if id in self.papers else None
+            pages = [{**page, "pictureRev": rev(page["id"]) if (page.get("photoBg") or {}).get("source") == "image" else None} for page in self.settings.get("pages") or []]
+            return 200, {"display": self.settings.get("display") or {}, "wallpaperRev": rev(""), "pages": pages}, {}
+        if (method, path) == ("GET", "/api/wallpaper"):
+            page = query.get("page", [""])[0]
+            return (200, self.papers[page], {"Content-Type": "image/png"}) if self.papers.get(page) else (503 if page in self.papers else 404, b"", {})
+        if (method, path) == ("GET", "/api/photos"):
+            return 200, {"ids": [str(i) for i in range(len(self.photos))], "error": None, "scanning": False}, {}
+        if method == "GET" and path.startswith("/api/photos/"):
+            return 200, self.photos[int(path.rsplit("/", 1)[1])], {"Content-Type": "image/jpeg"}
         if (method, path) == ("GET", "/api/phones"):
             return 200, self.phones, {}
         if (method, path) == ("GET", "/api/browsers"):

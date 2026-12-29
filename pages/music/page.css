@@ -1,6 +1,10 @@
 /* The backdrop is the cover drawn once, tiny and blurred, and stretched by the GPU: no live blur. */
 #backdrop { position: fixed; left: 0; top: 0; width: 100%; height: 100%; background: var(--card); }
 #shade { position: fixed; left: 0; right: 0; top: 0; bottom: 0; background: linear-gradient(transparent 72%, rgba(0, 0, 0, .7)), linear-gradient(90deg, rgba(0, 0, 0, .15), rgba(0, 0, 0, .45)); }
+/* With PhoneBox's picture behind the page (shared/base.css) the cover fades into it at the bottom. A mask would cost frames, so page.js draws it like that. */
+.clear #backdrop { background: none; }
+.clear #shade, .clear .idle #backdrop { display: none; }
+.clear #nothing { color: var(--text); }
 
 #player { position: relative; display: flex; align-items: center; height: 100%; transition: opacity .2s ease, transform .32s var(--glide); }
 #player.swap { opacity: 0; transform: scale(.97); }

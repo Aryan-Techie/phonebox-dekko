@@ -15,7 +15,7 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from . import __version__, config, demo, icons, installer, notes, pages, pair, phonebox, updates
+from . import __version__, config, demo, icons, installer, notes, pages, pair, phonebox, settings, updates
 from .computer import computer
 
 FOLDER = installer.ROOT / "dashboard"
@@ -33,7 +33,7 @@ QUIET = 180      # s without a sign from the page until the program ends, not co
 
 class Dashboard:
     def __init__(self):
-        self.key, self.previews, self.pictures = secrets.token_urlsafe(24), {}, {}
+        self.key, self.previews, self.pictures, self.papers = secrets.token_urlsafe(24), {}, {}, {}
         self.heard, self.busy, self.helper = time.monotonic(), threading.Lock(), None
         self.ready = threading.Event()
 
@@ -47,17 +47,17 @@ class Dashboard:
                 raise ValueError("it must be an object { }")
         except ValueError as error:
             raise config.ConfigError(f"{installer.tilde(config.CONFIG_FILE)} is not valid JSON ({error}). Correct it in a text editor, then load this page again.") from None
-        apps = computer.installed_apps()
+        apps, connected = computer.installed_apps(), self._connected()
         return {"version": __version__, "config": raw, "defaults": config.DEFAULTS, "stamp": stamp(), "file": installer.tilde(config.CONFIG_FILE), "apps": apps,
                 "glyphs": icons.TILE_GLYPHS, "most": {"grid": config.GRID_MAX, "dock": config.DOCK_MAX, "more": config.MORE_MAX},
                 "computer": computer.NAME, "linux": computer.NAME != "Mac", "mayAsk": computer.MAY_ASK, "iconFiles": sorted(icons.FILE_TYPES), "themes": looks(), "wallpapers": computer.WALLPAPERS,
-                "installed": installer.STATE_FILE.exists(), "token": installer.TOKEN_FILE.exists(), "connected": self._connected(),
+                "installed": installer.STATE_FILE.exists(), "token": installer.TOKEN_FILE.exists(), "connected": connected, "behind": self._has_behind() if connected else None,
                 "vaults": [installer.tilde(Path(vault)) for vault in notes.vaults()]}
 
     def preview(self, asked):
         chosen = config.check(asked["config"])
         pictures = self._pictures(chosen)
-        page = demo.render_own(chosen, pictures)
+        page = demo.render_own(chosen, pictures, self._behind() if chosen["wallpaper"] == "phonebox" else None)
         name = secrets.token_urlsafe(16)
         self.previews = {**dict(list(self.previews.items())[-2:]), name: page}
         return {"page": name, "stopwatch": chosen["stopwatch"]["enabled"], "tasks": chosen["tasks"]["enabled"], "agents": chosen["agents"]["enabled"], "pictures": pictures, "building": not self.ready.is_set()}
@@ -156,7 +156,8 @@ class Dashboard:
         return {"done": done.returncode == 0, "said": done.stdout.strip()}
 
     def here(self, _):
-        return {"connected": self._connected()}
+        connected = self._connected()
+        return {"connected": connected, "behind": self._has_behind() if connected else None}
 
     @staticmethod
     def _box():
@@ -170,6 +171,39 @@ class Dashboard:
             return self._box().connected()
         except phonebox.PhoneBoxError:
             return None
+
+    # ---- PhoneBox's own pictures behind the pages
+
+    def _has_behind(self):
+        """Whether every page has one, the titles of our pages that have their own, and a mark that is another one after every change.
+        None if PhoneBox does not answer."""
+        try:
+            found = self._box().behind()
+        except phonebox.PhoneBoxError:
+            return None
+        return {"all": "" in found["pictures"], "pages": [about["title"] for id, about in found["pictures"].items() if id.startswith(settings.PREFIX)],
+                "mark": hashlib.sha256(json.dumps(found, sort_keys=True).encode()).hexdigest()[:16]}
+
+    def _behind(self):
+        """What the preview shows behind its pages, with the pictures themselves. Each is fetched once, for as long as it is in use."""
+        kept, shown = {}, {}
+        try:
+            box = self._box()
+            found = box.behind()
+        except phonebox.PhoneBoxError:
+            return {"theme": None, "pictures": {}}
+        for id, about in found["pictures"].items():
+            if id and not id.startswith(settings.PREFIX):
+                continue
+            path = about["path"]
+            try:
+                kept[path] = self.papers.get(path) or box.picture(path)
+            except phonebox.PhoneBoxError:
+                continue
+            if kept[path]:
+                shown[id.removeprefix(settings.PREFIX)] = {"picture": kept[path], "dim": about["dim"], "place": about["place"]}
+        self.papers = kept
+        return {"theme": found["theme"], "pictures": shown}
 
     ASKS = {"pair": pair, "paired": paired, "cancel": cancel, "state": state, "preview": preview, "picture": picture, "icon": save_icon, "token": save_token, "apply": apply, "shortcuts": shortcuts, "here": here, "look": look, "update": update}
 

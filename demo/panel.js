@@ -10,6 +10,17 @@ for (const look of ['bare', 'stage']) document.body.classList.toggle(look, query
 
 document.fonts.add(new FontFace('Dekko Demo', `url(${FONT})`, { weight: '100 900' }));      // in this file once, and from here into every page
 
+/** What PhoneBox shows behind its pages: a picture that keeps still while they slide, and one a page has for itself, which goes with it.
+ *  It lays black over them, or white with its theme White. */
+function behind({ theme, pictures }) {
+  const drawn = (one) => {
+    const shade = `rgba(${theme === 'white' ? '255, 255, 255' : '0, 0, 0'}, ${one.dim / 100})`;
+    return `linear-gradient(${shade}, ${shade}), url("${one.picture}") ${one.place} / cover`;
+  };
+  screen_.style.background = pictures[''] ? drawn(pictures['']) : '';
+  frames.forEach((frame) => { frame.style.background = pictures[frame.name] ? drawn(pictures[frame.name]) + (theme === 'white' ? ', #fff' : ', #000') : ''; });
+}
+
 let current = names.indexOf(query.get('page')), touched = performance.now();
 if (current < 0) current = names.indexOf('shortcuts');
 
@@ -119,7 +130,8 @@ function edges(of) { sizes = of; frames.forEach((frame) => frame.contentWindow?.
 /** A finger told of by the page around the demo: 'pointerdown', 'pointermove', 'pointerup' or 'pointercancel' at x and y, in pixels of the screen. */
 const point = (type, x, y) => frames[current].contentWindow.postMessage({ demo: 'point', type, x, y }, '*');
 
-window.demo = { mac, themes: THEMES, show, runs, problems, frames, edges, point, get page() { return names[current]; } };
+window.demo = { mac, themes: THEMES, show, behind, runs, problems, frames, edges, point, get page() { return names[current]; } };
+if (BEHIND) behind(BEHIND);
 mac.start();
 if (['controls', 'standby'].includes(query.get('page'))) {      // the settings page shows them this way; a page that is not there yet would not hear it
   const waiting = setInterval(() => {

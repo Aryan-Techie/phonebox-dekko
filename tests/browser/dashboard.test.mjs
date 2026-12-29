@@ -305,16 +305,44 @@ test('a new command is asked for, not refused, and the keyboard stays where it w
   await tab.click('#undo');
 });
 
-test('the wallpaper can be switched off, where the phone can have one', async () => {
-  const wallpaper = tab.getByLabel('Wallpaper');
-  if (process.platform !== 'linux') return assert.equal(await wallpaper.count(), 0);
-  assert.ok(await wallpaper.isChecked());
-  await wallpaper.uncheck();
+test('behind the pages there is nothing, PhoneBox’s picture, or on Linux the desktop’s wallpaper', async () => {
+  const pick = tab.getByLabel('Behind the pages'), linux = process.platform === 'linux', wallpaper = 'My desktop’s wallpaper';
+  const now = () => pick.evaluate((node) => node.selectedOptions[0].textContent), offered = () => pick.locator('option').allInnerTexts();
+  assert.deepEqual([await now(), await offered()], linux ? [wallpaper, ['Nothing', 'PhoneBox’s picture', wallpaper]] : ['Nothing', ['Nothing', 'PhoneBox’s picture']]);
   await tab.locator('.theme', { hasText: 'Nord' }).click();
-  assert.equal(await wallpaper.count(), 0, 'with Nord there is none');
-  await tab.locator('.theme', { hasText: 'Your desktop' }).click();
-  assert.equal(await wallpaper.isChecked(), false);
-  await tab.click('#undo');
+  assert.deepEqual([await now(), await offered()], ['Nothing', ['Nothing', 'PhoneBox’s picture']], 'the desktop’s own comes with the desktop’s colours');
+  await pick.selectOption({ label: 'PhoneBox’s picture' });
+  await phone('shortcuts').locator('html.clear').waitFor();      // a preview that lets it through. It may be loading anew just now, so nothing is asked of it directly
+  await apply();
+  assert.equal(read().wallpaper, 'phonebox');
+  await pick.selectOption({ label: 'Nothing' });
+  await apply();
+  assert.equal(read().wallpaper, false);
+});
+
+test('says which picture PhoneBox has, and shows another one as soon as somebody comes back from there', async () => {
+  const page = await browser.newPage(), hint = page.locator('#behind .hint'), previews = [];
+  let behind = { all: false, pages: ['Shortcuts', 'Music'], mark: 'a' };
+  for (const what of ['state', 'here']) await page.route('**/api/' + what, async (route) => { const answer = await (await route.fetch()).json(); await route.fulfill({ json: { ...answer, connected: { phone: 1, browser: 0 }, behind } }); });
+  page.on('request', (request) => { if (request.url().endsWith('/api/preview')) previews.push(1); });
+  const back = async (now) => { behind = now; await page.evaluate(() => dispatchEvent(new Event('focus'))); };
+  await page.goto(link);
+  await page.locator('#behind', { hasText: 'PhoneBox has a picture behind Shortcuts and Music. Dekko covers it.' }).waitFor();
+  await back({ all: true, pages: [], mark: 'b' });
+  await page.locator('#behind', { hasText: 'PhoneBox has a picture behind every page. Dekko covers it.' }).waitFor();
+  await page.getByLabel('Behind the pages').selectOption({ label: 'PhoneBox’s picture' });
+  await page.locator('#behind', { hasText: 'Music keeps its cover' }).waitFor();
+  assert.equal(await hint.locator('a').getAttribute('href'), 'http://127.0.0.1:9/#s/device/display');
+  await page.locator('#status', { hasText: 'Changed.' }).waitFor();
+  await page.waitForTimeout(600);
+  const before = previews.length;
+  await back(behind);
+  await page.waitForTimeout(600);
+  assert.equal(previews.length, before, 'the same picture: nothing to draw');
+  await back({ all: false, pages: [], mark: 'c' });
+  await page.locator('#behind', { hasText: 'It has none yet' }).waitFor();
+  await until(() => previews.length === before + 1, 'a new preview');
+  await page.close();
 });
 
 test('without PhoneBox the page says what to do, and notices when it is there', async () => {

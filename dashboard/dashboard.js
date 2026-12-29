@@ -463,6 +463,30 @@ function quotes() {
   return [field('Quotes', pick), own];
 }
 
+/** What is behind the pages. PhoneBox's picture is chosen over there; this page only says whether there is one. */
+function behindPages(box = el('div', { id: 'behind' })) {
+  const now = get('wallpaper'), { all, pages = [] } = state.behind || {}, has = all ? 'every page' : new Intl.ListFormat('en').format(pages);
+  const kinds = [[false, 'Nothing'], ['phonebox', 'PhoneBox’s picture'], ...(state.wallpapers && get('theme') === 'desktop' ? [[true, 'My desktop’s wallpaper']] : [])];
+  const pick = el('select', { onchange: () => { set('wallpaper', kinds[pick.selectedIndex][0]); redraw(box, () => behindPages(box)); } }, ...kinds.map(([value, name]) => el('option', { selected: value === now }, name)));
+  const hint = {
+    'PhoneBox’s picture': () => el('span', {}, state.behind && !has ? 'It has none yet. Choose one in ' : 'You choose it in ', el('a', { href: get('phonebox') + '/#s/device/display', target: '_blank', rel: 'noreferrer' }, 'PhoneBox’s settings'),
+      ': under Display (Wallpaper) for every page, or under Pages (Photo background) for one. How dark it is, you set there too. Music keeps its cover.'),
+    'My desktop’s wallpaper': () => 'Dimmed, behind every page but Music',
+    Nothing: () => has && `PhoneBox has a picture behind ${has}. Dekko covers it.`,
+  };
+  return fill(box, field('Behind the pages', pick, hint[pick.value]()));
+}
+
+/** Looks at PhoneBox again: what is connected, and whether it has another picture now. */
+async function lookAgain() {
+  const { connected, behind } = await ask('here'), other = behind?.mark !== state.behind?.mark;
+  state.behind = behind;
+  drawConnected(connected);
+  if (!other) return;
+  redraw($('behind'), () => behindPages($('behind')));
+  if (get('wallpaper') === 'phonebox') soon(0);
+}
+
 /** A small phone in the colours of each theme. */
 function themes() {
   const now = get('theme'), own = typeof now === 'object';
@@ -474,7 +498,7 @@ function themes() {
 function drawParts() {
   const on = (path, ...more) => (get(path) ? more : []);
   redraw($('parts'), () => $('parts').replaceChildren(
-    section('Colours', themes(), state.wallpapers && get('theme') === 'desktop' ? flick('wallpaper', 'Wallpaper', 'Your desktop’s own, dimmed behind every page') : ''),
+    section('Colours', themes(), behindPages()),
     section('Tasks', flick('tasks.enabled', 'Tasks page', state.linux ? 'From Todoist, or from your own notes' : 'From Todoist, Apple’s Reminders, or your own notes', drawParts), ...on('tasks.enabled',
       choice('tasks.from', 'Your tasks are in', [['todoist', 'Todoist'], ...(state.linux ? [] : [['reminders', 'Apple’s Reminders']]), ['notes', 'My notes']], () => { if (get('tasks.from') === 'notes' && !get('tasks.notes') && state.vaults[0]) set('tasks.notes', state.vaults[0]); drawParts(); }),
       { notes: whereNotes, reminders: lists, todoist: token }[get('tasks.from')]?.(),
@@ -678,7 +702,7 @@ $('apply').addEventListener('click', async () => {
     Object.assign(state, { stamp: answer.stamp, installed: answer.installed });
     saved = JSON.stringify(config);
     $('suit').hidden = state.installed;
-    drawConnected((await ask('here')).connected);
+    await lookAgain();
     box.textContent = answer.problem ? 'Saved, but not on the phone yet.\n' + answer.problem : answer.lines.join('\n');
     box.classList.toggle('wrong', Boolean(answer.problem));
     say(answer.problem ? 'Saved, but not on the phone yet.' : 'Applied.', Boolean(answer.problem));
@@ -697,7 +721,8 @@ $('search').addEventListener('input', listApps);
 addEventListener('resize', fitPhone);
 for (const name of ['dragover', 'drop']) addEventListener(name, (event) => event.preventDefault());      // a picture beside a tile must not replace the page
 addEventListener('beforeunload', (event) => { if (config && JSON.stringify(config) !== saved && state.installed) event.preventDefault(); });
-const looking = setInterval(() => ask('here').then((answer) => drawConnected(answer.connected), (error) => say(error.message, true)), 30e3);
+const looking = setInterval(() => lookAgain().catch((error) => say(error.message, true)), 30e3);
+addEventListener('focus', () => { if ($('behind')) lookAgain().catch(() => {}); });      // from PhoneBox's settings, perhaps, where the picture is chosen
 
 (async () => {
   try {

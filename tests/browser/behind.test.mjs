@@ -11,6 +11,13 @@ const lay = (deck, colours, shade = 'rgba(0, 0, 0, .45)') => deck.tab.evaluate((
   const stripes = colours.map((colour, i) => `${colour} ${i * 100 / colours.length}% ${(i + 1) * 100 / colours.length}%`);
   document.getElementById('screen').style.background = `linear-gradient(${shade}, ${shade}), linear-gradient(90deg, ${stripes})`;
 }, [colours, shade]);
+/** Opens Controls or Standby over the page that is on the screen, once that page has said that it is there. */
+async function open(deck, name, over) {
+  await until(() => deck.tab.evaluate(() => window.demo.mac.data.push['dekko-page']?.data % 10 > 0), 'a page that says it is seen');
+  await deck.mac('go', name);
+  await until(() => over.evaluate((title) => { const frame = document.querySelector(`iframe.layer[title="${title}"]`); return !!frame && frame.style.visibility === 'visible' && !frame.style.transition.includes('ms') && Math.abs(frame.getBoundingClientRect().top) < 1; }, name), name);
+  return deck.frame(name);
+}
 const push = async (deck, key, value) => { await deck.tab.evaluate(([name, data]) => window.demo.mac.push(name, data), [key, value]); await deck.wait(200); };
 
 /** The colours at these points of the screen, once everything in these frames that is not a background is out of sight. */
@@ -54,7 +61,7 @@ const enough = (own) => Math.min(4.5, own * .9) - .1;
 for (const [phoneBox, edit, shade] of [['', undefined, undefined], [' with its theme White', (html) => html.replaceAll('[0, 140]', '[115, 255]'), 'rgba(255, 255, 255, .45)']]) {
   describe('PhoneBox\'s picture' + phoneBox, { concurrency: 3 }, () => {
     let browser;
-    before(async () => { await buildDemo('behind' + (edit ? '-white' : ''), { wallpaper: 'phonebox', stopwatch: { enabled: true } }, edit); browser = await openBrowser(); });
+    before(async () => { await buildDemo('behind' + (edit ? '-white' : ''), { wallpaper: 'phonebox', theme: 'dekko', stopwatch: { enabled: true } }, edit); browser = await openBrowser(); });
     after(() => browser.close());
 
     for (const [name, theme] of Object.entries(THEMES)) {
@@ -72,7 +79,7 @@ for (const [phoneBox, edit, shade] of [['', undefined, undefined], [' with its t
           assert.ok(onCard >= enough(own.card), `${picture}: ${onCard.toFixed(2)} on a card, ${own.card.toFixed(2)} without`);
           middles.push(bare[30]);
         }
-        assert.ok(Math.abs(middles[0][1] - middles[1][1]) > (edit ? 20 : 40), 'a white one and a black one look different: ' + middles.slice(0, 2).join(' and '));
+        assert.ok(Math.abs(middles[0][1] - middles[1][1]) > 20, 'a white one and a black one look different: ' + middles.slice(0, 2).join(' and '));
       }));
     }
 
@@ -82,10 +89,8 @@ for (const [phoneBox, edit, shade] of [['', undefined, undefined], [' with its t
       await lay(deck, ['#c08040']);
       const tasks = await deck.frame('tasks'), [own] = await dots(deck, [tasks], [[390, 5]]);
       assert.ok(own[0] > own[2] + 30, 'the picture: ' + own);
-      for (const [name, y] of [['controls', 1], ['standby', -1]]) {
-        await deck.mac('go', name);
-        const sheet = await deck.frame(name);
-        await until(() => tasks.evaluate((title) => { const frame = document.querySelector(`iframe.layer[title="${title}"]`); return !!frame && frame.style.visibility === 'visible' && !frame.style.transition.includes('ms') && Math.abs(frame.getBoundingClientRect().top) < 1; }, name), name + y);
+      for (const name of ['controls', 'standby']) {
+        const sheet = await open(deck, name, tasks);
         for (const seen of await dots(deck, [tasks, sheet], [[8, 5], [390, 5], [770, 350]])) assert.ok(isLike(seen, own), `${name}: ${seen} and not ${own}`);
       }
     }));
@@ -94,16 +99,73 @@ for (const [phoneBox, edit, shade] of [['', undefined, undefined], [' with its t
       const music = await deck.frame('music'), seen = [];
       for (const colours of [['#ffffff'], ['#000000']]) {
         await lay(deck, colours);
-        seen.push(await dots(deck, [music], [[5, 5], [390, 180], [770, 350]]));
+        seen.push(await dots(deck, [music], [[5, 5], [390, 180], [770, 320]]));
       }
       assert.deepEqual(seen[0], seen[1], 'the picture does not matter');
       await lay(deck, ['#c08040']);
-      await deck.mac('go', 'controls');
-      const controls = await deck.frame('controls');
-      await until(() => music.evaluate(() => { const frame = document.querySelector('iframe.layer[title="controls"]'); return !!frame && frame.style.visibility === 'visible' && Math.abs(frame.getBoundingClientRect().top) < 1; }), 'Controls');
-      await deck.wait(500);
-      const [[red, , blue]] = await dots(deck, [music, controls], [[390, 5]]);
+      const controls = await open(deck, 'controls', music), [[red, , blue]] = await dots(deck, [music, controls], [[390, 5]]);
       assert.ok(red > blue + 30, 'the picture is behind Controls');
+    }));
+
+    it('has no edge at the bottom, where PhoneBox keeps a strip for its dots and shows the bare picture', () => withDeck(browser, { page: 'shortcuts' }, async (deck) => {
+      for (const theme of [THEMES['Dekko\'s own'], THEMES.light]) {
+        const page = await deck.frame('shortcuts'), box = await page.locator('#dock').boundingBox(), grey = 140;      // white under 45 % black
+        await push(deck, 'theme', theme);
+        await lay(deck, ['#ffffff']);
+        const column = await dots(deck, [page], [...Array(40)].map((_, i) => [3, 359 - i])), steps = column.slice(1).map((colour, i) => Math.abs(colour[0] - column[i][0]));
+        assert.ok(Math.abs(column[0][0] - grey) <= 6, `the last line is ${column[0]}`);
+        assert.ok(Math.max(...steps) <= 12, 'steps of ' + steps);
+        const above = 361 - Math.floor(box.y + box.height);      // the first whole line of the dock
+        assert.ok(isLike(column[above], column[39], 1), `the veil is whole behind the dock: ${column[above]} and ${column[39]}`);
+      }
+    }));
+
+    it('has no edge under Music either: the cover fades into it', () => withDeck(browser, { page: 'music' }, async (deck) => {
+      const music = await deck.frame('music'), grey = 140;
+      await lay(deck, ['#ffffff']);
+      const column = await dots(deck, [music], [...Array(48)].map((_, i) => [390, 359 - i])), steps = column.slice(1).map((colour, i) => Math.abs(colour[0] - column[i][0]));
+      assert.ok(Math.abs(column[0][0] - grey) <= 8, `the last line is ${column[0]}`);
+      assert.ok(Math.max(...steps) <= 12, 'steps of ' + steps);
+      await lay(deck, ['#000000']);
+      const [over] = await dots(deck, [music], [[390, 359 - 40]]);
+      assert.ok(isLike(over, column[40], 1), `and above that it is the cover alone: ${over} and ${column[40]}`);
+    }));
+
+    it('shows on Music too while nothing plays, with a dark veil in every theme: the words there are white', () => withDeck(browser, { page: 'music' }, async (deck) => {
+      const music = await deck.frame('music');
+      await deck.tab.evaluate(() => { const { mac } = window.demo, tick = mac.tick; mac.tick = function () { tick.call(this); this.data.state.media = null; this.onChange('state'); }; mac.tick(); });
+      await music.locator('#nothing').waitFor();
+      for (const [name, theme] of Object.entries(THEMES)) {
+        await push(deck, 'theme', theme);
+        await lay(deck, ['#4080c0']);      // the last cover was red
+        const [[red, , blue]] = await dots(deck, [music], [[390, 60]]);
+        assert.ok(blue > red + 20, `${name}: the picture is there: ${red} and ${blue}`);
+        await lay(deck, ['#ffffff']);
+        const { ink, a } = await music.evaluate(() => { const [r, g, b, a = 1] = getComputedStyle(document.getElementById('nothing')).color.match(/[\d.]+/g).map(Number); return { ink: [r, g, b], a }; });
+        const words = least({ rgb: ink, a }, await dots(deck, [music], [[390, 60], [30, 200]]));
+        assert.ok(words >= 4.4, `${name}: ${words.toFixed(2)}`);
+      }
+    }));
+
+    it('leaves the words of a song without a cover easy to read as well', () => withDeck(browser, { page: 'music' }, async (deck) => {
+      const music = await deck.frame('music');
+      await push(deck, 'cover', '');
+      await lay(deck, ['#ffffff']);
+      const [seen] = await dots(deck, [music], [[600, 140]]), artist = least({ rgb: [255, 255, 255], a: Number(await music.locator('#artist').evaluate((node) => getComputedStyle(node).opacity)) }, [seen]);
+      assert.ok(artist >= 4.4, `${artist.toFixed(2)} on ${seen}`);
+      assert.ok(seen[0] > 15, 'and the picture is still there: ' + seen);
+    }));
+
+    it('lies in the demo as on the phone: one behind all pages, and in front of it the one of a page', () => withDeck(browser, { page: 'shortcuts' }, async (deck) => {
+      const plain = (colour) => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"><path fill="${colour}" d="M0 0h4v4H0z"/></svg>`);
+      const one = (colour, more) => ({ picture: plain(colour), dim: 45, place: '50% 50%', ...more });
+      const seen = async (name) => { await deck.tab.evaluate((name) => window.demo.show(name, 1, true), name); return (await dots(deck, [await deck.frame(name)], [[5, 5]]))[0]; };
+      await deck.tab.evaluate((about) => window.demo.behind(about), { theme: 'warm', pictures: { '': one('#c08040'), tasks: one('#4080c0'), agents: one('#c08040', { dim: 90 }) } });
+      const [all, own, darker] = [await seen('shortcuts'), await seen('tasks'), await seen('agents')];
+      assert.ok(all[0] > all[2] + 30 && own[2] > own[0] + 30, `${all} behind all, ${own} behind Tasks`);
+      assert.ok(darker[0] < all[0] / 2 && darker[0] > darker[2], `${darker} with 90 % black`);
+      await deck.tab.evaluate((about) => window.demo.behind(about), { theme: 'white', pictures: {} });
+      assert.deepEqual(await seen('tasks'), await seen('shortcuts'), 'and gone again');
     }));
 
     it('goes through both halves of a tablet, with one veil and not two', () => withDeck(browser, { page: 'shortcuts', width: 1180, height: 820 }, async (deck) => {

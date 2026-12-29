@@ -154,6 +154,42 @@ class Dashboard(unittest.TestCase):
         self.assertNotIn(b"private.example.com", content)
         self.assertEqual(self.box.settings, THEIRS)
 
+    def test_the_preview_shows_the_pictures_phonebox_has_behind_the_pages(self):
+        def shown(**chosen):
+            status, answer = self.ask("preview", {"config": {**state["config"], **chosen}})
+            self.assertEqual(status, 200, answer)
+            return json.loads(re.search(r"^const BEHIND = (.*);   //", self.call("GET", "/preview/" + answer["page"])[1].decode(), re.M)[1])
+        asked = lambda: [path for _, path in self.box.asked if path.startswith(("/api/config", "/api/wallpaper", "/api/photos"))]
+        picture = lambda kind, data: f"data:image/{kind};base64,{base64.b64encode(data).decode()}"
+        page = lambda name, **photo: {"id": "dekko-" + name, "title": name.title(), "enabled": True, "widgets": [], "photoBg": {"enabled": True, **photo}}
+        self.box.settings["pages"] += [page("shortcuts", source="image", dim=30, cropX=20), page("music", source="photos", position="top"), page("tasks", source="image"), page("agents", source="image", enabled=False)]
+        self.box.papers, self.box.photos = {"dekko-shortcuts": PIXEL, "dekko-agents": PIXEL + b"2", "home": PIXEL + b"3"}, [b"first", b"second"]
+        self.start(CONFIG)
+        _, state = self.ask("state")
+        behind = lambda what="state": self.ask(what)[1]["behind"]
+        self.assertEqual((state["behind"]["all"], state["behind"]["pages"]), (False, ["Shortcuts", "Music"]), "Tasks has none yet, and Agents is off")
+        self.assertEqual(behind("here"), state["behind"], "the same as long as nobody changes it")
+        self.box.asked.clear()
+        self.assertIsNone(shown())
+        self.assertEqual(asked(), [], "nobody wants to see them")
+
+        self.assertEqual(shown(wallpaper="phonebox"), {"theme": "warm", "pictures": {
+            "shortcuts": {"picture": picture("png", PIXEL), "dim": 30, "place": "20% 50%"}, "music": {"picture": picture("jpeg", b"first"), "dim": 45, "place": "50% 0%"}}})
+        self.box.papers[""] = PIXEL + b"1"
+        self.box.settings["display"].update(theme="white", wallpaper={"dim": 0, "cropY": 100})
+        self.box.asked.clear()
+        now = shown(wallpaper="phonebox")
+        self.assertEqual((now["theme"], now["pictures"][""]), ("white", {"picture": picture("png", PIXEL + b"1"), "dim": 60, "place": "50% 100%"}), "with this theme PhoneBox lays 60 % over it at least")
+        self.assertEqual(sorted(asked()), ["/api/config", "/api/photos", f"/api/wallpaper?v={len(PIXEL) + 1}"], "and each picture is fetched once")
+        self.assertTrue(behind()["all"])
+        self.assertNotEqual(behind("here")["mark"], state["behind"]["mark"], "the page notices that")
+        self.box.papers["dekko-tasks"] = None
+        self.assertEqual(sorted(shown(wallpaper="phonebox")["pictures"]), ["", "music", "shortcuts"], "one that does not come takes no other away")
+
+        self.box.__exit__()      # PhoneBox ends
+        self.assertEqual(shown(wallpaper="phonebox"), {"theme": None, "pictures": {}})
+        self.assertEqual((behind(), behind("here")), (None, None))
+
     def test_keeps_a_picture_and_refuses_other_files(self):
         home = self.start(CONFIG)
         status, answer = self.ask("icon", {"data": base64.b64encode(PIXEL).decode()})

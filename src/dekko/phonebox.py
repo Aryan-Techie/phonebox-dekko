@@ -1,10 +1,12 @@
 """PhoneBox's settings and push API, as far as Dekko needs them. Only this computer is ever asked: config.py refuses any
 other address."""
+import base64
 import http.client
 import json
 import time
 import urllib.error
 import urllib.request
+from urllib.parse import quote
 
 from .tasks import is_ours, whole
 
@@ -63,6 +65,37 @@ class PhoneBox:
         def here(devices):
             return sum(time.time() * 1000 - (device.get("lastSeen") or 0) < 20000 for device in devices)
         return {"phone": here(self.phones()), "browser": here(self.pairings()["browsers"])}
+
+    def behind(self):
+        """What PhoneBox has behind its pages: {"theme": its theme, "pictures": {id of a page, or "" for all of them: {"path", "dim" in per cent, "place",
+        and "title" of the page}}}. `picture` gets one of them."""
+        about, pictures, photos = self._json("config"), {}, None
+        display = about.get("display") or {}
+        number = lambda of, key, usual: of[key] if isinstance(of.get(key), (int, float)) else usual
+        spot = lambda of: f"{number(of, 'cropX', 50)}% {number(of, 'cropY', 50)}%"
+        if about.get("wallpaperRev"):
+            chosen = display.get("wallpaper") or {}
+            dim = number(chosen, "dim", 45)
+            pictures[""] = {"path": f"wallpaper?v={quote(str(about['wallpaperRev']))}", "dim": max(60, dim) if display.get("theme") == "white" else dim, "place": spot(chosen)}
+        for page in about.get("pages") or []:
+            chosen = page.get("photoBg") or {}
+            if not chosen.get("enabled") or page.get("enabled") is False:
+                continue
+            if chosen.get("source") == "image":
+                path, place = page.get("pictureRev") and f"wallpaper?page={quote(page['id'])}&v={quote(str(page['pictureRev']))}", spot(chosen)
+            else:      # one after the other, from the folder of its photo frame
+                photos = self._json("photos").get("ids") or [] if photos is None else photos
+                path, place = photos and f"photos/{quote(str(photos[0]))}", {"top": "50% 0%", "bottom": "50% 100%"}.get(chosen.get("position"), "50% 50%")
+            if path:
+                pictures[page["id"]] = {"path": path, "dim": number(chosen, "dim", 45), "place": place, "title": page.get("title")}
+        return {"theme": display.get("theme"), "pictures": pictures}
+
+    def picture(self, path):
+        """A picture of PhoneBox's as an address that has it in itself, or None if it is none."""
+        with self._ask(path) as answer:
+            kind = answer.headers.get("Content-Type") or ""
+            data = self._read(answer)
+        return f"data:{kind};base64,{base64.b64encode(data).decode()}" if kind in ("image/jpeg", "image/png", "image/webp") else None
 
     def lan(self):
         """Whether PhoneBox answers in the network, and whether it has to start again for that."""

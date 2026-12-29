@@ -69,7 +69,9 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-.clear body { background: var(--veil); }      /* PhoneBox's own picture is behind the page (theme.js) */
+/* PhoneBox's own picture is behind the page (theme.js). The page does not reach down to the strip PhoneBox keeps for its dots, so the veil
+   ends softly there, within the margin that every page leaves free. */
+.clear body { background: linear-gradient(to top, transparent, var(--veil) .3rem); }
 
 /* the desktop's wallpaper (theme.js). It keeps still while a page moves, and is so faint that every word stays easy to read */
 #wall { position: fixed; left: 0; top: 0; z-index: -1; width: 100%; height: 100%; overflow: hidden; pointer-events: none; }

@@ -172,6 +172,17 @@ const SCENES = {
     await d.slide([200, 70], [202, 270], 380);
     await d.rest(900);
   } },
+  behind: { page: 'shortcuts', line: 'Your photo behind the pages', more: '--behind', async play(d) {
+    await d.rest(1500);
+    await d.slide([176, 300], [440, 303]);
+    await d.rest(1900);
+    await d.slide([600, 300], [330, 304]);
+    await d.rest(900);
+    await d.slide([462, 290], [460, 90], 380);
+    await d.rest(1900);
+    await d.slide([200, 70], [202, 270], 380);
+    await d.rest(700);
+  } },
   volume: { page: 'shortcuts', line: 'Volume under your thumb', async play(d) {
     await d.mac('go', 'controls');
     await d.rest(700);
