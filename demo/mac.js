@@ -114,7 +114,7 @@ const mac = {
     if (WALLPAPER) this.push('wallpaper', WALLPAPER);
     this.push('checkouts', { 501: { repo: 'garden-planner', branch: 'main', folder: '~/code/garden-planner' }, 503: { repo: 'recipe-site', branch: 'new-search', folder: '~/code/recipe-site' }, 504: { repo: 'tide-clock', branch: 'moon-phase', folder: '~/code/tide-clock' } });
     this.push('tasks', this.tasks);
-    this.watch = { state: 'idle', name: '', since: 0, before: 0, length: 0, choice: 0, rest: null, day: day(0), days: [125, 190, 75, 0, 45, 260, 155], undo: null,
+    this.watch = { state: 'idle', name: '', since: 0, before: 0, length: 0, asked: 0, choice: 0, timed: 0, rest: null, day: day(0), days: [125, 190, 75, 0, 45, 260, 155], undo: null,
       names: [['Client work', 310], ['Write the wall text', 265], ['Writing', 140], ['', 90], ['Study', 45]],
       parts: [[[0, 60], [1, 45], [3, 20]], [[0, 130], [2, 60]], [[1, 50], [4, 25]], [], [[2, 45]], [[0, 120], [1, 100], [3, 40]], [[1, 70], [2, 35], [3, 30], [4, 20]]],
       sessions: [[[540, 600, 0], [630, 675, 1], [840, 860, 3]], [[545, 675, 0], [780, 840, 2]], [[600, 650, 1], [900, 925, 4]], [], [[1080, 1125, 2]],
@@ -156,10 +156,10 @@ const mac = {
   changeWatch(what, value) {
     const { watch } = this, now = Math.floor(Date.now() / 1000) * 1000, ran = watch.since ? now - watch.since : 0;
     const before = watch.before + ran, days = [...watch.days.slice(0, 6), watch.days[6] + Math.round(ran / MINUTE)];
-    if (what === 'length') watch.choice = value;
+    if (what === 'length') Object.assign(watch, { choice: value, timed: value || watch.timed });
     if (what === 'start' || what === 'name') {
       const task = this.tasks.today.concat(this.tasks.inbox).find((item) => item.n === value), length = watch.choice * MINUTE;
-      this.asked = length;
+      watch.asked = watch.choice;
       Object.assign(watch, { state: 'running', name: what === 'name' ? NAMES[value - 1] : task ? task.text : '', since: now, before: 0, length, rest: null, undo: null });
     }
     if (what === 'ring') {
@@ -167,7 +167,7 @@ const mac = {
       watch.rest = null;
     }
     if (what === 'more') Object.assign(watch, { length: watch.length + 5 * MINUTE }, watch.state === 'over' ? { state: 'running', since: now } : {});
-    if (what === 'again') Object.assign(watch, { state: 'running', since: now, before: 0, length: this.asked, days: watch.state === 'over' ? watch.days : days });
+    if (what === 'again') Object.assign(watch, { state: 'running', since: now, before: 0, length: watch.asked * MINUTE, days: watch.state === 'over' ? watch.days : days });
     if (what === 'pause') Object.assign(watch, { state: 'paused', since: 0, before, days });
     if (what === 'resume') Object.assign(watch, { state: 'running', since: now, length: watch.state === 'over' ? 0 : watch.length });
     if (what === 'finish' || what === 'break') {

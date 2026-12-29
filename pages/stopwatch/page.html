@@ -1,25 +1,37 @@
 <div id="watch">
   <div id="before">
     <section id="begin">
-      <div id="start"><span class="round" data-glyph="play"></span><b>Start</b></div>
+      <div id="kinds"><div data-kind="stopwatch" data-glyph="play">Stopwatch</div><div data-kind="timer" data-glyph="timer">Timer</div></div>
+      <div id="start"><span class="round" data-glyph="play"></span><b></b><span id="rest">Break <b></b></span></div>
       <div id="kept"><span data-glyph="check"></span><div class="words"><b class="clip"></b><p class="clip"></p></div><div id="undo">Undo</div></div>
+      <div id="lengths"></div>
       <div id="with" class="card"><div class="list scroll"></div></div>
     </section>
     <section id="week" class="card">
       <p id="which"></p>
       <h1 id="total"></h1>
+      <div id="ring"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.5"/><circle cx="18" cy="18" r="15.5"/></svg><b></b></div>
       <div id="bars"></div>
       <div id="names" class="scroll"></div>
       <p id="foot"><span></span><b id="sum"></b></p>
     </section>
   </div>
   <section id="running">
-    <p id="what"></p>
+    <div id="top"><p id="what"></p><p id="ends"></p></div>
     <h1 id="digits"><b></b><i><u>:</u><span></span></i></h1>
+    <div id="way"><i></i></div>
     <div id="below">
       <p id="today"></p>
+      <div id="more" class="button">+5 min</div>
       <div id="finish" class="button" data-glyph="check">Finish</div>
       <div id="hold" class="button"></div>
+    </div>
+  </section>
+  <section id="over">
+    <p data-glyph="check"><span class="clip"></span></p>
+    <div><h1></h1><p></p></div>
+    <div class="row-of">
+      <div id="onward" class="button">Go on</div><div id="break" class="button">Break 5 min</div><div id="again" class="button"></div><div id="done" class="button">Done</div>
     </div>
   </section>
 </div>

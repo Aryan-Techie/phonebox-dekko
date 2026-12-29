@@ -604,7 +604,7 @@ class Service(unittest.TestCase):
         stopwatch.act("start")
         stopwatch.act("more")
         stopwatch.act("more")
-        self.assertEqual(self.sent[-1]["length"], 35 * 60_000)
+        self.assertEqual((self.sent[-1]["length"], self.sent[-1]["asked"]), (35 * 60_000, 25))
         self.rounds(600)
         stopwatch.act("again")
         self.assertEqual((self.sent[-1]["length"], self.sent[-1]["since"], self.sent[-1]["days"][6]), (1500_000, self.now * 1000, 10))

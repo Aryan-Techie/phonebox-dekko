@@ -230,7 +230,7 @@ describe('The stopwatch', { concurrency: 3 }, () => {
 
   it('five minutes on the first day are a short bar', at(async (deck, page) => {
     const heights = () => page.locator('#bars u').evaluateAll((bars) => bars.map((bar) => bar.getBoundingClientRect().height / bar.parentNode.parentNode.clientHeight));
-    await tell(deck, { days: [0, 0, 0, 0, 0, 0, 5], names: [['', 5]] });
+    await tell(deck, { days: [0, 0, 0, 0, 0, 0, 5], names: [['', 5]], parts: [[], [], [], [], [], [], [[0, 5]]], goal: 0 });
     await until(async () => (await text(page, '#total')) === '5m', 'the new sum');
     const last = (await heights())[6];
     assert.ok(last > .03 && last < .15, String(last));
@@ -321,6 +321,110 @@ describe('The stopwatch without tasks and names', { concurrency: 3 }, () => {
     await calm(deck);
     await deck.press(page, '#undo');
     await reads(page, /^0:\d\d$/);
+  }));
+});
+
+describe('The timer', { concurrency: 3 }, () => {
+  let browser;
+  before(async () => { await buildDemo('timer'); browser = await openBrowser(); });
+  after(() => browser.close());
+  const at = (test, options = {}) => () => withDeck(browser, { page: 'stopwatch', time: NOON, ...options }, async (deck) => test(deck, await deck.frame('stopwatch')));
+  const start = async (deck, page) => { await deck.press(page, '#kinds [data-kind="timer"]'); await calm(deck); await deck.press(page, '#start'); await reads(page, /^24:5\d$/); };
+  /** So long after its start, as the computer says it. */
+  const later = (deck, ms, more) => deck.tab.evaluate(([gone, change]) => { const { mac } = window.demo; Object.assign(mac.watch, { since: Date.now() - gone }, change); mac.tellWatch(); }, [ms, more]);
+
+  it('is one tap away from the stopwatch, and the computer remembers the choice', at(async (deck, page) => {
+    assert.equal(await text(page, '#start .round + b'), 'Start');
+    assert.equal(await page.locator('#lengths').isVisible(), false);
+    await deck.press(page, '#kinds [data-kind="timer"]');
+    await until(async () => (await text(page, '#start .round + b')) === '25 min', 'the length that comes first');
+    assert.deepEqual(await page.locator('#lengths [data-length]').allInnerTexts(), ['15', '25', '45', '60', '90']);
+    await calm(deck);
+    await deck.press(page, '#lengths [data-length="45"]');
+    await until(async () => (await text(page, '#start .round + b')) === '45 min', 'another length');
+    await until(async () => (await deck.state('mac.watch.choice')) === 45, 'the computer knows');
+    await calm(deck);
+    await deck.press(page, '#kinds [data-kind="stopwatch"]');
+    await until(async () => (await text(page, '#start .round + b')) === 'Start', 'and back');
+    assert.deepEqual(await runs(deck), ['dekko-stopwatch-length 25', 'dekko-stopwatch-length 45', 'dekko-stopwatch-length 0']);
+    await until(async () => (await deck.state('mac.watch.choice')) === 0, 'the computer knows that too');
+    await deck.mac('changeWatch', 'length', 60);
+    await until(async () => (await text(page, '#start .round + b')) === '60 min', 'what the computer says counts');
+  }));
+
+  it('counts down, says when it ends, and a line fills', at(async (deck, page) => {
+    await start(deck, page);
+    assert.deepEqual(await runs(deck), ['dekko-stopwatch-length 25', 'dekko-stopwatch-start 0']);
+    await until(async () => (await deck.state('mac.watch.state')) === 'running', 'the computer knows');
+    await later(deck, 10 * MINUTE + 500);
+    await reads(page, /^14:59$/);
+    assert.match(await text(page, '#ends'), /^ends 12:2[34]\sPM$/i);
+    const part = await page.locator('#way i').evaluate((node) => node.getBoundingClientRect().width / node.parentNode.getBoundingClientRect().width);
+    assert.ok(Math.abs(part - .4) < .01, 'the line: ' + part);
+    await calm(deck);
+    await deck.press(page, '#more');
+    await reads(page, /^19:5\d$/, 'five minutes more');
+    await deck.press(page, '#more');
+    await reads(page, /^24:5\d$/, 'and again, without a wait');
+    await until(async () => (await runs(deck)).filter((id) => id === 'dekko-stopwatch-more').length === 2, 'both taps');
+  }));
+
+  it('a task and a name of your own start what is chosen', at(async (deck, page) => {
+    await deck.press(page, '#kinds [data-kind="timer"]');
+    await calm(deck);
+    await deck.press(page, '#with .row[data-task="2"]');
+    await reads(page, /^24:5\d$/);
+    assert.equal(await text(page, '#what'), 'Reply to Maya about the workshop');
+  }));
+
+  it('at zero the page is green and asks what comes now', at(async (deck, page) => {
+    await start(deck, page);
+    await until(async () => (await deck.state('mac.watch.state')) === 'running', 'the computer knows');
+    await later(deck, 25 * MINUTE - 1500);
+    await until(() => page.locator('#watch.over').count(), 'zero');
+    assert.equal(await text(page, '#over h1'), '25 minutes');
+    assert.match(await text(page, '#over h1 + p'), /^kept\. Today is 3h now\.$/);
+    assert.deepEqual((await page.locator('#over .button').allInnerTexts()).map((words) => words.trim()), ['Go on', 'Break 5 min', '25 again', 'Done']);
+    await calm(deck);
+    await deck.press(page, '#again');
+    await reads(page, /^24:5\d$/);
+    assert.equal((await runs(deck)).pop(), 'dekko-stopwatch-again');
+  }));
+
+  it('going on counts up from there', at(async (deck, page) => {
+    await start(deck, page);
+    await later(deck, 25 * MINUTE + 100);
+    await until(() => page.locator('#watch.over').count(), 'zero');
+    await calm(deck);
+    await deck.press(page, '#onward');
+    await reads(page, /^25:0\d$/);
+    assert.equal(await page.locator('#way').isVisible(), false, 'a stopwatch has no end');
+    assert.equal((await runs(deck)).pop(), 'dekko-stopwatch-resume');
+  }));
+
+  it('a break counts down and is ended by any start', at(async (deck, page) => {
+    await start(deck, page);
+    await later(deck, 25 * MINUTE + 100);
+    await until(() => page.locator('#watch.over').count(), 'zero');
+    await calm(deck);
+    await deck.press(page, '#break');
+    await until(async () => /^4:5\d$/.test(await text(page, '#rest b')), 'the break');
+    assert.equal((await runs(deck)).pop(), 'dekko-stopwatch-break');
+    await calm(deck);
+    await deck.press(page, '#start');
+    await reads(page, /^24:5\d$/);
+  }));
+
+  it('draws each day in the colours of what it went to, and the goal', at(async (deck, page) => {
+    const parts = await page.locator('.day').evaluateAll((days) => days.map((day) => [...day.querySelectorAll('u i')].map((part) => getComputedStyle(part).backgroundColor)));
+    assert.deepEqual(parts.map((day) => day.length), [3, 2, 2, 0, 1, 3, 4]);
+    assert.equal(parts[0][0], parts[1][0], 'the same name has the same colour');
+    assert.equal(new Set(parts[6]).size, 4);
+    assert.equal(await text(page, '#ring b'), '65%');
+    const line = await page.locator('#goal').evaluate((node) => node.getBoundingClientRect().top), bars = await page.locator('.day u').evaluateAll((all) => all.map((bar) => bar.getBoundingClientRect().top));
+    assert.deepEqual(bars.map((top) => top < line), [false, false, false, false, false, true, false], 'only Monday was more than four hours');
+    await tell(deck, { goal: 0 });
+    await until(async () => !(await page.locator('#ring').isVisible()) && !(await page.locator('#goal').isVisible()), 'without a goal there is none');
   }));
 });
 

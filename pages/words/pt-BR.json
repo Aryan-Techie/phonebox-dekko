@@ -170,5 +170,16 @@
   "Under a minute": "Menos de um minuto",
   "Not kept": "Não foi registrado",
   "No answer": "Sem resposta",
-  "The computer did not hear that": "O computador não recebeu isso"
+  "The computer did not hear that": "O computador não recebeu isso",
+  "Timer": "Timer",
+  "{} min": "{} min",
+  "Break": "Pausa",
+  "ends {}": "termina {}",
+  "+5 min": "+5 min",
+  "Time is up": "Tempo esgotado",
+  "1 minute": "1 minuto",
+  "{} minutes": "{} minutos",
+  "kept. Today is {} now.": "guardados. Hoje são {} agora.",
+  "{} again": "{} de novo",
+  "Break 5 min": "Pausa de 5 min"
 }

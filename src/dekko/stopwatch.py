@@ -366,6 +366,7 @@ def value(state, now, goal=0):
         "since": (session["since"] or 0) * 1000 if session else 0,
         "before": sum(end - begin for begin, end in session["stretches"]) * 1000 if session else 0,
         "length": session.get("length", 0) * 1000 if session else 0,
+        "asked": session.get("asked", 0) // 60 if session else 0,
         "choice": state["choice"],
         "timed": state["timed"],
         "rest": state["rest"] * 1000 if state["rest"] else None,
