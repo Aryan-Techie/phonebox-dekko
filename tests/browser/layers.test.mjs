@@ -31,6 +31,16 @@ describe('Mac controls and Standby', { concurrency: 3 }, () => {
     assert.deepEqual(await deck.state('runs'), []);
   }));
 
+  it('a finger is not lost with what it stands on: a list is drawn anew in the middle of a swipe', at({}, async (deck) => {
+    const page = await deck.frame('shortcuts'), mail = '.app[data-id="mail"]', [x, y] = await deck.middle(page, mail);
+    const renew = () => page.evaluate((mail) => { const node = document.querySelector(mail); node.replaceWith(node.cloneNode(true)); }, mail);
+    const top = () => page.evaluate(() => document.querySelector('iframe.layer[title="controls"]').getBoundingClientRect().top);
+    await deck.drag([x, y], [x, y + 200], { ms: 240, lift: false, half: renew });
+    await until(async () => await top() > -200, 'it follows the finger all the way');
+    await deck.lift();
+    await until(async () => (await shown(deck)) === 'controls', 'and Controls open');
+  }));
+
   it('swiping to the right stays in the demo, though a browser on a touch screen would go back in its history', at({}, async (deck) => {
     const here = deck.tab.url();
     for (let i = 0; i < 3; i++) {

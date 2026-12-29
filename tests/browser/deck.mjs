@@ -97,12 +97,14 @@ export async function openDeck(browser, { page = 'shortcuts', width = 780, heigh
     /** Until no page slides any more. As long as two of them are on screen, both answer a hotkey. */
     still: () => tab.waitForFunction(() => !document.getAnimations().length),
     /** A finger that keeps to the clock, as a hand does. A busy computer takes its time for each step, and that must not add up: what lasts 0.7 s is no swipe any more.
+     *  `half`: what happens to the page in the middle of it.
      *  Each touch says when it was. Otherwise the browser writes down when it came to it, and with many pages open a slow drag ends in a jump that no hand made. */
-    async drag(from, to, { ms = 200, steps = Math.ceil(ms / 30), hold = 0, lift = true } = {}) {
+    async drag(from, to, { ms = 200, steps = Math.ceil(ms / 30), hold = 0, lift = true, half } = {}) {
       const began = Date.now() + hold, sent = [], finger = (at, type, ...touchPoints) => sent.push(touch.send('Input.dispatchTouchEvent', { type, touchPoints, timestamp: at / 1000 }));
       finger(began - hold, 'touchStart', { x: from[0], y: from[1] });
       for (let i = 1; i <= steps; i++) {
         await sleep(began + ms * i / steps - Date.now());
+        if (half && i === Math.ceil(steps / 2)) { await Promise.all(sent); await half(); }
         finger(began + ms * i / steps, 'touchMove', { x: from[0] + (to[0] - from[0]) * i / steps, y: from[1] + (to[1] - from[1]) * i / steps });
       }
       if (lift) finger(began + ms, 'touchEnd');

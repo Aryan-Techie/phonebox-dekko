@@ -33,6 +33,9 @@ function verticalSwipe(on) {
     return false;
   }
 
+  // What is under the finger may be drawn anew while it moves. The browser goes on telling the old one of the finger, and that is no part of the page any more.
+  const lost = (event) => { if (!event.currentTarget.isConnected) (event.type === 'touchmove' ? follow : finish)(event); };
+
   addEventListener('touchstart', (event) => {
     if (touch && touch.pull) touch.pull.end(false);
     else if (touch && touch.active) on.end(0);
@@ -40,9 +43,10 @@ function verticalSwipe(on) {
     if (event.touches.length !== 1) return;
     const { screenX, screenY } = event.touches[0];
     touch = { x: screenX, y: screenY, at: event.timeStamp, target: event.target, active: false, track: [] };
+    for (const type of ['touchmove', 'touchend', 'touchcancel']) event.target.addEventListener(type, lost, { passive: false });      // a second time changes nothing
   }, { passive: true, capture: true });
 
-  addEventListener('touchmove', (event) => {
+  function follow(event) {
     if (!touch) return;
     const { screenX, screenY } = event.touches[0];
     const dx = screenX - touch.x, dy = screenY - touch.y;
@@ -69,10 +73,10 @@ function verticalSwipe(on) {
     touch.track.push([now, screenY]);
     while (touch.track.length > 2 && now - touch.track[0][0] > 90) touch.track.shift();
     on.move(screenY - touch.y);
-  }, { passive: false, capture: true });
+  }
 
-  function finish(event, lifted) {
-    const done = touch;
+  function finish(event) {
+    const done = touch, lifted = event.type === 'touchend';
     touch = null;
     if (!done) return;
     if (done.pull) {
@@ -91,6 +95,7 @@ function verticalSwipe(on) {
     const quick = lifted && event.timeStamp - done.at < 700 && Math.abs(dx) >= 40 && Math.abs(dx) > Math.abs(dy) * 1.3;
     if (quick && on.side && !(on.busy && on.busy()) && !keepsSideways(done.target)) on.side(dx < 0 ? 1 : -1);
   }
-  addEventListener('touchend', (event) => finish(event, true), { passive: false, capture: true });
-  addEventListener('touchcancel', (event) => finish(event, false), { capture: true });
+  addEventListener('touchmove', follow, { passive: false, capture: true });
+  addEventListener('touchend', finish, { passive: false, capture: true });
+  addEventListener('touchcancel', finish, { capture: true });
 }
