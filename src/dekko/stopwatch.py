@@ -43,23 +43,77 @@ ROUND = 10           # seconds between two looks
 NAP = 60             # seconds; a shorter sleep of the computer is none
 BACK = 30 * 60       # seconds. Whoever is back by then goes on, later it ended when they left
 FORGOTTEN = 3 * 3600      # seconds without a touch, on a computer that never locks
+MORE = 5 * 60        # seconds a tap adds to a timer
+REST = 5 * 60        # seconds of a break
 AGAIN = 300          # seconds until the phone hears the same once more, in case it got lost
 SOON = 60            # the same while something runs, or after the phone could not be told
 
 # seen: the last look, and awake: what the computer's own clock said then. left: since when it is locked or asleep.
-# anyway: the time runs although it is locked, because somebody said so on the phone
-BLANK = {"session": None, "undo": None, "unsaved": [], "seen": None, "awake": None, "left": None, "anyway": False}
-SESSION = {"name": "", "stretches": [], "since": None, "held": None}      # held: why it does not run, "finger" or "away"
+# anyway: the time runs although it is locked, because somebody said so on the phone. choice: what Start begins, a timer of so many
+# minutes or, with 0, a stopwatch. rest: when the break is over
+BLANK = {"session": None, "undo": None, "unsaved": [], "seen": None, "awake": None, "left": None, "anyway": False, "choice": 0, "rest": None}
+# held: why it does not run, "finger", "away" or "time": a timer at zero. length: seconds until then, 0 for a stopwatch, and asked: what it was at first
+SESSION = {"name": "", "stretches": [], "since": None, "held": None, "length": 0, "asked": 0}
 
 
 # ---- the rules. They get the time and know nothing of files
 
 def start(state, name, now):
     state = finish(state, now)      # one at a time
-    return {**state, "session": {**SESSION, "stretches": [], "name": name, "since": now}, "undo": None}
+    length = state["choice"] * 60
+    return {**state, "session": {**SESSION, "stretches": [], "name": name, "since": now, "length": length, "asked": length}, "undo": None, "rest": None}
+
+
+def choose(state, now, minutes):
+    """What the next Start begins. What runs stays what it is."""
+    return {**BLANK, **state, "choice": minutes}
+
+
+def due(state):
+    """When the timer that runs is at zero. None for a stopwatch, and while it stands."""
+    session = state.get("session")
+    if not session or not session["since"] or not session.get("length"):
+        return None
+    return session["since"] + max(0, session["length"] - sum(end - begin for begin, end in session["stretches"]))
+
+
+def ring(state, now):
+    """A timer stops at zero, to the second, however late somebody looks. A break ends."""
+    zero = due(state)
+    if zero is not None and zero <= now:
+        session = state["session"]
+        state = {**BLANK, **state, "session": {**session, "stretches": session["stretches"] + [[session["since"], zero]], "since": None, "held": "time"}}
+    if state.get("rest") and state["rest"] <= now:
+        state = {**state, "rest": None}
+    return state
+
+
+def more(state, now):
+    """Five minutes more for a timer. One at zero goes on with them."""
+    state = ring(state, now)
+    session = state.get("session")
+    if not session or not session.get("length"):
+        return state
+    over = session["held"] == "time"
+    return {**state, "session": {**session, "length": session["length"] + MORE, **({"since": now, "held": None} if over else {})}, "left": None if over else state["left"]}
+
+
+def again(state, now):
+    """The same once more, as long as it was meant to be at first."""
+    session = state.get("session")
+    if not session or not session.get("asked"):
+        return state
+    chosen = state.get("choice", 0)
+    return {**start({**state, "choice": session["asked"] // 60}, session["name"], now), "choice": chosen}
+
+
+def rest(state, now):
+    """Finished, and then a break. It is written nowhere."""
+    return {**finish(state, now), "rest": now + REST}
 
 
 def pause(state, now, held="finger"):
+    state = ring(state, now)
     session = state.get("session")
     if not session or not session["since"]:
         return state
@@ -70,11 +124,13 @@ def resume(state, now):
     session = state.get("session")
     if not session or session["since"]:
         return state
+    if session["held"] == "time":      # beyond zero it is a stopwatch
+        session = {**session, "length": 0}
     return {**BLANK, **state, "session": {**session, "since": now, "held": None}, "left": None, "anyway": session["held"] == "away"}
 
 
 def finish(state, now):
-    state = {**BLANK, **state}
+    state = {**BLANK, **ring(state, now)}
     session = state["session"]
     if not session:
         return state
@@ -106,9 +162,11 @@ def asleep(state, now, awake):
 
 def look(state, now, locked, idle):
     """What comes of it that the computer is locked or not, and that nobody touched it for `idle` seconds."""
-    state = {**BLANK, **state}
+    state = {**BLANK, **ring(state, now)}
     if not state["session"]:
         return state
+    if state["session"]["held"] == "time" and now - state["session"]["stretches"][-1][1] > BACK:
+        return {**finish(state, now), "undo": None}      # nobody answered
     if not locked:
         state["anyway"] = False
     elif not state["anyway"]:

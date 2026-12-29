@@ -99,6 +99,75 @@ class Session(unittest.TestCase):
         self.assertEqual((late["session"], len(late["unsaved"])), (None, 2))
 
 
+class Timer(unittest.TestCase):
+    """A session with a length. 25 minutes, begun at T, unless a test says something else."""
+
+    def timer(self, *steps, minutes=25, name="Write"):
+        return ran((stopwatch.choose, 0, minutes), (stopwatch.start, 0, name), *steps)
+
+    def left(self, state, seconds):
+        return state["session"]["length"] - stopwatch.seconds(state["session"], T + seconds)
+
+    def test_it_counts_down_what_was_worked(self):
+        state = self.timer((stopwatch.pause, 600), (stopwatch.resume, 1200))
+        self.assertEqual(self.left(state, 1300), 25 * 60 - 700)
+        self.assertEqual(stopwatch.due(state), T + 1200 + 900, "the pause comes on top")
+        self.assertIsNone(stopwatch.due(self.timer((stopwatch.pause, 600))), "while it stands nothing is due")
+        self.assertIsNone(stopwatch.due(ran((stopwatch.start, 0, ""))), "a stopwatch never is")
+
+    def test_at_zero_it_stops_and_nothing_after_it_counts(self):
+        self.assertEqual(stopwatch.ring(self.timer(), T + 1499), self.timer())
+        for late in (1500, 1507, 4000):
+            state = stopwatch.ring(self.timer(), T + late)
+            self.assertEqual((state["session"]["since"], state["session"]["held"], state["session"]["stretches"]), (None, "time", [[T, T + 1500]]))
+            self.assertEqual(spans(stopwatch.finish(state, T + late + 60)), [(0, 25)])
+        self.assertEqual(spans(ran((stopwatch.finish, 5000), state=self.timer())), [(0, 25)], "also when nobody looked in between")
+        self.assertEqual(ran((stopwatch.pause, 5000), state=self.timer())["session"]["held"], "time")
+
+    def test_going_on_makes_a_stopwatch_of_it(self):
+        state = ran((stopwatch.ring, 1500), (stopwatch.resume, 1800), state=self.timer())
+        self.assertEqual((state["session"]["length"], state["session"]["since"], stopwatch.due(state)), (0, T + 1800, None))
+        self.assertEqual(spans(ran((stopwatch.finish, 2400), state=state)), [(0, 25), (1800, 10)], "the five minutes between are nobody's")
+
+    def test_five_more(self):
+        self.assertEqual(stopwatch.due(self.timer((stopwatch.more, 100), (stopwatch.more, 101))), T + 35 * 60)
+        state = ran((stopwatch.ring, 1500), (stopwatch.more, 1800), state=self.timer())
+        self.assertEqual((state["session"]["held"], stopwatch.due(state)), (None, T + 1800 + 300))
+        paused = self.timer((stopwatch.pause, 600), (stopwatch.more, 700))
+        self.assertEqual((paused["session"]["since"], self.left(paused, 700)), (None, 1200), "a pause stays one")
+        plain = ran((stopwatch.start, 0, ""))
+        self.assertEqual(stopwatch.more(plain, T + 60), plain)
+        self.assertEqual(stopwatch.more(EMPTY, T).get("session"), None)
+
+    def test_again(self):
+        state = ran((stopwatch.more, 10), (stopwatch.ring, 1800), (stopwatch.again, 1900), state=self.timer())
+        self.assertEqual((state["session"]["name"], state["session"]["since"], stopwatch.due(state)), ("Write", T + 1900, T + 1900 + 1500), "as long as it was meant to be, without the five minutes more")
+        self.assertEqual(spans(state), [(0, 30)])
+        self.assertEqual(stopwatch.again(EMPTY, T).get("session"), None)
+
+    def test_a_break_is_written_nowhere(self):
+        state = ran((stopwatch.ring, 1500), (stopwatch.rest, 1510), state=self.timer())
+        self.assertEqual((state["session"], state["rest"], spans(state)), (None, T + 1510 + stopwatch.REST, [(0, 25)]))
+        self.assertEqual(stopwatch.ring(state, T + 1510 + stopwatch.REST - 1), state)
+        self.assertIsNone(stopwatch.ring(state, T + 1510 + stopwatch.REST)["rest"])
+        self.assertIsNone(ran((stopwatch.start, 1600, ""), state=state)["rest"], "whoever starts has rested")
+
+    def test_what_is_chosen_stays(self):
+        state = self.timer((stopwatch.finish, 1200), (stopwatch.start, 1300, "Next"))
+        self.assertEqual((state["choice"], state["session"]["length"]), (25, 1500))
+        state = ran((stopwatch.choose, 1310, 0), state=state)
+        self.assertEqual((state["choice"], state["session"]["length"]), (0, 1500), "what runs stays what it is")
+        self.assertEqual(ran((stopwatch.start, 1400, ""), state=state)["session"]["length"], 0)
+
+    def test_taking_back_the_end(self):
+        back = ran((stopwatch.finish, 600), (stopwatch.undo, 610), state=self.timer())
+        self.assertEqual(stopwatch.due(back), T + 1500)
+
+    def test_a_session_of_an_older_dekko(self):
+        old = {"session": {"name": "Write", "stretches": [], "since": T, "held": None}, "undo": None, "unsaved": [], "seen": None, "awake": None, "left": None, "anyway": False}
+        self.assertEqual(spans(stopwatch.finish(stopwatch.ring(old, T + 600), T + 600)), [(0, 10)])
+
+
 class Away(unittest.TestCase):
     """What happens when nobody taps: `look` comes every ten seconds."""
 
@@ -116,6 +185,26 @@ class Away(unittest.TestCase):
         """The computer is awake until `begin`, and again from `end` on."""
         state = self.after(state, (begin, False, None))
         return stopwatch.look(stopwatch.asleep(state, T + end, begin + 3), T + end, locked, 0)
+
+    def test_a_timer_nobody_answers(self):
+        begun = ran((stopwatch.choose, 0, 25), (stopwatch.start, 0, "Write"))
+        state = self.after(begun, (1500 + stopwatch.BACK - 60, False, None))
+        self.assertEqual(state["session"]["held"], "time")
+        state = self.after(state, (1500 + stopwatch.BACK + 20, False, None))
+        self.assertEqual((state["session"], state["undo"], spans(state)), (None, None, [(0, 25)]))
+
+    def test_a_timer_and_the_lock(self):
+        begun = ran((stopwatch.choose, 0, 25), (stopwatch.start, 0, "Write"))
+        state = self.after(begun, (600, False, None), (900, True, None), (920, False, None))
+        self.assertAlmostEqual(stopwatch.due(state), T + 1500 + 300, delta=2 * stopwatch.ROUND, msg="locked, it stands")
+        over = self.after(begun, (1510, False, None), (1700, True, None), (1720, False, None))
+        self.assertEqual(over["session"]["held"], "time", "the lock does not set it going again")
+
+    def test_a_timer_and_sleep(self):
+        begun = ran((stopwatch.choose, 0, 25), (stopwatch.start, 0, "Write"))
+        self.assertEqual(self.slept(begun, 1499, 1700)["session"]["held"], "time", "it was over just before")
+        state = self.slept(begun, 600, 1700)
+        self.assertEqual(stopwatch.due(state), T + 1700 + 1500 - 603, "asleep, it stands")
 
     def test_locked_and_back(self):
         state = self.after(ran((stopwatch.start, 0, "Write")), (600, False, None), (1200, True, None))
