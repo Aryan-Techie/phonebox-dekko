@@ -120,8 +120,9 @@ def page(news, version, before, about=None):
             sys.exit(f"tools/releases.json: nothing in the news of {version} begins with \u201c{one['after']}\u201d.")
     for line in lines:
         said = [one for one in about if "after" in one and title(line).startswith(one["after"])]
-        by = "".join(f", by @{one['by']} in #{one['number']}" for one in said if "by" in one)      # GitHub makes links of both, and shows who it was
-        (bugs if any(one.get("bug") for one in said) else better).append(line.rstrip() + by)
+        line = line.rstrip()
+        by = "".join(f"{' By' if re.search(r'[.!?][*]*$', line) else ', by'} @{one['by']} in #{one['number']}" for one in said if "by" in one)      # GitHub makes links of both, and shows who it was
+        (bugs if any(one.get("bug") for one in said) else better).append(line + by)
     parts = [first.strip(), way_in(version)]
     parts += [f"## {name}\n\n" + "\n".join(some) for name, some in (("Improvements", better), ("Bugs fixed", bugs)) if some]
     parts.append(f"[Every change since {before}]({REPOSITORY}/compare/v{before}...v{version}) · " * bool(before) + f"[What was tried, and on what]({REPOSITORY}/blob/v{version}/docs/TESTING.md) · Something is wrong? [Tell me]({REPOSITORY}/issues)")

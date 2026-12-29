@@ -151,6 +151,8 @@ class Pictures(unittest.TestCase):
         self.assertTrue("One is new" in better and "media/live.webp" in better and "Two" not in better)
         self.assertIn("- **Two went wrong.** Words\n  and more of them\n", bugs)
         self.assertIn("- **Three too**, by @somebody in #17\n", bugs)
+        for line in ("**Four.** Words.", "**Four.**"):
+            self.assertIn(line + " By @somebody in #17\n", self.release.page(f"- {line}\n", "1.2.3", None, [{"after": "Four", "by": "somebody", "number": 17}]))
         for system in ("mac", "windows", "linux"):
             self.assertRegex(page, rf'<a href="https://[^"]+"><img src="https://[^"]+/get-{system}.svg" height="\d+" alt="[^"]+"></a>')
             self.assertTrue((ROOT / f"docs/media/get-{system}.svg").is_file())
