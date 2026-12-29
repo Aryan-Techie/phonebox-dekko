@@ -131,6 +131,7 @@ class Pictures(unittest.TestCase):
         changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
         news = {part.split()[1]: part for part in re.split(r"^(?=## )", changelog, flags=re.M)[1:]}
         for version, pictures in json.loads((ROOT / "tools/releases.json").read_text(encoding="utf-8")).items():
+            pictures = [one for one in pictures if "picture" in one]
             for one in pictures:
                 self.assertTrue((ROOT / "docs/media" / one["picture"]).exists(), one["picture"])
                 self.assertTrue(one["alt"])
@@ -140,6 +141,33 @@ class Pictures(unittest.TestCase):
                 self.assertEqual(self.release.with_pictures(page, version), page, "twice changes nothing")
                 self.assertEqual(re.sub(r"\s*!\[[^\]]*\]\([^)]*\)\s*", "\n", page).split(), news[version].split(), "and nothing else is different")
         self.assertEqual(self.release.with_pictures("- A\n", "0.0.1"), "- A\n")
+
+    def test_a_page_has_a_way_in_the_news_the_bugs_and_who_helped(self):
+        about = [{"after": "Two", "bug": True}, {"after": "Three", "bug": True, "by": "somebody", "number": 17}, {"after": "One", "picture": "live.webp", "alt": "A light"}]
+        text = "- **One is new.** Words\n- **Two went wrong.** Words\n  and more of them\n- **Three too**\n"
+        page = self.release.page(text, "1.2.3", "1.2.2", about)
+        self.assertEqual(re.findall(r"^## (.*)$", page, re.M), ["Get Dekko 1.2.3", "Improvements", "Bugs fixed"])
+        better, bugs = page.split("## Improvements")[1].split("## Bugs fixed")
+        self.assertTrue("One is new" in better and "media/live.webp" in better and "Two" not in better)
+        self.assertIn("- **Two went wrong.** Words\n  and more of them\n", bugs)
+        self.assertIn("- **Three too**, by @somebody in #17\n", bugs)
+        for system in ("mac", "windows", "linux"):
+            self.assertRegex(page, rf'<a href="https://[^"]+"><img src="https://[^"]+/get-{system}.svg" height="\d+" alt="[^"]+"></a>')
+            self.assertTrue((ROOT / f"docs/media/get-{system}.svg").is_file())
+        self.assertIn("install.sh | bash", page)
+        self.assertIn("install.ps1 | iex", page)
+        self.assertIn("compare/v1.2.2...v1.2.3", page)
+
+    def test_a_page_leaves_out_what_there_is_not(self):
+        only_bugs = self.release.page("- **A**\n", "1.2.3", "1.2.2", [{"after": "A", "bug": True}])
+        self.assertNotIn("Improvements", only_bugs)
+        self.assertNotIn("Bugs fixed", self.release.page("- **A**\n", "1.2.3", None, []))
+        with self.assertRaises(SystemExit):
+            self.release.page("- **A**\n", "1.2.3", None, [{"after": "Nothing like this", "bug": True}])
+
+    def test_words_before_the_first_line_stay_on_top(self):
+        page = self.release.page("Some words.\n\n- **A**\n", "1.2.3", None, [])
+        self.assertLess(page.index("Some words."), page.index("## Improvements"))
 
 
 @unittest.skipIf(sys.platform == "win32" or not shutil.which("ssh-keygen"), "releases are not made here")

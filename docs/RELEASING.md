@@ -22,6 +22,7 @@ It makes `~/.config/dekko-release/key`, asks for a passphrase, and writes the pu
 
 1. Write the version into `src/dekko/__init__.py`, `CHANGELOG.md` with the date (`## 1.10.0 (2026-12-25)`) and `docs/TESTING.md`. The top part of the changelog is what people see before they say yes: write it for them.
    Is there something to see? Make a picture of it with `tools/media.mjs`, and say in `tools/releases.json` which line it belongs to. It is on the release's page then, and not in the changelog, which people read in a terminal.
+   The page is made from the changelog and that file: the buttons for each system, then *Improvements* and *Bugs fixed*. In `tools/releases.json` a line gets `"bug": true` if it was one. If somebody else did it or found it, add `"by": "their-name", "number": 17`: the page then thanks them with their name and the number of the pull request or issue.
 2. Run all tests, commit, and build:
 
    ```sh

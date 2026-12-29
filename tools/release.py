@@ -55,9 +55,15 @@ def key():
           f"Its public half is in {updates.KEYS.relative_to(ROOT)}. Commit that.")
 
 
-def with_pictures(text, version):
+def known_about(version):
+    return json.loads((ROOT / "tools/releases.json").read_text(encoding="utf-8")).get(version, [])
+
+
+def with_pictures(text, version, about=None):
     """What the release's page says, with the pictures of tools/releases.json. The changelog has none: people read it in a terminal."""
-    for one in json.loads((ROOT / "tools/releases.json").read_text(encoding="utf-8")).get(version, []):
+    for one in known_about(version) if about is None else about:
+        if "picture" not in one:
+            continue
         shown = f"![{one['alt']}](https://raw.githubusercontent.com/Aryan-Techie/phonebox-dekko/{one.get('at', 'v' + version)}/docs/media/{one['picture']})"
         lines = text.split("\n")
         if "/" + one["picture"] in text:
@@ -71,6 +77,55 @@ def with_pictures(text, version):
             lines[:0] = [shown, ""]
         text = re.sub(r"\n{3,}", "\n\n", "\n".join(lines))
     return text
+
+
+SITE, REPOSITORY = "https://dekko.aroice.in", "https://github.com/Aryan-Techie/phonebox-dekko"
+SYSTEMS = (("mac", "Get Dekko for Mac", SITE + "/#install"), ("windows", "Get Dekko for Windows", SITE + "/guides/windows/"), ("linux", "Get Dekko for Linux", SITE + "/#install"))
+SCRIPTS = "https://raw.githubusercontent.com/Aryan-Techie/phonebox-dekko/main"      # as in the README: the scripts bring the newest release
+
+
+def way_in(version):
+    """The buttons, and what they lead to: a line for each system."""
+    buttons = "\n".join(f'<a href="{to}"><img src="{SCRIPTS}/docs/media/get-{name}.svg" height="56" alt="{alt}"></a>' for name, alt, to in SYSTEMS)
+    return f"""## Get Dekko {version}
+
+<p>
+{buttons}
+</p>
+
+**Mac and Linux,** in a terminal:
+
+```sh
+curl -fsSL {SCRIPTS}/install.sh | bash
+```
+
+**Windows,** in PowerShell:
+
+```powershell
+irm {SCRIPTS}/install.ps1 | iex
+```
+
+**Homebrew:** `brew install aryan-techie/tap/dekko` · **You have it already?** `dekko update` · **First you need** [PhoneBox](https://github.com/ersinkoc/phonebox/releases), on the computer and on the phone"""
+
+
+def page(news, version, before, about=None):
+    """The whole page of a release: how to get it, what is better, which bugs are gone, and who helped. `news` is its part of the changelog,
+    one line for each thing. What tools/releases.json says about a line: "bug", and "by" with "number" for somebody else's pull request or issue."""
+    about = known_about(version) if about is None else about
+    first, *lines = re.split(r"^(?=- )", news.strip() + "\n", flags=re.M)
+    better, bugs = [], []
+    title = lambda line: line.lstrip("-* ")
+    for one in about:
+        if "after" in one and not any(title(line).startswith(one["after"]) for line in lines):
+            sys.exit(f"tools/releases.json: nothing in the news of {version} begins with \u201c{one['after']}\u201d.")
+    for line in lines:
+        said = [one for one in about if "after" in one and title(line).startswith(one["after"])]
+        by = "".join(f", by @{one['by']} in #{one['number']}" for one in said if "by" in one)      # GitHub makes links of both, and shows who it was
+        (bugs if any(one.get("bug") for one in said) else better).append(line.rstrip() + by)
+    parts = [first.strip(), way_in(version)]
+    parts += [f"## {name}\n\n" + "\n".join(some) for name, some in (("Improvements", better), ("Bugs fixed", bugs)) if some]
+    parts.append(f"[Every change since {before}]({REPOSITORY}/compare/v{before}...v{version}) · " * bool(before) + f"[What was tried, and on what]({REPOSITORY}/blob/v{version}/docs/TESTING.md) · Something is wrong? [Tell me]({REPOSITORY}/issues)")
+    return with_pictures("\n\n".join(part for part in parts if part), version, about) + "\n"
 
 
 def build():
@@ -99,9 +154,9 @@ def build():
     proof.write_bytes(b"".join(signatures))
     verify(lambda path: (OUT / path.rpartition("/")[2]).read_bytes())
     notes = re.sub(r"\]\((?!https?:|#)", f"](https://github.com/Aryan-Techie/phonebox-dekko/blob/v{__version__}/", re.sub(r"\A## .*\n+", "", parts[0]).strip())
-    page = with_pictures(notes, __version__)      # on a release's page a link to a file of the repository leads nowhere
-    (OUT / "notes.md").write_text(page.strip() + "\n", encoding="utf-8")
-    if "![" not in page:
+    text = page(notes, __version__, parts[1].split()[1] if len(parts) > 1 else None)      # on a release's page a link to a file of the repository leads nowhere
+    (OUT / "notes.md").write_text(text, encoding="utf-8")
+    if "![" not in text:
         print("The release's page has no picture. If there is something to see, add it to tools/releases.json.")
     print(f"\nNothing is published. When it should be, in this order (docs/RELEASING.md says why):\n"
           f"  git tag v{__version__} {release['commit']} && git push origin v{__version__}\n"
