@@ -211,25 +211,25 @@ function paintTwelve(value) {
   setText($('all'), hoursOf(days));
   render($('grid'), [value.weeks, goal, +whichDay(6)], () => cells(days, mostOf(days, goal)));
   render($('twelve').querySelector('.months'), +whichDay(6), () => months(days, WEEKS, 'long'));
-  render($('facts'), [value.facts, goal, value.weeks], () => factsOf(value.facts, value.weeks, goal).map(([large, text]) => el('div', { class: 'card' }, el('b', {}, large), el('p', {}, text))));
+  render($('facts'), [value.facts, goal, value.weeks], () => factsOf(value.facts, value.weeks, goal).map(([large, text, more = '']) => el('div', { class: 'card' + more }, el('b', {}, large), el('p', {}, text))));
 }
 
 /** In two halves, side by side or, on a screen that stands, one above the other. */
 function paintYear(value) {
   const days = sinceMonday(value.year), goal = value.goal || 0, columns = Math.ceil(days.length / 7), first = Math.ceil(columns / 2), node = $('year');
   setText(node.querySelector('h1'), hoursOf(days));
-  render(node.querySelector('.facts'), [value.yearFacts, goal, value.year], () => factsOf(value.yearFacts, value.year, goal).map(([large, text]) => el('div', { class: 'fact' }, el('b', {}, large), el('p', {}, text))));
+  render(node.querySelector('.facts'), [value.yearFacts, goal, value.year], () => factsOf(value.yearFacts, value.year, goal).map(([large, text, more = '']) => el('div', { class: 'fact' + more }, el('b', {}, large), el('p', {}, text))));
   render(node.querySelector('.halves'), [value.year, goal, +whichDay(6)], () => [[days.slice(0, first * 7), first], [days.slice(first * 7), columns - first]].map(([part, wide]) => el('div', { class: 'half', style: { width: wide / columns * 100 + '%' } },
     el('div', { class: 'cells', style: { 'grid-template-columns': 'repeat(' + wide + ', minmax(0, 1fr))' } }, cells(part, mostOf(days, goal))), el('div', { class: 'months' }, months(part, wide, 'short')))));
 }
 
-/** What a time says about somebody: [large, small]. */
+/** What a time says about somebody: [large, small, a class of its own]. */
 function factsOf(facts, days, goal) {
   if (!facts) return [[say('{} of {} days', days.filter(Boolean).length, ENOUGH), say('then there are three facts about you here')]];
   const { streak, longest, hours: [from, to] } = facts, same = ampm(from) === ampm(to);
   const run = goal % 60 ? say('longest run at your {}', inWords(goal)) : goal === 60 ? say('longest run at your hour') : goal ? say('longest run at your {} hours', goal / 60) : say('longest run, one after the other');
   const when = CONFIG.clock24 ? [say('{} to {}', from, to)] : say('{} to {}', twelve(from) + (same ? '' : ampm(from)), twelve(to) + ampm(to)).split(/( [AP]M)/).map((text, i) => (i % 2 ? el('small', {}, text) : text));
-  return [streak > 0 && [streak === 1 ? say('1 day') : say('{} days', streak), run], [inWords(longest), say('longest without a break')], [when, say('when you get most done')]].filter(Boolean);
+  return [streak > 0 && [streak === 1 ? say('1 day') : say('{} days', streak), run, ' run'], [inWords(longest), say('longest without a break')], [when, say('when you get most done')]].filter(Boolean);
 }
 
 /** 0 is the page as it is, 1 your week, 2 twelve weeks and 3 the year. */
