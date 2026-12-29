@@ -16,6 +16,7 @@ USAGE = """these are the words it knows:
   join <n>                      open a meeting's link
   task <address or file>        show a task in Todoist or in your notes
   session <n>                   the window an AI session runs in
+  notice <n>                    the app a notification came from
   page <name>                   tasks, shortcuts, music, agents, controls, standby, next or previous
   shown <n>                     the pages say where the phone is, for the way back
   icon <app or picture> <file.png> <size>"""
@@ -108,6 +109,13 @@ def main(words):
     elif command == "session":
         from . import sessions
         sessions.show(value(), agent)
+    elif command == "notice":
+        from . import notices
+        part("programs").get_ready()
+        app = notices.Notices(config["notifications"]).by_number(value())
+        if not app:
+            fail(f"The phone may not hear from an app {word}, so it cannot open it either.")
+        open_or_close("show", {"app": app.id})
     elif command == "task" and is_task(word):
         part("programs").get_ready()
         part("programs").show_task(word)
@@ -117,7 +125,7 @@ def main(words):
     else:
         fail(USAGE)
 
-    if command in ("open", "close", "dnd", "record", "microphone"):
+    if command in ("open", "close", "notice", "dnd", "record", "microphone"):
         part("ears").tell_watcher()
 
 
@@ -127,6 +135,7 @@ def is_task(address):
 
 
 def open_or_close(command, item):
+    """`open` is a tap on a tile: a second one goes back to what was there before. `show` never does."""
     from .common import fail
     apps, desktop = part("apps"), part("desktop")
     app = apps.find(item["app"]) if item.get("app") else None
@@ -138,6 +147,8 @@ def open_or_close(command, item):
     if command == "close":
         for window in mine:      # as a click on its cross would: the app may still ask what to do with your work
             screen.close(window)
+    elif mine and command == "show":
+        screen.show(desktop.newest(mine))
     elif mine:
         desktop.toggle(screen, windows, mine)
     elif app:

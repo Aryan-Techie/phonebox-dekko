@@ -36,13 +36,14 @@ if WINDOWS:
 
     sys.path.insert(0, str(ROOT / "helper"))
     from dekko import windows
+    from dekko_helper import notices
     from dekko_helper.common import is_ours
     from dekko_helper.windows import api, apps, desktop, live, pictures, programs, recorder, sound, system, theme, trust
 
 TODAY = time.strftime("%Y-%m-%d")
 NOTE = f"# House\r\n\r\n- [ ] Pay rent 🔁 every month 📅 {TODAY}\r\n- [ ] Call the bank\r\n"
 CHOSEN = {"theme": "desktop", "stopwatch": {"enabled": True, "names": ["Writing"]}, "tasks": {"enabled": True, "from": "notes", "notes": "~/My notes"}, "recorder": {"enabled": True, "folder": "~/My films"}, "meetings": {"enabled": False},
-          "standby": {"whenAway": 1}, "shortcuts": {"dock": [], "grid": [
+          "standby": {"whenAway": 1}, "notifications": {"enabled": True, "apps": ["character map"]}, "shortcuts": {"dock": [], "grid": [
               {"name": "Letters", "app": os.path.expandvars(r"%SystemRoot%\System32\charmap.exe")}, {"name": "Papers", "path": "~/My notes"}, {"name": "Long", "run": "echo begun & ping -n 60 127.0.0.1"},
               {"name": "Good", "run": "echo \"%USERPROFILE%\"> \"%TEMP%\\it ran.txt\""}, {"name": "Bad", "run": "echo no such thing 1>&2 & exit 3"}, {"name": "Gone", "app": "No Such App"}]}}
 
@@ -252,6 +253,18 @@ class Windows(unittest.TestCase):
         self.tap("close-letters")
         self.assertTrue(until(lambda: not mine(), 10), "it is still open")
         self.assertTrue(until(lambda: "letters" not in self.pushed("running")))
+        # and as the app a notification came from, which a second tap leaves in front. The Start menu of this home does not have it
+        program, explorer = os.path.expandvars(r"%SystemRoot%\System32\charmap.exe"), apps.find("File Explorer")
+        letters = apps.App(program, "Character Map", program)
+        (self.local / "Dekko/data/state" / apps.KNOWN.name).write_text(json.dumps([[app.id, app.name, app.target] for app in (letters, explorer)]), encoding="utf-8")
+        self.assertEqual(self.tap("notice", notices.number(letters)), 0)
+        self.assertTrue(until(mine, 20), "it did not start")
+        for _ in range(2):
+            self.assertEqual(self.tap("notice", notices.number(letters)), 0)
+            self.assertTrue(until(lambda: mine()[0].front), "it is not in front")
+        self.assertNotEqual(self.tap("notice", notices.number(explorer)), 0, "the phone may not hear from that one")
+        self.tap("close-letters")
+        self.assertTrue(until(lambda: not mine(), 10), "it is still open")
 
     def test_8_updates(self):
         older, used = (self.local / "Dekko" / name for name in ("python-3.14.0", "python-3.14.1"))
@@ -327,7 +340,8 @@ class Windows(unittest.TestCase):
 @unittest.skipUnless(WINDOWS, "asks Windows")
 class Parts(unittest.TestCase):
     def test_apps(self):
-        found = {app.name: app for app in apps.everything()}
+        every = list(apps.everything())
+        found = {app.name: app for app in every}      # some have the same name, such as the help files of the Windows Kits
         self.assertIn("File Explorer", found)
         self.assertEqual(apps.find("File Explorer").id, found["File Explorer"].id)
         named = next(app.key for app in found.values() if app.key.endswith(".exe"))
@@ -335,6 +349,11 @@ class Parts(unittest.TestCase):
         self.assertEqual(apps.find(named.removesuffix(".exe").upper()).key, named)
         self.assertTrue(apps.find(r"%SystemRoot%\System32\notepad.exe").target.lower().endswith(r"\system32\notepad.exe"))
         self.assertIsNone(apps.find("No Such App"))
+        explorer = apps.by_name("file explorer")
+        self.assertEqual((explorer.id, explorer.names), (found["File Explorer"].id, ["File Explorer"]))
+        for path in (r"%SystemRoot%\System32\notepad.exe", os.path.expandvars(r"%SystemRoot%\System32\notepad.exe"), r"~\some.exe", "No Such App", ""):
+            self.assertIsNone(apps.by_name(path), "a notification can say anything about the app it is from")
+        self.assertEqual({app.id for app in apps.known()}, {app.id for app in every})
 
     def test_the_path_is_the_same_again(self):
         for before in ("", "a", "a;", "a;b", "a;b;", "a;;b", r"%X%\c;b;"):
@@ -423,6 +442,7 @@ class Parts(unittest.TestCase):
         self.assertEqual(api.function("user32", "SendMessageW", ctypes.c_ssize_t, ctypes.c_void_p, ctypes.c_uint, ctypes.c_void_p, ctypes.c_void_p)(window, 0x11, None, None), 1)
         self.assertEqual(done, [True])
         farewell.listen()
+        api.function("user32", "DestroyWindow", ctypes.c_int, ctypes.c_void_p)(window)      # its answer goes away with `farewell`, and Windows would still ask
 
     def test_whose_phonebox_it_is(self):
         self.assertTrue(is_ours({}))

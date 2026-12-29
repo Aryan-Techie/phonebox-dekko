@@ -27,14 +27,21 @@ function meetingWords(text) {
 const popupLater = (ms, fn) => { popupTimers.push(setTimeout(fn, ms)); };
 const popupClear = () => { popupTimers.forEach(clearTimeout); popupTimers = []; };
 
-/** A notification of an app: { app, title, body, open, more: how many of its others this one took the place of }. The computer leaves out what
- * should not be read here. With `open` false the body waits for a tap. */
+/** A notification of an app: { app, title, body, open, appId, more: how many of its others this one took the place of }. The computer leaves out
+ * what should not be read here. With `open` false the body waits for a tap. `appId` is there when a tap can open the app. */
 function appPopup({ app, title, body, open, more = 0 }) {
   const text = [title && title !== app ? app : '', more ? say('{} new', more + 1) : '', open && body].filter(Boolean).join(' · ');
   return { title: title || app, text: text || say('New notification'), body: open ? '' : body };
 }
 
-/** note: { kind, badge, title, text, details: [[name, value]], join: number, joinLabel, session: number, ms } */
+/** What the button in an opened popup says and does: [words, id, number]. */
+function popupAction({ join, joinLabel, session, appId, app }) {
+  if (join) return [joinLabel ? meetingWords(joinLabel) : say('Join'), 'join', join];
+  if (session) return [say('Show its window'), 'session', session];
+  return appId ? [say('Open {}', app), 'notice', appId] : null;
+}
+
+/** note: { kind, badge, title, text, details: [[name, value]], join: number, joinLabel, session: number, ms }, or a notification of an app */
 function showPopup(note) {
   if (!visible) return;
   const earlier = note.kind === 'app' ? popupQueue.findIndex((other) => other.kind === 'app' && other.app === note.app) : -1;
@@ -49,6 +56,7 @@ function nextPopup() {
   const [lead, leadColour] = POPUP_LOOKS[note.kind] || POPUP_LOOKS.note;
   const [badge, badgeColour] = POPUP_BADGES[note.badge] || [];
   const ours = note.kind === 'meeting' ? meetingWords : (text) => text;
+  const action = popupAction(note);
   const rows = (Array.isArray(note.details) ? note.details : []).filter((row) => Array.isArray(row) && row[1] != null && row[1] !== '')
     .map(([name, value]) => [ours(name), name === 'Time' ? ours(value) : value]);
   popup.textContent = '';
@@ -59,7 +67,7 @@ function nextPopup() {
     el('div', { class: 'more' },
       note.body ? el('div', { class: 'body' }, note.body) : null,
       rows.map(([name, value]) => el('div', { class: 'detail' }, el('span', {}, name), el('span', {}, value))),
-      note.join || note.session ? el('div', { class: 'action' }, note.join ? note.joinLabel ? ours(note.joinLabel) : say('Join') : say('Show its window')) : null,
+      action ? el('div', { class: 'action' }, el('span', { class: 'clip' }, action[0])) : null,
       el('div', { class: 'hint' }, say('Tap to close, swipe to dismiss'))),
   );
   popupNow = note;
@@ -119,7 +127,7 @@ onVisible((on) => { if (!on) dropPopups(); });
     popup.style.transform = '';
     if (dy > 50) return closePopup();
     if (far > MOVE_LIMIT) return;
-    if (target.closest('.action')) { if (popupNow.join) run('join', popupNow.join); else run('session', popupNow.session); return closePopup(); }
+    if (target.closest('.action')) { run(...popupAction(popupNow).slice(1)); return closePopup(); }
     if (popup.classList.contains('card-view')) return closePopup();
     popupClear();
     popup.classList.add('open', 'card-view');

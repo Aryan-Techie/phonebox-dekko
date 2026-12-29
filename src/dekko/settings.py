@@ -16,6 +16,7 @@ PAGE_TITLES = {"stopwatch": ("Stopwatch", "⏱️"), "tasks": ("Tasks", "✅"), 
 NUMBER = {"min": 1, "max": 999999, "step": 1}      # a task, a meeting or a sound output, named by its number
 SPLIT = {"min": 28, "max": 72, "step": 1}      # what Today gets of the Tasks page, in percent
 PROCESS_MAX = 2 ** 32 - 1      # a session is named by the number of its process
+APP_MAX = 2 ** 32 - 1      # an app by a number made of its id (helper/dekko_helper/notices.py)
 TRAIL = {"min": 1, "max": 99, "step": 1}      # the page before times ten plus the page on screen (pages/shared/hotkeys.js)
 PROJECT = {"min": 0, "max": 999999, "step": 1}      # a project of Todoist's by its number, 0 for the inbox
 TASK_MOVES = ("today", "tomorrow", "weekend", "next-week", "no-date", "p1", "p2", "p3", "p4")
@@ -122,6 +123,9 @@ def _shortcuts(config):
 
     if config["agents"]["enabled"] or config["popups"]["sessions"]:
         yield _shortcut("session", "show the window of an AI session", tap("session {value}"), {**NUMBER, "max": PROCESS_MAX})
+
+    if config["notifications"]["enabled"]:
+        yield _shortcut("notice", "open the app a notification came from", tap("notice {value}"), {**NUMBER, "max": APP_MAX})
 
     if config["stopwatch"]["enabled"]:
         yield _shortcut("stopwatch-start", "start the stopwatch, for a task", task("start {value}", "stopwatch"), {**NUMBER, "min": 0})

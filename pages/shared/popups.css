@@ -44,5 +44,6 @@
 #popup .detail span:first-child { flex: none; margin-right: .3rem; color: var(--text-2); font-weight: 500; }
 #popup .detail span:last-child { font-weight: 600; text-align: right; }
 #popup .action { margin-top: .2rem; height: .84rem; border-radius: .42rem; background: var(--green); color: #000; display: grid; place-items: center; font-size: .34rem; font-weight: 700; }
+#popup .action .clip { max-width: calc(100% - .6rem); }
 #popup .action.down { opacity: .8; }
 #popup .hint { margin-top: .16rem; text-align: center; font-size: .24rem; font-weight: 600; color: var(--text-3); }

@@ -35,7 +35,7 @@ def is_program(id):
 
 class App:
     def __init__(self, id, name, target):
-        self.id, self.name, self.target = id, name, target or ""
+        self.id, self.name, self.names, self.target = id, name, [name], target or ""
 
     def is_shown(self):
         return not self.target.lower().endswith(NOT_APPS) and not self.target.lower().startswith(("http:", "https:")) and not re.search(r"\b(uninstall|deinstall)", self.name, re.I)
@@ -54,7 +54,7 @@ class App:
         try:
             os.startfile(self.place)
         except OSError:      # it was installed anew since
-            app = _look_for(self.name, _look_at_all())
+            app = _fitting(self.name, _look_at_all())
             os.startfile((app or self).place)
 
     @property
@@ -108,21 +108,37 @@ def _look_at_all():
     return found
 
 
-def find(wanted):
-    """An app by its id, its name, its program's name, or the path of a program, in that order."""
+def _seen_before():
     try:
-        known = [App(*one) for one in json.loads(KNOWN.read_text(encoding="utf-8"))]
+        return [App(*one) for one in json.loads(KNOWN.read_text(encoding="utf-8"))]
     except (OSError, ValueError, TypeError):
-        known = []
-    return (_look_for(wanted, known) if known else None) or _look_for(wanted, _look_at_all())
+        return []
 
 
-def _look_for(wanted, found):
-    path, name = os.path.expandvars(os.path.expanduser(wanted)), wanted.casefold()
+def known():
+    """Every app that was there the last time somebody looked."""
+    return _seen_before() or _look_at_all()
+
+
+def find(wanted):
+    """An app by the path of a program, its id, its name, or its program's name, in that order."""
+    path = os.path.expandvars(os.path.expanduser(wanted))
     if os.path.isabs(path):
         if not os.path.isfile(path) or not path.lower().endswith((".exe", ".lnk")):
             return None
-        return next((app for app in found if app.target.lower() == path.lower()), None) or App(path, ntpath.splitext(ntpath.basename(path))[0], path)
+        return next((app for app in known() if app.target.lower() == path.lower()), None) or App(path, ntpath.splitext(ntpath.basename(path))[0], path)
+    return by_name(wanted)
+
+
+def by_name(wanted):
+    """The same, but never by a path: for a name that came from somebody else."""
+    if not wanted:
+        return None
+    return _fitting(wanted, _seen_before()) or _fitting(wanted, _look_at_all())      # it may have been installed since
+
+
+def _fitting(wanted, found):
+    name = wanted.casefold()
     for fits in (lambda app: app.id.casefold() == name, lambda app: app.name.casefold() == name and app.is_shown(), lambda app: app.name.casefold() == name,
                  lambda app: app.key in (name, name + ".exe")):
         app = next(filter(fits, found), None)

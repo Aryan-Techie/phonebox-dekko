@@ -1,5 +1,5 @@
 """The message bus of the desktop (D-Bus), as much of it as KDE and GNOME need: to call something, to be called back, and to
-hear what is announced. This way nothing has to be installed for it. Only texts, numbers and yes or no are understood."""
+hear what is announced. This way nothing has to be installed for it. It reads every kind of value, and writes the few it needs."""
 import os
 import re
 import socket
@@ -14,6 +14,8 @@ WANTS_NO_ANSWER = 1
 PATH, INTERFACE, MEMBER, _, ANSWERS, TO, SENDER, SIGNATURE = range(1, 9)      # the numbers of the fields in front of a message
 MOST = 16 * 1024 * 1024
 BUS = "org.freedesktop.DBus"
+NUMBERS = {"y": (1, "B"), "n": (2, "h"), "q": (2, "H"), "i": (4, "i"), "u": (4, "I"), "b": (4, "I"), "h": (4, "I"), "x": (8, "q"), "t": (8, "Q"), "d": (8, "d")}      # how long, and Python's name
+STANDS = {**{type: size for type, (size, _) in NUMBERS.items()}, "s": 4, "o": 4, "a": 4, "(": 8, "{": 8}      # a value begins at a multiple of this
 
 Message = namedtuple("Message", "kind flags serial fields values")
 
@@ -58,23 +60,59 @@ def pack(kind, serial, fields, values=()):
     return _pad(b"l" + bytes([kind, 0, 1]) + struct.pack("<III", len(body), serial, len(head)) + head, 8) + body
 
 
+def _after(types):
+    """The types behind the first whole one: "as" and "(iis)" are one each."""
+    if types[0] == "a":
+        return _after(types[1:])
+    depth = 0
+    for at, type in enumerate(types, 1):
+        depth += (type in "({") - (type in ")}")
+        if not depth:
+            break
+    return types[at:]
+
+
 class _Reader:
     def __init__(self, data, at, order):
         self.data, self.at, self.order = data, at, order
 
-    def take(self, type):
-        if type == "g":
-            size = self.data[self.at]
-            self.at += size + 2
-            return self.data[self.at - size - 1:self.at - 1].decode()
-        size, form = (8, "Q") if type == "t" else (4, "i" if type == "i" else "I")
-        self.at += -self.at % size
-        value, = struct.unpack_from(self.order + form, self.data, self.at)
-        self.at += size
-        if type in "so":
-            self.at += value + 1
-            return self.data[self.at - value - 1:self.at - 1].decode(errors="replace")
-        return bool(value) if type == "b" else value
+    def take(self, types):
+        """The value of the first type in `types`. Bytes stay bytes, a list of pairs is a dictionary, and what may be anything is
+        what it is."""
+        type = types[0]
+        self.at += -self.at % STANDS.get(type, 1)
+        if type in NUMBERS:
+            size, form = NUMBERS[type]
+            value, = struct.unpack_from(self.order + form, self.data, self.at)
+            self.at += size
+            return bool(value) if type == "b" else value
+        if type in "sog":
+            size = self.take("y" if type == "g" else "u")
+            self.at += size + 1
+            return self.data[self.at - size - 1:self.at - 1].decode(errors="replace")
+        if type == "v":
+            return self.take(self.take("g"))
+        if type not in "a({" or types[1:2] in ("", ")", "}"):
+            raise ConnectionError("a value nobody knows")
+        if type != "a":
+            return tuple(self.all(types[1:]))
+        size, inner, found = self.take("u"), types[1:], []
+        self.at += -self.at % STANDS.get(inner[0], 1)
+        end = self.at + size
+        if inner[0] == "y":      # a picture has a million of them
+            self.at = end
+            return self.data[end - size:end]
+        while self.at < end:
+            found.append(self.take(inner))
+        return dict(found) if inner[0] == "{" else found
+
+    def all(self, types):
+        """One value after the other, up to the end or the bracket that closes."""
+        found = []
+        while types and types[0] not in ")}":
+            found.append(self.take(types))
+            types = _after(types)
+        return found
 
 
 def unpack(data):
@@ -99,11 +137,7 @@ def unpack(data):
         if type not in ("s", "o", "g", "u"):
             raise ConnectionError("a field nobody knows")
         fields[number] = reader.take(type)
-    reader, values = _Reader(data[start:start + size], 0, order), []
-    for type in fields.get(SIGNATURE, ""):
-        if type not in "sobiut":
-            break
-        values.append(reader.take(type))
+    values = _Reader(data[start:start + size], 0, order).all(fields.get(SIGNATURE, ""))
     return Message(data[1], data[2], serial, fields, values), data[start + size:]
 
 
@@ -204,10 +238,10 @@ class Bus:
 class Monitor(Bus):
     """A connection that hears what others call, and is thrown out if it ever says something itself."""
 
-    def __init__(self, rule):
+    def __init__(self, rules):
         super().__init__()
         try:
-            self.call(BUS, "/org/freedesktop/DBus", "org.freedesktop.DBus.Monitoring", "BecomeMonitor", [rule], 0)
+            self.call(BUS, "/org/freedesktop/DBus", "org.freedesktop.DBus.Monitoring", "BecomeMonitor", rules, 0)
             self.link.settimeout(None)
         except OSError:
             self.close()

@@ -4,7 +4,7 @@ import { buildDemo, openBrowser, until, withDeck } from './deck.mjs';
 
 describe('Mac controls and Standby', { concurrency: 3 }, () => {
   let browser;
-  before(async () => { buildDemo('layers', { stopwatch: { enabled: false }, shortcuts: { more: [{ name: 'Edit', grid: [{ name: 'Save', keys: 'cmd+s', glyph: 'save' }] }] } }); browser = await openBrowser(); });
+  before(async () => { buildDemo('layers', { stopwatch: { enabled: false }, notifications: { enabled: true }, shortcuts: { more: [{ name: 'Edit', grid: [{ name: 'Save', keys: 'cmd+s', glyph: 'save' }] }] } }); browser = await openBrowser(); });
   after(() => browser.close());
   const at = (options, test) => () => withDeck(browser, { page: 'shortcuts', ...options }, test);
 
@@ -172,6 +172,40 @@ describe('Mac controls and Standby', { concurrency: 3 }, () => {
     assert.equal(await popup.locator('.body').innerText(), 'Lunch <b>at one</b>?', 'words, never a page');
     await deck.press(page, '#popup');
     await until(async () => (await words()) === 'Ben | Slack · 3 new', 'three messages are one popup');
+  }));
+
+  it('a message has a button that opens its app, where the computer knows which one that is', at({}, async (deck) => {
+    const page = await deck.frame('shortcuts'), popup = page.locator('#popup');
+    const opened = async (more) => {
+      await deck.mac('push', 'notify', { id: Math.random(), kind: 'app', title: 'Maria', body: 'Lunch?', ms: 9000, ...more });
+      await until(async () => (await popup.locator('.text').allInnerTexts()).join() === more.app, 'its popup');
+      await deck.wait(700);
+      await deck.press(page, '#popup');
+      await until(() => popup.locator('.body').isVisible(), 'its text');
+    };
+    await opened({ app: 'a script' });
+    assert.equal(await popup.locator('.action').count(), 0, 'no button that would do nothing');
+    await deck.press(page, '#popup');
+    await opened({ app: 'Slack', appId: 4294967295 });
+    assert.equal(await popup.locator('.action').innerText(), 'Open Slack');
+    await deck.press(page, '#popup .action');
+    await until(async () => (await deck.state('runs')).includes('dekko-notice 4294967295'), 'the app opens');
+    await until(async () => !(await popup.isVisible()), 'the popup goes');
+  }));
+
+  it('a message that waited behind another opens its own app', at({}, async (deck) => {
+    const page = await deck.frame('shortcuts'), popup = page.locator('#popup');
+    for (const [app, appId] of [['Slack', 11], ['Mail', 22]]) await deck.mac('push', 'notify', { id: appId, kind: 'app', app, title: 'Maria', body: 'Lunch?', appId, ms: 9000 });
+    for (const [app, appId] of [['Slack', 11], ['Mail', 22]]) {
+      await until(async () => (await popup.locator('.text').allInnerTexts()).join() === app, `the popup of ${app}`);
+      await deck.wait(700);
+      await deck.press(page, '#popup');
+      await until(() => popup.locator('.action').isVisible(), 'its button');
+      assert.equal(await popup.locator('.action').innerText(), `Open ${app}`);
+      await deck.press(page, '#popup .action');
+      await until(async () => (await deck.state('runs')).includes(`dekko-notice ${appId}`), `${app} opens`);
+    }
+    assert.deepEqual((await deck.state('runs')).filter((run) => run.startsWith('dekko-notice')), ['dekko-notice 11', 'dekko-notice 22'], 'each of them once');
   }));
 
   it('volume follows the finger from where it is, a tap mutes', at({}, async (deck) => {

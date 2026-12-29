@@ -14,6 +14,7 @@ import threading
 import time
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest import mock
 
 from helpers import COMMANDS, CONFIG, ROOT, THEIRS, Home, RunsCommands, sleeping, until
@@ -24,7 +25,7 @@ from wayland import FakeWayland
 from dekko import icons, linux, stopwatch
 
 sys.path.insert(0, str(ROOT / "helper"))
-from dekko_helper import covers, meetings, watcher  # noqa: E402
+from dekko_helper import covers, meetings, notices, watcher  # noqa: E402
 from dekko_helper.linux import apps, bus, desktop, ears, idle, live, pictures, programs, sound, system, theme  # noqa: E402
 from dekko_helper.linux import notices as linux_notices  # noqa: E402
 from gnome import FakeGnome  # noqa: E402
@@ -49,7 +50,7 @@ RECORDERS = [{"source": 2, "corked": False, "properties": {"application.name": "
 CHOSEN = {"browsers": ["Chromium"], "theme": "desktop", "controls": {"focusShortcut": "auto", "hideOutputs": ["easy effects"]}, "shortcuts": {
     "grid": [{"name": "Editor", "app": "Text Editor"}, {"name": "Top", "app": "top"}, {"name": "Reader", "url": "https://example.com/reader"}, {"name": "Gone", "app": "No Such App"}], "dock": []}}
 DESKTOP_FILES = {
-    "org.example.Editor": "Name=Text Editor\nName[de]=Texteditor\nExec=editor --new %U\nIcon=org.example.Editor\nTerminal=false",
+    "org.example.Editor": "Name=Text Editor\nName[de]=Texteditor\nName[pt]=Editor simples\nName[pt_BR]=Editor de texto\nExec=editor --new %U\nIcon=org.example.Editor\nTerminal=false",
     "chromium": "Name=Chromium\nExec=chromium %U\nCategories=Network;WebBrowser;\nStartupWMClass=chromium",
     "top": "Name=top\nExec=top\nTerminal=true",
     "whatsapp": "Name=WhatsApp\nExec=omarchy-launch-webapp https://web.whatsapp.com/\nStartupWMClass=chrome-web.whatsapp.com__-Default",
@@ -57,6 +58,21 @@ DESKTOP_FILES = {
     "hidden": "Name=Hidden\nExec=true\nNoDisplay=true",
     "elsewhere": "Name=Elsewhere\nExec=true\nOnlyShowIn=GNOME;",
 }
+
+
+# a message as GLib sends one, with a picture and an app's id, caught on a real bus with `dbus-monitor --binary`
+NOTIFY = base64.b64decode(
+    "bAEAAUwBAAADAAAAtQAAAAEBbwAeAAAAL29yZy9mcmVlZGVza3RvcC9Ob3RpZmljYXRpb25zAAACAXMAHQAAAG9yZy5mcmVlZGVza3RvcC5Ob3RpZmljYXRpb25zAAAABgFzAB0AAABvcmcuZnJlZWRlc2t0b3AuTm90aWZpY2F0aW9ucwAA"
+    "AAgBZwANc2lzc3Nhc2F7c3Z9aQAAAAAAAAMBcwAGAAAATm90aWZ5AAAJAXUAAAAAAAcBcwAEAAAAOjEuMQAAAAAQAAAAVGVsZWdyYW0gRGVza3RvcAAAAAAAAAAAAAAAAAAAAAAFAAAATWFyaWEAAAAGAAAATHVuY2g/AAAVAAAABwAAAGRl"
+    "ZmF1bHQABAAAAE9wZW4AAAAA6AAAAAAAAAAHAAAAdXJnZW5jeQABeQABCgAAAGltYWdlLWRhdGEACihpaWliaWlheSkAAAAAAAACAAAAAQAAAAYAAAAAAAAACAAAAAMAAAAGAAAAAQIDBAUGAAAAAAAAAQAAAHgACChkYXtzdn0pAAAAAAAA"
+    "APg/FgAAAAAAAAABAAAAYQACYXMAAAAGAAAAAQAAAGIAAAANAAAAZGVza3RvcC1lbnRyeQABcwAAAAAUAAAAb3JnLnRlbGVncmFtLmRlc2t0b3AAAAAAAAAAAAoAAABzZW5kZXItcGlkAAF4AAAAAAAAAJIQAAAAAAAA/////w==")
+
+# what an app made with GTK calls instead on GNOME, caught on GNOME 48
+GTK_NOTIFY = base64.b64decode(
+    "bAEBATcBAAAEAAAAlgAAAAEBbwAWAAAAL29yZy9ndGsvTm90aWZpY2F0aW9ucwAAAgFzABUAAABvcmcuZ3RrLk5vdGlmaWNhdGlvbnMAAAAGAXMAFQAAAG9yZy5ndGsuTm90aWZpY2F0aW9ucwAAAAgBZwAHc3Nhe3N2fQAAAAADAXMADwAAAEFkZE5vdG"
+    "lmaWNhdGlvbgAHAXMABQAAADoxLjEwAAAAFAAAAG9yZy5nbm9tZS5DYWxjdWxhdG9yAAAAAAYAAABjaGF0LTEAAAcBAAAAAAAABQAAAHRpdGxlAAFzAAAAAAUAAABNYXJpYQAAAAAAAAAEAAAAYm9keQABcwAGAAAATHVuY2g/AAAEAAAAaWNvbgAEKHN2"
+    "KQAABgAAAHRoZW1lZAACYXMAACkAAAALAAAAbWFpbC11bnJlYWQAFAAAAG1haWwtdW5yZWFkLXN5bWJvbGljAAAAAAgAAABwcmlvcml0eQABcwAGAAAAbm9ybWFsAAAAAAAABwAAAGJ1dHRvbnMABmFhe3N2fQBHAAAAPwAAAAAAAAAFAAAAbGFiZWwAAX"
+    "MAAAAABgAAAEFuc3dlcgAAAAAAAAYAAABhY3Rpb24AAXMAAAAKAAAAYXBwLmFuc3dlcgA=")
 
 
 class Linux(Home):
@@ -360,6 +376,24 @@ class Taps(OnLinux):
         self.computer.helper("open", "editor")      # in front already: what was there before comes back
         self.assertEqual(self.screen.windows[0][0], "0x1")
         self.assertNotIn("editor --new", self.computer.called())
+
+    def test_a_notification_brings_its_app_up(self):
+        editor, chromium = (str(notices.number(SimpleNamespace(id=id))) for id in ("org.example.Editor", "chromium"))
+        self.assertNotIn("dekko-notice", [item["id"] for item in self.box.settings["shortcuts"]])
+        self.assertEqual(self.computer.helper("notice", editor), 1, "they are off")
+        self.computer.write_config({"phonebox": self.box.address, **CHOSEN, "notifications": {"enabled": True, "apps": ["editor"]}})
+        self.assertEqual(self.computer.dekko("install"), 0, self.computer.said)
+        self.assertIn("dekko-notice", [item["id"] for item in self.box.settings["shortcuts"]])
+        self.assertEqual(self.computer.helper("notice", editor), 0, self.computer.said)
+        self.assertTrue(self.computer.ran("editor --new"))
+        self.screen.windows = [["0x1", "firefox", "News"], ["0x2", "org.example.editor", "Letter"]]
+        self.computer.called()
+        for _ in range(2):
+            self.computer.helper("notice", editor)
+        self.assertEqual(self.screen.asked, ['hl.dsp.focus({ window = "address:0x2" })'] * 2, "it stays in front: only a second tap on a tile goes back")
+        for wrong in (chromium, "1", "0", "x", ""):
+            self.assertEqual(self.computer.helper("notice", wrong), 1, wrong)
+        self.assertEqual({line.split()[0] for line in self.computer.called()}, {"systemctl"}, "nothing was opened")      # it is asked where things are
 
     def test_a_config_from_before_lua(self):
         self.screen.lua = False
@@ -676,6 +710,15 @@ class Parts(unittest.TestCase):
             self.assertEqual(apps.find(wanted).id, "org.example.Editor", wanted)
         self.assertEqual(apps.find("top").command, ["env", "A=1", "top", "-d", "1"])
         self.assertIsNone(apps.find("nothing"))
+        own = str(self.write("own.desktop", "[Desktop Entry]\nName=Own\nExec=own\n"))
+        self.assertEqual(apps.find(own).command, ["own"])
+        editor = apps.by_name("org.example.Editor")
+        for language, here in ((":", []), ("C.UTF-8:", []), ("fr_FR.UTF-8:", []), ("de_AT.UTF-8:", ["Texteditor"]), ("pt_BR.UTF-8:", ["Editor de texto"]), ("pt_PT@euro:", ["Editor simples"]), ("en_GB.UTF-8:de:en", ["Texteditor"])):
+            lang, _, languages = language.partition(":")
+            with mock.patch.dict(os.environ, {"LANGUAGE": languages, "LC_ALL": "", "LC_MESSAGES": "", "LANG": lang}):
+                self.assertEqual(editor.names, [*here, "Text Editor"], language)
+        for path in (own, "~/own.desktop", "~nobody-here/own.desktop", "../../own", ".desktop", ""):
+            self.assertIsNone(apps.by_name(path), "a notification can say anything about the app it is from: " + path)
         whatsapp = apps.find("WhatsApp")
         self.assertTrue(whatsapp.owns("brave-web.whatsapp.com__-Default"))
         self.assertFalse(whatsapp.owns("brave-web.example.com__-Default"))
@@ -810,6 +853,15 @@ class Parts(unittest.TestCase):
         for wrong in (b"x" * 40, b"l\1\0\1" + b"\xff" * 40, b"l\1\0\1" + b"\0" * 4 + b"\1\0\0\0" + b"\x08\0\0\0" + b"\1\1v\0" + b"\0" * 8):
             with self.assertRaises(ConnectionError):
                 bus.unpack(wrong)
+        for types in ("z", "()", "a()"):      # the last would never end
+            with self.assertRaises(ConnectionError, msg=types):
+                bus._Reader(b"\4\0\0\0" + b"\0" * 8, 0, "<").all(types)
+
+    def test_everything_a_message_can_hold(self):
+        message, rest = bus.unpack(NOTIFY + b"more")
+        hints = {"urgency": 1, "image-data": (2, 1, 6, False, 8, 3, b"\1\2\3\4\5\6"), "x": (1.5, {"a": ["b"]}), "desktop-entry": "org.telegram.desktop", "sender-pid": 4242}
+        self.assertEqual((message.values, rest), (["Telegram Desktop", 0, "", "Maria", "Lunch?", ["default", "Open"], hints, -1], b"more"))
+        self.assertEqual(bus.unpack(bus.pack(bus.CALL, 1, {}, [[], 7, ["a", ""], "x", True]))[0].values, [[], 7, ["a", ""], "x", True])
 
     def test_a_list_on_the_bus(self):
         body = bus.pack(bus.CALL, 1, {}, [["a rule", "b"], 0])
@@ -823,24 +875,37 @@ class Parts(unittest.TestCase):
             def asks(self, link, name, message):
                 member = message.fields[bus.MEMBER]
                 self.said.append(member)
+                if member == "BecomeMonitor":
+                    self.rules = message.values[0]
                 self.answer(link, message, *([name] if member == "Hello" else []))
 
-            def notify(self, *notice):
-                for link in self.links.values():
-                    link.sendall(bus.pack(bus.CALL, 9, {bus.SENDER: ":1.9", bus.MEMBER: "Notify", bus.INTERFACE: "org.freedesktop.Notifications"}, notice))
+            def pass_on(self, data):
+                """To whoever asked for this kind of message."""
+                fields = bus.unpack(data)[0].fields
+                if any(f"interface='{fields[bus.INTERFACE]}',member='{fields[bus.MEMBER]}'" in rule for rule in self.rules):
+                    for link in self.links.values():
+                        link.sendall(data)
+
+            def notify(self, *notice, interface="org.freedesktop.Notifications", member="Notify"):
+                self.pass_on(bus.pack(bus.CALL, 9, {bus.SENDER: ":1.9", bus.MEMBER: member, bus.INTERFACE: interface}, notice))
 
         there = Bus(self.path)
         self.addCleanup(there.close)
         with mock.patch.dict(os.environ, {"DBUS_SESSION_BUS_ADDRESS": f"unix:path={self.path}/bus"}):
             listener, heard = linux_notices.Listener(), []
             self.addCleanup(listener.close)
+            listener.bus.link.settimeout(5)
             there.notify("Slack", 0, "", "Maria", "Lunch?", [])
             there.notify("Slack", 0, "", "Your code", 482913, [])      # any program may send nonsense, and Dekko goes on
             there.notify(7, 0, "", "Maria", "Lunch?", [])
+            there.notify("org.example.App", "chat-1", "Maria", interface="org.gtk.Notifications", member="AddNotification")
             there.notify("Files", 7, "", "Copying", "40 %", ["default", "Open"])
-            while len(heard) < 2:
+            there.pass_on(NOTIFY)
+            there.pass_on(GTK_NOTIFY)
+            while len(heard) < 4:
                 heard += listener.read()
-            self.assertEqual(heard, [("Slack", "Maria", "Lunch?", False), ("Files", "Copying", "40 %", True)])
+            self.assertEqual(heard, [("Slack", "Maria", "Lunch?", False, ""), ("Files", "Copying", "40 %", True, ""), ("Telegram Desktop", "Maria", "Lunch?", False, "org.telegram.desktop"),
+                                     ("", "Maria", "Lunch?", False, "org.gnome.Calculator")])
             self.assertEqual((there.said, there.answers), (["Hello", "BecomeMonitor"], []), "whoever listens there may not say a word")
             there.close()
             with self.assertRaises(OSError):

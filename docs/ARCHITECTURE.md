@@ -120,7 +120,9 @@ PhoneBox turns to its first page after 90 seconds without a touch. So that a run
 
 ## Notifications of other apps
 
-On Linux an app calls `Notify` on the desktop's message bus. The bus lets a program of the same user listen (`BecomeMonitor`), on a connection that may never say anything itself (`Monitor` in `bus.py`). So the program that shows notifications stays what it is, and nothing is asked in between. On Windows `UserNotificationListener` lists those that are there, and what was not there two seconds ago is new; it would say so by itself only to programs with a package. `notices.py` decides which ones the phone gets and how much of them.
+On Linux an app calls `Notify` on the desktop's message bus, and on GNOME one made with GTK calls `AddNotification` instead. The bus lets a program of the same user listen (`BecomeMonitor`), on a connection that may never say anything itself (`Monitor` in `bus.py`). So the program that shows notifications stays what it is, and nothing is asked in between. On Windows `UserNotificationListener` lists those that are there, and what was not there two seconds ago is new; it would say so by itself only to programs with a package. `notices.py` decides which ones the phone gets and how much of them.
+
+A popup calls the app by a number, a checksum of its id: the name of its `.desktop` file, or Windows' id of an app. *Open* sends it back, and the helper goes through the apps on the computer until one has that number. It has to be one the phone may hear from. So nothing is written down to know it again. A notification can say anything about where it is from, also one that comes out of a sandbox: what it says is looked up among the apps that are there, and is never taken for a path. Apps made with GTK give no name, only that id. They get the name the computer has for them, in its language.
 
 ## Recording the screen
 

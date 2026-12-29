@@ -46,7 +46,7 @@ class Listener:
         return self.may
 
     def read(self):
-        """[(app, title, text, False)] since the last time. What was there before the first time is old."""
+        """[(app, title, text, False, the id of the app)] since the last time. What was there before the first time is old."""
         if not self._is_allowed():
             return []
         there = {one.get(8, ctypes.c_uint): one for one in _all(_wait(self.listener.object(10, ctypes.c_uint(TOAST))).object(8))}
@@ -58,12 +58,13 @@ class Listener:
     @staticmethod
     def _told(one):
         try:
-            app = api.words(one.object(7).object(8), 6)
+            info = one.object(7)
+            id, app = api.words(info, 7), api.words(info.object(8), 6)
         except OSError:      # a program Windows has no name for
-            app = ""
+            id = app = ""
         try:
             looks = _all(one.object(6).object(8).object(8))
             texts = [api.words(text, 6) for text in _all(looks[0].object(11))] if looks else []
         except OSError:      # it went away in this very moment
             return None
-        return app, texts[0] if texts else "", " ".join(texts[1:]), False
+        return app, texts[0] if texts else "", " ".join(texts[1:]), False, id

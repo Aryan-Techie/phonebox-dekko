@@ -117,7 +117,11 @@ def find():
     return Desktop()
 
 
+def newest(mine):
+    return min(mine, key=lambda window: (bool(_is_small(window.id)), window.order))
+
+
 def toggle(desktop, windows, mine):
     """Shows the window of `mine` that was used last. When one of them is in front already, it goes back to the taskbar."""
     front = next((window for window in mine if window.front), None)
-    desktop.hide(front) if front else desktop.show(min(mine, key=lambda window: (bool(_is_small(window.id)), window.order)))
+    desktop.hide(front) if front else desktop.show(newest(mine))

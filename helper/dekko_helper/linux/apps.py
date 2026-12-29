@@ -56,6 +56,14 @@ class App:
         names = {self.values.get("StartupWMClass", ""), self.id, self.id.rsplit(".", 1)[-1], self.program, self.terminal_id}
         return bool(kind) and kind in {name.lower() for name in names if name}
 
+    @property
+    def names(self):
+        """What it is called in the computer's language, if it says so, and everywhere else."""
+        languages = [*os.environ.get("LANGUAGE", "").split(":"), *(os.environ.get(name, "") for name in ("LC_ALL", "LC_MESSAGES", "LANG"))]
+        language = re.split("[.@]", next(filter(None, languages), ""))[0]
+        here = self.values.get(f"Name[{language}]") or self.values.get(f"Name[{language.split('_')[0]}]")
+        return [here, self.name] if here else [self.name]
+
     def start(self):
         words = self.command
         if self.values.get("Terminal") == "true":
@@ -98,13 +106,23 @@ def everything():
                 yield app
 
 
+known = everything      # Windows has a list ready, because looking at all of them takes longer there
+
+
 def find(wanted):
     """An app by the path of its .desktop file, its id, its name, or the program it starts, in that order."""
     if wanted.startswith(("/", "~")):
         path = Path(wanted).expanduser()
         return App(path, path.stem) if path.suffix == ".desktop" and path.is_file() else None
+    return by_name(wanted)
+
+
+def by_name(wanted):
+    """The same, but never by a path: for a name that came from somebody else."""
     name = wanted.casefold()
     name = name[:-len(".desktop")] if name.endswith(".desktop") else name
+    if not name:
+        return None
     found = list(everything())
     for fits in (lambda app: app.id.casefold() == name,
                  lambda app: app.name.casefold() == name and app.is_shown(),

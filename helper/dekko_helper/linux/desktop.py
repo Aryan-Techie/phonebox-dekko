@@ -391,11 +391,14 @@ def find():
     return None
 
 
+def newest(mine):
+    return min(mine, key=lambda window: window.order)
+
+
 def toggle(desktop, windows, mine):
     """Shows the newest of `mine`. When it is in front already the one used before it comes back, as a second tap should."""
-    mine = sorted(mine, key=lambda window: window.order)
     if not any(window.front for window in mine):
-        return desktop.show(mine[0])
+        return desktop.show(newest(mine))
     before = sorted((window for window in windows if window not in mine), key=lambda window: window.order)
     if before:
         desktop.show(before[0])
