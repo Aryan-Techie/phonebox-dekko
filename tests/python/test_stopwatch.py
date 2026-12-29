@@ -157,6 +157,7 @@ class Timer(unittest.TestCase):
         self.assertEqual((state["choice"], state["session"]["length"]), (25, 1500))
         state = ran((stopwatch.choose, 1310, 0), state=state)
         self.assertEqual((state["choice"], state["session"]["length"]), (0, 1500), "what runs stays what it is")
+        self.assertEqual(state["timed"], 25, "and the last length is there for the next timer")
         self.assertEqual(ran((stopwatch.start, 1400, ""), state=state)["session"]["length"], 0)
 
     def test_taking_back_the_end(self):

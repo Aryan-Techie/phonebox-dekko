@@ -59,8 +59,8 @@ ENOUGH = 14          # days with something in them, before anything is said abou
 
 # seen: the last look, and awake: what the computer's own clock said then. left: since when it is locked or asleep.
 # anyway: the time runs although it is locked, because somebody said so on the phone. choice: what Start begins, a timer of so many
-# minutes or, with 0, a stopwatch. rest: when the break is over
-BLANK = {"session": None, "undo": None, "unsaved": [], "seen": None, "awake": None, "left": None, "anyway": False, "choice": 0, "rest": None}
+# minutes or, with 0, a stopwatch. timed: the last length that was chosen. rest: when the break is over
+BLANK = {"session": None, "undo": None, "unsaved": [], "seen": None, "awake": None, "left": None, "anyway": False, "choice": 0, "timed": 0, "rest": None}
 # held: why it does not run, "finger", "away" or "time": a timer at zero. length: seconds until then, 0 for a stopwatch, and asked: what it was at first
 SESSION = {"name": "", "stretches": [], "since": None, "held": None, "length": 0, "asked": 0}
 
@@ -75,7 +75,8 @@ def start(state, name, now):
 
 def choose(state, now, minutes):
     """What the next Start begins. What runs stays what it is."""
-    return {**BLANK, **state, "choice": minutes}
+    state = {**BLANK, **state}
+    return {**state, "choice": minutes, "timed": minutes or state["timed"]}
 
 
 def due(state):
@@ -366,6 +367,7 @@ def value(state, now, goal=0):
         "before": sum(end - begin for begin, end in session["stretches"]) * 1000 if session else 0,
         "length": session.get("length", 0) * 1000 if session else 0,
         "choice": state["choice"],
+        "timed": state["timed"],
         "rest": state["rest"] * 1000 if state["rest"] else None,
         "day": today.isoformat(),
         "days": week(lines, session, today),
