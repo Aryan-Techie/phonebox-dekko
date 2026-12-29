@@ -71,19 +71,22 @@ class Words(unittest.TestCase):
     def test_the_language_of_the_dates(self):
         self.assertEqual([pages.words(tag) for tag in ("en-GB", "xx", "english")], [{}, {}, {}])
         self.assertEqual([pages.words(tag)["Today"] for tag in ("pt-BR", "pt-br", "pt", "pt-PT")], ["Hoje"] * 4)
+        self.assertEqual([pages.words(tag)["Today"] for tag in ("zh-CN", "zh", "zh-Hans", "zh-SG")], ["\u4eca\u5929"] * 4)
+        self.assertEqual([pages.words(tag) for tag in ("zh-TW", "zh-HK", "zh-Hant-TW")], [{}] * 3, "other characters: English until somebody writes them")
 
     def test_a_page_in_another_language(self):
         def build(**more):
             chosen = config.check({**CONFIG, "tasks": {"enabled": True}, "agents": {"enabled": True}, **more})
             return pages.build_pages(chosen, icons.pictures(chosen))
-        english, brazil = build(), build(locale="pt-BR")
+        english, brazil, china = build(), build(locale="pt-BR"), build(locale="zh-CN")
         self.assertIn('}, "Overdue")', english["tasks"])
         self.assertIn("<h1>Today</h1>", english["tasks"])
         self.assertIn(': "Clear")', english["tasks"], "what follows a | is never shown")
         self.assertIn('}, "Atrasadas")', brazil["tasks"])
         self.assertIn("<h1>Hoje</h1>", brazil["tasks"])
         self.assertIn("Sa\u00edda de som", brazil["shortcuts"], "also in the pages inside another one")
-        for name, page in brazil.items():
+        self.assertIn("<h1>\u4eca\u5929</h1>", china["tasks"])
+        for name, page in [*brazil.items(), *china.items()]:
             self.assertNotRegex(page, r"say\('|Overdue|Do Not Disturb|Nothing playing", name)
 
 

@@ -4,6 +4,8 @@
 
 <p align="center"><b>Your old phone has a new job: a touch panel for your Mac, Windows or Linux PC.</b></p>
 
+<p align="center"><b>English</b> · <a href="README.zh-CN.md">简体中文</a></p>
+
 <p align="center">
 <a href="https://github.com/Aryan-Techie/phonebox-dekko/stargazers"><img src="https://img.shields.io/github/stars/Aryan-Techie/phonebox-dekko?style=flat&labelColor=2c2c2e&color=ffb648" alt="Stars on GitHub"></a>
 <a href="CHANGELOG.md"><img src="https://img.shields.io/github/v/release/Aryan-Techie/phonebox-dekko?label=&color=ffb648" alt="The newest version"></a>

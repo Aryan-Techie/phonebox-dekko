@@ -99,7 +99,7 @@ def words(locale):
     """How our texts are said in the language of `locale`. {} is English, also where nobody has translated them yet."""
     named = lambda tag: [file for file in sorted(WORDS_DIR.glob("*.json")) if file.stem.lower() == tag or file.stem.lower().split("-")[0] == tag]
     wanted = locale.lower()
-    found = named(wanted) or named(wanted.split("-")[0])
+    found = named(wanted) or ([] if re.match("zh-(hant|tw|hk|mo)", wanted) else named(wanted.split("-")[0]))      # these write other characters
     return json.loads(found[0].read_text(encoding="utf-8")) if found else {}
 
 
