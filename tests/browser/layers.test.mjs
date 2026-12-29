@@ -458,6 +458,25 @@ describe('Mac controls and Standby', { concurrency: 3 }, () => {
     await page(deck, PAGES[(PAGES.indexOf(to) + 1) % PAGES.length]);
   }));
 
+  // a busy phone takes its time until the next page comes in
+  const lateTurns = [() => {
+    if (window !== top) return;
+    window.addEventListener('message', (event) => {
+      if (!event.data || event.data.phonebox !== 'goto' || event.data.late) return;
+      event.stopImmediatePropagation();
+      setTimeout(() => window.dispatchEvent(new MessageEvent('message', { data: Object.assign({ late: true }, event.data), source: event.source })), 500);
+    });
+  }];
+  for (const [first, second, to] of [['previous', 'previous', 'more-edit'], ['next', 'next', 'shortcuts'], ['tasks', 'tasks', 'tasks'], ['music', 'previous', 'more-edit']]) it(`${first} and then ${second} before the page has turned lead to ${to}`, at({ page: 'agents', init: lateTurns }, async (deck) => {
+    await stay(deck, 5);
+    await deck.mac('go', first);
+    await deck.wait(200);
+    assert.equal(await deck.shown(), 'agents', 'it has not turned yet');
+    await deck.mac('go', second);
+    await deck.wait(1700);
+    assert.equal(await deck.shown(), to);
+  }));
+
   it('Controls twice in the same moment is Controls once: nobody has seen it yet', at({ page: 'music' }, async (deck) => {
     await stay(deck, 4);
     await together(deck, 'controls', 'controls');

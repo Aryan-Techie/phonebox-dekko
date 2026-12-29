@@ -36,8 +36,11 @@ const PAGES = ['stopwatch', 'tasks', 'shortcuts', ...CONFIG.more, 'music', 'agen
   // PhoneBox asks the computer once a second, so quick presses come in together. All of them belong to the page that was on screen
   // at the first one: it knows where the phone is heading. Twice "next" is two pages. Twice the same name is once, pressed again
   // because nothing had happened yet. After that, while pages slide, two of them are on screen, and the one on its way out leaves
-  // the next key to the other.
-  let heading = PAGE, turned = -1e9, heard = -1e9, last = '', isMine = false;
+  // the next key to the other. A busy phone takes its time until the next page begins to come in: until then this one is all there
+  // is on the screen, and the key is still for it.
+  let heading = PAGE, turned = -1e9, heard = -1e9, last = '', isMine = false, alone = false;
+  const TURNS = 3000;      // ms after which it is plain that the page does not turn
+  new IntersectionObserver((entries) => { alone = entries[entries.length - 1].intersectionRatio > .95; }, { threshold: [.95] }).observe(document.documentElement);
   const turnTo = (page) => { heading = page; turned = performance.now(); sheets.leaveFor(() => openPage(page)); };
 
   const isStep = (to) => to === 'next' || to === 'previous';
@@ -60,7 +63,8 @@ const PAGES = ['stopwatch', 'tasks', 'shortcuts', ...CONFIG.more, 'music', 'agen
       return;
     }
     const now = performance.now();
-    if (now - heard > 100) {      // the first of those that came together
+    const waits = isMine && alone && heading !== PAGE && now - turned < TURNS;
+    if (now - heard > 100 && !waits) {      // the first of those that came together
       isMine = visible && now - turned > 450;
       heading = PAGE;
       last = '';
