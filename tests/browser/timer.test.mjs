@@ -273,6 +273,13 @@ describe('Where the time went', { concurrency: 3 }, () => {
     assert.equal(await page.locator('#names .name').count(), 5);
   }));
 
+  it('a bar can be tapped where the line of the goal crosses it', at(async (deck, page) => {
+    await seven(deck, page);
+    const [x, y] = await page.evaluate(() => { const bar = document.querySelector('#large .day:nth-child(6)').getBoundingClientRect(); return [bar.left + bar.width / 2, document.querySelector('#large .goal').getBoundingClientRect().top]; });
+    await deck.tap(x, y);
+    await until(async () => (await words(page, '#one p > *'))[0] === 'Monday', 'the day');
+  }));
+
   it('the line gets longer for a night', at(async (deck, page) => {
     const night = (from, to) => tell(deck, { days: [0, 0, 0, 0, 0, 0, to - from], names: [['', to - from]], parts: [[], [], [], [], [], [], [[0, to - from]]], sessions: [[], [], [], [], [], [], [[from, to, 0]]] });
     const inside = () => page.evaluate(() => { const [all, part] = [document.getElementById('stretches'), document.querySelector('#stretches i')].map((node) => node.getBoundingClientRect()); return part.left >= all.left - 1 && part.right <= all.right + 1; });
