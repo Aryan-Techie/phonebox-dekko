@@ -72,10 +72,8 @@ describe('Mac controls and Standby', { concurrency: 3 }, () => {
 
   it('follows the finger on its way', at({}, async (deck) => {
     await deck.drag([390, 60], [390, 160], { lift: false });
-    await deck.wait(80);
     const page = await deck.frame('shortcuts');
-    const top = await page.evaluate(() => document.querySelector('#deck').getBoundingClientRect().top);
-    assert.ok(top > 70 && top < 105, 'the page is at ' + top);
+    await until(async () => { const top = await page.evaluate(() => document.querySelector('#deck').getBoundingClientRect().top); return top > 70 && top < 105; }, 'the page is where the finger is');
   }));
 
   it('locking the Mac opens Standby, unlocking goes back', at({}, async (deck) => {
@@ -468,7 +466,7 @@ describe('Mac controls and Standby', { concurrency: 3 }, () => {
 
 describe('The light for a microphone or camera', { concurrency: 3 }, () => {
   let browser;
-  before(async () => { await buildDemo('light'); browser = await openBrowser(); });
+  before(async () => { await buildDemo('light', { music: { island: false } }); browser = await openBrowser(); });
   after(() => browser.close());
   const words = (page) => page.evaluate(() => { const light = document.getElementById('live'); return light.classList.contains('show') ? (light.classList.contains('muted') ? 'grey: ' : 'red: ') + light.innerText.replace(/\s+/g, ' ').trim() : ''; });
 
@@ -503,7 +501,7 @@ describe('The light for a microphone or camera', { concurrency: 3 }, () => {
 
 describe('Themes', { concurrency: 3 }, () => {
   let browser;
-  before(async () => { await buildDemo('themes'); browser = await openBrowser(); });
+  before(async () => { await buildDemo('themes', { music: { island: false } }); browser = await openBrowser(); });
   after(() => browser.close());
   const look = (page) => page.evaluate(() => ['--bg', '--text', '--blue'].map((name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim()));
 

@@ -1,0 +1,58 @@
+/* The island (island.js): one black shape at the upper edge, whatever the theme, for the song, the time of the stopwatch (ticker.css)
+   and a microphone or camera in use (live.css) */
+#island {
+  position: fixed;
+  left: 50%;
+  top: 0;
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  height: calc(.7rem + var(--top));
+  max-width: 80vw;
+  padding: var(--top) .13rem 0;   /* under a notch it hangs from the notch */
+  border-radius: 0 0 .35rem .35rem;
+  background: #000;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, .14), 0 .1rem .4rem rgba(0, 0, 0, .4);
+  color: #fff;
+  white-space: nowrap;
+  touch-action: manipulation;
+  visibility: hidden;
+  transform: translate(-50%, -125%);
+  transform-origin: 50% 0;
+  transition: transform .4s var(--glide), background-color .3s, visibility 0s .4s;
+}
+#island.show { visibility: visible; transform: translate(-50%, 0); transition-delay: 0s; }
+#island.has-song { height: calc(.88rem + var(--top)); border-radius: 0 0 .44rem .44rem; }
+
+#island > div { display: none; position: relative; align-items: center; min-width: 0; height: 100%; }
+#island > .in { display: flex; }
+#island > div::after { content: ''; position: absolute; left: 0; right: 0; top: 0; bottom: -.3rem; }   /* a finger is wider than this */
+#island > .first::after { left: -.5rem; }
+#island > .last::after { right: -.5rem; }
+#island .glyph { flex: none; stroke-width: 2.4; }
+#island b { font-size: .38rem; font-weight: 700; }
+#island .down { opacity: .6; }
+
+/* on a tablet it hangs over the page's own half: the other one has a heading there */
+@media (orientation: landscape) { .split #island { left: 25%; } }
+
+/* the pages whose headings are up there move down a little while a song hangs over them */
+.room { padding-top: calc(var(--top) + .52rem); }
+
+#song { z-index: 1; }
+#song .art { flex: none; display: grid; place-items: center; width: .62rem; height: .62rem; border-radius: .16rem; background: #2c2c2e center / cover; font-size: .4rem; }
+#song:not(.plays) .art { box-shadow: inset 0 0 0 1rem rgba(0, 0, 0, .5); }
+#song .words { display: none; min-width: 0; }
+#song .bars { flex: none; display: flex; align-items: center; justify-content: space-between; width: .58rem; height: .45rem; margin: 0 .15rem 0 .24rem; }
+#song .bars i { width: .085rem; height: 100%; border-radius: .043rem; background: var(--tone, #fff); transform: scaleY(.18); will-change: transform; }
+#song:not(.plays) .bars i { background: rgba(255, 255, 255, .45); }
+
+/* a new song says its name */
+#island.open-song { height: calc(1.42rem + var(--top)); padding: var(--top) .26rem 0 .19rem; border-radius: 0 0 .56rem .56rem; }
+#island.open-song > :not(#song) { display: none; }
+.open-song #song .art { width: 1.04rem; height: 1.04rem; border-radius: .23rem; font-size: .6rem; }
+.open-song #song .words { display: block; margin: 0 .36rem 0 .28rem; }
+#island.open-song b { display: block; font-size: .45rem; line-height: 1.2; }
+.open-song small { display: block; font-size: .33rem; font-weight: 500; line-height: 1.25; color: rgba(255, 255, 255, .66); }
+.open-song #song .bars { width: .64rem; height: .56rem; margin-left: 0; }
+.open-song #song .bars i { width: .1rem; }

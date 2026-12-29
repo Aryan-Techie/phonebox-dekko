@@ -19,9 +19,9 @@ SYSTEM_FONT = '-apple-system, "SF Pro Text", Roboto, system-ui, sans-serif'
 BASE_STYLES = ["shared/base.css"]
 BASE_SCRIPTS = ["shared/glyphs.js", "shared/base.js", "shared/theme.js", "shared/press.js"]
 SEAM = "//----"      # stands before and after these, for inside.js
-# and what every page has around it: popups, the red light, hotkeys, and Controls and Standby above and below
-AROUND_STYLES = ["shared/layers.css", "shared/popups.css", "shared/live.css"]
-AROUND_SCRIPTS = ["shared/agents.js", "shared/popups.js", "shared/live.js", "shared/hotkeys.js", "shared/swipe.js", "shared/inside.js", "shared/layers.js"]
+# and what every page has around it: popups, the island with the song and the red light, hotkeys, and Controls and Standby above and below
+AROUND_STYLES = ["shared/layers.css", "shared/popups.css", "shared/island.css", "shared/live.css"]
+AROUND_SCRIPTS = ["shared/agents.js", "shared/popups.js", "shared/island.js", "shared/live.js", "shared/hotkeys.js", "shared/swipe.js", "shared/inside.js", "shared/layers.js"]
 
 # page -> its styles, its markup, its scripts, in order
 PARTS = {
@@ -63,7 +63,7 @@ BESIDE_MUSIC = ["shared/beside.js"]
 TICKER = ["shared/ticker.css"], ["shared/ticker.js"]
 
 # The pages that can be inside another one, beyond the base: Controls above it, Standby below it, and on a tablet the page
-# in the other half. Popups, the red light and hotkeys stay with the page around them.
+# in the other half. Popups, the island and hotkeys stay with the page around them.
 INSIDE = {
     "controls": (["controls/page.css"], "controls/page.html", ["shared/volume.js", "controls/page.js"]),
     "standby": (["standby/page.css"], "standby/page.html", ["standby/page.js"]),
@@ -187,7 +187,7 @@ def build_pages(config, apps, font=None, head="", fahrenheit={}, behind=None):
         "stopwatch": {**shared, "names": config["stopwatch"]["names"], "source": tasks_source(config["tasks"], said)},
         "shortcuts": {**shared, "grid": apps["grid"], "dock": apps["dock"], "widest": widest, "beside": beside, "standbyOnLock": config["standby"]["onLock"], "standbyWhenAway": bool(config["standby"]["whenAway"])},
         "tasks": {**shared, "source": tasks_source(config["tasks"], said), "refresh": config["tasks"]["refresh"]},
-        "music": {**shared, "beside": "tasks" if beside and with_tasks else None, "lyrics": config["music"]["lyrics"]},
+        "music": {**shared, "beside": "tasks" if beside and with_tasks else None, "lyrics": config["music"]["lyrics"], "openPage": config["music"]["openPage"]},
         "agents": {**shared, **{key: config["agents"][key] for key in ("show", "count", "clear", "hide")}},
         "controls": {**shared, "hiddenControls": hidden_controls(config), "fahrenheit": fahrenheit.get("sensors", False)},
         "standby": {**shared, "meetings": config["meetings"]["enabled"], "quotes": quotes(config), "fahrenheit": fahrenheit.get("weather", False)},

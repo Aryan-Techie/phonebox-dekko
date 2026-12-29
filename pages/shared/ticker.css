@@ -1,11 +1,4 @@
-/* The time of the stopwatch on every other page (ticker.js) */
-#ticker { background: var(--strong); color: var(--text); }
-#ticker .glyph { color: var(--green); }
-#ticker.stands, #ticker.stands .glyph { color: var(--text-2); }
-
-/* beside the red light, and out of its way while that one says more */
-.ticks #live.show:not(.open) { transform: translate(4%, 0); }
-#live.show ~ #ticker.show { transform: translate(-104%, 0); }
-#live.open ~ #ticker.show { transform: translate(-50%, -110%); }
-.ticks #live:not(.open)::after { left: 0; }
-#live.show ~ #ticker::after { right: 0; }
+/* The time of the stopwatch in the island of every other page (ticker.js) */
+#ticker { padding: 0 .17rem; font-variant-numeric: tabular-nums; }
+#ticker .glyph { margin-right: .1rem; font-size: .42rem; color: #30d158; }
+#ticker.stands, #ticker.stands .glyph { color: rgba(255, 255, 255, .62); }

@@ -41,6 +41,7 @@ function putBeside(name, from) {
     item.frame.style.transition = time ? 'transform ' + time + 'ms var(--glide)' : 'none';
     item.frame.style.transform = x ? 'translateX(' + x * 100 + '%)' : 'none';
   };
+  songBeside(name === 'music');
   const rest = () => besides.forEach((item) => { item.shown = item === next; item.frame.style.visibility = item.shown ? 'inherit' : 'hidden'; });
   beside = name;
   clearTimeout(sliding);
@@ -60,6 +61,7 @@ function putBeside(name, from) {
 function arrange() {
   const split = isTablet();
   document.documentElement.classList.toggle('split', split);
+  songBeside(split && beside === 'music');
   if (!split) besides.forEach((item) => { item.shown = false; });
   else if (beside) pageBeside(beside).shown = true;
   else putBeside(SIDES.includes(wanted) ? wanted : plays && SIDES.includes('music') ? 'music' : calm);

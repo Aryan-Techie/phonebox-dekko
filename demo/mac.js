@@ -103,7 +103,7 @@ const mac = {
     this.push('go', { to: 'shortcuts', id: 0 });      // hotkeys are in use here, so the pages say which one is on screen
     this.push('running', [...this.running]);
     this.push('locked', false);
-    this.push('music', true);
+    this.tellMusic();
     this.push('cover', SONGS[0].cover);
     this.push('lyrics', false);
     this.push('outputs', this.outputs);
@@ -176,6 +176,14 @@ const mac = {
     };
     this.onChange('state');
   },
+
+  tellMusic(fromIsland = false, since = Date.now()) {
+    this.push('music', this.playing);
+    this.push('open-music', this.playing && !fromIsland);
+    this.push('paused', this.playing ? 0 : since);
+  },
+  pauseSince(time) { this.playing = false; this.tellMusic(false, time); this.tick(); },
+  rename(title, artist) { Object.assign(SONGS[this.song], { title, artist }); this.tick(); },
 
   change(step) {
     this.song = (this.song + step + SONGS.length) % SONGS.length;
@@ -258,7 +266,7 @@ const mac = {
     switch (id) {
       case 'volume': this.volume = value; this.muted = false; break;
       case 'mute': this.muted = !this.muted; break;
-      case 'play': this.position = this.now(); this.since = Date.now(); this.playing = !this.playing; this.push('music', this.playing); break;
+      case 'play': case 'play-here': this.position = this.now(); this.since = Date.now(); this.playing = !this.playing; this.tellMusic(id === 'play-here'); break;
       case 'next': this.change(1); break;
       case 'previous': this.change(-1); break;
       case 'seek': this.position = value; this.since = Date.now(); break;

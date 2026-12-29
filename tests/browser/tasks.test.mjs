@@ -101,7 +101,8 @@ describe('Tasks', { concurrency: 3 }, () => {
 
   // ---- a pull that is meant, and one that is not
 
-  const top = (page) => page.evaluate(() => Math.round(document.getElementById('tasks').getBoundingClientRect().top));
+  /** How far it slid from where it rests: a song in the island above it moves it down a little for good. */
+  const top = (page) => page.evaluate(() => Math.round(document.getElementById('tasks').getBoundingClientRect().top - parseFloat(getComputedStyle(document.body).paddingTop)) + 0);      // + 0: never -0
   const layer = (page) => page.evaluate(() => { const open = [...document.querySelectorAll('iframe.layer')].find((frame) => getComputedStyle(frame).visibility === 'visible' && Math.abs(frame.getBoundingClientRect().top) < 2); return open ? open.title : ''; });
 
   it('a list that is pulled down far enough refreshes once it is let go', at(async (deck, page) => {

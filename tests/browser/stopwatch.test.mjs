@@ -327,7 +327,7 @@ describe('The stopwatch without tasks and names', { concurrency: 3 }, () => {
 describe('The time of the stopwatch on the other pages', { concurrency: 3 }, () => {
   let browser;
   const tile = [{ name: 'Save', keys: 'cmd+s', glyph: 'save' }];
-  before(async () => { await buildDemo('ticker', { shortcuts: { more: ['One', 'Two', 'Three', 'Four'].map((name) => ({ name, grid: tile })) } }); browser = await openBrowser(); });
+  before(async () => { await buildDemo('ticker', { music: { island: false }, shortcuts: { more: ['One', 'Two', 'Three', 'Four'].map((name) => ({ name, grid: tile })) } }); browser = await openBrowser(); });
   after(() => browser.close());
   const at = (name, test) => () => withDeck(browser, { page: name, time: NOON }, async (deck) => test(deck, await deck.frame(name)));
   const ticker = (page) => page.evaluate(() => { const node = document.getElementById('ticker'); return !node ? 'none' : node.classList.contains('show') ? node.innerText : ''; });
@@ -425,12 +425,12 @@ describe('The time of the stopwatch on the other pages', { concurrency: 3 }, () 
     assert.ok(Math.abs((alone.left + alone.right) / 2 - 390) < 1, 'in the middle');
     await deck.mac('call', true);
     await until(() => page.locator('#live.open').count(), 'the light speaks');
-    await until(async () => (await box('ticker')).bottom <= 0, 'the time makes room');
+    await until(() => page.evaluate(() => !document.getElementById('ticker').getClientRects().length), 'the time makes room');
     await until(async () => !(await page.locator('#live.open').count()), 'the light is short again', 8000);
     await deck.wait(500);
-    const time = await box('ticker'), light = await box('live');
-    assert.ok(time.right < light.left && light.left - time.right < 12 && time.right <= 391 && light.left >= 389, JSON.stringify([time, light]));
-    assert.ok(time.top === 0 && time.bottom === light.bottom);
+    const time = await box('ticker'), light = await box('live'), both = await box('island');
+    assert.ok(time.right < light.left && light.left - time.right < 12 && both.left < time.left && light.right < both.right, JSON.stringify([both, time, light]));
+    assert.ok(Math.abs((both.left + both.right) / 2 - 390) < 1 && both.top === 0 && light.bottom < both.bottom, 'in one shape, in the middle');
     await deck.tap(light.left + 3, 6);
     await until(async () => (await runs(deck)).length === 1, 'the light has its own taps, up to its edge');
     assert.deepEqual(await runs(deck), ['dekko-microphone']);

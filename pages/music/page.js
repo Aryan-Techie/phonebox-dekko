@@ -362,3 +362,14 @@ goOn = whileVisible(1000, () => {
   const at = songPosition(), line = lyricsOpen && lines && lines[active + 1], toLine = line && line.at - LEAD - at;
   return Math.max(100, Math.min(1000 - at % 1000, toLine > 0 ? toLine : 1000) / (media.playbackRate || 1) + 5);
 });
+
+// ---- PhoneBox turns to its first page when nobody has touched the phone for a while, but not away from music it turned to this page
+// for. It did not for music that the island on another page set going (helper/dekko_helper/music.py). Then the page says itself that
+// somebody is there, with the message PhoneBox's own bridge sends for a touch.
+
+if (!layer && CONFIG.openPage) {
+  let isMusic = false, isHeld = true;
+  onPush('music', (value) => { isMusic = value === true; });
+  onPush('open-music', (value) => { isHeld = value !== false; });
+  whileVisible(5000, () => { if (isMusic && !isHeld && !sheets.isOpen()) parent.postMessage({ phonebox: 'touch' }, '*'); });
+}
