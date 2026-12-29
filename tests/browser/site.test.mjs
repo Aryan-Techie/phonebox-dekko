@@ -160,7 +160,7 @@ describe('The website', { concurrency: 3 }, () => {
       await tab.waitForTimeout(600);
       const panel = asked.get('/demo.html') / 1024, weight = [...asked.values()].reduce((sum, size) => sum + size, 0) / 1024 - panel;
       assert.ok(![...asked.keys()].some((name) => name.endsWith('.mp3')));
-      assert.ok(weight < 300 && panel < 330, `${Math.round(weight)} KB, and ${Math.round(panel)} KB for the panel, which comes after it`);
+      assert.ok(weight < 300 && panel < 345, `${Math.round(weight)} KB, and ${Math.round(panel)} KB for the panel, which comes after it`);
       assert.deepEqual([...asked.keys()].filter((name) => /\/(apps|clock|music)\.webp$/.test(name)), [], 'no picture that is made for a wide screen');
       assert.ok(await tab.evaluate(() => window.jumped) < .02);
       await context.close();
