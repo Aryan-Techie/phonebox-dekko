@@ -94,7 +94,7 @@ def main(words):
         turn = word in PAGES and not on_screen(agent)
         agent.push("go", {"to": word, "id": int(time.time() * 1000), **({"turn": True} if turn else {})})
         if turn:
-            agent.request("goto/dekko-" + PAGES[word], "POST")
+            agent.request(f"goto/dekko-{PAGES[word]}?countdown=0", "POST")      # at once: it would count down from three first
     elif command == "shown":
         trail = min(99, value())
         # Ending in 0, the page says that it is gone and none of ours came. PhoneBox tells a page nothing more once it is gone, so it

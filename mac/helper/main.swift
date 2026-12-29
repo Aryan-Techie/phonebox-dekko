@@ -150,7 +150,7 @@ case "page":
     guard onScreen() == 0, let page = pages[word] else { agent.push("go", go); break }
     go["turn"] = true
     agent.push("go", go)
-    agent.request("goto/dekko-" + page, method: "POST")
+    agent.request("goto/dekko-\(page)?countdown=0", method: "POST")      // at once: it would count down from three first
 case "shown":
     let trail = min(99, max(0, value()))
     // Ending in 0, the page says that it is gone and none of ours came. PhoneBox tells a page nothing more once it is gone, so it

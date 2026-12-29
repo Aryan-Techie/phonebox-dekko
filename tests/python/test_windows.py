@@ -179,6 +179,12 @@ class Windows(unittest.TestCase):
         for words in (["volume", 30], ["output", 1], ["refresh"]):      # also on a computer without loudspeakers
             self.assertEqual(self.tap(*words), 0, words)
 
+    def test_5_a_hotkey(self):
+        python = next((self.local / "Dekko").glob("python-*/python.exe"))      # as in docs/TROUBLESHOOTING.md
+        self.assertEqual(subprocess.run([str(python), "-m", "dekko_helper", "page", "music"], env=self.env, timeout=30).returncode, 0)
+        self.assertEqual(self.pushed("go")["to"], "music")
+        self.assertIn(("POST", "/api/goto/dekko-music?countdown=0"), self.box.asked, "at once, without the three seconds PhoneBox counts down otherwise")
+
     def test_5_the_screen(self):
         if not can_film():
             self.skipTest("this Windows gives no pictures of its screen, or has no encoder")

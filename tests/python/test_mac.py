@@ -132,7 +132,7 @@ class MacTools(unittest.TestCase, RunsCommands):
         self.assertEqual(self.run_helper("page", "standby").returncode, 0)
         self.assertEqual(self.pushed("go")["to"], "standby")
         self.assertIs(self.pushed("go").get("turn"), True, "no page of Dekko's is known to be on screen")
-        self.assertIn(("POST", "/api/goto/dekko-shortcuts"), self.box.asked)
+        self.assertIn(("POST", "/api/goto/dekko-shortcuts?countdown=0"), self.box.asked, "at once, without the three seconds PhoneBox counts down otherwise")
         self.box.asked.clear()
         self.run_helper("shown", "41")      # Music before, Tasks now
         self.assertEqual(self.pushed("page"), 41)
@@ -144,7 +144,7 @@ class MacTools(unittest.TestCase, RunsCommands):
         self.assertEqual(self.pushed("page"), 10)
         self.assertFalse([path for _, path in self.box.asked if "goto" in path])
         self.run_helper("page", "music")
-        self.assertIn(("POST", "/api/goto/dekko-music"), self.box.asked)
+        self.assertIn(("POST", "/api/goto/dekko-music?countdown=0"), self.box.asked)
         self.box.asked.clear()
         self.run_helper("page", "next")
         self.assertFalse([path for _, path in self.box.asked if "goto" in path])
