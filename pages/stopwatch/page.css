@@ -127,6 +127,7 @@
 #one { flex: none; padding: .32rem .46rem .26rem; }
 #one p { display: flex; justify-content: space-between; align-items: baseline; font-size: .44rem; }
 #one b { font-weight: 700; letter-spacing: -.01em; }
+#one b::first-letter { text-transform: uppercase; }      /* some languages write their days small */
 #one b + b { flex: none; margin-left: .3rem; font-size: .52rem; font-weight: 600; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
 #line { position: relative; height: .72rem; margin-top: .16rem; border-radius: .12rem; background: var(--raised); overflow: hidden; }
 #line i { position: absolute; top: 0; bottom: 0; min-width: 2px; border-radius: .06rem; }
