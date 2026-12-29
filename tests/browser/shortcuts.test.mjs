@@ -80,6 +80,7 @@ describe('Shortcuts', { concurrency: 3 }, () => {
       assert.deepEqual(await dots(page), [false, true, false]);
       await deck.press(page, '.app[data-id="key-3"]');
       await deck.press(page, '#dock .app[data-id="browser"]');
+      await until(async () => (await deck.state('runs')).length > 1, 'both taps');
       assert.deepEqual(await deck.state('runs'), ['dekko-open-key-3', 'dekko-open-browser']);
       assert.deepEqual(await deck.state('problems'), []);
       await deck.mac('go', 'next');
