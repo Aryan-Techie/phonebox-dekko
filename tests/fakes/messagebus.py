@@ -1,4 +1,5 @@
 """A stand-in for the message bus of a desktop. What is on it, a window manager for example, is a class of its own."""
+import itertools
 import re
 import socket
 import threading
@@ -11,6 +12,7 @@ class FakeBus:
 
     def __init__(self, runtime):
         self.links, self.answers = {}, []
+        self.names = itertools.count(20)      # like a real bus, it never gives a name twice, not even that of a link that is gone
         self.link = socket.socket(socket.AF_UNIX)
         self.link.bind(str(runtime / "bus"))
         self.link.listen()
@@ -22,7 +24,7 @@ class FakeBus:
                 link = self.link.accept()[0]
             except OSError:
                 return
-            threading.Thread(target=self._serve, args=(link, f":1.{len(self.links) + 20}"), daemon=True).start()
+            threading.Thread(target=self._serve, args=(link, f":1.{next(self.names)}"), daemon=True).start()
 
     def _serve(self, link, name):
         said = b""
