@@ -11,7 +11,7 @@ const island = (() => {
     add(part, place) { part.style.order = place; parts[place] = part; node.append(part); },
     /** A part calls this once it has changed. What was in it last stays in it while it goes. */
     arrange() {
-      const shown = parts.filter((part) => part.classList.contains('show')), open = shown.find((part) => part.classList.contains('open'));
+      const shown = parts.filter((part) => part.classList.contains('show')), open = [...shown].reverse().find((part) => part.classList.contains('open'));      // the light goes first, then the time
       document.body.classList.toggle('room', shown.some(({ id }) => id === 'song') && ['stopwatch', 'tasks', 'agents'].includes(PAGE));      // their headings are where it hangs
       if (!shown.length) return node.classList.remove('show');
       parts.forEach((part) => {
@@ -19,7 +19,7 @@ const island = (() => {
       });
       const was = node.classList.contains('show'), now = open ? open.id : '';
       node.className = ['hang show', ...shown.map(({ id }) => 'has-' + id), shown.length === 1 && 'only-' + shown[0].id, now && 'open-' + now,
-        shown.some((part) => part.classList.contains('muted')) && 'muted'].filter(Boolean).join(' ');
+        ...['muted', 'over'].filter((name) => shown.some((part) => part.classList.contains(name)))].filter(Boolean).join(' ');
       if (was && now !== before && visible) node.animate([{ transform: 'translate(-50%, 0) ' + (now ? 'scale(.72, .6)' : 'scale(1.16, 1.3)') }, { transform: 'translate(-50%, 0)' }], { duration: 420, easing: 'cubic-bezier(.2, .9, .25, 1.2)' });
       before = now;
     },

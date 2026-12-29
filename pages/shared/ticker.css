@@ -2,3 +2,17 @@
 #ticker { padding: 0 .17rem; font-variant-numeric: tabular-nums; }
 #ticker .glyph { margin-right: .1rem; font-size: .42rem; color: #30d158; }
 #ticker.stands, #ticker.stands .glyph { color: rgba(255, 255, 255, .62); }
+#ticker .slice { flex: none; width: .36rem; height: .36rem; margin-right: .12rem; border-radius: 50%; background: conic-gradient(#30d158 calc(var(--left) * 360deg), rgba(48, 209, 88, .3) 0); }
+
+/* at zero: green, as the light is red, and large for a moment */
+#ticker.over { color: #04210c; }
+#ticker.over .glyph { color: inherit; stroke-width: 3.2; }
+#ticker.over:not(.open) { height: .58rem; margin: 0 .07rem; border-radius: .29rem; background: #30d158; }
+#island.only-ticker.over, #island.open-ticker { background: #30d158; }
+.only-ticker #ticker.over { margin: 0; }
+#ticker .words { min-width: 0; }
+#island.open-ticker { height: calc(1.42rem + var(--top)); padding: var(--top) .3rem 0 .2rem; border-radius: 0 0 .56rem .56rem; }
+#island.open-ticker > #song { display: none; }
+.open-ticker #ticker .glyph { margin: 0 .22rem 0 .06rem; font-size: .8rem; }
+.open-ticker #ticker b { display: block; font-size: .5rem; font-weight: 800; line-height: 1.2; letter-spacing: -.01em; }
+.open-ticker #ticker small { display: block; font-size: .35rem; font-weight: 600; line-height: 1.25; opacity: .8; }

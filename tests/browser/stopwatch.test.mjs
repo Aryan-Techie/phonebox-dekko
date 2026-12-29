@@ -520,6 +520,108 @@ describe('The time of the stopwatch on the other pages', { concurrency: 3 }, () 
     await says(hidden, '43m', 'until somebody does');
   }));
 
+  /** A timer of 25 minutes that has run for so long. */
+  const timer = (deck, ago, more) => tell(deck, { length: 25 * MINUTE, asked: 25, before: 0, rest: null, ...more }, ago);
+  const island = (page) => page.evaluate(() => { const node = document.getElementById('island'); return { open: node.classList.contains('open-ticker'), colour: getComputedStyle(node).backgroundColor, width: node.getBoundingClientRect().width }; });
+  const GREEN = 'rgb(48, 209, 88)', BLACK = 'rgb(0, 0, 0)';
+  const turns = (page, colour) => until(async () => (await island(page)).colour === colour, 'the colour ' + colour);
+
+  it('a timer says what is left, and a slice of a circle how much that is', at('shortcuts', async (deck, page) => {
+    const slice = () => page.locator('#ticker .slice').evaluate((node) => Number(getComputedStyle(node).getPropertyValue('--left')));
+    await timer(deck, 5 * MINUTE + 1e3);
+    await says(page, '20m', 'the minute it is in counts');
+    assert.equal(await slice(), .8);
+    await timer(deck, 5 * MINUTE - 2e3);
+    await says(page, '21m');
+    await says(page, '20m', 'the next minute, by itself');
+    assert.equal((await island(page)).colour, BLACK);
+    await tell(deck, { state: 'paused', since: 0, before: 10 * MINUTE });
+    await says(page, '15m', 'what is left while it stands');
+    assert.equal(await page.evaluate(() => document.getElementById('ticker').classList.contains('stands')), true);
+    await tell(deck, { length: 90 * MINUTE, before: 0 }, 10e3);
+    await says(page, '1h 30m');
+  }));
+
+  it('at zero it opens in green on the page one sees, and stays green until somebody answers', at('shortcuts', async (deck, page) => {
+    await timer(deck, 25 * MINUTE - 1500, { name: 'Write the talk' });
+    await says(page, '1m');
+    await until(async () => (await island(page)).open, 'it opens by itself');
+    assert.match(await ticker(page), /^Time is up\s+Write the talk · 25 minutes$/);
+    await turns(page, GREEN);
+    const next = await deck.frame('music');
+    await deck.mac('go', 'music');
+    await until(async () => (await island(next)).open, 'on the next page too');
+    await timer(deck, 25 * MINUTE + 28500, { name: 'Write the talk' });
+    await until(async () => (await island(next)).open, 'for half a minute');
+    await until(async () => !(await island(next)).open, 'then it is small');
+    assert.equal(await ticker(next), '25m');
+    await turns(next, GREEN);
+    await deck.wait(500);
+    await deck.press(next, '#ticker');
+    await isOn(deck, 'stopwatch');
+    const watch = await deck.frame('stopwatch');
+    assert.equal(await watch.locator('#over').isVisible(), true, 'with the four answers');
+    await calm(deck);
+    await deck.press(watch, '#onward');
+    await calm(deck);
+    await deck.mac('go', 'shortcuts');
+    await isOn(deck, 'shortcuts');
+    await turns(page, BLACK);
+    assert.equal(await ticker(page), '25m', 'it counts up now');
+  }));
+
+  it('says nothing large about a timer that ended long ago', at('shortcuts', async (deck, page) => {
+    await tell(deck, { state: 'over', since: 0, before: 25 * MINUTE, length: 25 * MINUTE, asked: 25 });
+    await says(page, '25m');
+    assert.equal((await island(page)).open, false);
+    await turns(page, GREEN);
+  }));
+
+  it('one that is finished early does not ring', at('shortcuts', async (deck, page) => {
+    await timer(deck, 25 * MINUTE - 1500);
+    await says(page, '1m');
+    await tell(deck, { state: 'idle', since: 0, before: 0, length: 0 });
+    await says(page, '');
+    await deck.wait(2500);
+    assert.equal(await ticker(page), '');
+  }));
+
+  it('a break counts down there too, and says when it is over', at('shortcuts', async (deck, page) => {
+    const rest = (ms) => deck.tab.evaluate((left) => { const { mac } = window.demo; Object.assign(mac.watch, { state: 'idle', since: 0, before: 0, length: 0, rest: Date.now() + left }); mac.tellWatch(); }, ms);
+    await rest(4 * MINUTE - 5e3);
+    await says(page, 'Break 4m');
+    await rest(1200);
+    await until(async () => (await island(page)).open, 'it opens');
+    assert.equal(await ticker(page), 'Break is over');
+    await turns(page, GREEN);
+    await until(async () => (await deck.state('mac.watch.rest')) === null, 'the computer says so too');
+    await deck.wait(500);
+    assert.equal(await ticker(page), 'Break is over', 'and that changes nothing');
+    await deck.press(page, '#ticker');
+    await isOn(deck, 'stopwatch');
+    await deck.wait(600);      // until the page has turned
+    await rest(-28e3);
+    await deck.mac('go', 'shortcuts');
+    await isOn(deck, 'shortcuts');
+    assert.equal(await ticker(page), 'Break is over', 'still, on the page that comes in');
+    await says(page, '', 'nothing stays of a break');
+  }));
+
+  it('the red light is there while the timer says that it is over', at('shortcuts', async (deck, page) => {
+    await deck.mac('call', true);
+    await until(() => page.locator('#live.open').count(), 'the light speaks');
+    await until(async () => !(await page.locator('#live.open').count()), 'and is short again', 8000);
+    await timer(deck, 25 * MINUTE + 100);
+    await until(async () => (await island(page)).open, 'time is up');
+    await deck.wait(500);
+    const [time, light] = await page.evaluate(() => ['ticker', 'live'].map((name) => { const { left, right, width } = document.getElementById(name).getBoundingClientRect(); return { left, right, width }; }));
+    assert.ok(light.width > 10 && light.left >= time.right, JSON.stringify([time, light]));
+    assert.equal(await page.locator('#live').evaluate((node) => getComputedStyle(node).backgroundColor), 'rgb(215, 0, 21)');
+    await deck.press(page, '#live');
+    await until(async () => (await runs(deck)).length === 1, 'and has its own tap');
+    await until(() => page.locator('#island.open-live').count(), 'what a finger asked for goes first');
+  }));
+
   it('hangs beside the red light, and makes room while that one speaks', at('shortcuts', async (deck, page) => {
     const box = (id) => page.evaluate((name) => { const { left, right, top, bottom } = document.getElementById(name).getBoundingClientRect(); return { left, right, top, bottom }; }, id);
     await tell(deck, {}, 42 * MINUTE);
