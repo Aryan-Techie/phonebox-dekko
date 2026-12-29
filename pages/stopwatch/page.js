@@ -89,7 +89,7 @@ function paintNames(node, all, minutes = 0) {
   node.append(...all.slice(0, FEW).map(chip), all.length > FEW ? dots : '');
   const rem = parseFloat(getComputedStyle(document.documentElement).fontSize), chips = () => [...node.querySelectorAll('.chip:not(.all)')];
   // as many as have room for a few letters each. Short ones are whole, and those that are long share what is left
-  const natural = chips().map((one) => one.offsetWidth), gap = .16 * rem;
+  const natural = chips().map((one) => Math.ceil(one.getBoundingClientRect().width) + 1), gap = .16 * rem;      // half a px too few would shorten a name
   for (let many = natural.length; node.clientWidth && many > 0; many--) {
     const listed = many < natural.length || dots.parentNode, room = node.clientWidth - (listed ? dots.offsetWidth || 1.1 * rem : 0) - gap * (many - (listed ? 0 : 1));
     let left = room;

@@ -53,7 +53,8 @@ describe('The stopwatch', { concurrency: 3 }, () => {
 
   /** What stands in the lines: names that are whole, at most three, and dots only where there is more. */
   const whole = (page, area) => page.evaluate((name) => {
-    const line = document.querySelector(name), box = line.getBoundingClientRect(), chips = [...line.querySelectorAll('.chip')].map((chip) => { const { left, right, width } = chip.getBoundingClientRect(); const name = chip.querySelector('.clip'); return { left, right, width, dots: chip.classList.contains('all'), short: !!name && name.scrollWidth > name.clientWidth }; }), few = chips.filter(({ dots }) => !dots);
+    const textWidth = (node) => { const all = document.createRange(); all.selectNodeContents(node); return all.getBoundingClientRect().width; };      // half a px too few is enough for three dots
+    const line = document.querySelector(name), box = line.getBoundingClientRect(), chips = [...line.querySelectorAll('.chip')].map((chip) => { const { left, right, width } = chip.getBoundingClientRect(); const name = chip.querySelector('.clip'); return { left, right, width, dots: chip.classList.contains('all'), short: !!name && textWidth(name) > name.getBoundingClientRect().width + .05 }; }), few = chips.filter(({ dots }) => !dots);
     return { names: chips.filter(({ dots }) => !dots).length, dots: chips.filter(({ dots }) => dots).length, narrow: few.filter(({ short, width }) => short && width < 60).length, out: chips.filter(({ left, right }) => left < box.left - 1 || right > Math.min(box.right, innerWidth) + 1).length, apart: chips.every((chip, i) => !i || chip.left - chips[i - 1].right > 4), scrolls: line.scrollWidth > line.clientWidth + 1, unfair: few.some((one) => one.short && few.some((other) => other.width > one.width + 1)) };
   }, area);
 
@@ -83,6 +84,7 @@ describe('The stopwatch', { concurrency: 3 }, () => {
     await tell(deck, { state: 'over', name: '', since: 0, before: 25 * MINUTE, length: 25 * MINUTE, asked: 25, undo: null });
     await until(() => page.locator('#watch.over').count(), 'zero');
     assert.ok(await fine('#over .names') >= (width > height ? 3 : 1));
+    if (width === 780) assert.equal(await page.evaluate(() => [...document.querySelectorAll('#over .chip .clip')].filter((name) => { const all = document.createRange(); all.selectNodeContents(name); return all.getBoundingClientRect().width > name.getBoundingClientRect().width + .05; }).length), 0, 'and all of them are whole where there is room');
   }));
 
   it('the list behind the dots starts, or names what runs, and says when it is over', at(async (deck, page) => {
