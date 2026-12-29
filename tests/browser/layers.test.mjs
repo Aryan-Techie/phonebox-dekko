@@ -156,6 +156,11 @@ describe('Mac controls and Standby', { concurrency: 3 }, () => {
     await until(async () => (await words()) === 'Slack | New notification', 'only the app');
     await say({ title: 'Tom', body: 'It rains', open: true });
     await until(async () => (await words()) === 'Tom | Slack · It rains', 'everything at once');
+    await say({ title: '', body: 'Who says that?', open: true });
+    await until(async () => (await words()) === 'Slack | Who says that?', 'everything at once of one without a title');
+    await say({ app: 'Notes', title: '', body: 'Words behind a tap', open: false });
+    await until(async () => (await words()) === 'Notes | New notification', 'one without a title keeps its text for a tap');
+    assert.equal(await popup.locator('.body').innerText(), 'Words behind a tap');
     await say({ title: 'Maria', body: 'Lunch <b>at one</b>?', open: false, ms: 9000 });
     await until(async () => (await words()) === 'Maria | Slack', 'app and title');
     assert.equal(await popup.locator('.body').isVisible(), false, 'the text waits for a tap');

@@ -30,9 +30,8 @@ const popupClear = () => { popupTimers.forEach(clearTimeout); popupTimers = []; 
 /** A notification of an app: { app, title, body, open, more: how many of its others this one took the place of }. The computer leaves out what
  * should not be read here. With `open` false the body waits for a tap. */
 function appPopup({ app, title, body, open, more = 0 }) {
-  const many = more ? say('{} new', more + 1) : '';
-  if (!title) return { title: app, text: many || say('New notification') };
-  return { title, text: [app === title ? '' : app, many, open && body].filter(Boolean).join(' · ') || say('New notification'), body: open ? '' : body };
+  const text = [title && title !== app ? app : '', more ? say('{} new', more + 1) : '', open && body].filter(Boolean).join(' · ');
+  return { title: title || app, text: text || say('New notification'), body: open ? '' : body };
 }
 
 /** note: { kind, badge, title, text, details: [[name, value]], join: number, joinLabel, session: number, ms } */
