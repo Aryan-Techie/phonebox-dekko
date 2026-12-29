@@ -13,6 +13,7 @@ from .pages import MORE
 PREFIX = "dekko-"
 
 PAGE_TITLES = {"stopwatch": ("Stopwatch", "⏱️"), "tasks": ("Tasks", "✅"), "shortcuts": ("Shortcuts", "📱"), "music": ("Music", "🎵"), "agents": ("Agents", "✳️")}
+NOTE = "<!-- Dekko makes this page. To change it, run: dekko settings. What you change here is gone after the next Apply. -->\n"      # what one finds in PhoneBox's own editor
 NUMBER = {"min": 1, "max": 999999, "step": 1}      # a task, a meeting or a sound output, named by its number
 SPLIT = {"min": 28, "max": 72, "step": 1}      # what Today gets of the Tasks page, in percent
 PROCESS_MAX = 2 ** 32 - 1      # a session is named by the number of its process
@@ -67,7 +68,7 @@ def _page(name, title, html):
             "id": PREFIX + name + "-page",
             "type": "html",
             "x": 0, "y": 0, "w": 12, "h": 6,
-            "options": {"html": html, "transparent": True, "swipe": True},
+            "options": {"html": NOTE + html, "transparent": True, "swipe": True},
             "appearance": {"radius": 0, "padding": 0},
         }],
     }

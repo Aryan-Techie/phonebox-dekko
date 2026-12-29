@@ -144,6 +144,13 @@ class Install(unittest.TestCase):
         self.assertEqual(here(), ["home", "system", "deck", "dekko-shortcuts", "dekko-music", "later"])
         self.assertNotIn("dekko-open-two-it", [item["id"] for item in self.box.settings["shortcuts"]])
 
+    def test_phoneboxs_editor_shows_where_to_change_a_page(self):
+        home = self.home(CONFIG)
+        self.assertEqual(home.dekko("install"), 0, home.said)
+        for page in self.box.settings["pages"]:
+            if page["id"].startswith("dekko-"):      # there it is one widget, and all one sees is its code
+                self.assertRegex(page["widgets"][0]["options"]["html"].splitlines()[0], "^<!-- .*dekko settings.* -->$", page["id"])
+
     def test_what_the_user_added_stays(self):
         home = self.home(CONFIG)
         home.dekko("install")
