@@ -72,7 +72,7 @@ PhoneBox keeps the page on screen and its neighbours alive. So:
 | `dekko-cover` | The cover as a square JPEG in a data address, below PhoneBox's 64 KB limit |
 | `dekko-tasks` | `{ today: [...], inbox: [...] }`, with Todoist also `projects` to choose from, and `project` if one is shown instead of the inbox |
 | `dekko-tasks-split` | What Today gets of the page, in percent: 28 to 72. Nothing is there until somebody moved the bar |
-| `dekko-stopwatch` | `{ state, name, since, before, length, asked, choice, timed, rest, day, days, names, undo }`: what runs, since when, how long before that and, for a timer, how long it is meant to be; what *Start* begins; until when a break is; and the minutes of the last seven days. The phone counts on from there by itself. Then what the page draws of the past: `parts` and `sessions` of those days, `last`, `weeks`, `goal` and `facts` |
+| `dekko-stopwatch` | `{ state, name, task, since, before, length, asked, choice, timed, custom, times, rest, day, days, names, undo, sound, tasks, inbox }`: what runs, for which task, since when, how long before that and, for a timer, how long it is meant to be; what *Start* begins, the time on the last tile, and the time each name had last; until when a break is; what was set on the phone; and the minutes of the last seven days. The phone counts on from there by itself. Then what the page draws of the past: `parts` and `sessions` of those days, `last`, `weeks`, `year`, `goal`, `facts` and `yearFacts` |
 | `dekko-meetings` | `{ calendars: [...], events: [...] }` |
 | `dekko-live` | `{ microphone: ["zoom.us"], camera, muted, canMute }`: what is in use |
 | `dekko-away`, `dekko-dark` | `true` when nobody has been there for a while. Two more rules: Standby, and PhoneBox's night screen |
@@ -117,6 +117,12 @@ On Windows it is told when another window comes to the front, when the screens g
 The computer keeps the time and the phone only shows it. So nothing is lost when the phone reloads, sleeps or is not there at all. A tap starts `stopwatch.py` for a moment, which changes `state/stopwatch.json`, writes finished sessions into the file with the times, and pushes `dekko-stopwatch`. The same program runs as a service and looks every ten seconds, but only while something runs.
 
 A timer is a session with a `length`. It is at zero when it is, to the second, however late somebody looks: the service sleeps until then instead of its ten seconds, and the phone knows the moment as well and turns green by its own clock. After that nothing counts until somebody says *Go on*.
+
+A tap says two things at once where it has to, a task and its minutes, in one number: PhoneBox passes on only one. 5045 is task 5 for 45 minutes. So the phone sends what it shows, and not what the computer may have changed in the meantime.
+
+The name can come later. As long as something runs it is a word in `state/stopwatch.json`. After *Finish* the last lines of the file are taken out and written again with it, if they are still the last ones; otherwise nothing is touched.
+
+What is set on the phone goes into the user's own `config.json` and into the installed copy, so that `dekko settings` shows the same and an update does not take it back.
 
 The statistics are made anew from the file each time, and the phone gets only sums. A name is a number in them, its place among the eight with the most time, so that it has the same colour in every picture; all others are the ninth.
 

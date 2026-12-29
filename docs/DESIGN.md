@@ -30,6 +30,8 @@ Dekko sits at the edge of your view while you work on something else. That decid
 
 **The island** is the one thing that lies on every page: .88 rem high at the upper edge, black in every theme, with the song, the time and the microphone in this order. One shape for all three, because three would be a row of badges. Each part is there only while it is true, and has its own tap. Red stays red: the light for the microphone is a red spot in it, and the whole island is red while there is nothing else in it. Tasks, Agents and Stopwatch have their headings up there, so they move down by .52 rem while a song hangs over them. It opens for four seconds to say the name of a new song, but never during a call. A timer has a slice of a circle there in place of the clock, and the minutes that are left. At zero its part turns green, large for half a minute and small until somebody answers. The red light stays in it all the while: nobody should miss that a microphone is on. Held, the light fills the whole screen, for a call. There red is live and black is muted, and never the other way round, on any page: the same red must not mean two things. On a tablet with two pages it hangs over the left one, or over the upper one when the tablet stands.
 
+**A tap starts.** On the stopwatch nothing is asked before it runs, and nothing is selected that could stay behind and surprise the next one. What it was for can wait; the minute that passes cannot. A hold means another time, everywhere on that page.
+
 ## Type
 
 The phone's own font: Roboto on Android, San Francisco on Apple devices. It is sharp, familiar, and needs no download. A Google font can be [switched on](CONFIGURATION.md#general).

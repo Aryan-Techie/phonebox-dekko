@@ -2,6 +2,11 @@
 
 ## 1.27.0 (2026-12-30)
 
+- **The timer is one tap now.** Six large tiles: a tap on 15, 25, 45, 60 or 90 starts at once, and the one you used last is green. The sixth is any time you like, on a ruler you drag, and it stays there
+- **Say what it was for whenever you like.** Your tasks and names are in one line. A tap on one starts for it, with the minutes you gave it last time; hold it for another time. Or just start, and say it while it runs, or at the end. Only then you are asked, and only once
+- **Tick a task off when its time is up,** right there, with six seconds to take it back
+- **A year at a glance.** *Last 7 days* has an arrow now, and behind it a switch: Week, 12 weeks, and all 52 of them. One can finally see that there is more
+- **Settings of the stopwatch on the phone,** behind three dots: the goal for a day, the sound, and whether tasks of today and of the inbox are there
 - **In a call, the whole phone is the button.** Hold the red light at the upper edge, and the screen is red as long as your microphone is live and black once it is muted. A tap anywhere does either. It stays for as long as the call, and a swipe up or down puts it away. It is the microphone of your computer: a mute button inside Zoom or Meet is that program's own
 - **The phone speaks Chinese,** in simplified characters. Set *Language and dates* to `zh-CN` in `dekko settings`. There is a [Chinese page about Dekko](README.zh-CN.md), too. Nobody who speaks it every day has read either yet: [tell us](https://github.com/Aryan-Techie/phonebox-dekko/issues) what sounds wrong
 - **Timer: the lengths stood right against the big Start** when there were no tasks and no names to start with

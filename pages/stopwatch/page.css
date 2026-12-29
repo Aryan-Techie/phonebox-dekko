@@ -296,6 +296,7 @@
   #kept .words { flex: 1 0 100%; margin-bottom: .4rem; }
   #undo { margin: 0; }
   #top { flex-wrap: wrap; height: auto; }
+  #what, #what.asks { flex: 1 1 0; max-width: none; }
   #top #for { flex: 1 0 100%; order: 1; margin: .3rem 0 0; }
   #digits, #digits.long, #digits.longer { margin: 0 0 0 -.2rem; line-height: .92; }
   #digits.long { font-size: 4.9rem; }

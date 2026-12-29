@@ -229,9 +229,19 @@ Switch it on in `dekko settings`, under *Stopwatch*, or here:
 "stopwatch": { "enabled": true, "names": ["Writing", "Study"] }
 ```
 
-Press *Start* when you sit down to work. Then the page has only the time, what it is for, *Pause* and *Finish*. On every other page the time hangs small at the upper edge, and a tap on it leads back. While nothing runs you see today's total and the last seven days. Tap the bars, and they say where the time went. Tap one of the days there, and you see it from morning to night; tap beside them, or swipe, and you see twelve weeks. One more tap leads back.
+Press *Start* when you sit down to work. Then the page has only the time, what it is for, *Pause* and *Finish*. On every other page the time hangs small at the upper edge, and a tap on it leads back. While nothing runs you see today's total and the last seven days. Tap that card, and it says where the time went. Tap one of the days there, and you see it from morning to night. The switch at the top, or a swipe, leads to twelve weeks and to the year, and the arrow back.
 
-You can start it for nothing at all, for a name of your own, or for a task of today if the [Tasks page](#tasks) is on. New tasks go where yours are, not onto the phone. `names` holds up to twelve.
+You can start it for nothing at all, for a name of your own, or for a task of today if the [Tasks page](#tasks) is on. New tasks go where yours are, not onto the phone. `names` holds up to twelve. They all stand in one line, the one from last time first.
+
+**What it is for,** in one rule: a tap starts, and never asks first.
+
+| You | Then |
+|---|---|
+| tap *Start* or a time | it runs, for nothing yet. At the top stands *What for?* with your tasks and names: tap one, or leave it |
+| tap a task or a name | it runs for that. On *Timer* it takes the minutes that stand on it: those it had last, or the green time |
+| hold a task or a name | you choose another time for it |
+| tap the name while it runs | you can correct it. All of the session is then for the other one. If you turned to other work, press *Finish* and tap that |
+| said nothing until the end | you are asked once. Without an answer the time is kept without a name |
 
 **What counts.** The time from *Start* to *Finish*, without the pauses.
 
@@ -240,12 +250,13 @@ You can start it for nothing at all, for a name of your own, or for a task of to
 - **You press *Start* or *Go on* on the phone while the computer is locked:** it runs until the next time you lock it.
 - Less than a minute is not kept. After *Finish* there is *Undo* for a few seconds.
 
-**The timer.** Tap *Timer* above *Start*, and choose how long. Your computer remembers it, and names and tasks start with the same. A pause and a locked computer stop it, as they stop the stopwatch. *+5 min* makes it longer, as often as you like. At zero it stops, the computer plays a sound, and the phone says so in green on whatever page it is:
+**The timer.** Tap *Timer*, then a time, and it runs. The one you used last is green, also for the key on the keyboard. The sixth tile is for any time from 1 to 240 minutes: drag the ruler, press *Start*, and that time stays on the tile until you hold it for another. A hold on any tile opens the ruler, too. A pause and a locked computer stop it, as they stop the stopwatch. *+5 min* makes it longer, as often as you like. At zero it stops, the computer plays a sound, and the phone says so in green on whatever page it is:
 
 - ***Go on*** makes a stopwatch of it, which counts up from there.
 - ***Break 5 min*** finishes, and counts five minutes down that are written nowhere. *Start* ends a break.
 - ***25 again*** finishes, and starts the same once more.
 - ***Done*** finishes. If nobody answers for half an hour, it finishes by itself.
+- ***Tick the task off*** is there if it was one of your tasks. It goes to Todoist, Reminders or your notes after six seconds, in which a second tap takes it back.
 
 The time after zero counts only if you tap *Go on*.
 
@@ -253,9 +264,9 @@ The time after zero counts only if you tap *Go on*.
 "stopwatch": { "enabled": true, "lengths": [15, 25, 45, 60, 90], "goal": 4, "sound": true }
 ```
 
-`lengths` are the times to choose from, one to six. `goal` is how many hours a day you want to reach: then there is a ring for today and a line over the bars. Without one there is neither. `sound: false` leaves out the sound, which is also not there while the computer is locked. On Linux it is the desktop's own, `complete.oga` of freedesktop, played with `pw-play` or `paplay`.
+The goal, the sound, and whether tasks of today (`tasks`) and of the inbox (`inbox`) are in the line can also be set on the phone, behind the three dots; it writes them into this file. `lengths` are the times to choose from, one to six. `goal` is how many hours a day you want to reach: then there is a ring for today and a line over the bars. Without one there is neither. `sound: false` leaves out the sound, which is also not there while the computer is locked. On Linux it is the desktop's own, `complete.oga` of freedesktop, played with `pw-play` or `paplay`.
 
-**Your week in numbers.** *+2h 20m* compares the last seven days with the seven before. The colours go by how much time a name got in those seven days, so they can change from week to week. The three facts beside the twelve weeks come once fourteen days have something in them. With a goal, the longest run counts the days that reached it, without one the days with anything at all.
+**Your week in numbers.** *+2h 20m* compares the last seven days with the seven before. The colours go by how much time a name got in those seven days, so they can change from week to week. The three facts beside the twelve weeks and the year come once fourteen days have something in them. With a goal, the longest run counts the days that reached it, without one the days with anything at all.
 
 **What the phone shows.** As long as a session is open, the phone stays on this page. From other pages PhoneBox goes back to its first one after a while. Two things still come first:
 

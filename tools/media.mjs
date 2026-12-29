@@ -68,9 +68,11 @@ const works = (minutes, seconds) => async (deck) => {
 const STILLS = {
   shortcuts: ['shortcuts'],
   stopwatch: ['stopwatch'],
-  timer: ['stopwatch', async (deck) => { await deck.press(await deck.frame('stopwatch'), '#kinds [data-kind="timer"]'); await deck.wait(6500); }],
+  timer: ['stopwatch', async (deck) => { await deck.press(await deck.frame('stopwatch'), '#kinds [data-kind="timer"]'); await deck.wait(900); await deck.tab.evaluate(() => { const { mac } = window.demo; Object.assign(mac.watch, { custom: 35, times: [['Writing', 45], ['Study', 60]] }); mac.tellWatch(); }); await deck.wait(5600); }],
+  'stopwatch-settings': ['stopwatch', async (deck) => { await deck.wait(5500); await deck.press(await deck.frame('stopwatch'), '#begin .dots'); await deck.wait(800); }],
+  year: ['stopwatch', async (deck) => { const page = await deck.frame('stopwatch'); await deck.press(page, '#week'); await deck.wait(700); await deck.press(page, '#views [data-view="3"]'); await deck.wait(5000); }],
   week: ['stopwatch', async (deck) => { const page = await deck.frame('stopwatch'); await deck.press(page, '#week'); await deck.wait(700); await deck.press(page, '#large .day:nth-child(6)'); await deck.wait(5000); }],
-  weeks: ['stopwatch', async (deck) => { const page = await deck.frame('stopwatch'); await deck.press(page, '#week'); await deck.wait(700); await deck.press(page, '#large h1'); await deck.wait(5000); }],
+  weeks: ['stopwatch', async (deck) => { const page = await deck.frame('stopwatch'); await deck.press(page, '#week'); await deck.wait(700); await deck.press(page, '#views [data-view="2"]'); await deck.wait(5000); }],
   island: ['tasks', async (deck) => { await works(42, 5)(deck); await deck.mac('call', true); await deck.wait(6500); }],
   tasks: ['tasks'],
   music: ['music'],
@@ -244,17 +246,19 @@ const SCENES = {
     const page = await d.frame('stopwatch');
     await d.rest(900);
     await d.touch(page, '#kinds [data-kind="timer"]');
-    await d.rest(1100);
-    await d.touch(page, '#start');
-    await d.rest(2600);
+    await d.rest(1300);
+    await d.touch(page, '.tile[data-minutes="25"]');
+    await d.rest(1700);
+    await d.touch(page, '#for .chip[data-for="task:2"]');
+    await d.rest(1500);
     await d.mac('go', 'shortcuts');
     await d.rest(1700);
     await d.mac('beganBefore', 25 * 60e3 - 1900);
     await d.rest(4600);
     await d.touch(await d.frame('shortcuts'), '#ticker');
     await d.rest(2600);
-    await d.touch(page, '#break');
-    await d.rest(2200);
+    await d.touch(page, '#done');
+    await d.rest(1600);
   } },
   call: { page: 'shortcuts', line: 'In a call, the whole phone is the button', prepare: async (d) => { await d.mac('push', 'music', false); await d.wait(5500); await d.mac('call', true); await d.wait(6000); }, async play(d) {
     const page = await d.frame('shortcuts');
@@ -275,11 +279,11 @@ const SCENES = {
     await d.rest(1900);
     await d.touch(page, '#large .day:nth-child(6)');
     await d.rest(1700);
-    await d.touch(page, '#large .day:nth-child(2)');
-    await d.rest(1700);
-    await d.slide([600, 170], [330, 174]);
-    await d.rest(2900);
-    await d.touch(page, '#facts');
+    await d.touch(page, '#views [data-view="2"]');
+    await d.rest(1900);
+    await d.touch(page, '#views [data-view="3"]');
+    await d.rest(2600);
+    await d.touch(page, '#back');
     await d.rest(1100);
   } },
   island: { page: 'shortcuts', line: 'Your music on every page', async play(d) {

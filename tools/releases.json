@@ -1,5 +1,9 @@
 {
   "1.27.0": [
+    { "after": "The timer is one tap now", "picture": "loop-timer.webp", "alt": "Timer shows six tiles. A tap on 25, and huge digits count down over a line that fills. A tap at the top says what it is for. On the page with the apps the island says what is left, and at zero it opens in green" },
+    { "after": "Say what it was for whenever you like", "picture": "timer.webp", "alt": "Six tiles: 15, 25 in green, 45, 60, 90 and 35, which says Hold to change. Below them a line with Writing 45, Study 60 and the tasks of today" },
+    { "after": "A year at a glance", "picture": "loop-week.webp", "alt": "A tap on the seven bars opens the week, with a switch at the top: Week, 12 weeks, Year. A tap on a day shows it from morning to night. Then the twelve weeks, and the year with three facts" },
+    { "after": "Settings of the stopwatch on the phone", "picture": "stopwatch-settings.webp", "alt": "A small sheet: Daily goal 4 hours with minus and plus, and switches for Sound when time is up, Tasks of today, and Tasks of the inbox, too" },
     { "after": "In a call, the whole phone is the button", "picture": "loop-call.webp", "alt": "A hold on the red light, and the whole phone is red: Live, Microphone is live. A tap, and it is black: Muted. Another tap, and it is red again. A finger throws it up, and the page with the apps is back" },
     { "after": "The phone speaks Chinese", "picture": "chinese.webp", "alt": "Tasks, Agents, Controls and Standby with Chinese words" },
     { "after": "Timer: the lengths stood right against the big Start", "bug": true }
