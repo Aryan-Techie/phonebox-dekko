@@ -52,8 +52,9 @@ class Notices:
         not go there, so it is not in it. `changes`: it takes the place of an earlier one. `id`: which app it says it is from."""
         said, title, text = (plain(value, MOST[kind]) for value, kind in ((app, "app"), (title, "title"), (text, "text")))
         there = self._app(id)
-        names = there.names if there else [said]
-        app = said if said.casefold() in map(str.casefold, names) else names[0]      # GTK leaves the name out, and KDE says its own for an app in a sandbox
+        sender = there or self._app(said)
+        names = sender.names if sender else []
+        app = names[0] if there and said.casefold() not in map(str.casefold, names) else said      # GTK leaves the name out, and KDE says its own for an app in a sandbox
         if not self.is_wanted(said, *names) or not (app or (title and self.chosen["show"] != "app")):
             return None
         now = time.monotonic()
@@ -66,7 +67,6 @@ class Notices:
         note = {"id": time.time_ns() // 1_000_000, "kind": "app", "app": app or title}
         if self.chosen["show"] != "app":
             note.update(title=title, body=text, open=self.chosen["show"] == "all")
-        sender = there or self._app(said)
         if sender and self._may_open(sender):
             note["appId"] = number(sender)
         return note

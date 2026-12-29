@@ -44,7 +44,8 @@ class Notes(WithApps):
                 self.assertEqual(notices.Notices(chosen(**more)).note(name, "Maria", "Lunch?", id=id)["app"], called, (name, id, more))
         self.assertEqual(notices.Notices(chosen(apps=["telegram desktop"])).note("Telegram Desktop", "Maria", "", id="org.telegram.desktop")["app"], "Telegram", "picked by the name it gives")
         self.assertEqual(notices.Notices(chosen(show="app", **every)).note("", "Maria", "Lunch?", id="org.example.Calendar")["app"], "Kalender")
-        for name, id in (("", "com.slack.Slack"), ("", "org.example.Nobody"), ("System Notifications", ""), ("", "")):
+        self.assertEqual(notices.Notices(chosen(**picked)).note("calendar3", "Maria", "Lunch?")["app"], "calendar3", "it says the name of its program, and was picked by its own")
+        for name, id in (("", "com.slack.Slack"), ("slack3", ""), ("", "org.example.Nobody"), ("System Notifications", ""), ("", "")):
             self.assertIsNone(notices.Notices(chosen(**picked)).note(name, "Maria", "Lunch?", id=id), "not one that was picked")
 
     def test_it_looks_for_an_app_once(self):

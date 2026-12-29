@@ -408,7 +408,10 @@ function flick(path, name, hint, then) {
 }
 const text = (path, label, hint, more = {}) => field(label, el('input', { value: get(path) ?? '', ...more, onchange: (event) => set(path, event.target.value.trim() || (more.empty === undefined ? null : more.empty)) }), hint);
 const minutes = (path, label, hint, most) => field(label, el('input', { type: 'number', min: '0', max: String(most), value: String(get(path)), onchange: (event) => set(path, Number(event.target.value)) }), hint);
-const list = (path, label, hint) => field(label, el('input', { value: get(path).join(', '), onchange: (event) => set(path, event.target.value.split(',').map((part) => part.trim()).filter(Boolean)) }), hint);
+function list(path, label, hint, button) {
+  const input = el('input', { value: get(path).join(', '), onchange: () => set(path, input.value.split(',').map((part) => part.trim()).filter(Boolean)) });
+  return field(label, button ? el('div', {}, input, button) : input, hint);
+}
 const choice = (path, label, options, then, hint) => field(label, el('select', { onchange: (event) => { set(path, event.target.value); then?.(); } }, ...options.map(([value, name]) => el('option', { value, selected: get(path) === value }, name))), hint);
 const section = (name, ...children) => fill(el('section', {}), el('h2', {}, name), ...children);
 
@@ -513,7 +516,8 @@ function drawParts() {
         choice('notifications.show', 'It shows', [['app', 'Only the app'], ['title', 'App and title'], ['all', 'Everything at once']], drawParts,
           { app: 'Such as Slack, New notification', title: 'Such as Maria, Slack. A tap shows the text', all: 'Whoever sees the phone can read the text' }[get('notifications.show')]),
         choice('notifications.from', 'From', [['picked', 'Only the apps I name'], ['every', 'Every app']], drawParts),
-        ...(get('notifications.from') === 'picked' ? [list('notifications.apps', 'Apps', 'By their names or a part of them, with commas between them, such as Slack, Telegram. None are taken while this is empty')] : [])))] : []),
+        ...(get('notifications.from') === 'picked' ? [list('notifications.apps', 'Apps', 'By their names or a part of them, with commas between them, such as Slack, Telegram. None are taken while this is empty',
+          el('button', { onclick: () => pickApp((name) => { set('notifications.apps', [...new Set([...get('notifications.apps'), name])]); drawParts(); }) }, 'Choose an app'))] : [])))] : []),
     section('On a tablet',
       choice('tablet.beside', 'Beside your shortcuts', [['auto', 'Music while it plays, else ' + (get('tasks.enabled') ? 'tasks' : 'the clock')], ...(get('tasks.enabled') ? [['tasks', 'Tasks']] : []), ['music', 'Music'], ...(get('agents.enabled') ? [['agents', 'Agents']] : []), ['clock', 'The clock'], ['none', 'Nothing, one page at a time']], () => showTablet(true)),
       el('p', { class: 'hint' }, 'A tablet shows two pages at once' + (get('tasks.enabled') ? ', and has your tasks beside the music too.' : '.') + ' Swipe on that half for the next page. Phones stay as they are.')),

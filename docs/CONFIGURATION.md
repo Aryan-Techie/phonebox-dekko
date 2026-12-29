@@ -224,7 +224,7 @@ On Windows and Linux. What Slack, Telegram or any other app says in a notificati
 | `notifications.enabled` | `false` | Turn it on |
 | `notifications.show` | `"title"` | How much of it. `"app"`: only which app, such as *Slack, New notification*. `"title"`: its title, which in most messengers is who wrote, and the app; a tap shows the text. `"all"`: the text right away |
 | `notifications.from` | `"picked"` | Only from the apps in `notifications.apps`. `"every"`: from every app, so also codes from your bank |
-| `notifications.apps` | `[]` | The apps, by a part of their name as your computer shows it: `["Slack", "Telegram"]`. Empty: none |
+| `notifications.apps` | `[]` | The apps, by a part of their name as your computer shows it: `["Slack", "Telegram"]`. In `dekko settings`, *Choose an app* has a list of them. Empty: none |
 
 Whoever can see the phone can read them. That is why it is off until you turn it on, and why nothing comes while the computer is locked or on Do Not Disturb. What you choose not to show does not go to the phone at all, except the text behind a tap. [What is kept of it](PRIVACY.md#what-the-phone-gets)
 

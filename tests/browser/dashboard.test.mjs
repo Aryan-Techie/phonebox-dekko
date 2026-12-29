@@ -450,6 +450,14 @@ test('offers the notifications of apps where a program can hear them, which is n
   await group.locator('input[type=checkbox]').first().evaluate((box) => box.click());
   await until(async () => /It shows/.test(await group.innerText()), 'the choices');
   assert.match(await group.innerText(), /App and title[^]*Only the apps I name[^]*None are taken while this is empty/);
+  const apps = () => group.getByLabel('Apps', { exact: true });
+  await apps().fill('Slack');
+  for (const time of ['', ' and not a second time']) {
+    await group.getByRole('button', { name: 'Choose an app' }).click();
+    await pc.fill('#search', 'finder');
+    await pc.locator('#found .tile', { hasText: 'Finder' }).first().click();
+    assert.equal(await apps().inputValue(), 'Slack, Finder', 'its name is behind the others' + time);
+  }
   if (process.env.DEKKO_SHOT) await group.screenshot({ path: process.env.DEKKO_SHOT.replace('.png', '-notices.png') });
   await pc.close();
 });
