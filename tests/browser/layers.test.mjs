@@ -31,6 +31,15 @@ describe('Mac controls and Standby', { concurrency: 3 }, () => {
     assert.deepEqual(await deck.state('runs'), []);
   }));
 
+  it('swiping to the right stays in the demo, though a browser on a touch screen would go back in its history', at({}, async (deck) => {
+    const here = deck.tab.url();
+    for (let i = 0; i < 3; i++) {
+      await deck.drag([150, 250], [520, 253], { ms: 300 });
+      await new Promise((done) => setTimeout(done, 600));
+      assert.equal(deck.tab.url(), here);
+    }
+  }));
+
   it('a ring glides after a large change, and stands still after a small one', at({}, async (deck) => {
     const page = await deck.frame('controls');
     const moves = (ms) => page.evaluate(async (ms) => {
