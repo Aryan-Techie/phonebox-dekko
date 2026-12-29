@@ -114,8 +114,14 @@ const mac = {
     if (WALLPAPER) this.push('wallpaper', WALLPAPER);
     this.push('checkouts', { 501: { repo: 'garden-planner', branch: 'main', folder: '~/code/garden-planner' }, 503: { repo: 'recipe-site', branch: 'new-search', folder: '~/code/recipe-site' }, 504: { repo: 'tide-clock', branch: 'moon-phase', folder: '~/code/tide-clock' } });
     this.push('tasks', this.tasks);
-    this.watch = { state: 'idle', name: '', since: 0, before: 0, day: day(0), days: [125, 190, 75, 0, 45, 260, 155], undo: null,
-      names: [['Client work', 310], ['Write the wall text', 265], ['Writing', 140], ['', 90], ['Study', 45]] };
+    this.watch = { state: 'idle', name: '', since: 0, before: 0, length: 0, choice: 0, rest: null, day: day(0), days: [125, 190, 75, 0, 45, 260, 155], undo: null,
+      names: [['Client work', 310], ['Write the wall text', 265], ['Writing', 140], ['', 90], ['Study', 45]],
+      parts: [[[0, 60], [1, 45], [3, 20]], [[0, 130], [2, 60]], [[1, 50], [4, 25]], [], [[2, 45]], [[0, 120], [1, 100], [3, 40]], [[1, 70], [2, 35], [3, 30], [4, 20]]],
+      sessions: [[[540, 600, 0], [630, 675, 1], [840, 860, 3]], [[545, 675, 0], [780, 840, 2]], [[600, 650, 1], [900, 925, 4]], [], [[1080, 1125, 2]],
+        [[520, 640, 0], [660, 700, 1], [790, 850, 1], [930, 970, 3]], [[485, 555, 1], [570, 605, 2], [612, 642, 3], [650, 670, 4]]],
+      last: 710, goal: 240, facts: { streak: 9, longest: 112, hours: [9, 12] },
+      weeks: Array.from({ length: 77 }, (_, i) => (i % 7 > 4 && i % 3 ? 0 : Math.round(40 + 220 * Math.abs(Math.sin(i * 1.3 + i * i * .07))))) };
+    this.watch.weeks.push(...this.watch.days);
     this.tellWatch();
     const event = (n, calendar, colour, title, start, minutes, join) => ({ n, calendar, colour, title, start, end: start + minutes * MINUTE, allDay: false, join });
     const morning = new Date(); morning.setDate(morning.getDate() + 1); morning.setHours(9, 30, 0, 0);
@@ -140,20 +146,34 @@ const mac = {
 
   // ---- the stopwatch, as dekko-stopwatch keeps it
 
-  tellWatch() { this.push('stopwatch', Object.assign({}, this.watch, { days: [...this.watch.days] })); },
+  tellWatch() {
+    const { watch } = this;
+    clearTimeout(this.ringing);
+    const zero = watch.state === 'running' && watch.length ? watch.since + watch.length - watch.before : watch.rest;
+    if (zero) this.ringing = setTimeout(() => this.changeWatch('ring'), zero - Date.now());
+    this.push('stopwatch', Object.assign({}, watch, { days: [...watch.days] }));
+  },
   changeWatch(what, value) {
     const { watch } = this, now = Math.floor(Date.now() / 1000) * 1000, ran = watch.since ? now - watch.since : 0;
     const before = watch.before + ran, days = [...watch.days.slice(0, 6), watch.days[6] + Math.round(ran / MINUTE)];
+    if (what === 'length') watch.choice = value;
     if (what === 'start' || what === 'name') {
-      const task = this.tasks.today.concat(this.tasks.inbox).find((item) => item.n === value);
-      Object.assign(watch, { state: 'running', name: what === 'name' ? NAMES[value - 1] : task ? task.text : '', since: now, before: 0, undo: null });
+      const task = this.tasks.today.concat(this.tasks.inbox).find((item) => item.n === value), length = watch.choice * MINUTE;
+      this.asked = length;
+      Object.assign(watch, { state: 'running', name: what === 'name' ? NAMES[value - 1] : task ? task.text : '', since: now, before: 0, length, rest: null, undo: null });
     }
+    if (what === 'ring') {
+      if (watch.state === 'running') Object.assign(watch, { state: 'over', since: 0, before: watch.length, days: [...days.slice(0, 6), watch.days[6] + Math.round((watch.length - watch.before) / MINUTE)] });
+      watch.rest = null;
+    }
+    if (what === 'more') Object.assign(watch, { length: watch.length + 5 * MINUTE }, watch.state === 'over' ? { state: 'running', since: now } : {});
+    if (what === 'again') Object.assign(watch, { state: 'running', since: now, before: 0, length: this.asked, days: watch.state === 'over' ? watch.days : days });
     if (what === 'pause') Object.assign(watch, { state: 'paused', since: 0, before, days });
-    if (what === 'resume') Object.assign(watch, { state: 'running', since: now });
-    if (what === 'finish') {
+    if (what === 'resume') Object.assign(watch, { state: 'running', since: now, length: watch.state === 'over' ? 0 : watch.length });
+    if (what === 'finish' || what === 'break') {
       this.unfinished = Object.assign({}, watch);
       const kept = before >= MINUTE;
-      Object.assign(watch, { state: 'idle', name: '', since: 0, before: 0, undo: { name: watch.name, minutes: kept ? Math.round(before / MINUTE) : 0, until: now + MINUTE } }, kept ? { days } : {});
+      Object.assign(watch, { state: 'idle', name: '', since: 0, before: 0, length: 0, rest: what === 'break' ? now + 5 * MINUTE : null, undo: { name: watch.name, minutes: kept ? Math.round(before / MINUTE) : 0, until: now + MINUTE } }, kept && ran ? { days } : {});
     }
     if (what === 'undo' && this.unfinished) Object.assign(watch, this.unfinished, { undo: null });
     this.tellWatch();
