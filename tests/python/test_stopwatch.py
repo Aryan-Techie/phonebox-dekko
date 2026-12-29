@@ -716,7 +716,7 @@ class Taps(unittest.TestCase):
         self.box = FakePhoneBox().__enter__()
         self.addCleanup(self.box.__exit__)
         folder = tempfile.TemporaryDirectory()
-        self.addCleanup(folder.cleanup)
+        self.addCleanup(self.away, folder)
         self.home = Path(folder.name)
         self.private = self.home / ("Dekko" if sys.platform == "win32" else ".config/dekko")
         (self.home / "lib").mkdir()
@@ -728,6 +728,16 @@ class Taps(unittest.TestCase):
         self.env = {**os.environ, "HOME": str(self.home), "APPDATA": str(self.home), "LOCALAPPDATA": str(self.home), "DEKKO_HOME": str(self.home)}
         (self.home / "config.json").write_text(json.dumps({"phonebox": self.box.address, "stopwatch": {"enabled": True, "names": ["Writing", "Étude 🎹"]}}, ensure_ascii=False), encoding="utf-8")
         self.box.pushed["dekko-tasks"] = {"data": {"today": [{"n": 5, "text": "Send the [poster](https://example.com) to **Maya**"}], "inbox": [{"n": 6, "text": "Later"}]}, "at": 0}
+
+    def away(self, folder):
+        """The window is a program of its own, and may write its last word when the test is over already."""
+        for tries_left in reversed(range(50)):
+            try:
+                return folder.cleanup()
+            except OSError:
+                if not tries_left:
+                    raise
+                time.sleep(.1)
 
     def start(self, *words):
         return subprocess.run([sys.executable, str(self.home / "lib/dekko_stopwatch.py"), *words], env=self.env, capture_output=True, text=True, timeout=20)
