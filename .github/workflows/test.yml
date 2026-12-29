@@ -45,9 +45,13 @@ jobs:
         working-directory: tests/python
 
   pages:
-    name: Pages in a browser
+    name: Pages in a browser (${{ matrix.part }} of 2)
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -55,7 +59,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npm test
+      - run: npm run test:part ${{ matrix.part }}
 
   safari:
     name: Pages in Safari's engine

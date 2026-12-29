@@ -217,6 +217,20 @@
   "Sound when time is up": "时间到时响铃",
   "Tasks of today": "今天的任务",
   "Tasks of the inbox, too": "也显示收件箱任务",
-  "Lengths and names of your own are in dekko settings, on the computer": "时长和自定义名称在电脑上的 dekko settings 里设置",
-  "Start for": "选择要做的事"
+  "Start for": "选择要做的事",
+  "New": "新建",
+  "What do you spend your time on?": "你把时间花在什么上？",
+  "Type it on your computer": "请在电脑上输入",
+  "A small window is open there. Enter starts it.": "电脑上开了一个小窗口，按回车开始。",
+  "A small window is open there. The time goes on.": "电脑上开了一个小窗口，计时继续。",
+  "Your computer is locked": "电脑已锁定",
+  "Unlock it first, then tap New once more.": "请先解锁，再点一次“新建”。",
+  "Add it in dekko settings": "请在 dekko settings 里添加",
+  "There is no program for a small window on your computer.": "电脑上没有可以弹出小窗口的程序。",
+  "OK": "好",
+  "The list is full": "列表已满",
+  "Hold a name to remove it": "长按名称即可移除",
+  "Remove from the list": "从列表移除",
+  "Names and tasks": "名称和任务",
+  "The lengths of the timer are in dekko settings, on the computer": "计时器的时长在电脑上的 dekko settings 里设置"
 }

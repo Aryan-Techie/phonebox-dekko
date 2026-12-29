@@ -6,7 +6,7 @@ import { MINUTE, NOON, tell, reads, runs, text, pick, calm } from './watch.mjs';
 
 const sheet = (page) => page.locator('#wait.show').count();
 const opens = async (page) => { await until(() => sheet(page), 'the phone says where to type'); };
-const typed = (deck, name) => deck.mac('typed', name);
+const typed = async (deck, name) => { await until(async () => !!(await deck.state('mac.watch.asking')), 'the window is open on the computer'); await deck.mac('typed', name); };
 /** Nobody types by themself here. */
 const by = (browser, page, options = {}) => (test) => () => withDeck(browser(), { page: 'stopwatch', time: NOON, ...options }, async (deck) => { await deck.tab.evaluate(() => { window.demo.mac.types = null; }); await test(deck, await deck.frame('stopwatch')); });
 

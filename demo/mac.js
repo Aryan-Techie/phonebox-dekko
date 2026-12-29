@@ -114,7 +114,7 @@ const mac = {
     if (WALLPAPER) this.push('wallpaper', WALLPAPER);
     this.push('checkouts', { 501: { repo: 'garden-planner', branch: 'main', folder: '~/code/garden-planner' }, 503: { repo: 'recipe-site', branch: 'new-search', folder: '~/code/recipe-site' }, 504: { repo: 'tide-clock', branch: 'moon-phase', folder: '~/code/tide-clock' } });
     this.push('tasks', this.tasks);
-    this.watch = { state: 'idle', name: '', task: 0, since: 0, before: 0, length: 0, asked: 0, choice: 0, timed: 0, custom: 0, times: [], sound: true, tasks: true, inbox: false, rest: null, day: day(0), days: [125, 190, 75, 0, 45, 260, 155], undo: null,
+    this.watch = { state: 'idle', name: '', task: 0, since: 0, before: 0, length: 0, asked: 0, choice: 0, timed: 0, custom: 0, times: [], sound: true, line: true, tasks: true, inbox: false, own: [...NAMES], asking: null, rest: null, day: day(0), days: [125, 190, 75, 0, 45, 260, 155], undo: null,
       names: [['Client work', 310], ['Write the wall text', 265], ['Writing', 140], ['', 90], ['Study', 45]],
       parts: [[[0, 60], [1, 45], [3, 20]], [[0, 130], [2, 60]], [[1, 50], [4, 25]], [], [[2, 45]], [[0, 120], [1, 100], [3, 40]], [[1, 70], [2, 35], [3, 30], [4, 20]]],
       sessions: [[[540, 600, 0], [630, 675, 1], [840, 860, 3]], [[545, 675, 0], [780, 840, 2]], [[600, 650, 1], [900, 925, 4]], [], [[1080, 1125, 2]],
@@ -163,9 +163,17 @@ const mac = {
     if (what === 'length') Object.assign(watch, { choice: value, timed: value || watch.timed });
     const task = (n) => this.tasks.today.concat(this.tasks.inbox).find((item) => item.n === n), called = (name) => { if (name) watch.times = [[name, watch.asked || (watch.times.find(([one]) => one === name) || [])[1] || 0], ...watch.times.filter(([one]) => one !== name)]; };
     if (what === 'goal') watch.goal = value * 60;
-    if (['sound', 'tasks', 'inbox'].includes(what)) watch[what] = value === 1;
+    if (['sound', 'line', 'tasks', 'inbox'].includes(what)) watch[what] = value === 1;
+    if (what === 'forget') watch.own = watch.own.filter((_, i) => i !== value - 1);
+    if (what === 'cancel-new') watch.asking = null;
+    if (what === 'new' || what === 'for-new') {      // the window on the computer. Here nobody sees it, so a name comes by itself
+      watch.asking = { at: Date.now(), why: this.why };
+      this.newOne = { minutes: what === 'new' ? value : null };
+      const { at } = watch.asking;
+      if (this.types && !this.why) setTimeout(() => { if (watch.asking && watch.asking.at === at) this.typed(this.types); }, 2600);
+    }
     if (what === 'for-task' || what === 'for-name') {
-      const name = !value ? '' : what === 'for-name' ? NAMES[value - 1] : task(value).text, number = what === 'for-task' ? value : 0;
+      const name = !value ? '' : what === 'for-name' ? watch.own[value - 1] : task(value).text, number = what === 'for-task' ? value : 0;
       if (watch.state !== 'idle') Object.assign(watch, { name, task: number });
       else if (watch.undo) { watch.undo = Object.assign({}, watch.undo, { name }); Object.assign(this.unfinished, { name, task: number }); }
       called(name);
@@ -174,7 +182,7 @@ const mac = {
       const [n, minutes] = what === 'timer' ? [0, value] : what === 'start' || what === 'name' ? [value, watch.choice] : [Math.floor(value / 1000), value % 1000], byName = what === 'name' || what === 'named', length = minutes * MINUTE, found = byName ? null : task(n);
       Object.assign(watch, { choice: minutes, timed: minutes || watch.timed, asked: minutes, task: found ? n : 0 });
       if (minutes && ![15, 25, 45, 60, 90].includes(minutes)) watch.custom = minutes;
-      Object.assign(watch, { state: 'running', name: byName ? NAMES[n - 1] : found ? found.text : '', since: now, before: 0, length, rest: null, undo: null });
+      Object.assign(watch, { state: 'running', name: byName ? watch.own[n - 1] : found ? found.text : '', since: now, before: 0, length, rest: null, undo: null });
       called(watch.name);
     }
     if (what === 'ring') {
@@ -192,6 +200,18 @@ const mac = {
     }
     if (what === 'undo' && this.unfinished) Object.assign(watch, this.unfinished, { undo: null });
     this.tellWatch();
+  },
+
+  types: 'Learn guitar', why: '',
+  /** What somebody typed in the window on the computer; nothing if they closed it. */
+  typed(name) {
+    const { watch } = this, { minutes } = this.newOne;
+    watch.asking = null;
+    if (!name) return this.tellWatch();
+    if (!watch.own.includes(name)) watch.own = [...watch.own, name];
+    const n = watch.own.indexOf(name) + 1;
+    if (minutes === null) this.changeWatch('for-name', n);
+    else this.changeWatch('named', n * 1000 + minutes);
   },
 
   now() { return Math.min(this.position + (this.playing ? Date.now() - this.since : 0), SONGS[this.song].durMs); },

@@ -217,6 +217,20 @@
   "Sound when time is up": "Som no fim do tempo",
   "Tasks of today": "Tarefas de hoje",
   "Tasks of the inbox, too": "Tarefas da entrada também",
-  "Lengths and names of your own are in dekko settings, on the computer": "Durações e nomes próprios ficam em dekko settings, no computador",
-  "Start for": "Iniciar para"
+  "Start for": "Iniciar para",
+  "New": "Novo",
+  "What do you spend your time on?": "Em que você gasta seu tempo?",
+  "Type it on your computer": "Digite no computador",
+  "A small window is open there. Enter starts it.": "Há uma janelinha aberta lá. Enter inicia.",
+  "A small window is open there. The time goes on.": "Há uma janelinha aberta lá. O tempo continua.",
+  "Your computer is locked": "O computador está bloqueado",
+  "Unlock it first, then tap New once more.": "Desbloqueie e toque em Novo outra vez.",
+  "Add it in dekko settings": "Adicione em dekko settings",
+  "There is no program for a small window on your computer.": "O computador não tem um programa para a janelinha.",
+  "OK": "OK",
+  "The list is full": "A lista está cheia",
+  "Hold a name to remove it": "Segure um nome para remover",
+  "Remove from the list": "Remover da lista",
+  "Names and tasks": "Nomes e tarefas",
+  "The lengths of the timer are in dekko settings, on the computer": "As durações do timer ficam em dekko settings, no computador"
 }

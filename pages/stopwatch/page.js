@@ -18,6 +18,7 @@ let told = null;          // what the computer said last
 let guess = null;         // what a tap makes of it, until the answer is in
 let ended = null;         // { before: what ran until Finish was tapped, until }
 let picking = null;       // { item, minutes }: the ruler is open, for one of the names or for nothing
+let waiting = null;       // { name: whether it is for what is there already, heard, timer }: a window is open on the computer for a new name
 let listed = null;        // the list of all names is open: 'start', or 'name' for what runs or is over
 let tick = null;          // { n, timer, sent }: a task that is ticked off at zero
 let tasks = null, view = 0, chosen = -1, answer = 0, settling = 0, tapped = 0, shownAs = 'idle', changed = -CALM;
@@ -61,14 +62,19 @@ function paintKind(value) {
 }
 const lastLength = ({ choice, timed }) => choice || timed || (CONFIG.lengths.includes(25) ? 25 : CONFIG.lengths[0]);
 
+/** The user's own names. They come with everything else the computer says, because they change while the page is there. */
+const ownNames = (value) => value.own || CONFIG.names;
+const MOST = 50;      // as many as config.py takes
+
 /** What it can be for: [{ kind, n, name, minutes it had last }]. First the one from last time, then what is due today, then the user's
  * own names, and what is in the inbox if they want that. */
 function reasons(value) {
+  if (value.line === false) return [];
   const day = isoDay(new Date()), times = value.times || [], here = CONFIG.tasks && tasks, seen = new Set();
   const task = ({ n, text }) => ({ kind: 'task', n, name: plain(text) });
   const all = [
     ...(here && value.tasks !== false ? tasks.today.filter((one) => one.due && dayOf(one.due) <= day).map(task) : []),
-    ...CONFIG.names.map((name, i) => ({ kind: 'name', n: i + 1, name })),
+    ...ownNames(value).map((name, i) => ({ kind: 'name', n: i + 1, name })),
     ...(here && value.inbox ? tasks.inbox.map(task) : []),
   ].filter((one) => !(one.kind === 'name' && seen.has(one.name)) && !seen.has(one.kind + one.n) && seen.add(one.name) && seen.add(one.kind + one.n));
   for (const one of all) one.minutes = (times.find(([name]) => name === one.name) || [])[1] || 0;
@@ -76,27 +82,27 @@ function reasons(value) {
   return last > 0 ? [all[last], ...all.slice(0, last), ...all.slice(last + 1)] : all;
 }
 
-/** At most three of them as chips, each of them whole, and a last one with three dots for the list of all.
+/** At most three of them as chips, each of them whole, and a last one: three dots for the list of all, or, where these are all, a new one.
  * `minutes`: what a tap on one without a time of its own starts, 0 for none to show. */
 const FEW = 3, LEAST = 3;      // LEAST: rem. A name gets shorter, but not shorter than this
-function paintNames(node, all, minutes = 0) {
-  const stamp = JSON.stringify([all, minutes, node.clientWidth]);
+function paintNames(node, all, minutes = 0, canAdd = all.length > 0) {
+  const stamp = JSON.stringify([all, minutes, node.clientWidth, canAdd]);
   if (node.dekkoNames === stamp) return;
   const chip = (one) => el('div', { class: 'chip', 'data-for': one.kind + ':' + one.n }, el('span', { class: 'clip' }, one.name), minutes > 0 && el('em', {}, String(one.minutes || minutes)));
-  const dots = el('div', { class: 'chip all' }, glyph('more'));
-  node.dekkoNames = node.clientWidth || !all.length ? stamp : '';      // out of sight it has no width: then once more
+  const dots = el('div', { class: 'chip all' }, glyph('more')), more = el('div', { class: 'chip new' }, glyph('plus'), say('New'));
+  node.dekkoNames = node.clientWidth || !(all.length || canAdd) ? stamp : '';      // out of sight it has no width: then once more
   node.textContent = '';
-  node.append(...all.slice(0, FEW).map(chip), all.length > FEW ? dots : '');
-  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize), chips = () => [...node.querySelectorAll('.chip:not(.all)')];
+  node.append(...all.slice(0, FEW).map(chip), all.length > FEW ? dots : canAdd ? more : '');
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize), chips = () => [...node.querySelectorAll('.chip:not(.all):not(.new)')];
   // as many as have room for a few letters each. Short ones are whole, and those that are long share what is left
   const natural = chips().map((one) => Math.ceil(one.getBoundingClientRect().width) + 1), gap = .16 * rem;      // half a px too few would shorten a name
   for (let many = natural.length; node.clientWidth && many > 0; many--) {
-    const listed = many < natural.length || dots.parentNode, room = node.clientWidth - (listed ? dots.offsetWidth || 1.1 * rem : 0) - gap * (many - (listed ? 0 : 1));
+    const listed = many < natural.length || dots.parentNode, last = listed ? dots.offsetWidth || 1.1 * rem : more.offsetWidth, room = node.clientWidth - last - gap * (many - (last ? 0 : 1));
     let left = room;
     const widths = natural.slice(0, many).map((width, i) => [width, i]).sort(([a], [b]) => a - b).map(([width, i], k) => { const mine = Math.min(width, left / (many - k)); left -= mine; return [i, mine]; });
     if (many > 1 && widths.some(([i, mine]) => mine < Math.min(natural[i], LEAST * rem) - .5)) continue;
     chips().slice(many).forEach((one) => one.remove());
-    if (listed && !dots.parentNode) node.append(dots);
+    if (listed && !dots.parentNode) { more.remove(); node.append(dots); }
     widths.forEach(([i, mine]) => { chips()[i].style.width = Math.floor(mine * 100) / 100 + 'px'; });
     break;
   }
@@ -317,6 +323,7 @@ function paint() {
     setText($('kept').querySelector('p'), !last.minutes ? say('Not kept') : last.name ? plain(last.name) : ended.asks ? say('What was it for?') : '');
   }
   const asks = !!last && last.minutes > 0 && !last.name && ended.asks;
+  if (last && last.name && !ended.before.name) ended.before = Object.assign({}, ended.before, { name: last.name });      // typed on the computer: Undo keeps it
   if (asks && !ended.longer) {
     Object.assign(ended, { longer: true, until: performance.now() + ASKS });
     setTimeout(refresh, ASKS + 50);
@@ -329,8 +336,9 @@ function paint() {
   if (view) return paintViews(value);
   const all = reasons(value);
   paintKind(value);
-  $('line').classList.toggle('show', all.length > 0);
-  paintNames($('line').firstElementChild, all, value.choice > 0 ? lastLength(value) : 0);
+  $('line').classList.toggle('show', value.line !== false);
+  $('line').classList.toggle('empty', !all.length);
+  paintNames($('line').firstElementChild, all, value.choice > 0 ? lastLength(value) : 0, value.line !== false);
   paintWeek(value);
 }
 
@@ -355,7 +363,7 @@ addEventListener('pagehide', () => sendTick());
 
 /** PhoneBox turns to its first page when nobody has touched the phone for a while. Not away from an open session: the page says
  * that somebody is there, with the message PhoneBox's own bridge sends for a touch. It counts only for the page on the screen. */
-whileVisible(5000, () => { if (isOn(current()) && !sheets.isOpen()) parent.postMessage({ phonebox: 'touch' }, '*'); });
+whileVisible(5000, () => { if ((isOn(current()) || waiting) && !sheets.isOpen()) parent.postMessage({ phonebox: 'touch' }, '*'); });
 
 onPush('tasks', (value) => { if (value && value.today) { tasks = value; refresh(); } });
 onPush('stopwatch', (value) => {
@@ -363,10 +371,11 @@ onPush('stopwatch', (value) => {
   const { state, since, before } = current(), near = (a, b) => Math.abs(a - b) < NEAR;
   if (value.state === state && near(value.since, since) && near(value.before, before)) value = Object.assign({}, value, { since, before });      // the seconds on the screen do not jump for the time it took
   told = value;
+  heardOf(value.asking);
   if (guess && guess.state === value.state) {
     const believe = () => { guess = null; clearTimeout(answer); refresh(); }, same = (key) => (guess[key] || 0) === (value[key] || 0), lastName = ({ undo }) => (undo ? undo.name : '');
     clearTimeout(settling);
-    if (['length', 'choice', 'name', 'goal', 'sound', 'tasks', 'inbox'].every(same) && lastName(guess) === lastName(value)) believe();
+    if (['length', 'choice', 'name', 'goal', 'sound', 'line', 'tasks', 'inbox'].every(same) && (guess.own || []).length === (value.own || []).length && lastName(guess) === lastName(value)) believe();
     else settling = setTimeout(believe, Math.max(0, tapped + SURE - performance.now()));
   }
   refresh();
@@ -462,6 +471,7 @@ pressable($('watch'), '#start, #kept, #undo, #for .chip, #kept .chip, #over .chi
   if (node.id !== 'tick' && !calm()) return;
   const { kind } = node.dataset;
   if (node.classList.contains('all')) openAll('name');
+  else if (node.classList.contains('new')) openNew(true);
   else if (node.classList.contains('chip')) nameIt(itemOf(node));
   else if (kind) {
     picking = null;
@@ -475,6 +485,7 @@ pressable($('begin'), '.tile, #line .chip', {
   tap(node) {
     if (!calm()) return;
     if (node.classList.contains('all')) return openAll('start');
+    if (node.classList.contains('new')) return openNew(false);
     const item = node.dataset.for ? itemOf(node) : null, minutes = Number(node.dataset.minutes), last = lastLength(current());
     if (item) begin(item, current().choice > 0 ? item.minutes || last : 0);
     else if (minutes) begin(null, minutes);
@@ -483,6 +494,7 @@ pressable($('begin'), '.tile, #line .chip', {
   hold(node) {
     if (!calm()) return false;
     if (node.classList.contains('all')) return openAll('start');
+    if (node.classList.contains('new')) return openNew(false);
     if (node.dataset.for) openLengths(itemOf(node));
     else openRuler(null, Number(node.dataset.minutes) || lastLength(current()));
   },
@@ -498,34 +510,85 @@ function openAll(what) {
   const list = $('all').querySelector('.choices');
   list.textContent = '';
   list.append(...[...all, ...(!start && name ? [{ kind: 'none', n: 0, name: say('Nothing|for') }] : [])].map((one) => el('div', { class: 'choice' + (!start && one.name === name ? ' on' : ''), 'data-for': one.kind + ':' + one.n },
-    el('span', { class: 'words' }, one.name), start && value.choice > 0 && el('em', {}, String(one.minutes || last)))));
+    el('span', { class: 'words' }, one.name), start && value.choice > 0 && el('em', {}, String(one.minutes || last)))), el('div', { class: 'choice new' }, glyph('plus'), el('span', { class: 'words' }, say('New'))));
   list.scrollTop = 0;
   $('all').classList.add('show');
 }
 function closeAll() {
   listed = null;
   $('all').classList.remove('show');
-  if (!ended || ended.until !== Infinity) return;
+  if (!ended || ended.until !== Infinity || waiting) return;
   ended.until = performance.now() + KEPT;
   setTimeout(refresh, KEPT + 50);
 }
 pressable($('all'), '.choice, #all', {
   tap(node, event) {
     if (node === $('all') && event.target.closest('.sheet')) return;
+    if (node.classList.contains('new')) {
+      const isName = listed === 'name';
+      closeAll();
+      return openNew(isName);
+    }
     const item = node === $('all') ? null : itemOf(node), start = listed === 'start', { choice } = current();
     closeAll();
     if (item && start) begin(item, choice > 0 ? item.minutes || lastLength(current()) : 0);
     else if (item) nameIt(item);
   },
   hold(node) {
-    if (node === $('all') || listed !== 'start') return false;
+    if (node === $('all') || node.classList.contains('new') || listed !== 'start') return false;
     const item = itemOf(node);
     closeAll();
     openLengths(item);
   },
 });
 
-// ---- a hold on a name: another time for it
+// ---- a new name. It is typed on the computer, in a small window: there is the better keyboard, and the phone goes on sending only numbers
+
+const WHY = {
+  '': [say('Type it on your computer'), ''],
+  locked: [say('Your computer is locked'), say('Unlock it first, then tap New once more.')],
+  nowhere: [say('Add it in dekko settings'), say('There is no program for a small window on your computer.')],
+};
+/** `isName`: it is for what runs or is over, and not for something that starts now. */
+function openNew(isName) {
+  const value = current();
+  if (ownNames(value).length >= MOST) return showPopup({ kind: 'note', badge: 'alert', title: say('The list is full'), text: say('Hold a name to remove it') });
+  waiting = { name: isName, heard: false, timer: setTimeout(() => { closeNew(); showPopup({ kind: 'note', badge: 'alert', title: say('No answer'), text: say('The computer did not hear that') }); }, ANSWER) };
+  if (ended) ended.until = Infinity;
+  if (isName) run('stopwatch-for-new');
+  else run('stopwatch-new', value.choice > 0 ? lastLength(value) : 0);
+  paintNew('');
+  $('wait').classList.add('show');
+}
+function paintNew(why) {
+  const [title, words] = WHY[why] || WHY[''], node = $('wait');
+  setText(node.querySelector('h2'), title);
+  setText(node.querySelector('p'), words || (waiting.name ? say('A small window is open there. The time goes on.') : say('A small window is open there. Enter starts it.')));
+  setText(node.querySelector('.button'), why ? say('OK') : say('Cancel'));
+}
+/** The computer says that its window is open, why it is not, or that it is closed. */
+function heardOf(asking) {
+  if (!waiting) return;
+  if (asking) {
+    waiting.heard = true;
+    clearTimeout(waiting.timer);
+    paintNew(asking.why);
+  } else if (waiting.heard) closeNew();
+}
+function closeNew() {
+  if (!waiting) return;
+  clearTimeout(waiting.timer);
+  waiting = null;
+  $('wait').classList.remove('show');
+  closeAll();
+}
+pressable($('wait'), '.button, #wait', { tap(node, event) {
+  if (!waiting || (node === $('wait') && event.target.closest('.sheet'))) return;
+  run('stopwatch-cancel-new');
+  closeNew();
+} });
+
+// ---- a hold on a name: another time for it, or away with it
 
 let asked = null;
 function openLengths(item) {
@@ -533,10 +596,20 @@ function openLengths(item) {
   asked = item;
   setText($('ask').querySelector('h2'), item.name);
   render($('ask').querySelector('.choices'), [CONFIG.lengths, last], () => [...CONFIG.lengths.map((minutes) => el('div', { class: 'choice' + (minutes === last ? ' on' : ''), 'data-minutes': minutes }, String(minutes))), el('div', { class: 'choice' }, glyph('dial'))]);
+  setText($('remove'), item.kind === 'name' ? say('Remove from the list') : '');
   $('ask').classList.add('show');
 }
-pressable($('ask'), '.choice, #ask', { tap(node, event) {
+pressable($('ask'), '.choice, #remove, #ask', { tap(node, event) {
   if (node === $('ask') && event.target.closest('.sheet')) return;
+  if (node === $('remove')) {
+    const sure = say('Tap again');
+    if (node.textContent !== sure) {
+      node.textContent = sure;
+      return setTimeout(() => { if (node.textContent === sure) node.textContent = say('Remove from the list'); }, 3000);
+    }
+    change('forget', asked.n, { own: ownNames(current()).filter((_, i) => i !== asked.n - 1) });
+    return $('ask').classList.remove('show');
+  }
   const { minutes } = node.dataset;
   $('ask').classList.remove('show');
   if (minutes) begin(asked, Number(minutes));
@@ -547,16 +620,17 @@ pressable($('ask'), '.choice, #ask', { tap(node, event) {
 
 function closeSheets() {
   for (const id of ['ask', 'set']) $(id).classList.remove('show');
+  closeNew();
   closeAll();
 }
 
 function paintSettings(value) {
   const hours = Math.round((value.goal || 0) / 60);
   setText($('goal'), !hours ? say('None') : hours === 1 ? say('1 hour') : say('{} hours', hours));
-  for (const [name, on] of [['sound', value.sound !== false], ['tasks', value.tasks !== false], ['inbox', !!value.inbox]]) {
+  for (const [name, on] of [['sound', value.sound !== false], ['line', value.line !== false], ['tasks', value.tasks !== false], ['inbox', !!value.inbox]]) {
     const node = $('set').querySelector('[data-set="' + name + '"]');
     node.classList.toggle('on', on);
-    node.hidden = name !== 'sound' && !CONFIG.tasks;
+    node.hidden = (name === 'tasks' || name === 'inbox') && (!CONFIG.tasks || value.line === false);
   }
 }
 pressable($('set'), '#less, #higher, [data-set], #set', { tap(node, event) {
