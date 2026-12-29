@@ -55,6 +55,7 @@ PhoneBox keeps the page on screen and its neighbours alive. So:
 - **Who gets the finger** is decided in `shared/swipe.js`. A list that can scroll, or did a moment ago, keeps it, and so does anything with `data-drag`. A page can say that it has the finger (`own.busy`) or take every pull downward (`own.pull`), as Tasks does to refresh. Then it has no Controls above it, except by hotkey.
 - **The way back.** Pages cannot see each other. Once a hotkey was used, the page on screen says so (`dekko-shown`), and the computer keeps it in `dekko-page`. So a second press of the same key can go back, and `dekko-mac page` asks PhoneBox to turn the page only when none of Dekko's is on screen to do it. PhoneBox tells a page nothing more once it is far away, so one that left may not know which came: that it left counts only while it is still the one noted. It also asks the computer only once a second, so quick presses come in together: the page that was on screen at the first one takes them all.
 - **The other half of a tablet** is made the same way: `shared/beside.js` puts Tasks, Music, Agents or Standby in a frame beside Shortcuts, and Tasks beside Music. A phone builds none of these frames.
+- **The island** at the upper edge is `shared/island.js`: it holds the song, and `live.js` and `ticker.js` put the light and the time into it. A tap on the song runs `dekko-play-here`, not `dekko-play`: the helper then knows that this music was set going to stay on the page, and says `false` for `dekko-open-music`, which is what PhoneBox's rule for Music listens to. After ten quiet seconds it forgets that.
 - **Colours** are CSS variables. `theme.js` sets them from a theme's background, foreground and accents and mixes the shades between, so a page names a role (`--card`, `--text-2`) and never a colour.
 - **The wallpaper** is one still picture behind the page, never blurred live. `theme.js` looks at it in 24 by 12 spots and lets as much of it through as leaves every word a contrast of 4.5 to 1, or nine tenths of what the theme itself has if that is less. Cards let a third of it through; what has to cover something uses `--solid`.
 - **PhoneBox's own picture** (`"wallpaper": "phonebox"`) never passes through Dekko. PhoneBox draws it behind the widget, and the page only stops painting its background and lays a veil over the picture. No page is told which picture it is, so the veil is as strong as the worst one needs: `settings.behind` names the darkest and the brightest grey that PhoneBox's 45 % of black leaves. Pages inside a page have no veil of their own. Only the preview in `dekko settings` fetches the picture.
@@ -65,7 +66,9 @@ PhoneBox keeps the page on screen and its neighbours alive. So:
 |---|---|
 | `dekko-running` | Ids of open apps and sites: `["mail", "docs"]` |
 | `dekko-outputs` | `[{ n, name, kind, on }]` |
-| `dekko-locked`, `dekko-music` | `true` or `false`. Two PhoneBox rules turn the page on them |
+| `dekko-locked`, `dekko-open-music` | `true` or `false`. Two PhoneBox rules turn the page on them |
+| `dekko-music`, `dekko-paused` | Whether music plays, and since when it is paused, in ms. `0` while it plays, and for a video |
+| `dekko-here` | When the island was tapped last, in ms. For the helper, not for the pages |
 | `dekko-cover` | The cover as a square JPEG in a data address, below PhoneBox's 64 KB limit |
 | `dekko-tasks` | `{ today: [...], inbox: [...] }`, with Todoist also `projects` to choose from, and `project` if one is shown instead of the inbox |
 | `dekko-tasks-split` | What Today gets of the page, in percent: 28 to 72. Nothing is there until somebody moved the bar |

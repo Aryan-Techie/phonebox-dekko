@@ -67,7 +67,7 @@ Quotes can be your own. The ones in the pictures come from [Ashes](https://ashes
 
 <img src="media/live.webp" width="620" alt="A red light at the upper edge of the phone says that Meet uses the microphone and the camera">
 
-Red at the edge of every page while an app uses your microphone or camera, with its name. A tap mutes the microphone for every app at once, and the mute ends with the call. The light only asks the system who uses them and never opens them.
+Red at the upper edge of every page while an app uses your microphone or camera, with its name. A tap mutes the microphone for every app at once, and the mute ends with the call. The light only asks the system who uses them and never opens them.
 
 ## Tasks
 
@@ -87,7 +87,7 @@ To have the lists read again at once, tap the number beside a title, or pull a l
 
 <img src="media/loop-stopwatch.webp" width="620" alt="The page with the apps has 42m at its upper edge. A tap, and the stopwatch fills the screen: 42 minutes and 5 seconds for Write the wall text. Finish, and the page says 42m kept, with 3h 17m for today and seven bars">
 
-Press *Start* when you sit down to work, and see how much time really goes into it. While it runs, the page has the time and nothing else to look at, and on every other page it hangs small at the upper edge. Start it for nothing at all, for a task of today, or for a name of your own, such as Writing. It pauses while the computer is locked or asleep and goes on when you are back, so no lunch is counted and no night. After that: today's total and the last seven days.
+Press *Start* when you sit down to work, and see how much time really goes into it. While it runs, the page has the time and nothing else to look at, and on every other page it hangs small at the upper edge, beside the song. Start it for nothing at all, for a task of today, or for a name of your own, such as Writing. It pauses while the computer is locked or asleep and goes on when you are back, so no lunch is counted and no night. After that: today's total and the last seven days.
 
 <img src="media/stopwatch.webp" width="620" alt="Before it runs: a big green Start, the names Writing, Study and Client work, the tasks of today, and beside them 2h 35m for today with seven bars">
 
@@ -100,6 +100,14 @@ The times are in a CSV file on your computer, for Numbers or Excel, and nowhere 
 <img src="media/loop-lyrics.webp" width="620" alt="Lyrics follow the song and a tap on a line jumps there">
 
 The cover, a background in its colours, and lyrics in time with the song. Tap a line to play from there, or drag the bar. The page opens by itself when music starts, but not for films.
+
+### On every other page
+
+<img src="media/loop-island.webp" width="620" alt="A small black island hangs at the upper edge of the page with the apps: a cover, and five bars that move. A tap, and the bars lie flat. Another, and they move again. A new song comes, and the island opens to say its name">
+
+While music plays, the song hangs small at the upper edge of every other page: its cover, and bars that move in one of its colours. Tap it to pause and to go on, without leaving the page you are on. Hold it to open Music. A new song says its name for a moment. Paused, it stays for five minutes. The time of the stopwatch and the light for the microphone hang in the same island, each with its own tap.
+
+The bars are drawn. They do not listen: your phone cannot hear the computer, and Dekko does not record it. Films and videos are left out. Rather without it? Switch *Music on every page* off in `dekko settings`.
 
 ## Agents
 

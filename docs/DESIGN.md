@@ -26,7 +26,9 @@ Dekko sits at the edge of your view while you work on something else. That decid
 
 **Two halves.** A tablet lying down is as wide as two phones that stand, and standing up as high as two that lie. So it shows two pages, each in the layout it has on such a phone, and nothing new had to be drawn. It begins at 900 by 620 pixels, either way up, which an iPad mini has in Safari even with its bars; a smaller tablet keeps one page with larger icons. The second page has round corners on the side of the first, and no line between them.
 
-**Edges.** On Android the pages go beside the camera, because black hides it. An iPhone or iPad tells how much its notch, its status bar and the line at the bottom need; everything but the backdrop of Music keeps out of that, and the red light grows by it, so that it hangs from the notch.
+**Edges.** On Android the pages go beside the camera, because black hides it. An iPhone or iPad tells how much its notch, its status bar and the line at the bottom need; everything but the backdrop of Music keeps out of that, and the island grows by it, so that it hangs from the notch.
+
+**The island** is the one thing that lies on every page: .88 rem high at the upper edge, black in every theme, with the song, the time and the microphone in this order. One shape for all three, because three would be a row of badges. Each part is there only while it is true, and has its own tap. Red stays red: the light for the microphone is a red spot in it, and the whole island is red while there is nothing else in it. Tasks, Agents and Stopwatch have their headings up there, so they move down by .52 rem while a song hangs over them. It opens for four seconds to say the name of a new song, but never during a call. On a tablet with two pages it hangs over the left one, or over the upper one when the tablet stands.
 
 ## Type
 
@@ -70,7 +72,7 @@ Accents each keep one meaning: green for go, on and joined; red for overdue, rec
 | Popup | 550 ms | Rises, then opens to its words after 360 ms |
 | Lyrics | 700 ms | Slow on purpose: a line should arrive, not jump |
 
-Only `transform` and `opacity` move on pages. There is no live blur and no mask, because an old phone drops frames on both; far lyrics fade by a fixed opacity per line instead. Three small boxes do change size: the volume line under a finger, a popup as it opens, and the room above a list pulled down.
+Only `transform` and `opacity` move on pages. There is no live blur and no mask, because an old phone drops frames on both; far lyrics fade by a fixed opacity per line instead. The bars of the island move in steps, all five at once, eight times a second and less often once nobody has touched the phone for half a minute. Gliding, they took ten times the power of the rest of the page: what costs is each time the phone draws. On a page nobody sees they stand still. Three small boxes do change size: the volume line under a finger, a popup as it opens, and the room above a list pulled down.
 
 ## Touch
 

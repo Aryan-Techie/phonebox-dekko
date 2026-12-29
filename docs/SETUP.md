@@ -243,7 +243,7 @@ You can start it for nothing at all, for a name of your own, or for a task of to
 **What the phone shows.** As long as a session is open, the phone stays on this page. From other pages PhoneBox goes back to its first one after a while. Two things still come first:
 
 - **At night,** from 00:30 to 07:30, PhoneBox puts its own dim clock over every page. The stopwatch counts on behind it, and a tap shows it. The hours are in PhoneBox's settings.
-- **When music starts,** the phone goes to Music, with the small time on it. If it should not, switch off *Open when music starts* in `dekko settings`.
+- **When music starts,** the phone goes to Music, with the small time on it. Not when you set it going with a tap on the song at the upper edge: then it stays where it is. If it should not, switch off *Open when music starts* in `dekko settings`.
 
 **Where the times are.** In `~/.config/dekko/stopwatch.csv`, on Windows `%APPDATA%\Dekko\stopwatch.csv`, and nowhere else. Only you can read it. Each stretch without a pause is a line: from, to, minutes, name. A stretch over midnight has two. It is a plain CSV file, made for Excel, Numbers and LibreOffice. If Excel puts everything into the first column, as it does in countries that write 1,5 instead of 1.5, use *Data > From Text/CSV*. To take out a wrong line, use a text editor: Excel can write the dates in another way when it saves, and Dekko passes over lines it cannot read. Uninstalling leaves the file where it is.
 
