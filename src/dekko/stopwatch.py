@@ -54,6 +54,8 @@ SOON = 60            # the same while something runs, or after the phone could n
 LATE = .3            # seconds after zero at which it looks, so that zero is there for sure
 HEARD = 30           # seconds after zero in which a sound still makes sense
 LONGEST = 600        # minutes
+WEEKS = 12           # as many the page can show
+ENOUGH = 14          # days with something in them, before anything is said about habits
 
 # seen: the last look, and awake: what the computer's own clock said then. left: since when it is locked or asleep.
 # anyway: the time runs although it is locked, because somebody said so on the phone. choice: what Start begins, a timer of so many
@@ -221,18 +223,18 @@ def _clock(moment):
     return datetime.fromtimestamp(moment).strftime("%Y-%m-%d %H:%M")
 
 
-def _lately(lines, session, today):
-    """(how many days ago, minutes, name) for the last seven days."""
-    for begin, _, minutes, name in [*lines, *(lines_of(session) if session else [])]:
+def _lately(lines, session, today, days=7):
+    """(how many days ago, minutes, name, from, to) for the last days."""
+    for begin, end, minutes, name in [*lines, *(lines_of(session) if session else [])]:
         ago = (today - date.fromisoformat(begin[:10])).days
-        if 0 <= ago < 7:
-            yield ago, minutes, name
+        if 0 <= ago < days:
+            yield ago, minutes, name, begin, end
 
 
 def week(lines, session, today):
     """Minutes of the last seven days, today last. Without the stretch that runs: the phone counts that."""
     days = [0] * 7
-    for ago, minutes, _ in _lately(lines, session, today):
+    for ago, minutes, *_ in _lately(lines, session, today):
         days[6 - ago] += minutes
     return days
 
@@ -240,9 +242,48 @@ def week(lines, session, today):
 def by_name(lines, session, today):
     """Where the time of those days went: [name, minutes], the most first."""
     names = {}
-    for _, minutes, name in _lately(lines, session, today):
+    for _, minutes, name, *_ in _lately(lines, session, today):
         names[name] = names.get(name, 0) + minutes
     return [list(item) for item in sorted(names.items(), key=lambda item: -item[1])[:NAMES]]
+
+
+def numbers(lines, session, today, goal):
+    """What the page draws beyond the seven bars. `goal`: minutes a day, or 0. A name is its place in what `by_name` gives, and
+    one more than the last for all others together.
+    parts: for each of the seven days [[name, minutes], ...]. sessions: the same days, as [from, to, name] in minutes of the day.
+    last: minutes of the seven days before those. weeks: minutes of the last twelve weeks, today last."""
+    order = {name: i for i, (name, _) in enumerate(by_name(lines, session, today))}
+    parts, sessions, weeks, stretches, hours = [{} for _ in range(7)], [[] for _ in range(7)], [0] * WEEKS * 7, [], [0] * 24
+    for ago, minutes, name, begin, end in _lately(lines, session, today, WEEKS * 7):
+        weeks[-1 - ago] += minutes
+        first = int(begin[11:13]) * 60 + int(begin[14:16])
+        for minute in range(first, first + minutes):
+            hours[minute // 60 % 24] += 1
+        if stretches and stretches[-1][0] == begin and begin.endswith("00:00"):      # it went over midnight
+            stretches[-1] = [end, stretches[-1][1] + minutes]
+        else:
+            stretches.append([end, minutes])
+        if ago < 7:
+            place = order.get(name, NAMES)
+            parts[6 - ago][place] = parts[6 - ago].get(place, 0) + minutes
+            sessions[6 - ago].append([first, first + minutes, place])
+    return {
+        "parts": [sorted(map(list, day.items())) for day in parts], "sessions": [sorted(day) for day in sessions],
+        "last": sum(weeks[-14:-7]), "weeks": weeks, "goal": goal, "facts": _facts(weeks, stretches, hours, goal),
+    }
+
+
+def _facts(weeks, stretches, hours, goal):
+    """The most days in a row at the goal, or with anything where there is none, the longest stretch without a pause, and the three
+    hours in which most gets done. None before there are two weeks to say it from."""
+    if sum(bool(day) for day in weeks) < ENOUGH:
+        return None
+    streak = best = 0
+    for day in weeks:
+        streak = streak + 1 if day >= (goal or 1) else 0
+        best = max(best, streak)
+    first = max(range(22), key=lambda hour: sum(hours[hour:hour + 3]))
+    return {"streak": best, "longest": max(minutes for _, minutes in stretches), "hours": [first, first + 3]}
 
 
 # ---- the file with the times
@@ -315,8 +356,8 @@ def read_state():
     return state
 
 
-def value(state, now):
-    """What the phone gets."""
+def value(state, now, goal=0):
+    """What the phone gets. `goal`: minutes a day, or 0."""
     session, last, lines, today = state["session"], state["undo"], saved() + state["unsaved"], date.fromtimestamp(now)
     return {
         "state": "idle" if not session else "running" if session["since"] else {"away": "away", "time": "over"}.get(session["held"], "paused"),
@@ -329,6 +370,7 @@ def value(state, now):
         "day": today.isoformat(),
         "days": week(lines, session, today),
         "names": by_name(lines, session, today),
+        **numbers(lines, session, today, goal),
         "undo": {"name": last["name"], "minutes": last["minutes"], "until": last["until"] * 1000} if last and last["until"] > now else None,
     }
 
@@ -348,7 +390,7 @@ def keep(state, now):
             trouble = f"the times wait: {error!r}"
     write_state(state)
     try:
-        tasks.push(value(state, now), "stopwatch")
+        tasks.push(value(state, now, goal()), "stopwatch")
     except (OSError, ValueError, KeyError, RuntimeError, http.client.HTTPException) as error:      # it runs all the same
         trouble = f"the phone was not told: {error!r}"
     return trouble[:200]
@@ -356,6 +398,14 @@ def keep(state, now):
 
 def settings():
     return json.loads((tasks.HOME / "config.json").read_text(encoding="utf-8"))
+
+
+def goal():
+    """Minutes a day that the user wants to reach. 0 is none."""
+    try:
+        return round((settings().get("stopwatch") or {}).get("goal", 0) * 60)
+    except (OSError, ValueError, TypeError):
+        return 0
 
 
 def name_of(n):

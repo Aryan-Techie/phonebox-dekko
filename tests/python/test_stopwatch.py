@@ -311,6 +311,64 @@ class Days(unittest.TestCase):
         self.assertEqual(len(stopwatch.by_name(many, None, DAY)), 8)
 
 
+def line(day, begin, end, name="", month=12):
+    """A line of the file, on a day of 2026."""
+    minutes = lambda text: int(text[:2]) * 60 + int(text[3:])
+    return [f"2026-{month:02d}-{day:02d} {begin}", f"2026-{month:02d}-{day:02d} {end}", minutes(end) - minutes(begin), name]
+
+
+class Numbers(unittest.TestCase):
+    """What the page draws beyond the seven bars. Today is Monday, 28 December."""
+
+    def of(self, *lines, goal=0, session=None):
+        return stopwatch.numbers(list(lines), session, DAY, goal)
+
+    def test_each_day_in_the_parts_it_went_to(self):
+        lines = [line(28, "09:00", "10:00", "Write"), line(28, "11:00", "11:30", "Study"), line(28, "12:00", "12:30", "Write"), line(27, "09:00", "09:20", "Study")]
+        self.assertEqual(stopwatch.by_name(lines, None, DAY), [["Write", 90], ["Study", 50]])
+        said = self.of(*lines)
+        self.assertEqual((said["parts"][6], said["parts"][5], said["parts"][0]), ([[0, 90], [1, 30]], [[1, 20]], []))
+        self.assertEqual(said["sessions"][6], [[540, 600, 0], [660, 690, 1], [720, 750, 0]])
+
+    def test_more_names_than_there_are_colours(self):
+        lines = [line(28, f"{hour:02d}:00", f"{hour:02d}:{50 - hour}", f"Name {hour}") for hour in range(12)]
+        said = self.of(*lines)
+        self.assertEqual(len(said["parts"][6]), stopwatch.NAMES + 1)
+        self.assertEqual(said["parts"][6][-1], [stopwatch.NAMES, sum(50 - hour for hour in range(stopwatch.NAMES, 12))], "the others together")
+
+    def test_the_seven_days_before(self):
+        self.assertEqual(self.of(line(21, "09:00", "10:00"), line(15, "09:00", "09:30"), line(14, "09:00", "12:00"), line(22, "09:00", "12:00"))["last"], 90)
+
+    def test_twelve_weeks(self):
+        said = self.of(line(28, "09:00", "10:00"), line(6, "09:00", "09:30", month=10), line(5, "09:00", "12:00", month=10))
+        self.assertEqual((len(said["weeks"]), said["weeks"][83], said["weeks"][0], sum(said["weeks"])), (84, 60, 30, 90), "and not a day more")
+
+    def test_a_fact_needs_two_weeks(self):
+        some = [line(day, "09:00", "11:00", "Write") for day in range(15, 28)]
+        self.assertIsNone(self.of(*some)["facts"])
+        self.assertIsNotNone(self.of(*some, line(28, "09:00", "11:00"))["facts"])
+
+    def test_the_facts(self):
+        lines = [line(day, "09:00", "11:00", "Write") for day in range(1, 15)] + [line(16, "14:00", "17:10"), line(17, "09:00", "09:30"), line(18, "10:00", "12:00")]
+        self.assertEqual(self.of(*lines)["facts"], {"streak": 14, "longest": 190, "hours": [9, 12]}, "without a goal every day counts that has something")
+        self.assertEqual(self.of(*lines, goal=150)["facts"]["streak"], 1)
+
+    def test_a_stretch_over_midnight_is_one(self):
+        lines = [line(day, "09:00", "09:10") for day in range(1, 15)] + [["2026-12-20 22:00", "2026-12-21 00:00", 120, "Late"], ["2026-12-21 00:00", "2026-12-21 01:30", 90, "Late"]]
+        self.assertEqual(self.of(*lines)["facts"]["longest"], 210)
+
+    def test_the_session_that_is_open_is_in_it(self):
+        session = ran((stopwatch.start, 0, "Write"), (stopwatch.pause, 1800))["session"]
+        self.assertEqual(self.of(session=session)["sessions"][6], [[840, 870, 0]])
+
+    def test_a_long_history_is_quick_and_small(self):
+        lines = [line(day, f"{hour:02d}:00", f"{hour:02d}:55", f"A name of some length, number {hour}") for day in range(1, 29) for hour in range(24)] * 3
+        began = time.monotonic()
+        said = self.of(*lines)
+        self.assertLess(time.monotonic() - began, 1)
+        self.assertLess(len(json.dumps(said)), 20_000)
+
+
 class History(unittest.TestCase):
     """The file with the times."""
 
