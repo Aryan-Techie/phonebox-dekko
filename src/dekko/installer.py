@@ -67,7 +67,7 @@ def install(recommended=False, untested=False, dry_run=False, say=print):
         return
 
     write_private(SHARE / "config.json", json.dumps(chosen, ensure_ascii=False, indent=1))
-    for file, name in (("tasks.py", "dekko_tasks.py"), ("notes.py", "notes.py"), ("stopwatch.py", "dekko_stopwatch.py")):
+    for file, name in (("tasks.py", "dekko_tasks.py"), ("notes.py", "notes.py"), ("window.py", "dekko_window.py"), ("stopwatch.py", "dekko_stopwatch.py")):
         copy_file(ROOT / "src/dekko" / file, SHARE / "lib" / name)
     items, old = settings.ids(want), state.get("items") or {}
     if changes:

@@ -56,7 +56,7 @@ class Config(unittest.TestCase):
         self.refused({"tasks": {"from": "notes", "notes": "~/"}}, "not everything you have")
         self.refused({"stopwatch": {"names": "Writing"}}, "stopwatch.names must be a list")
         self.refused({"stopwatch": {"names": ["Writing", ""]}}, "stopwatch.names must be a list of names")
-        self.refused({"stopwatch": {"names": [f"Name {i}" for i in range(13)]}}, "stopwatch.names holds at most 12")
+        self.refused({"stopwatch": {"names": [f"Name {i}" for i in range(51)]}}, "stopwatch.names holds at most 50")
         self.refused({"shortcuts": {"grid": [{"name": "A"}]}}, 'shortcuts.grid[0] needs one of "app", "url", "path", "run"')
         self.refused({"shortcuts": {"grid": [{"name": "A", "run": "a", "app": "b"}]}}, "needs one of")
         self.refused({"shortcuts": {"grid": [{"name": "A", "run": "one\ntwo"}]}}, "shortcuts.grid[0].run must be a command in one line")
@@ -85,10 +85,10 @@ class Config(unittest.TestCase):
         extra = {"dekko-away", "dekko-dark", "dekko-microphone"}
         self.assertLessEqual(extra, names())
         self.assertFalse(extra & names(standby={"whenAway": 0, "darkAfter": 0}, live={"show": False}))
-        watch = {f"dekko-stopwatch-{word}" for word in ("start", "pause", "resume", "finish", "undo", "length", "more", "again", "break", "timer", "task", "for-task", "goal", "sound", "tasks", "inbox")}
+        watch = {f"dekko-stopwatch-{word}" for word in ("start", "pause", "resume", "finish", "undo", "length", "more", "again", "break", "timer", "task", "for-task", "goal", "sound", "line", "tasks", "inbox", "name", "named", "for-name", "new", "for-new", "cancel-new", "forget")}
         self.assertFalse(watch & names())
         self.assertEqual({name for name in names(stopwatch={"enabled": True}) if "stopwatch" in name}, watch)
-        self.assertEqual({name for name in names(stopwatch={"enabled": True, "names": ["Writing"]}) if "stopwatch" in name}, watch | {f"dekko-stopwatch-{word}" for word in ("name", "named", "for-name")})
+        self.assertEqual({name for name in names(stopwatch={"enabled": True, "names": ["Writing"]}) if "stopwatch" in name}, watch)
 
     def test_a_page_goes_where_it_belongs(self):
         """To the left of the one it stands before in Dekko, wherever that was moved to since."""

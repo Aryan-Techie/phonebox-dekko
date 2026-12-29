@@ -162,7 +162,7 @@
         },
         "names": {
           "type": "array",
-          "maxItems": 12,
+          "maxItems": 50,
           "items": {
             "$ref": "#/$defs/name"
           },
@@ -197,6 +197,11 @@
           "type": "boolean",
           "default": true,
           "description": "The computer plays a sound when a timer or a break is over."
+        },
+        "line": {
+          "type": "boolean",
+          "default": true,
+          "description": "Your names and tasks on the Stopwatch page, and the question what the time was for. Without it there are only the stopwatch and the timer."
         },
         "tasks": {
           "type": "boolean",

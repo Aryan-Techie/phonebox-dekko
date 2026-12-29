@@ -507,12 +507,13 @@ function drawParts() {
         : { pull: 'Let go once the phone buzzes, or tap the number beside a title. Controls does not open from this page', tap: 'Tap a title or the number beside it. A swipe down opens Controls, as on every page' }[get('tasks.refresh')]))),
     section('Stopwatch',
       flick('stopwatch.enabled', 'Stopwatch page', 'How long you really worked, today and in the last seven days', drawParts),
-      ...on('stopwatch.enabled', list('stopwatch.names', 'Names of your own', 'What you spend your time on, with commas between them, such as Writing, Study. A tap on one starts the stopwatch for it. '
+      ...on('stopwatch.enabled', list('stopwatch.names', 'Names of your own', 'What you spend your time on, with commas between them, such as Writing, Study. A tap on one starts the stopwatch for it. With + New on the phone you add one, too. '
         + (get('tasks.enabled') ? 'The tasks of today stand beside them' : 'Without any there is only Start')),
         list('stopwatch.lengths', 'Lengths of a timer', 'In minutes, up to six, with commas between them. On the page you choose between the stopwatch and a timer', null, (part) => (/^\d+$/.test(part) ? Number(part) : part)),
         field('Goal for a day', el('select', { onchange: (event) => set('stopwatch.goal', Number(event.target.value)) }, ...Array.from({ length: 13 }, (_, i) => el('option', { value: String(i), selected: get('stopwatch.goal') === i }, i ? i + (i > 1 ? ' hours' : ' hour') : 'None'))),
           'The page draws a line there, and a ring says how far today is'),
         flick('stopwatch.sound', 'Sound at the end', 'Your computer plays one when a timer or a break is over'),
+        flick('stopwatch.line', 'Names and tasks on it', 'And the question what the time was for. Off: only the stopwatch and the timer'),
         ...on('tasks.enabled', flick('stopwatch.tasks', 'Tasks of today on it', 'A tap on one starts the time for it'), flick('stopwatch.inbox', 'Tasks of the inbox, too', 'After those of today')))),
     section('Music',
       flick('music.openPage', 'Open when music starts', 'The phone goes to Music by itself'),

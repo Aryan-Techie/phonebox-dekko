@@ -692,6 +692,22 @@ class Service(unittest.TestCase):
             self.assertIn(stopwatch.is_dark(), (True, False))
 
 
+WINDOW = '''"""In place of the real one: types what is in the file `types`, once it is there."""
+import os, time
+from pathlib import Path
+HOME = Path(os.environ["DEKKO_HOME"])
+def words(*_): return None if (HOME / "no window").exists() else ["x"]
+def ask(text, seconds, goes_on):
+    (HOME / "window").write_text(text)
+    while goes_on():
+        if (HOME / "types").exists():
+            typed = (HOME / "types").read_text(encoding="utf-8"); (HOME / "types").unlink(); return typed
+        time.sleep(.03)
+    (HOME / "window").unlink()
+    return ""
+'''
+
+
 class Taps(unittest.TestCase):
     """The program itself, as the phone starts it."""
 
@@ -705,6 +721,7 @@ class Taps(unittest.TestCase):
         (self.home / "lib").mkdir()
         for file, name in (("tasks.py", "dekko_tasks.py"), ("notes.py", "notes.py"), ("stopwatch.py", "dekko_stopwatch.py")):      # as the installer names them
             shutil.copy(ROOT / "src/dekko" / file, self.home / "lib" / name)
+        (self.home / "lib/dekko_window.py").write_text(WINDOW, encoding="utf-8")
         if sys.platform != "darwin":      # there it says whether the computer is locked. On a Mac the program knows that by itself
             shutil.copytree(ROOT / "helper/dekko_helper", self.home / "lib/dekko_helper", ignore=shutil.ignore_patterns("__pycache__"))
         self.env = {**os.environ, "HOME": str(self.home), "APPDATA": str(self.home), "LOCALAPPDATA": str(self.home), "DEKKO_HOME": str(self.home)}
@@ -815,6 +832,125 @@ class Taps(unittest.TestCase):
         self.tap("for-name", "1")
         self.assertEqual(file.read_text(encoding="utf-8"), before, "nothing in it is touched")
 
+    # ---- a new name, typed on the computer
+
+    def said(self, true, what, seconds=8):
+        """Until the phone has heard something this is true of."""
+        end = time.monotonic() + seconds
+        while time.monotonic() < end:
+            value = self.box.pushed["dekko-stopwatch"]["data"]
+            if true(value):
+                return value
+            time.sleep(.03)
+        self.fail(f"never: {what}")
+
+    def types(self, text):
+        end = time.monotonic() + 8
+        while not (self.home / "window").exists():
+            self.assertLess(time.monotonic(), end, "no window")
+            time.sleep(.03)
+        part = self.home / "types.part"
+        part.write_text(text, encoding="utf-8")
+        part.rename(self.home / "types")
+
+    def names(self):
+        return json.loads((self.home / "config.json").read_text(encoding="utf-8"))["stopwatch"]["names"]
+
+    def test_a_new_name_starts_and_stays(self):
+        value = self.tap("new", "25")
+        self.assertEqual((value["state"], value["asking"]["why"], value["own"]), ("idle", "", ["Writing", "\u00c9tude \U0001f3b9"]))
+        self.assertLess(abs(value["asking"]["at"] - time.time() * 1000), 20_000)
+        self.types("Learn guitar")
+        value = self.said(lambda value: value["state"] == "running", "it runs")
+        self.assertEqual((value["name"], value["length"], value["asking"], value["own"][-1], value["times"]), ("Learn guitar", 25 * 60_000, None, "Learn guitar", [["Learn guitar", 25]]))
+        self.assertEqual(self.names()[-1], "Learn guitar")
+        self.assertEqual(self.tap("named", "3000")["name"], "Learn guitar", "and has a number like the others")
+
+    def test_the_same_name_is_there_once(self):
+        self.tap("new", "0")
+        self.types("writing")
+        value = self.said(lambda value: value["state"] == "running", "it runs")
+        self.assertEqual((value["name"], value["length"], len(value["own"])), ("Writing", 0, 2), "as it was written the first time")
+
+    def test_a_new_name_for_what_runs(self):
+        self.tap("timer", "45")
+        self.began(600)
+        self.tap("for-new")
+        self.types("Learn guitar")
+        value = self.said(lambda value: value["name"], "the name")
+        self.assertEqual((value["state"], value["name"], value["length"], value["own"][-1]), ("running", "Learn guitar", 45 * 60_000, "Learn guitar"))
+
+    def test_a_new_name_for_what_was_finished(self):
+        """However long somebody types: it was asked in time."""
+        self.tap("timer", "45")
+        self.began(600)
+        self.tap("finish")
+        self.tap("for-new")
+        file = self.home / "state/stopwatch.json"
+        state = json.loads(file.read_text(encoding="utf-8"))
+        state["undo"]["until"] -= stopwatch.UNDO + 20
+        state["asking"]["now"] -= stopwatch.UNDO + 20
+        file.write_text(json.dumps(state), encoding="utf-8")
+        self.types("Learn guitar")
+        self.said(lambda value: value["asking"] is None, "answered")
+        self.assertIn(",Learn guitar", (self.private / "stopwatch.csv").read_text(encoding="utf-8"))
+
+    def test_a_new_name_comes_too_late(self):
+        """What it was for is gone, and something else runs: that one is left alone."""
+        self.tap("timer", "45")
+        self.began(600)
+        self.tap("for-new")
+        self.tap("finish")
+        self.tap("named", "1025")
+        self.types("Learn guitar")
+        value = self.said(lambda value: value["asking"] is None, "answered")
+        self.assertEqual((value["name"], value["own"][-1]), ("Writing", "Learn guitar"))
+
+    def test_escape_and_the_phone_takes_it_back(self):
+        self.tap("new", "25")
+        self.types("")
+        value = self.said(lambda value: value["asking"] is None, "answered")
+        self.assertEqual((value["state"], len(value["own"])), ("idle", 2))
+        (self.home / "window").unlink()
+        self.tap("new", "25")
+        end = time.monotonic() + 8
+        while not (self.home / "window").exists() and time.monotonic() < end:
+            time.sleep(.03)
+        self.assertIsNone(self.tap("cancel-new")["asking"])
+        while (self.home / "window").exists() and time.monotonic() < end:
+            time.sleep(.03)
+        self.assertFalse((self.home / "window").exists(), "the window has gone")
+
+    def test_two_taps_open_one_window(self):
+        first = self.tap("new", "25")["asking"]["at"]
+        self.assertEqual(self.tap("new", "25")["asking"]["at"], first)
+        self.types("Learn guitar")
+        self.said(lambda value: value["state"] == "running", "it runs")
+        self.assertEqual(self.names().count("Learn guitar"), 1)
+
+    def test_nothing_to_ask_with(self):
+        (self.home / "no window").touch()
+        self.assertEqual(self.tap("new", "25")["asking"]["why"], "nowhere")
+        self.assertIsNone(self.tap("cancel-new")["asking"])
+
+    def test_a_window_nobody_closed_is_forgotten(self):
+        file = self.home / "state/stopwatch.json"
+        self.tap("sync")
+        state = json.loads(file.read_text(encoding="utf-8"))
+        file.write_text(json.dumps({**state, "asking": {"at": time.time() * 1000 - 200_000, "now": time.time() - 200, "why": "", "minutes": 0, "of": None}}), encoding="utf-8")
+        self.assertIsNone(self.tap("sync")["asking"])
+        self.assertEqual(self.tap("new", "25")["asking"]["why"], "", "and a new one opens")
+        self.tap("cancel-new")
+
+    def test_a_name_is_removed(self):
+        self.tap("named", "2025")
+        self.began(600)
+        self.tap("finish")
+        value = self.tap("forget", "2")
+        self.assertEqual((value["own"], value["names"]), (["Writing"], [["\u00c9tude \U0001f3b9", 10]]), "its hours stay")
+        self.assertEqual(self.tap("forget", "9")["own"], ["Writing"])
+        self.assertEqual(self.names(), ["Writing"])
+
     def test_settings_from_the_phone(self):
         """They go into both files: the one `dekko settings` shows, and the one that is installed."""
         self.private.mkdir(parents=True, exist_ok=True)
@@ -822,11 +958,11 @@ class Taps(unittest.TestCase):
         own.write_text(json.dumps({"$schema": "x", "shortcuts": {"grid": []}, "stopwatch": {"enabled": True, "names": ["Étude 🎹"]}}, indent=2, ensure_ascii=False), encoding="utf-8")
         value = self.tap("goal", "6")
         self.assertEqual((value["goal"], value["sound"], value["tasks"], value["inbox"]), (360, True, True, False))
-        for word, key in (("sound", "sound"), ("tasks", "tasks")):
+        for word, key in (("sound", "sound"), ("tasks", "tasks"), ("line", "line")):
             self.assertIs(self.tap(word, "0")[key], False)
         self.assertIs(self.tap("inbox", "1")["inbox"], True)
         for file in (own, self.home / "config.json"):
-            self.assertEqual({key: value for key, value in json.loads(file.read_text(encoding="utf-8"))["stopwatch"].items() if key not in ("enabled", "names")}, {"goal": 6, "sound": False, "tasks": False, "inbox": True})
+            self.assertEqual({key: value for key, value in json.loads(file.read_text(encoding="utf-8"))["stopwatch"].items() if key not in ("enabled", "names")}, {"goal": 6, "sound": False, "tasks": False, "line": False, "inbox": True})
         self.assertEqual(list(json.loads(own.read_text(encoding="utf-8"))), ["$schema", "shortcuts", "stopwatch"], "all else as it was, and in its order")
         self.assertIn('  "stopwatch": {', own.read_text(encoding="utf-8"), "still a file for people")
 
@@ -863,7 +999,7 @@ class Taps(unittest.TestCase):
         self.assertEqual(self.tap("sync")["state"], "running")
 
     def test_words_it_does_not_know(self):
-        for words in ([], ["start"], ["start", "x"], ["name", "0"], ["delete"], ["start", "1", "2"], ["length"], ["length", "601"], ["more", "5"], ["timer", "0"], ["timer", "601"], ["task", "999"], ["task", "5601"], ["named", "0"], ["for-task"], ["goal", "25"], ["sound", "2"]):
+        for words in ([], ["start"], ["start", "x"], ["name", "0"], ["delete"], ["start", "1", "2"], ["length"], ["length", "601"], ["more", "5"], ["timer", "0"], ["timer", "601"], ["task", "999"], ["task", "5601"], ["named", "0"], ["for-task"], ["goal", "25"], ["sound", "2"], ["new"], ["new", "601"], ["for-new", "1"], ["forget", "0"], ["line", "2"]):
             self.assertNotEqual(self.start(*words).returncode, 0, words)
 
 

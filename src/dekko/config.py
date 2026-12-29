@@ -12,7 +12,7 @@ from .pages import themes
 CONFIG_FILE = CONFIG_DIR / "config.json"
 ICONS_DIR = CONFIG_DIR / "icons"
 
-GRID_MAX, DOCK_MAX, MORE_MAX, TIMED_MAX = 12, 6, 4, 12
+GRID_MAX, DOCK_MAX, MORE_MAX, TIMED_MAX = 12, 6, 4, 50
 TILE_COLOURS = ["#5e5ce6", "#3634a3"]
 BESIDE = ("auto", "tasks", "music", "agents", "clock", "none")      # what a tablet shows next to the shortcuts
 THEME_COLOURS = ("background", "foreground", "accent", "red", "orange", "yellow", "green", "cyan", "purple")
@@ -37,7 +37,7 @@ DEFAULTS = {
     "wallpaper": False,
     "browsers": ["Google Chrome"],
     "shortcuts": {"grid": [], "dock": [], "more": []},
-    "stopwatch": {"enabled": False, "names": [], "lengths": [15, 25, 45, 60, 90], "goal": 0, "sound": True, "tasks": True, "inbox": False},
+    "stopwatch": {"enabled": False, "names": [], "lengths": [15, 25, 45, 60, 90], "goal": 0, "sound": True, "line": True, "tasks": True, "inbox": False},
     "tasks": {"enabled": False, "from": "todoist", "notes": None, "lists": [], "refresh": "pull"},
     "agents": {"enabled": False, "show": "both", "count": "used", "branch": "auto", "clear": 0, "hide": []},
     "meetings": {"enabled": False, "calendars": [], "minutesBefore": 2, "links": []},

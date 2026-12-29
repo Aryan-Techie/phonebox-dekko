@@ -83,9 +83,9 @@ test('the stopwatch has a page, and names of your own to start it for', async ()
   await names.press('Enter');
   await page.locator('#line .chip', { hasText: 'Client work' }).waitFor();
   assert.deepEqual(await page.locator('#line .chip').allInnerTexts(), ['Writing', 'Client work']);
-  await names.fill('a,b,c,d,e,f,g,h,i,j,k,l,m');
+  await names.fill(Array.from({ length: 51 }, (_, i) => 'n' + i).join());
   await names.press('Enter');
-  await tab.locator('#status.wrong', { hasText: 'stopwatch.names holds at most 12' }).waitFor();
+  await tab.locator('#status.wrong', { hasText: 'stopwatch.names holds at most 50' }).waitFor();
   await names.fill('Writing');
   await names.press('Enter');
   await page.locator('#line .chip', { hasText: 'Client work' }).waitFor({ state: 'detached' });

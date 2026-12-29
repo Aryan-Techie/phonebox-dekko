@@ -6,18 +6,21 @@
   task X      begins for a task of the Tasks page, named X for one of the user's own names (config.json, stopwatch.names).
               X is its number times 1000, and the minutes: 5045 is task 5 for 45 minutes, 5000 is a stopwatch for it
   for-task N  says what it is for: what runs, what is at zero, or what was finished a moment ago. for-name N, too. 0 is nothing
+  new M       opens a small window on the computer that asks for a new name, and then begins M minutes for it, or with 0 a stopwatch
+  for-new     asks for one, too, and it is for what runs, what is at zero, or what was finished a moment ago
+  cancel-new  closes that window      forget N    takes the Nth of the user's own names away. Its times stay
   start N     begins what is chosen, with task N, or with 0 for no task      name N      the same with a name
   length N    chooses it: a timer of N minutes, or with 0 a stopwatch
   pause       resume      finish      undo: takes the last finish back
   more        five minutes more for the timer
   again       finishes, and begins the same once more      break: finishes, and counts five minutes that are written nowhere
   toggle      begins, pauses or goes on, for a key on the keyboard
-  goal N      sound 0 or 1      tasks 0 or 1      inbox 0 or 1: settings, changed on the phone
+  goal N      sound, line, tasks and inbox 0 or 1: settings, changed on the phone
   sync        sends the phone what is known, once
 
 The phone sends only numbers, and counts by itself from the moment it is told. What runs is in state/stopwatch.json. What
 is finished is in stopwatch.csv beside config.json, for everybody to read, and nowhere else.
-The installer copies this file next to dekko_tasks.py, so it uses nothing but that and Python itself.
+The installer copies this file next to dekko_tasks.py and dekko_window.py, so it uses nothing but those and Python itself.
 """
 import csv
 import http.client
@@ -35,9 +38,10 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 
 if __package__:
-    from . import tasks
+    from . import tasks, window
 else:
     import dekko_tasks as tasks
+    import dekko_window as window
 
 STATE = tasks.HOME / "state" / "stopwatch.json"
 HISTORY = tasks.TOKEN_FILE.with_name("stopwatch.csv")
@@ -61,13 +65,16 @@ LONGEST = 600        # minutes
 WEEKS = 12           # as many the page shows in one of its views,
 YEAR = 53 * 7        # and as many days in another
 TIMES = 60           # as many names keep the length they had last
+OWN = 50             # as many names the user can have (config.py)
+WAIT = 120           # seconds the window waits for a new one
 ENOUGH = 14          # days with something in them, before anything is said about habits
 
 # seen: the last look, and awake: what the computer's own clock said then. left: since when it is locked or asleep.
 # anyway: the time runs although it is locked, because somebody said so on the phone. choice: what Start begins, a timer of so many
 # minutes or, with 0, a stopwatch. timed: the last length that was chosen. rest: when the break is over. custom: the last length that is
-# not among those in the settings. times: [name, the length it had last], the newest first
-BLANK = {"session": None, "undo": None, "unsaved": [], "seen": None, "awake": None, "left": None, "anyway": False, "choice": 0, "timed": 0, "rest": None, "custom": 0, "times": []}
+# not among those in the settings. times: [name, the length it had last], the newest first. asking: a window is open for a new name:
+# {at: in ms, now: in seconds, why: it is not, "locked" or "nowhere", minutes: what begins then, or None, of: for which session it is}
+BLANK = {"session": None, "undo": None, "unsaved": [], "seen": None, "awake": None, "left": None, "anyway": False, "choice": 0, "timed": 0, "rest": None, "custom": 0, "times": [], "asking": None}
 # held: why it does not run, "finger", "away" or "time": a timer at zero. length: seconds until then, 0 for a stopwatch, and asked: what it was at first
 SESSION = {"name": "", "stretches": [], "since": None, "held": None, "length": 0, "asked": 0, "task": 0}      # task: its number on the Tasks page, 0 for none
 
@@ -419,6 +426,7 @@ def value(state, now, goal=0, chosen={}):
         "timed": state["timed"],
         "custom": state["custom"],
         "times": state["times"],
+        "own": chosen.get("names") or [], "line": chosen.get("line", True), "asking": {key: state["asking"][key] for key in ("at", "why")} if _waits(state, now) else None,
         "sound": chosen.get("sound", True), "tasks": chosen.get("tasks", True), "inbox": chosen.get("inbox", False),
         "rest": state["rest"] * 1000 if state["rest"] else None,
         "day": today.isoformat(),
@@ -427,6 +435,11 @@ def value(state, now, goal=0, chosen={}):
         **numbers(lines, session, today, goal),
         "undo": {"name": last["name"], "minutes": last["minutes"], "until": last["until"] * 1000} if last and last["until"] > now else None,
     }
+
+
+def _waits(state, now):
+    """Whether the window for a new name is open. One that was never closed, because the computer went off, is not."""
+    return bool(state["asking"]) and 0 <= now - state["asking"]["now"] < WAIT + 10
 
 
 def write_state(state):
@@ -488,6 +501,15 @@ def name_of(n):
     return names[n - 1] if 0 < n <= len(names) else ""
 
 
+def add_name(text):
+    """Puts a new one among the user's own names. Gives it back as it is there: one that differs only in capitals is no new one."""
+    names = chosen().get("names") or []
+    known = next((name for name in names if name.casefold() == text.casefold()), None)
+    if known is None and len(names) < OWN:
+        choose_setting("names", [*names, text])
+    return known or text
+
+
 def title_of(n):
     """The title of a task on the Tasks page. The phone knows it too, but it sends only the number."""
     try:
@@ -503,14 +525,36 @@ def _called(word, n):
     return "" if not n else title_of(n) if word == "for-task" else name_of(n)
 
 
-def act(word, n=0):
+def _begun(session):
+    """When a session began: it tells two apart."""
+    return session and (session["stretches"][0][0] if session["stretches"] else session["since"])
+
+
+def _from_file(state, now):
+    """With the last finished lines out of the file again, so that they can be changed. None if they are not the last ones there any more."""
+    last = state["undo"]
+    if last and now <= last["until"] and last["lines"] and not state["unsaved"]:
+        try:
+            gone = unsave(last["lines"])
+        except OSError:
+            gone = False
+        if not gone:
+            return tasks.log("undo: the file with the times was changed, or somebody has it open")
+        state = {**state, "unsaved": last["lines"]}
+    return state
+
+
+def act(word, n=0, text=""):
     STATE.parent.mkdir(parents=True, exist_ok=True)
     with tasks.wait_for_turn("stopwatch"):      # two quick taps stay in order
-        _act(word, n, int(time.time()))
+        _act(word, n, int(time.time()), text)
 
 
-def _act(word, n, now):
-    state, key = read_state(), word == "toggle"
+def _act(word, n, now, text):
+    state, key, opens = read_state(), word == "toggle", False
+    asked = state["asking"]
+    if word == "typed" and (not asked or asked["at"] != n):      # it was taken back on the phone
+        return
     ran = bool(state["session"] and state["session"]["since"])      # so the phone shows it
     state = ring(asleep(state, now, awake()), now)
     if state["left"]:      # faster than the next look
@@ -522,19 +566,30 @@ def _act(word, n, now):
     elif word in ("start", "name", "timer", "task", "named"):
         number, minutes = (n, None) if word in ("start", "name") else (0, n) if word == "timer" else divmod(n, 1000)
         by_task = word in ("start", "task")
-        state = {**start(state, (title_of(number) if by_task else name_of(number)) if number else "", now, minutes, number if by_task else 0), "anyway": is_locked()}
-        if minutes and minutes not in (chosen().get("lengths") or [15, 25, 45, 60, 90]):
-            state["custom"] = minutes
+        state = _start(state, now, (title_of(number) if by_task else name_of(number)) if number else "", minutes, number if by_task else 0)
+    elif word in ("new", "for-new"):
+        if not _waits(state, now):
+            why = "locked" if is_locked() else "" if window.words("", WAIT) else "nowhere"
+            opens, last = not why, state["session"] or (state["undo"] or {}).get("session")
+            state["asking"] = {"at": time.time_ns() // 1_000_000, "now": now, "why": why, "minutes": n if word == "new" else None, "of": _begun(last) if word == "for-new" else None}
+    elif word == "cancel-new":
+        state["asking"] = None
+    elif word == "typed":
+        state["asking"], name = None, add_name(text) if text else ""
+        if name and asked["minutes"] is not None:
+            state = _start(state, now, name, asked["minutes"])
+        elif name and state["session"] and _begun(state["session"]) == asked["of"]:
+            state = call(state, now, name)
+        elif name and not state["session"] and state["undo"] and _begun(state["undo"]["session"]) == asked["of"]:
+            then = min(now, max(asked["now"], state["undo"]["until"] - UNDO))      # it was asked in time, however long somebody types
+            changed = _from_file(state, then)
+            state = call(changed, then, name) if changed else state
+    elif word == "forget":
+        choose_setting("names", [name for i, name in enumerate(chosen().get("names") or [], 1) if i != n])
     elif word == "undo" or word in ("for-task", "for-name") and not state["session"]:
-        last = state["undo"]
-        if last and now <= last["until"] and last["lines"] and not state["unsaved"]:
-            try:
-                gone = unsave(last["lines"])
-            except OSError:
-                gone = False
-            if not gone:
-                return tasks.log("undo: the file with the times was changed, or somebody has it open")
-            state = {**state, "unsaved": last["lines"]}
+        state = _from_file(state, now)
+        if state is None:
+            return
         state = undo(state, now) if word == "undo" else call(state, now, _called(word, n), n if word == "for-task" else 0)
     elif word in ("for-task", "for-name"):
         state = call(state, now, _called(word, n), n if word == "for-task" else 0)
@@ -547,6 +602,22 @@ def _act(word, n, now):
         tasks.log(trouble)
     if key:
         print("The stopwatch runs" if state["session"]["since"] else "The stopwatch is paused")
+    if opens:      # on its own: PhoneBox waits for this program, and nobody types that fast
+        subprocess.Popen([sys.executable, __file__, "window", str(state["asking"]["at"])], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True,
+                         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+
+
+def _start(state, now, name, minutes, task=0):
+    state = {**start(state, name, now, minutes, task), "anyway": is_locked()}
+    if minutes and minutes not in (chosen().get("lengths") or [15, 25, 45, 60, 90]):
+        state["custom"] = minutes
+    return state
+
+
+def ask_for_name(at):
+    """The window, until somebody typed a name, closed it, or took it back on the phone."""
+    waits = lambda: (read_state()["asking"] or {}).get("at") == at
+    act("typed", at, window.ask("What do you want to spend your time on?", WAIT, waits))
 
 
 # ---- the service
@@ -684,8 +755,9 @@ def watch():
         time.sleep(until_next_look(time.time()))
 
 
-SETTINGS = ("goal", "sound", "tasks", "inbox")
-NUMBERS = {"start": range(10 ** 9), "name": range(1, 100), "timer": range(1, LONGEST + 1), "length": range(LONGEST + 1), "for-task": range(10 ** 9), "for-name": range(100), "goal": range(25), "sound": range(2), "tasks": range(2), "inbox": range(2)}
+SETTINGS = ("goal", "sound", "line", "tasks", "inbox")
+NUMBERS = {"start": range(10 ** 9), "name": range(1, 100), "timer": range(1, LONGEST + 1), "length": range(LONGEST + 1), "for-task": range(10 ** 9), "for-name": range(100), "goal": range(25), "sound": range(2), "line": range(2), "tasks": range(2), "inbox": range(2),
+           "new": range(LONGEST + 1), "forget": range(1, 1000)}
 
 
 def is_said(word, n):
@@ -700,9 +772,11 @@ def main(words):
         act(words[0], int(words[1]))
     elif words == ["watch"]:
         watch()
+    elif len(words) == 2 and words[0] == "window" and words[1].isdigit():
+        ask_for_name(int(words[1]))
     elif words == ["toggle"] and not chosen().get("enabled"):
         sys.exit("The stopwatch is off. Turn it on in dekko settings.")
-    elif len(words) == 1 and re.fullmatch("pause|resume|finish|undo|more|again|break|toggle|sync", words[0]):
+    elif len(words) == 1 and re.fullmatch("pause|resume|finish|undo|more|again|break|toggle|sync|for-new|cancel-new", words[0]):
         act(words[0])
     else:
         sys.exit(__doc__)
