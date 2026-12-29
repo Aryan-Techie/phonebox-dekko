@@ -75,6 +75,8 @@
   "Microphone is live": "麦克风开着",
   "Tap to speak": "点一下说话",
   "Tap to mute": "点一下静音",
+  "Tap anywhere to speak": "点任意位置说话",
+  "Tap anywhere to mute": "点任意位置静音",
   "On|camera": "开启",
   "Live": "使用中",
   "Starts in {} min": "{} 分钟后开始",

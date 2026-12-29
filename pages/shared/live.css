@@ -20,3 +20,27 @@
 #island.open-live #live .long b { display: block; font-size: .39rem; line-height: 1.2; }
 #live small { display: block; font-size: .31rem; font-weight: 500; line-height: 1.25; opacity: .85; }
 #live small:empty { display: none; }
+
+/* the microphone on the whole screen. It comes from the island and goes where the finger throws it */
+#call { position: fixed; left: 0; right: 0; top: 0; bottom: 0; z-index: 85; background: #d70015; color: #fff; touch-action: pan-x; visibility: hidden; transform: translateY(-100%); transition: transform .35s var(--glide), background-color .2s, visibility 0s .35s; }
+#call.show { visibility: visible; transform: none; transition-delay: 0s; }
+#call.drag { transition: none; }
+#call.muted { background: #000; }
+#call > div { height: 100%; display: flex; flex-direction: column; padding: calc(var(--top) + .5rem) calc(var(--right) + .7rem) calc(var(--bottom) + .5rem) calc(var(--left) + .7rem); }
+#call p { font-size: .46rem; font-weight: 600; }
+#call .top { flex: none; display: flex; align-items: center; }
+#call .top .glyph { flex: none; margin-right: .2rem; font-size: .54rem; }
+#call .top .clip { flex: 1; margin-right: .4rem; }
+#call .large { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
+#call .large .glyph { flex: none; margin-right: .7rem; font-size: 4.7rem; stroke-width: 1.7; }
+#call h1 { font-size: 3.2rem; font-weight: 800; line-height: 1; letter-spacing: -.05em; white-space: nowrap; }
+#call .large p { margin-top: .2rem; font-size: .62rem; opacity: .85; }
+#call .hint { flex: none; min-height: .6rem; text-align: center; opacity: .75; }
+#call.muted p, #call.muted .glyph { color: #98989f; opacity: 1; }
+@media (orientation: portrait) {
+  #call .large { flex-direction: column; text-align: center; }
+  #call .large .glyph { margin: 0 0 .4rem; font-size: 6.4rem; }
+}
+.split #call .large .glyph { font-size: 7.6rem; }      /* there a rem is half as much of the screen */
+.split #call h1 { font-size: 5.2rem; }
+.split #call .large p { font-size: 1rem; }
