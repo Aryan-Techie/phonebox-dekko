@@ -2,7 +2,8 @@
   "1.28.0": [
     { "after": "Your own things to spend time on, without Todoist", "picture": "loop-names.webp", "alt": "Below Start stands New, and beside it: What do you spend your time on? A tap, and the phone says: Type it on your computer. A moment later 0:01 runs for Learn guitar, and after Finish the name stands below Start" },
     { "after": "Your own things to spend time on, without Todoist", "picture": "new-name-mac.webp", "alt": "The small window on a Mac: What do you want to spend your time on? In the field stands Learn guitar, below it are Cancel and Start" },
-    { "after": "Or none of it", "picture": "stopwatch-settings.webp", "alt": "A small sheet: Daily goal 4 hours, and switches for Sound when time is up, Names and tasks, Tasks of today, and Tasks of the inbox, too" }
+    { "after": "Or none of it", "picture": "stopwatch-settings.webp", "alt": "A small sheet: Daily goal 4 hours, and switches for Sound when time is up, Names and tasks, Tasks of today, and Tasks of the inbox, too" },
+    { "after": "A swipe could stop half way", "bug": true }
   ],
   "1.27.0": [
     { "after": "The timer is one tap now", "picture": "loop-timer.webp", "alt": "Timer shows six tiles. A tap on 25, and huge digits count down over a line that fills. A tap at the top says what it is for. On the page with the apps the island says what is left, and at zero it opens in green" },

@@ -4,6 +4,7 @@
 
 - **Your own things to spend time on, without Todoist.** Tap *+ New* on the Stopwatch page, and a small window opens on your computer. Type *Learn guitar*, press Enter, and the time for it runs. The name stays on the phone from then on. Hold it there for another time, or to remove it; its hours stay in your week. Up to fifty names
 - **Or none of it.** Behind the three dots, *Names and tasks* switches off the names, the tasks and the question what the time was for. Then there are only the stopwatch and the timer
+- **A swipe could stop half way** and leave the page hanging there, when what lay under the finger changed in that moment. Now the page follows the finger to the end
 
 ## 1.27.0 (2026-12-30)
 
