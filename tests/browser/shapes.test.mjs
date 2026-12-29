@@ -88,9 +88,9 @@ async function callFits({ tab, frame }, edges) {
 /** The timer before it runs, your week with a long day in it, and the twelve weeks. */
 async function furtherFits({ tab, frame }, edges) {
   const names = Array.from({ length: 8 }, (_, i) => [NAME + ' ' + i, 700 - i]), parts = [0, 1, 2, 3, 4, 5, 6, 7, 8].map((name) => [name, 120]);
-  await tab.evaluate((now) => { const { mac } = window.demo; Object.assign(mac.watch, now); mac.tellWatch(); }, { state: 'idle', since: 0, before: 0, choice: 600, days: [0, 5, 1080, 600, 1440, 60, 1080], names, parts: [[], [[0, 5]], parts, [[0, 600]], [[1, 1440]], [[2, 60]], parts], goal: 630, last: 9999,
-    facts: { streak: 84, longest: 1439, hours: [21, 24] } });
-  const looks = [['the timer', '#lengths', null], ['your week', '#seven', '#week'], ['a day', '#one', '#large .day:nth-child(3)'], ['twelve weeks', '#twelve', '#large h1']];
+  await tab.evaluate((now) => { const { mac } = window.demo; Object.assign(mac.watch, now); mac.tellWatch(); }, { state: 'idle', since: 0, before: 0, choice: 600, days: [0, 5, 1080, 600, 1440, 60, 1080], names, parts: [[], [[0, 5]], parts, [[0, 600]], [[1, 1440]], [[2, 60]], parts], goal: 630, last: 9999, custom: 599, times: [[NAME, 600]], task: 0,
+    facts: { streak: 84, longest: 1439, hours: [21, 24] }, yearFacts: { streak: 365, longest: 1439, hours: [21, 24] }, year: Array.from({ length: 371 }, (_, i) => i * 4) });
+  const looks = [['the timer', '#tiles', null], ['your week', '#seven', '#week'], ['a day', '#one', '#large .day:nth-child(3)'], ['twelve weeks', '#twelve', '#views [data-view="2"]'], ['the year', '#year', '#views [data-view="3"]'], ['the settings', '#set.show', '#stats .dots']];
   for (const [what, there, press] of looks) {
     await tab.waitForTimeout(650);      // it takes no second tap right after a change
     if (press) await frame.locator(press).tap();
