@@ -88,6 +88,18 @@ describe('The stopwatch', { concurrency: 3 }, () => {
     assert.equal(await text(page, '#what'), 'Reply to Maya about the workshop', 'taking the end back keeps it');
   }));
 
+  it('asks by what the computer says, not by its own clock', at(async (deck, page) => {
+    await deck.press(page, '#start');
+    await reads(page, /^0:0\d$/);
+    await until(async () => (await deck.state('mac.watch.state')) === 'running', 'the computer knows');
+    await deck.tab.evaluate((ms) => { window.demo.mac.watch.since -= ms; }, 5 * MINUTE);      // and has not said it
+    await calm(deck);
+    await deck.press(page, '#finish');
+    await until(async () => /5m kept\s+What was it for\?/.test(await text(page, '#kept')), 'it asks');
+    await deck.wait(8500);
+    assert.equal(await page.locator('#kept').isVisible(), true, 'and gives time to answer');
+  }));
+
   it('a hold on a name means another time', at(async (deck, page) => {
     await pick(deck, page, '#line .chip[data-for="task:2"]', 650);
     await until(() => page.locator('#ask.show').count(), 'the lengths');

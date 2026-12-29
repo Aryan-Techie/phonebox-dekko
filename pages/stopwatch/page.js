@@ -298,6 +298,10 @@ function paint() {
     setText($('kept').querySelector('p'), !last.minutes ? say('Not kept') : last.name ? plain(last.name) : ended.asks ? say('What was it for?') : '');
   }
   const asks = !!last && last.minutes > 0 && !last.name && ended.asks;
+  if (asks && !ended.longer) {
+    Object.assign(ended, { longer: true, until: performance.now() + ASKS });
+    setTimeout(refresh, ASKS + 50);
+  }
   $('begin').classList.toggle('asks', asks);
   paintNames($('kept').querySelector('.names'), asks ? reasons(value) : []);
   if (value.state === 'over') return paintOver(value);
@@ -396,9 +400,8 @@ const TAPS = {
   start() { begin(null, 0); },
   finish() {
     const before = current(), kept = elapsed(before) >= MINUTE;
-    const asks = kept && !before.name && reasons(before).length > 0;
-    ended = { before, until: performance.now() + (asks ? ASKS : KEPT), asks };
-    setTimeout(refresh, (asks ? ASKS : KEPT) + 50);
+    ended = { before, until: performance.now() + KEPT, asks: !before.name && reasons(before).length > 0 };
+    setTimeout(refresh, KEPT + 50);
     change('finish', undefined, Object.assign({ state: 'idle', name: '', task: 0, since: 0, before: 0, length: 0, undo: { name: before.name, minutes: kept ? Math.round(elapsed(before) / MINUTE) : 0 } }, kept ? soFar(before) : {}));
   },
   done() { TAPS.finish(); },
