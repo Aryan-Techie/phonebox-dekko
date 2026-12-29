@@ -56,6 +56,14 @@ def fahrenheit(settings):
     return {"weather": weather, "sensors": sensors == "fahrenheit" if sensors in ("celsius", "fahrenheit") else weather}
 
 
+def behind(chosen, settings):
+    """The darkest and the brightest grey that PhoneBox may show behind our pages, or None if nothing of it is to be seen. It lays black
+    over a picture, and white with its theme White: 45 % of it, unless somebody moves *Darken*."""
+    if chosen["wallpaper"] != "phonebox":
+        return None
+    return [115, 255] if (settings.get("display") or {}).get("theme") == "white" else [0, 140]
+
+
 def _page(name, title, html):
     title, icon = title
     return {

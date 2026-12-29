@@ -65,9 +65,13 @@
       ]
     },
     "wallpaper": {
-      "type": "boolean",
+      "enum": [
+        true,
+        false,
+        "phonebox"
+      ],
       "default": false,
-      "description": "With the theme \"desktop\" on Linux: the computer's wallpaper, dimmed, behind every page. On there unless you say false."
+      "description": "What is behind every page but Music. \"phonebox\": the picture you chose in PhoneBox, there under Display (Wallpaper) or for one page (Photo background). true: with the theme \"desktop\" on Linux, the computer's wallpaper. On there unless you say something else. false: the background of the theme."
     },
     "browsers": {
       "type": "array",

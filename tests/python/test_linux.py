@@ -172,6 +172,15 @@ class Install(OnLinux):
         home.write_config({**first, "phonebox": self.box.address})
         self.assertEqual(home.dekko("install"), 0, home.said)
 
+    def test_phoneboxs_picture_takes_the_place_of_the_desktops(self):
+        home = self.installed({**CHOSEN, "wallpaper": True})
+        self.box.pushed["dekko-wallpaper"] = {"data": "data:image/jpeg;base64,AAAA"}
+        self.assertEqual(home.dekko("install"), 0, home.said)
+        self.assertIn("dekko-wallpaper", self.box.pushed)
+        home.write_config({**CHOSEN, "wallpaper": "phonebox"})
+        self.assertEqual(home.dekko("install"), 0, home.said)
+        self.assertNotIn("dekko-wallpaper", self.box.pushed)
+
     def test_a_theme_that_does_not_exist(self):
         home = self.home({**CONFIG, "theme": "pink"})
         self.assertEqual(home.dekko("install"), 1)
@@ -532,6 +541,22 @@ class Taps(OnLinux):
             watcher.terminate()
             said = watcher.communicate()[1]
         self.assertNotIn("Traceback", said)
+
+    def test_the_desktops_wallpaper_is_sent_only_where_it_is_wanted(self):
+        self.box.phones = [{"id": "p", "lastSeen": time.time() * 1000 + 60000}]
+        file, colours = self.computer.share / "config.json", self.computer.path / ".local/state/omarchy/current/theme/colors.toml"
+        colours.parent.mkdir(parents=True)
+        colours.write_text('background = "#1A1B26"\nforeground = "#a9b1d6"\n')
+        for chosen, sent in ((True, True), ("phonebox", False), (False, False)):
+            file.write_text(json.dumps({**json.loads(file.read_text()), "wallpaper": chosen}))
+            self.box.pushed.clear()
+            watcher = subprocess.Popen([str(self.computer.share / "bin/dekko-linux"), "watch"], env=self.computer.env(), stderr=subprocess.DEVNULL)
+            try:
+                self.assertTrue(until(lambda: "dekko-theme" in self.box.pushed), "the colours come after the wallpaper")
+                self.assertEqual("dekko-wallpaper" in self.box.pushed, sent, chosen)
+            finally:
+                watcher.terminate()
+                watcher.wait()
 
 
 class Commands(OnLinux, RunsCommands):

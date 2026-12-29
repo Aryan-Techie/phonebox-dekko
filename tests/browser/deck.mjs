@@ -18,8 +18,9 @@ const BROWSERS = [
 ].filter(Boolean);
 
 /** Builds the demo from the sources as they are now. Test files run side by side, so each builds its own. `changes`: settings that
- *  differ from the demo's own, one group at a time. The other tests go on meanwhile: a finger that stands still for it is no swipe. */
-export async function buildDemo(name, changes) {
+ *  differ from the demo's own, one group at a time. `edit`: changes the finished file. The other tests go on meanwhile: a finger that
+ *  stands still for it is no swipe. */
+export async function buildDemo(name, changes, edit) {
   const file = ROOT + `build/demo-${name}.html`;
   const own = changes ? ['--config', ROOT + `build/demo-${name}.json`] : [];
   if (changes) {
@@ -29,6 +30,7 @@ export async function buildDemo(name, changes) {
     writeFileSync(own[1], JSON.stringify(config));
   }
   await promisify(execFile)('python3', [ROOT + 'dekko', 'demo', '--build-only', '--out', file, ...own]);
+  if (edit) writeFileSync(file, edit(readFileSync(file, 'utf8')));
   demoFile = file;
 }
 

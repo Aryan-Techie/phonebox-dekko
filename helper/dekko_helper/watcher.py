@@ -119,7 +119,7 @@ class Watcher:
         self.send("theme", colours or False)      # False: Dekko's own
 
     def send_wallpaper(self):
-        if not self.config["wallpaper"]:
+        if self.config["wallpaper"] is not True:      # "phonebox": the picture is there already
             return
         path, stamp = theme.wallpaper()
         if stamp == self.wallpaper_stamp:

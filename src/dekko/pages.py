@@ -162,9 +162,9 @@ def build_page(name, settings, layers, font=None, head="", said={}):
     return f"{head}<style>\n{css}</style>\n{markup(body, said)}<script>\n(() => {{\n'use strict';\n{code}\n}})();\n</script>\n"
 
 
-def build_pages(config, apps, font=None, head="", fahrenheit={}):
+def build_pages(config, apps, font=None, head="", fahrenheit={}, behind=None):
     """All PhoneBox pages: {name: html}. `apps` is what icons.pictures gives: the tiles of every page with ready pictures.
-    `fahrenheit` is what settings.fahrenheit gives."""
+    `fahrenheit` and `behind` are what settings.fahrenheit and settings.behind give."""
     font, said = font or font_css(config["font"]), words(config["locale"])
     shared = {
         "clock24": config["clock"] == "24h",
@@ -176,6 +176,7 @@ def build_pages(config, apps, font=None, head="", fahrenheit={}):
         "branches": config["agents"]["enabled"] and config["agents"]["branch"] != "never",
         "computer": said.get(computer.NAME, computer.NAME),
         "theme": theme(config["theme"]),
+        "behind": behind,
         "more": [MORE + page["id"] for page in apps["more"]],
     }
     widest = max(max(4, (len(page[part]) + 1) // 2) if part == "grid" else len(page[part]) for page in (apps, *apps["more"]) for part in ("grid", "dock") if page[part])

@@ -49,7 +49,8 @@ def install(recommended=False, untested=False, dry_run=False, say=print):
     pictures = icons.pictures(chosen, helper, say, config.ICONS_DIR)
 
     before, revision = box.settings()
-    built = pages.build_pages(chosen, pictures, fahrenheit=settings.fahrenheit(before))
+    soon = settings.recommend(before)[0] if recommended else before
+    built = pages.build_pages(chosen, pictures, fahrenheit=settings.fahrenheit(before), behind=settings.behind(chosen, soon))
     want = settings.wanted(chosen, built)
     after, grids = settings.keep_grids(settings.apply(before, want, state.get("items")), state.get("grids") or [])
     display_before = state.get("displayBefore") or {}
@@ -98,7 +99,7 @@ def unused_values(chosen):
     parts = {"stopwatch": chosen["stopwatch"]["enabled"], "tasks": chosen["tasks"]["enabled"], "meetings": chosen["meetings"]["enabled"], "recording": chosen["recorder"]["enabled"],
              "dnd": chosen["controls"]["focusShortcut"], "live": chosen["live"]["show"], "away": chosen["standby"]["whenAway"],
              "dark": chosen["standby"]["darkAfter"], "theme": chosen["theme"] == "desktop",
-             "wallpaper": chosen["theme"] == "desktop" and chosen["wallpaper"], "lyrics": chosen["music"]["lyrics"]}
+             "wallpaper": chosen["theme"] == "desktop" and chosen["wallpaper"] is True, "lyrics": chosen["music"]["lyrics"]}
     return tuple(settings.PREFIX + key for key, on in parts.items() if not on)
 
 

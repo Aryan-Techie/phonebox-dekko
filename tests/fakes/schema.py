@@ -30,7 +30,7 @@ def problems(value, schema, root=None, where="it"):
         elif word == "type":
             need(any(is_type(value, name) for name in ([rule] if isinstance(rule, str) else rule)), f"is not {rule}")
         elif word in ("enum", "const"):
-            need(value in (rule if word == "enum" else [rule]), f"is not one of {rule}")
+            need(any(value == one and isinstance(value, bool) == isinstance(one, bool) for one in (rule if word == "enum" else [rule])), f"is not one of {rule}")      # in Python 1 is true
         elif word in ("anyOf", "oneOf"):
             fits = sum(not problems(value, one, root) for one in rule)
             need(fits == 1 or (word == "anyOf" and fits), f"fits {fits} of {word}")

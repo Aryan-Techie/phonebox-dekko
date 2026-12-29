@@ -30,7 +30,7 @@ def render_own(chosen, pictures):
     """Somebody's own settings, in the colours and before the wallpaper their desktop has right now."""
     if chosen["theme"] != "desktop":
         return render(chosen, pictures)
-    return render({**chosen, "theme": computer.colours() or "dekko"}, pictures, wallpaper=computer.wallpaper() if chosen["wallpaper"] else None)
+    return render({**chosen, "theme": computer.colours() or "dekko"}, pictures, wallpaper=computer.wallpaper() if chosen["wallpaper"] is True else None)
 
 
 def render(chosen, pictures, songs=(), wallpaper=None):
@@ -39,7 +39,7 @@ def render(chosen, pictures, songs=(), wallpaper=None):
     font_face = '@font-face { font-family: "Dekko Demo"; font-weight: 100 900; src: url(dekko:font) format("woff2"); }\n'      # panel.js puts it in
     covers = {path.stem: icons.data_uri(path) for path in (DEMO_DIR / "covers").iterdir()}
     inside = source("inside.js").replace("__LINES__", pages.script_json({song["title"]: song["lines"] for song in songs if song.get("lines")}))
-    built = pages.build_pages(chosen, pictures, font=(font_face, '"Dekko Demo", sans-serif'), head=f"<script>\n{inside}</script>\n")
+    built = pages.build_pages(chosen, pictures, font=(font_face, '"Dekko Demo", sans-serif'), head=f"<script>\n{inside}</script>\n", behind=settings.behind(chosen, {}))
     commands = pages.script_json([item["id"] for item in config.tiles(chosen) if "run" in item or "shortcut" in item])
     presses = pages.script_json([item["id"] for item in config.tiles(chosen) if "keys" in item])
     names = [page["id"].removeprefix(settings.PREFIX) for page in settings.wanted(chosen, built)["pages"]]

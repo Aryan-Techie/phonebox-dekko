@@ -27,7 +27,7 @@ function themeValues(theme) {
 
 // ---- the desktop's wallpaper, dimmed, behind the page. The computer pushes it, so what is on the phone is what is on the desk
 
-const CARD = .64;      // how much of a card is the card; the rest is the wallpaper behind it
+const CARD = .64;      // how much of a card is the card; the rest is the picture behind it
 const black = { background: '#000000', foreground: '#ffffff' };
 
 const glare = (colour) => colour.map((value) => { value /= 255; return value <= .04045 ? value / 12.92 : ((value + .055) / 1.055) ** 2.4; }).reduce((sum, value, i) => sum + value * [.2126, .7152, .0722][i], 0);
@@ -44,14 +44,14 @@ function spotsOf(image) {
   return spots;
 }
 
-/** How strong the wallpaper may be, from .6 down to .14, with every word still easy to read: on the page itself, and the paler
+/** How strong a picture may be, from `most` down to .14, with every word still easy to read: on the page itself, and the paler
     ones on a card. The brightest spots decide in a dark theme and the darkest in a light one. */
-function strengthFor(spots, theme) {
+function strengthFor(spots, theme, most) {
   const back = channels(theme.background), ink = channels(theme.foreground), card = mix(back, ink, .08);
   const bright = (spot) => glare(mix(back, spot, .5)), way = glare(ink) > glare(back) ? -1 : 1;
   const worst = [...spots].sort((a, b) => way * (bright(a) - bright(b)))[Math.floor(spots.length * .02)];
   const bare = Math.min(4.6, contrast(ink, back) * .9), pale = Math.min(4.6, contrast(mix(card, ink, .68), card) * .9);
-  for (let strength = .6; strength > .14; strength -= .02) {
+  for (let strength = most; strength > .14; strength -= .02) {
     const behind = mix(back, worst, strength), through = mix(behind, card, CARD);
     if (contrast(ink, behind) >= bare && contrast(mix(through, ink, .68), through) >= pale) return strength;
   }
@@ -85,15 +85,24 @@ function hang(picture) {
   image.src = picture;
 }
 
+// ---- or the picture PhoneBox has behind its pages, if the user wants to see that one ("wallpaper": "phonebox")
+
+// The darkest and the brightest grey it may have (settings.py). No page is told which picture it is, so the veil in front of it is
+// as strong as the worst one needs.
+const BEHIND = CONFIG.behind && CONFIG.behind.map((grey) => [grey, grey, grey]);
+
 // ---- painting
 
 let themed = [], theme = CONFIG.theme;
 function paintTheme() {
-  const values = themeValues(theme), style = document.documentElement.style;
-  if (spots) {
-    const now = theme && isColour(theme.background) && isColour(theme.foreground) ? theme : black, card = mix(channels(now.background), channels(now.foreground), now === black ? .11 : .08);
-    Object.assign(values, { '--wall': strengthFor(spots, now).toFixed(2), '--solid': rgb(card), '--card': 'rgba(' + card + ', ' + CARD + ')' });
+  const values = themeValues(theme), style = document.documentElement.style, seen = BEHIND || spots;
+  if (seen) {
+    const now = theme && isColour(theme.background) && isColour(theme.foreground) ? theme : black, back = channels(now.background);
+    const card = mix(back, channels(now.foreground), now === black ? .11 : .08), strength = strengthFor(seen, now, BEHIND ? 1 : .6);
+    if (PAGE !== 'music') Object.assign(values, { '--wall': strength.toFixed(2), '--solid': rgb(card), '--card': 'rgba(' + card + ', ' + CARD + ')' });
+    if (BEHIND) values['--veil'] = window.dekkoLayer ? 'transparent' : 'rgba(' + back + ', ' + (1 - strength).toFixed(2) + ')';      // one is enough: a page inside this one lies on it too
   }
+  document.documentElement.classList.toggle('clear', !!BEHIND);
   document.documentElement.classList.toggle('walled', !!spots);
   themed.forEach((name) => style.removeProperty(name));
   themed = Object.keys(values);
@@ -102,7 +111,7 @@ function paintTheme() {
 
 paintTheme();
 onPush('theme', (colours) => { theme = colours || CONFIG.theme; paintTheme(); });
-if (PAGE !== 'music') {      // that one has the cover behind it
+if (PAGE !== 'music' && !BEHIND) {      // that one has the cover behind it
   document.body.prepend(wall);
   onPush('wallpaper', hang);
 }

@@ -67,6 +67,20 @@ class Install(unittest.TestCase):
         self.box.settings["display"] = {**(self.box.settings.get("display") or {}), "sensorTemperatureUnit": "celsius"}
         self.assertEqual(units(), ["false", "true"])
 
+    def test_a_page_knows_what_phonebox_may_show_behind_it(self):
+        def behind(*more):
+            self.assertEqual(home.dekko("install", *more), 0, home.said)
+            told = {page["id"]: re.findall(r'"behind": (null|\[[^]]*\])', page["widgets"][0]["options"]["html"].replace('\\"', '"')) for page in self.box.settings["pages"] if page["id"].startswith("dekko-")}
+            self.assertTrue(len(told) == 2 and all(len(all_) >= 3 for all_ in told.values()), "each page, and Controls and Standby in it")
+            return {one for all_ in told.values() for one in all_}
+        home = self.home(CONFIG)
+        self.assertEqual(behind(), {"null"}, "pages have a background of their own")
+        home.write_config({**CONFIG, "wallpaper": "phonebox"})
+        self.assertEqual(behind(), {"[0, 140]"}, "a picture with 45 % black over it")
+        self.box.settings["display"]["theme"] = "white"
+        self.assertEqual(behind(), {"[115, 255]"}, "and with 45 % white")
+        self.assertEqual(behind("--recommended"), {"[0, 140]"}, "Dekko has just made it black")
+
     def test_phonebox_grids_leave_dekko_out(self):
         home = self.home(CONFIG)
         home.dekko("install")
