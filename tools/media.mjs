@@ -558,12 +558,26 @@ async function keys(browser) {
   webp('keys');
 }
 
+/** A made-up PhoneBox with one phone, so that the settings page asks no real one: { address, stop }. */
+async function standIn() {
+  const program = spawn('python3', ['-u', '-c', `
+import sys, time
+sys.path.insert(0, ${JSON.stringify(ROOT + 'tests/fakes')})
+from phonebox import FakePhoneBox
+with FakePhoneBox() as box:
+    box.phones = [{"id": "phone", "name": "Phone", "lastSeen": (time.time() + 3600) * 1000}]
+    print(box.address)
+    time.sleep(600)`], { stdio: ['ignore', 'pipe', 'inherit'] });
+  return { address: await new Promise((done) => program.stdout.once('data', (text) => done(String(text).trim()))), stop: () => program.kill() };
+}
+
 /** The settings page, with a home folder of its own. The preview on it has the same apps as the other pictures. */
 async function settings(browser) {
   const home = mkdtempSync(tmpdir() + '/dekko-'), folder = home + '/.config/dekko/', state = home + '/.local/share/dekko/state/';
   const { browsers, shortcuts } = JSON.parse(readFileSync(ROOT + 'tools/pictures.json', 'utf8'));
   for (const path of [folder, state, home + '/Library/Caches']) mkdirSync(path, { recursive: true });
-  writeFileSync(folder + 'config.json', JSON.stringify({ browsers, shortcuts }));
+  const box = await standIn();
+  writeFileSync(folder + 'config.json', JSON.stringify({ phonebox: box.address, browsers, shortcuts }));
   writeFileSync(state + 'install.json', '{}');      // as if it were installed
   symlinkSync(process.env.DEKKO_ICONS || ROOT + 'build/icons', folder + 'icons');
   symlinkSync(homedir() + '/Library/Caches/dekko', home + '/Library/Caches/dekko');      // the icon reader tools/pictures.py has built
@@ -599,6 +613,7 @@ async function settings(browser) {
     await context.close();
   } finally {
     program.kill();
+    box.stop();
     rmSync(home, { recursive: true, force: true });
   }
   webp('settings');

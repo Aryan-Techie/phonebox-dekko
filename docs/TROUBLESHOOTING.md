@@ -20,6 +20,9 @@ Dekko does not know that version yet. Look for a newer Dekko, or try `./dekko in
 **Dekko is installed, but the phone looks the same**
 In PhoneBox, *Settings > Phones* can give a phone a choice of pages. Add Dekko's pages to it.
 
+**A page made in PhoneBox stays empty, and `dekko settings` does not show it**
+That page is PhoneBox's own, and Dekko leaves it alone. For a second page of tiles, press *Add a page* in `./dekko settings`, under *Shortcuts*. If the button is not there, run `./dekko update` first. The empty page can be deleted in PhoneBox.
+
 **The iPhone or iPad cannot open the address**
 Both have to be in the same network, and guest networks often keep devices apart. A VPN on either one can be in the way. On a Mac, *System Settings > Network > Firewall* has to let *PhoneBox* accept connections. On Windows, *PhoneBoxAgent* has to be ticked in *Windows Security > Firewall & network protection > Allow an app through firewall*, and Windows asks for that only once. If Dekko names a second address, try that.
 
