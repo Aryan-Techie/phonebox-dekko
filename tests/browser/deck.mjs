@@ -49,10 +49,15 @@ export async function openBrowser({ flat = false, gpu = false } = {}) {
   return chromium.launch({ executablePath, args: [...(flat ? ['--disable-features=IsolateSandboxedIframes'] : []), ...(gpu ? ['--enable-gpu', process.platform === 'darwin' ? '--use-angle=metal' : '--ignore-gpu-blocklist'] : [])] });
 }
 
-/** Moves the clock of every frame, so pictures do not depend on when they were taken. */
-export const moveClock = (context, time) => context.addInitScript((offset) => {
+/** Moves the clock of every frame, so pictures do not depend on when they were taken. The browser may run such a script in a frame only after the page in it
+ *  has begun, and that page would have two times. So a frame gets it in its own text as well. */
+export const moveClock = (context, time) => context.addInitScript(function move(offset) {
+  if (window.clockMoved) return;
+  window.clockMoved = true;
   const Real = Date;
   Date = class extends Real { constructor(...args) { super(...(args.length ? args : [Real.now() + offset])); } static now() { return Real.now() + offset; } };
+  const own = Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype, 'srcdoc'), text = `<script>(${move})(${offset})</` + 'script>';
+  Object.defineProperty(HTMLIFrameElement.prototype, 'srcdoc', { ...own, set(html) { own.set.call(this, html.includes(text) ? html : text + html); } });
 }, new Date(time) - Date.now());
 
 /** A page's or a layer's own document. */
