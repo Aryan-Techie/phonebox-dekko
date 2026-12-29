@@ -1,35 +1,46 @@
 <div id="watch">
   <div id="before">
     <section id="begin">
-      <div id="kinds"><div data-kind="stopwatch" data-glyph="play">Stopwatch</div><div data-kind="timer" data-glyph="timer">Timer</div></div>
-      <div id="start"><span class="round" data-glyph="play"></span><b></b><span id="rest">Break <b></b></span></div>
-      <div id="kept"><span data-glyph="check"></span><div class="words"><b class="clip"></b><p class="clip"></p></div><div id="undo">Undo</div></div>
-      <div id="lengths"></div>
-      <div id="with" class="card"><div class="list scroll"></div></div>
+      <div class="head"><div id="kinds" class="switch"><div data-kind="stopwatch" data-glyph="play">Stopwatch</div><div data-kind="timer" data-glyph="timer">Timer</div></div><div class="dots round" data-glyph="more"></div></div>
+      <div id="rest">Break <b></b></div>
+      <div id="start"><span data-glyph="play"></span><b>Start</b></div>
+      <div id="tiles"></div>
+      <div id="kept"><span data-glyph="check"></span><div class="words"><b class="clip"></b><p class="clip"></p><div class="names"></div></div><div id="undo">Undo</div></div>
+      <div id="pick" class="card">
+        <p id="pick-for" class="clip"></p>
+        <h1><b id="many"></b> <span>min</span></h1>
+        <div id="dial"><div id="ruler"></div></div>
+        <div class="answers"><div id="cancel" class="button">Cancel</div><div id="go" class="button" data-glyph="play">Start</div></div>
+      </div>
+      <div id="line"><div class="names"></div></div>
     </section>
     <section id="week" class="card">
       <p id="which">Today</p>
       <h1 id="total"></h1>
       <div id="ring"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.5"/><circle cx="18" cy="18" r="15.5"/></svg><b></b></div>
       <div id="bars" class="days"></div>
-      <p id="foot"><span>Last 7 days</span><b id="sum"></b></p>
+      <p id="foot" data-glyph="right"><span>Last 7 days</span><b id="sum"></b></p>
     </section>
   </div>
   <div id="stats">
-    <section id="seven">
-      <div id="large" class="card"><p>Last 7 days</p><h1></h1><span id="change"></span><div class="days"></div></div>
-      <div class="side">
-        <div id="one" class="card"><p><b class="clip"></b><b></b></p><div id="line"></div><div id="hours"></div></div>
-        <div id="names" class="card"><div class="list scroll"></div></div>
-      </div>
-    </section>
-    <section id="twelve">
-      <div id="far" class="card"><p><span>Last 12 weeks</span><b id="all"></b></p><div id="grid"></div><div id="months"></div></div>
-      <div id="facts" class="side"></div>
-    </section>
+    <div class="head"><div id="back" class="round" data-glyph="left"></div><div id="views" class="switch"></div><div class="dots round" data-glyph="more"></div></div>
+    <div id="shown">
+      <section id="seven">
+        <div id="large" class="card"><h1></h1><span id="change"></span><div class="days"></div></div>
+        <div class="side">
+          <div id="one" class="card"><p><b class="clip"></b><b></b></p><div id="stretches"></div><div id="hours"></div></div>
+          <div id="names" class="card"><div class="list scroll"></div></div>
+        </div>
+      </section>
+      <section id="twelve">
+        <div id="far" class="card"><p><span>Last 12 weeks</span><b id="all"></b></p><div id="grid" class="cells"></div><div class="months"></div></div>
+        <div id="facts" class="side"></div>
+      </section>
+      <section id="year"><div class="card"><header><h1></h1><div class="facts"></div></header><div class="halves"></div></div></section>
+    </div>
   </div>
   <section id="running">
-    <div id="top"><p id="what"></p><p id="ends"></p></div>
+    <div id="top"><div id="what"></div><div id="for" class="names"></div><p id="ends"></p></div>
     <h1 id="digits"><b></b><i><u>:</u><span></span></i></h1>
     <div id="way"><i></i></div>
     <div id="below">
@@ -41,9 +52,17 @@
   </section>
   <section id="over">
     <p data-glyph="check"><span class="clip"></span></p>
-    <div><h1></h1><p></p></div>
-    <div class="row-of">
-      <div id="onward" class="button">Go on</div><div id="break" class="button">Break 5 min</div><div id="again" class="button"></div><div id="done" class="button">Done</div>
+    <div><h1></h1><p></p><div class="names"></div></div>
+    <div class="answers">
+      <div id="onward" class="button">Go on</div><div id="break" class="button">Break 5 min</div><div id="again" class="button"></div><div id="tick" class="button"></div><div id="done" class="button">Done</div>
     </div>
   </section>
 </div>
+<div id="ask" class="cover"><div class="sheet"><h2 class="clip"></h2><div class="choices"></div></div></div>
+<div id="set" class="cover"><div class="sheet">
+  <div class="set"><b>Daily goal</b><span class="step"><i id="less" data-glyph="minus"></i><b id="goal"></b><i id="higher" data-glyph="plus"></i></span></div>
+  <div class="set" data-set="sound"><b>Sound when time is up</b><i class="flick"></i></div>
+  <div class="set" data-set="tasks"><b>Tasks of today</b><i class="flick"></i></div>
+  <div class="set" data-set="inbox"><b>Tasks of the inbox, too</b><i class="flick"></i></div>
+  <p>Lengths and names of your own are in dekko settings, on the computer</p>
+</div></div>

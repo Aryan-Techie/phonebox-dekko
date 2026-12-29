@@ -114,7 +114,7 @@ const mac = {
     if (WALLPAPER) this.push('wallpaper', WALLPAPER);
     this.push('checkouts', { 501: { repo: 'garden-planner', branch: 'main', folder: '~/code/garden-planner' }, 503: { repo: 'recipe-site', branch: 'new-search', folder: '~/code/recipe-site' }, 504: { repo: 'tide-clock', branch: 'moon-phase', folder: '~/code/tide-clock' } });
     this.push('tasks', this.tasks);
-    this.watch = { state: 'idle', name: '', since: 0, before: 0, length: 0, asked: 0, choice: 0, timed: 0, rest: null, day: day(0), days: [125, 190, 75, 0, 45, 260, 155], undo: null,
+    this.watch = { state: 'idle', name: '', task: 0, since: 0, before: 0, length: 0, asked: 0, choice: 0, timed: 0, custom: 0, times: [], sound: true, tasks: true, inbox: false, rest: null, day: day(0), days: [125, 190, 75, 0, 45, 260, 155], undo: null,
       names: [['Client work', 310], ['Write the wall text', 265], ['Writing', 140], ['', 90], ['Study', 45]],
       parts: [[[0, 60], [1, 45], [3, 20]], [[0, 130], [2, 60]], [[1, 50], [4, 25]], [], [[2, 45]], [[0, 120], [1, 100], [3, 40]], [[1, 70], [2, 35], [3, 30], [4, 20]]],
       sessions: [[[540, 600, 0], [630, 675, 1], [840, 860, 3]], [[545, 675, 0], [780, 840, 2]], [[600, 650, 1], [900, 925, 4]], [], [[1080, 1125, 2]],
@@ -122,6 +122,8 @@ const mac = {
       last: 710, goal: 240, facts: { streak: 9, longest: 130, hours: [9, 12] },
       weeks: Array.from({ length: 70 }, (_, i) => (i > 44 && i < 54 ? 245 + i % 3 * 10 : new Date(Date.now() - (83 - i) * 24 * 60 * MINUTE).getDay() % 6 ? Math.round(60 + 175 * Math.abs(Math.sin(i * 1.3))) : i % 4 ? 0 : 45)) };
     this.watch.weeks.push(100, 150, 120, 0, 40, 180, 120, ...this.watch.days);      // together what `last` says
+    this.watch.year = [...Array.from({ length: 287 }, (_, i) => (i < 60 || (i > 200 && i < 211) ? 0 : new Date(Date.now() - (370 - i) * 24 * 60 * MINUTE).getDay() % 6 ? Math.round(40 + 215 * Math.abs(Math.sin(i * 1.7 + i * i * .01))) : i % 5 ? 0 : 50)), ...this.watch.weeks];      // since spring, with a holiday
+    this.watch.yearFacts = { streak: 14, longest: 161, hours: [9, 12] };
     this.tellWatch();
     const event = (n, calendar, colour, title, start, minutes, join) => ({ n, calendar, colour, title, start, end: start + minutes * MINUTE, allDay: false, join });
     const morning = new Date(); morning.setDate(morning.getDate() + 1); morning.setHours(9, 30, 0, 0);
@@ -159,10 +161,21 @@ const mac = {
     const { watch } = this, now = Math.floor(Date.now() / 1000) * 1000, ran = watch.since ? now - watch.since : 0;
     const before = watch.before + ran, days = [...watch.days.slice(0, 6), watch.days[6] + Math.round(ran / MINUTE)];
     if (what === 'length') Object.assign(watch, { choice: value, timed: value || watch.timed });
-    if (what === 'start' || what === 'name') {
-      const task = this.tasks.today.concat(this.tasks.inbox).find((item) => item.n === value), length = watch.choice * MINUTE;
-      watch.asked = watch.choice;
-      Object.assign(watch, { state: 'running', name: what === 'name' ? NAMES[value - 1] : task ? task.text : '', since: now, before: 0, length, rest: null, undo: null });
+    const task = (n) => this.tasks.today.concat(this.tasks.inbox).find((item) => item.n === n), called = (name) => { if (name) watch.times = [[name, watch.asked || (watch.times.find(([one]) => one === name) || [])[1] || 0], ...watch.times.filter(([one]) => one !== name)]; };
+    if (what === 'goal') watch.goal = value * 60;
+    if (['sound', 'tasks', 'inbox'].includes(what)) watch[what] = value === 1;
+    if (what === 'for-task' || what === 'for-name') {
+      const name = !value ? '' : what === 'for-name' ? NAMES[value - 1] : task(value).text, number = what === 'for-task' ? value : 0;
+      if (watch.state !== 'idle') Object.assign(watch, { name, task: number });
+      else if (watch.undo) { watch.undo = Object.assign({}, watch.undo, { name }); Object.assign(this.unfinished, { name, task: number }); }
+      called(name);
+    }
+    if (['start', 'name', 'timer', 'task', 'named'].includes(what)) {
+      const [n, minutes] = what === 'timer' ? [0, value] : what === 'start' || what === 'name' ? [value, watch.choice] : [Math.floor(value / 1000), value % 1000], byName = what === 'name' || what === 'named', length = minutes * MINUTE, found = byName ? null : task(n);
+      Object.assign(watch, { choice: minutes, timed: minutes || watch.timed, asked: minutes, task: found ? n : 0 });
+      if (minutes && ![15, 25, 45, 60, 90].includes(minutes)) watch.custom = minutes;
+      Object.assign(watch, { state: 'running', name: byName ? NAMES[n - 1] : found ? found.text : '', since: now, before: 0, length, rest: null, undo: null });
+      called(watch.name);
     }
     if (what === 'ring') {
       if (watch.state === 'running') Object.assign(watch, { state: 'over', since: 0, before: watch.length, days: [...days.slice(0, 6), watch.days[6] + Math.round((watch.length - watch.before) / MINUTE)] });
@@ -175,7 +188,7 @@ const mac = {
     if (what === 'finish' || what === 'break') {
       this.unfinished = Object.assign({}, watch);
       const kept = before >= MINUTE;
-      Object.assign(watch, { state: 'idle', name: '', since: 0, before: 0, length: 0, rest: what === 'break' ? now + 5 * MINUTE : null, undo: { name: watch.name, minutes: kept ? Math.round(before / MINUTE) : 0, until: now + MINUTE } }, kept && ran ? { days } : {});
+      Object.assign(watch, { state: 'idle', name: '', task: 0, since: 0, before: 0, length: 0, rest: what === 'break' ? now + 5 * MINUTE : null, undo: { name: watch.name, minutes: kept ? Math.round(before / MINUTE) : 0, until: now + MINUTE } }, kept && ran ? { days } : {});
     }
     if (what === 'undo' && this.unfinished) Object.assign(watch, this.unfinished, { undo: null });
     this.tellWatch();

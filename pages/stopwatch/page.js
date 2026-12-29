@@ -1,19 +1,25 @@
 // The stopwatch and the timer: how long somebody really worked. The computer keeps the time and says since when it runs; the page counts from
 // there, so nothing is lost when the phone was off. A tap shows at once what it will do, and what the computer says to it counts.
+// One rule holds everywhere: a tap starts, and never asks first. What it is for can be said before, while it runs or at its end. A hold means another time.
 
 const MINUTE = 60e3;
 const ANSWER = 6000;      // ms until it is plain that none comes
 const CALM = 600;         // ms after a change in which a tap means nothing: the second half of a quick double one
-const KEPT = 8000;        // ms the end can be taken back here
+const KEPT = 8000;        // ms the end can be taken back here,
+const ASKS = 15000;       // and as many while it asks what it was for
+const TICK = 6000;        // ms a tick waits for its Undo, as on Tasks
 const NEAR = 3000;        // ms from a tap to the moment the computer hears of it, at most
 const SURE = 1500;        // ms after the last of several quick taps, when what the computer says is about all of them
 
 const FIVE = 5 * MINUTE;  // what "+5 min" adds, and how long a break is
 
-const NOTHING = { state: 'idle', name: '', since: 0, before: 0, length: 0, choice: 0, days: [0, 0, 0, 0, 0, 0, 0], names: [], undo: null };
+const NOTHING = { state: 'idle', name: '', task: 0, since: 0, before: 0, length: 0, choice: 0, days: [0, 0, 0, 0, 0, 0, 0], names: [], undo: null };
 let told = null;          // what the computer said last
 let guess = null;         // what a tap makes of it, until the answer is in
 let ended = null;         // { before: what ran until Finish was tapped, until }
+let picking = null;       // { item, minutes }: the ruler is open, for one of the names or for nothing
+let asking = false;       // the names are there to correct the one of what runs
+let tick = null;          // { n, timer, sent }: a task that is ticked off at zero
 let tasks = null, view = 0, chosen = -1, answer = 0, settling = 0, tapped = 0, shownAs = 'idle', changed = -CALM;
 
 const isOn = (value) => value.state !== 'idle';
@@ -38,32 +44,61 @@ const inWords = (minutes) => shortTime(minutes * MINUTE);
 // ---- before: Start, what to start with, and the week
 
 /** Which of the two is chosen. A tap on Timer brings back the length of the last one. */
-function paintKind({ choice, rest }) {
+function paintKind(value) {
+  const { choice, rest } = value, last = lastLength(value), left = rest ? rest - macNow() : 0;
   for (const node of $('kinds').children) node.classList.toggle('on', (node.dataset.kind === 'timer') === choice > 0);
-  setText($('start').querySelector('.round + b'), choice ? say('{} min', choice) : say('Start'));
   $('begin').classList.toggle('timed', choice > 0);
-  render($('lengths'), [CONFIG.lengths, choice], () => CONFIG.lengths.map((many) => el('div', { class: many === choice ? 'on' : null, 'data-length': many }, String(many))));
-  const left = rest ? rest - macNow() : 0;
+  $('begin').classList.toggle('picks', !!picking);
   $('rest').classList.toggle('show', left > 0);
   if (left > 0) setText($('rest').querySelector('b'), minSec(Math.ceil(left / 1000) * 1000));
+  const custom = value.custom || 0, many = CONFIG.lengths.length + 1, across = many < 4 ? many : Math.ceil(many / 2);
+  $('tiles').style.gridTemplate = 'repeat(' + Math.ceil(many / across) + ', minmax(0, 1fr)) / repeat(' + across + ', minmax(0, 1fr))';
+  const tile = (props, minutes, ...inside) => el('div', Object.assign({ class: 'tile' + (minutes === last ? ' last' : '') + (props.id && many % across ? ' wide' : ''), 'data-minutes': minutes || null }, props), ...inside);
+  render($('tiles'), [CONFIG.lengths, custom, last], () => [
+    ...CONFIG.lengths.map((minutes) => tile({}, minutes, el('b', {}, String(minutes)), el('small', {}, say('min')))),
+    custom ? tile({ id: 'custom' }, custom, el('b', {}, String(custom)), el('small', {}, say('Hold to change'))) : tile({ id: 'custom' }, 0, glyph('dial'), el('small', {}, say('Custom'))),
+  ]);
+}
+const lastLength = ({ choice, timed }) => choice || timed || (CONFIG.lengths.includes(25) ? 25 : CONFIG.lengths[0]);
+
+/** What it can be for: [{ kind, n, name, minutes it had last }]. First the one from last time, then what is due today, then the user's
+ * own names, and what is in the inbox if they want that. */
+function reasons(value) {
+  const day = isoDay(new Date()), times = value.times || [], here = CONFIG.tasks && tasks, seen = new Set();
+  const task = ({ n, text }) => ({ kind: 'task', n, name: plain(text) });
+  const all = [
+    ...(here && value.tasks !== false ? tasks.today.filter((one) => one.due && dayOf(one.due) <= day).map(task) : []),
+    ...CONFIG.names.map((name, i) => ({ kind: 'name', n: i + 1, name })),
+    ...(here && value.inbox ? tasks.inbox.map(task) : []),
+  ].filter((one) => !(one.kind === 'name' && seen.has(one.name)) && !seen.has(one.kind + one.n) && seen.add(one.name) && seen.add(one.kind + one.n));
+  for (const one of all) one.minutes = (times.find(([name]) => name === one.name) || [])[1] || 0;
+  const last = times.length ? all.findIndex(({ name }) => name === times[0][0]) : -1;
+  return last > 0 ? [all[last], ...all.slice(0, last), ...all.slice(last + 1)] : all;
 }
 
-function paintWith() {
-  const day = isoDay(new Date()), { names } = CONFIG;
-  const rows = !CONFIG.tasks || !tasks ? [] : tasks.today.filter((task) => task.due && dayOf(task.due) <= day).map((task) => {
-    const { late, label } = dueFacts(task.due);
-    return { n: task.n, name: plain(task.text), late, label: late || task.due.length > 10 ? label : '' };
-  });
-  $('begin').classList.toggle('only', !rows.length && !names.length);
-  const list = $('with').querySelector('.list');
-  const row = (kind, n, name, side) => el('div', { class: 'row', ['data-' + kind]: n }, el('span', { class: 'clip' }, name), side, glyph('play'));
-  render(list, rows, () => (rows.length
-    ? [
-      names.length ? el('div', { class: 'chips' }, names.map((name, i) => el('div', { class: 'chip', 'data-name': i + 1 }, name))) : el('p', {}, say('Or with a task of today')),
-      ...rows.map(({ n, name, late, label }) => row('task', n, name, label && el('em', { class: late && 'late' }, label))),
-    ] : [el('p', {}, say('Or with')), ...names.map((name, i) => row('name', i + 1, name))]));
-  $('with').classList.toggle('more', list.scrollHeight > list.clientHeight + 2);
+/** Them as chips. `minutes`: what a tap on one without a time of its own starts, 0 for none to show. */
+function paintNames(node, all, { minutes = 0, on = null } = {}) {
+  render(node, [all, minutes, on], () => all.map((one) => el('div', { class: 'chip' + (on === one.name ? ' on' : ''), 'data-for': one.kind + ':' + one.n },
+    el('span', { class: 'clip' }, one.name), minutes > 0 && el('em', {}, String(one.minutes || minutes)))));
 }
+
+/** Any other length: a ruler, minute by minute. A finger throws it, and it comes to rest on one. */
+const RULER = 240;
+const ruler = $('ruler'), perMinute = () => ruler.firstChild.getBoundingClientRect().width;      // not a whole number of px
+function openRuler(item, minutes) {
+  picking = { item, minutes };
+  setText($('pick-for'), item ? item.name : '');
+  render(ruler, Math.max(RULER, minutes), () => Array.from({ length: Math.max(RULER, minutes) }, (_, i) => el('i', { class: (i + 1) % 5 ? null : 'five' }, (i + 1) % 15 === 0 && el('u', {}, String(i + 1)))));
+  setText($('many'), minutes);
+  refresh();
+  ruler.scrollLeft = (minutes - 1) * perMinute();
+}
+ruler.addEventListener('scroll', () => {
+  if (!picking || !perMinute()) return;
+  picking.minutes = clamp(Math.round(ruler.scrollLeft / perMinute()) + 1, 1, ruler.children.length);
+  setText($('many'), picking.minutes);
+}, { passive: true });
+onShape(() => { if (picking) ruler.scrollLeft = (picking.minutes - 1) * perMinute(); });
 
 const total = (numbers) => numbers.reduce((sum, number) => sum + number, 0);
 const whichDay = (i) => { const today = dayStart(macNow()); return new Date(today.getFullYear(), today.getMonth(), today.getDate() - 6 + i); };
@@ -113,6 +148,22 @@ const WEEKS = 12, ENOUGH = 14;      // as stopwatch.py has them
 const ampm = (hour) => (hour % 24 < 12 ? ' AM' : ' PM'), twelve = (hour) => hour % 12 || 12;
 const atHour = (hour) => (CONFIG.clock24 ? String(hour) : twelve(hour) + ampm(hour));
 
+const VIEWS = [['seven', say('Week|view')], ['twelve', say('12 weeks')], ['year', say('Year|view')]];
+/** As many as the computer knows. */
+const viewsOf = (value) => (!value.weeks ? 1 : !value.year ? 2 : 3);
+
+function paintViews(value) {
+  const many = viewsOf(value);
+  $('views').classList.toggle('none', many < 2);
+  render($('views'), many, () => VIEWS.slice(0, many).map(([, name], i) => el('div', { 'data-view': i + 1 }, name)));
+  VIEWS.forEach(([id], i) => {
+    $(id).classList.toggle('at', view === i + 1);
+    $(id).classList.toggle('past', view > i + 1);
+    if ($('views').children[i]) $('views').children[i].classList.toggle('on', view === i + 1);
+  });
+  [paintSeven, paintTwelve, paintYear][view - 1](value);
+}
+
 function paintSeven(value) {
   const minutes = daysOf(value).map(Math.round), sum = total(minutes), more = sum - (value.last || 0);
   setText($('large').querySelector('h1'), inWords(sum));
@@ -132,35 +183,58 @@ function paintSeven(value) {
   setText(long, inWords(minutes[chosen]));
   const sessions = lately(value, value.sessions)[chosen] || [], first = Math.min(...sessions.map(([from]) => from)), last = Math.max(...sessions.map(([, to]) => to));
   const [from, to] = TICKS.find(([from, to]) => from * 60 <= first && last <= to * 60) || TICKS[3], part = (many) => Math.round(many / (to - from) / 60 * 1e4) / 100 + '%';
-  render($('line'), [sessions, from], () => sessions.map(([start, end, place]) => el('i', { class: 'c' + Math.min(place, 8), style: { left: part(start - from * 60), width: part(end - start) } })));
+  render($('stretches'), [sessions, from], () => sessions.map(([start, end, place]) => el('i', { class: 'c' + Math.min(place, 8), style: { left: part(start - from * 60), width: part(end - start) } })));
   render($('hours'), [from, to], () => [0, 1, 2, 3, 4].map((i) => el('span', {}, atHour(from + (to - from) / 4 * i))));
 }
 
-/** A column for each week, from Monday to Sunday, and the month above whose first day it is. */
-function paintTwelve(value) {
-  const today = whichDay(6), rest = (7 - today.getDay()) % 7, days = value.weeks.slice(rest), goal = value.goal || 0, most = goal || Math.max(60, ...days);
-  setText($('all'), Math.round(total(days) / 60) + 'h');
-  render($('grid'), [days, goal], () => days.map((many) => { const level = many ? Math.max(1, Math.min(5, Math.floor(many / most * 5))) : 0; return el('i', { 'data-level': level }); }));
-  render($('months'), +today, () => {
-    const found = days.map((_, i) => [new Date(today.getFullYear(), today.getMonth(), today.getDate() - days.length + 1 + i), Math.floor(i / 7)]).filter(([day], i) => !i || day.getDate() === 1);
-    if (found.length > 1 && found[1][1] < 3) found.shift();
-    return found.map(([day, column]) => el('span', { class: column > WEEKS - 3 ? 'end' : null, style: { '--at': column / WEEKS } }, day.toLocaleDateString(LOCALE || 'en', { month: 'long' })));
-  });
-  const { facts } = value, card = (large, text, ...more) => el('div', { class: 'card' }, el('b', {}, large, ...more), el('p', {}, text));
-  const half = (text) => el('small', {}, text);
-  render($('facts'), [facts, goal, days], () => {
-    if (!facts) return card(say('{} of {} days', value.weeks.filter(Boolean).length, ENOUGH), say('then there are three facts about you here'));
-    const { streak, longest, hours: [from, to] } = facts, same = ampm(from) === ampm(to);
-    const hours = goal % 60 ? say('longest run at your {}', inWords(goal)) : goal === 60 ? say('longest run at your hour') : goal ? say('longest run at your {} hours', goal / 60) : say('longest run, one after the other');
-    const when = CONFIG.clock24 ? [say('{} to {}', from, to)] : say('{} to {}', twelve(from) + (same ? '' : ampm(from)), twelve(to) + ampm(to)).split(/( [AP]M)/).map((text, i) => (i % 2 ? half(text) : text));
-    return [streak > 0 && card(streak === 1 ? say('1 day') : say('{} days', streak), hours), card(inWords(longest), say('longest without a break')), card('', say('when you get most done'), ...when)].filter(Boolean);
-  });
+/** The days of a list that ends today, beginning with a Monday: [day, minutes]. */
+function sinceMonday(list) {
+  const today = whichDay(6), rest = (7 - today.getDay()) % 7, days = list.slice(rest);
+  return days.map((many, i) => [new Date(today.getFullYear(), today.getMonth(), today.getDate() - days.length + 1 + i), many]);
 }
 
-/** 0 is the page as it is, 1 your week and 2 twelve weeks. */
+/** A field for each day, the greener the closer to the goal or to the longest day. */
+const cells = (days, most) => days.map(([, many]) => el('i', { 'data-level': many ? clamp(Math.floor(many / most * 5), 1, 5) : 0 }));
+
+/** The months, each over the column its first day is in. One that has no room before the next is left out. */
+function months(days, columns, month) {
+  const found = days.map(([day], i) => [day, Math.floor(i / 7)]).filter(([day], i) => !i || day.getDate() === 1), least = 3;
+  if (found.length > 1 && found[1][1] < least) found.shift();
+  return found.map(([day, column]) => el('span', { class: column > columns - least ? 'end' : null, style: { '--at': column / columns } }, day.toLocaleDateString(LOCALE || 'en', { month })));
+}
+
+const mostOf = (days, goal) => goal || Math.max(60, ...days.map(([, many]) => many));
+const hoursOf = (days) => Math.round(total(days.map(([, many]) => many)) / 60) + 'h';
+
+function paintTwelve(value) {
+  const days = sinceMonday(value.weeks), goal = value.goal || 0;
+  setText($('all'), hoursOf(days));
+  render($('grid'), [value.weeks, goal, +whichDay(6)], () => cells(days, mostOf(days, goal)));
+  render($('twelve').querySelector('.months'), +whichDay(6), () => months(days, WEEKS, 'long'));
+  render($('facts'), [value.facts, goal, value.weeks], () => factsOf(value.facts, value.weeks, goal).map(([large, text]) => el('div', { class: 'card' }, el('b', {}, large), el('p', {}, text))));
+}
+
+/** In two halves, side by side or, on a screen that stands, one above the other. */
+function paintYear(value) {
+  const days = sinceMonday(value.year), goal = value.goal || 0, columns = Math.ceil(days.length / 7), first = Math.ceil(columns / 2), node = $('year');
+  setText(node.querySelector('h1'), hoursOf(days));
+  render(node.querySelector('.facts'), [value.yearFacts, goal, value.year], () => factsOf(value.yearFacts, value.year, goal).map(([large, text]) => el('div', { class: 'fact' }, el('b', {}, large), el('p', {}, text))));
+  render(node.querySelector('.halves'), [value.year, goal, +whichDay(6)], () => [[days.slice(0, first * 7), first], [days.slice(first * 7), columns - first]].map(([part, wide]) => el('div', { class: 'half', style: { width: wide / columns * 100 + '%' } },
+    el('div', { class: 'cells', style: { 'grid-template-columns': 'repeat(' + wide + ', minmax(0, 1fr))' } }, cells(part, mostOf(days, goal))), el('div', { class: 'months' }, months(part, wide, 'short')))));
+}
+
+/** What a time says about somebody: [large, small]. */
+function factsOf(facts, days, goal) {
+  if (!facts) return [[say('{} of {} days', days.filter(Boolean).length, ENOUGH), say('then there are three facts about you here')]];
+  const { streak, longest, hours: [from, to] } = facts, same = ampm(from) === ampm(to);
+  const run = goal % 60 ? say('longest run at your {}', inWords(goal)) : goal === 60 ? say('longest run at your hour') : goal ? say('longest run at your {} hours', goal / 60) : say('longest run, one after the other');
+  const when = CONFIG.clock24 ? [say('{} to {}', from, to)] : say('{} to {}', twelve(from) + (same ? '' : ampm(from)), twelve(to) + ampm(to)).split(/( [AP]M)/).map((text, i) => (i % 2 ? el('small', {}, text) : text));
+  return [streak > 0 && [streak === 1 ? say('1 day') : say('{} days', streak), run], [inWords(longest), say('longest without a break')], [when, say('when you get most done')]].filter(Boolean);
+}
+
+/** 0 is the page as it is, 1 your week, 2 twelve weeks and 3 the year. */
 function show(next) {
-  const { weeks } = current();
-  view = next > 1 && !weeks ? 0 : next;
+  view = next > viewsOf(current()) ? 0 : next;
   if (!view) chosen = -1;
   refresh();
 }
@@ -176,8 +250,11 @@ function paintTime(value) {
   setText(digits.querySelector('span'), pad(seconds % 60));
   digits.className = hours > 9 ? 'longer' : hours ? 'long' : '';
   $('running').classList.toggle('stands', !runs);
-  const why = runs ? '' : value.state === 'away' ? say('Paused, the computer is locked') : say('Paused|stopwatch');
-  render($('what'), [value.name, why], () => [runs ? el('i') : glyph('pause'), el('span', { class: 'clip' }, value.name ? plain(value.name) : why || say('Running')), value.name && why ? el('small', {}, why) : ''].filter(Boolean));
+  const why = runs ? '' : value.state === 'away' ? say('Paused, the computer is locked') : say('Paused|stopwatch'), all = reasons(value), open = all.length > 0 && (!value.name || asking);
+  render($('what'), [value.name, why, all.length > 0], () => [runs ? el('i') : glyph('pause'), el('span', { class: 'clip' }, value.name ? plain(value.name) : why || (all.length ? say('What for?') : say('Running'))),
+    value.name && all.length ? rightGlyph() : '', value.name && why ? el('small', {}, why) : ''].filter(Boolean));
+  $('what').classList.toggle('asks', open);
+  paintNames($('for'), !open ? [] : value.name ? [...all, { kind: 'none', n: 0, name: say('Nothing|for') }] : all, { on: value.name });
   const today = inWords(daysOf(value)[6]);
   render($('today'), today, () => [say('Today') + ' ', el('b', {}, today)]);
   $('running').classList.toggle('timed', length > 0);
@@ -186,12 +263,20 @@ function paintTime(value) {
   render($('hold'), runs, () => [glyph(runs ? 'pause' : 'play'), runs ? say('Pause') : say('Go on')]);
 }
 
+const rightGlyph = () => { const node = glyph('right'); node.classList.add('right'); return node; };
+
 /** At zero. What it was is kept, and nothing after it counts until somebody says so. */
 function paintOver(value) {
   const box = $('over'), minutes = Math.round(value.before / MINUTE);
+  const all = value.name ? [] : reasons(value), isTask = value.task > 0 && ((tick && tick.n === value.task) || [...(tasks ? tasks.today : []), ...(tasks ? tasks.inbox : [])].some(({ n }) => n === value.task));
   setText(box.querySelector('p span'), value.name ? plain(value.name) : say('Time is up'));
   setText(box.querySelector('h1'), minutes === 1 ? say('1 minute') : say('{} minutes', minutes));
-  setText(box.querySelector('h1 + p'), say('kept. Today is {} now.', inWords(daysOf(value)[6])));
+  setText(box.querySelector('h1 + p'), all.length ? say('kept. What was it for?') : say('kept. Today is {} now.', inWords(daysOf(value)[6])));
+  paintNames(box.querySelector('.names'), all);
+  const now = !tick || tick.n !== value.task ? '' : tick.sent ? 'sent' : 'waits';
+  $('tick').classList.toggle('show', isTask);
+  $('tick').classList.toggle('sent', now === 'sent');
+  render($('tick'), now, () => [glyph(now ? 'check' : 'done'), now === 'sent' ? say('Ticked off') : now ? say('Undo') : say('Tick the task off')]);
   setText($('again'), say('{} again', value.asked || minutes));
 }
 
@@ -202,21 +287,27 @@ function paint() {
   if (on || (ended && performance.now() > ended.until)) ended = null;
   const last = ended && value.undo, as = last ? 'kept' : value.state;
   if (as !== shownAs) { shownAs = as; changed = performance.now(); }
-  if (on) { view = 0; chosen = -1; }
+  if (on) { view = 0; chosen = -1; picking = null; }
+  if (value.state !== 'running' && value.state !== 'paused' && value.state !== 'away') asking = false;
   $('watch').classList.toggle('on', on);
-  for (const [name, at] of [['deeper', view > 0], ['at-week', view === 1], ['at-weeks', view === 2]]) $('watch').classList.toggle(name, at);
+  $('watch').classList.toggle('deeper', view > 0);
   $('watch').classList.toggle('over', value.state === 'over');
   $('begin').classList.toggle('ended', !!last);
   if (last) {
     setText($('kept').querySelector('b'), last.minutes ? say('{} kept', inWords(last.minutes)) : say('Under a minute'));
-    setText($('kept').querySelector('p'), last.minutes ? plain(last.name) : say('Not kept'));
+    setText($('kept').querySelector('p'), !last.minutes ? say('Not kept') : last.name ? plain(last.name) : ended.asks ? say('What was it for?') : '');
   }
+  const asks = !!last && last.minutes > 0 && !last.name && ended.asks;
+  $('begin').classList.toggle('asks', asks);
+  paintNames($('kept').querySelector('.names'), asks ? reasons(value) : []);
   if (value.state === 'over') return paintOver(value);
   if (on) return paintTime(value);
-  if (view === 1) return paintSeven(value);
-  if (view === 2) return paintTwelve(value);
+  paintSettings(value);
+  if (view) return paintViews(value);
+  const all = reasons(value);
   paintKind(value);
-  paintWith();
+  $('line').classList.toggle('show', all.length > 0);
+  paintNames($('line').firstElementChild, all, { minutes: value.choice > 0 ? lastLength(value) : 0 });
   paintWeek(value);
 }
 
@@ -228,7 +319,17 @@ const goOn = whileVisible(30000, () => {
 const refresh = () => { if (visible) goOn(); else paint(); };
 onShape(refresh);
 whileVisible(60000, () => { const [x, y] = drift(); $('running').style.transform = 'translate(' + x + 'px, ' + y + 'px)'; });
-onVisible((on) => { $('watch').classList.toggle('seen', on); if (!on) { view = 0; chosen = -1; } });
+onVisible((on) => {
+  $('watch').classList.toggle('seen', on);
+  if (on) return;
+  view = 0;
+  chosen = -1;
+  picking = null;
+  asking = false;
+  closeSheets();
+  sendTick();
+});
+addEventListener('pagehide', () => sendTick());
 
 /** PhoneBox turns to its first page when nobody has touched the phone for a while. Not away from an open session: the page says
  * that somebody is there, with the message PhoneBox's own bridge sends for a touch. It counts only for the page on the screen. */
@@ -241,9 +342,9 @@ onPush('stopwatch', (value) => {
   if (value.state === state && near(value.since, since) && near(value.before, before)) value = Object.assign({}, value, { since, before });      // the seconds on the screen do not jump for the time it took
   told = value;
   if (guess && guess.state === value.state) {
-    const believe = () => { guess = null; clearTimeout(answer); refresh(); }, same = (key) => (guess[key] || 0) === (value[key] || 0);
+    const believe = () => { guess = null; clearTimeout(answer); refresh(); }, same = (key) => (guess[key] || 0) === (value[key] || 0), lastName = ({ undo }) => (undo ? undo.name : '');
     clearTimeout(settling);
-    if (same('length') && same('choice')) believe();
+    if (['length', 'choice', 'name', 'goal', 'sound', 'tasks', 'inbox'].every(same) && lastName(guess) === lastName(value)) believe();
     else settling = setTimeout(believe, Math.max(0, tapped + SURE - performance.now()));
   }
   refresh();
@@ -266,23 +367,45 @@ function change(id, n, next) {
   refresh();
 }
 
-const begin = (id, n, name) => change(id, n, { state: 'running', name, since: macNow(), before: 0, length: current().choice * MINUTE, asked: current().choice, rest: null, undo: null });
+/** Starts, for one of `reasons` or for nothing, and with 0 minutes as a stopwatch. */
+function begin(item, minutes) {
+  const { timed } = current(), next = { state: 'running', name: item ? item.name : '', task: item && item.kind === 'task' ? item.n : 0, since: macNow(), before: 0, length: minutes * MINUTE, asked: minutes, choice: minutes, timed: minutes || timed, rest: null, undo: null };
+  picking = null;
+  closeSheets();
+  if (item) change(item.kind === 'task' ? 'task' : 'named', item.n * 1000 + minutes, next);
+  else change(minutes ? 'timer' : 'start', minutes, next);
+}
+
+/** Says what it is for: what runs, what is at zero, or what was just finished. */
+function nameIt(item) {
+  const value = current(), name = item.kind === 'none' ? '' : item.name, task = item.kind === 'task' ? item.n : 0;
+  asking = false;
+  if (ended && value.undo) {
+    ended = { before: Object.assign({}, ended.before, { name, task }), until: performance.now() + KEPT, asks: false };
+    setTimeout(refresh, KEPT + 50);
+    return change('for-' + (task ? 'task' : 'name'), item.n, { undo: Object.assign({}, value.undo, { name }) });
+  }
+  change('for-' + (item.kind === 'name' ? 'name' : 'task'), item.n, { name, task });
+}
+const itemOf = (node) => { const [kind, n] = node.dataset.for.split(':'); return reasons(current()).find((one) => one.kind === kind && one.n === Number(n)) || { kind: 'none', n: 0, name: '' }; };
+
 const choose = (minutes) => change('length', minutes, { choice: minutes, timed: minutes || current().timed });
 const soFar = (value) => ({ days: daysOf(value), day: isoDay(new Date(macNow())) });
 
 const TAPS = {
-  start() { begin('start', 0, ''); },
+  start() { begin(null, 0); },
   finish() {
     const before = current(), kept = elapsed(before) >= MINUTE;
-    ended = { before, until: performance.now() + KEPT };
-    setTimeout(refresh, KEPT + 50);
-    change('finish', undefined, Object.assign({ state: 'idle', name: '', since: 0, before: 0, length: 0, undo: { name: before.name, minutes: kept ? Math.round(elapsed(before) / MINUTE) : 0 } }, kept ? soFar(before) : {}));
+    const asks = kept && !before.name && reasons(before).length > 0;
+    ended = { before, until: performance.now() + (asks ? ASKS : KEPT), asks };
+    setTimeout(refresh, (asks ? ASKS : KEPT) + 50);
+    change('finish', undefined, Object.assign({ state: 'idle', name: '', task: 0, since: 0, before: 0, length: 0, undo: { name: before.name, minutes: kept ? Math.round(elapsed(before) / MINUTE) : 0 } }, kept ? soFar(before) : {}));
   },
   done() { TAPS.finish(); },
   onward() { change('resume', undefined, { state: 'running', since: macNow(), length: 0 }); },
   more() { const value = current(); change('more', undefined, Object.assign({ length: value.length + FIVE }, value.state === 'over' ? { state: 'running', since: macNow() } : {})); },
   again() { const value = current(); change('again', undefined, { state: 'running', since: macNow(), before: 0, length: value.asked * MINUTE }); },
-  break() { change('break', undefined, Object.assign({ state: 'idle', name: '', since: 0, before: 0, length: 0, rest: macNow() + FIVE }, soFar(current()))); },
+  break() { change('break', undefined, Object.assign({ state: 'idle', name: '', task: 0, since: 0, before: 0, length: 0, rest: macNow() + FIVE }, soFar(current()))); },
   undo() { change('undo', undefined, ended.before); },
   kept() { ended = null; refresh(); },
   hold() {
@@ -292,22 +415,99 @@ const TAPS = {
   },
   digits() { TAPS.hold(); },
   week() { if (told) show(1); },
+  what() { if (current().name && reasons(current()).length) { asking = !asking; refresh(); } },
+  cancel() { picking = null; refresh(); },
+  go() { begin(picking.item, picking.minutes); },
+  tick() {
+    if (tick && tick.sent) return;
+    const undo = tick, n = current().task;
+    if (tick) clearTimeout(tick.timer);
+    tick = undo ? null : { n, timer: setTimeout(() => sendTick(), TICK), sent: false };
+    refresh();
+  },
 };
 
-pressable($('watch'), '#start, #kept, #undo, .row, .chip, #week, #digits, .button, #kinds div, #lengths div', { tap(node) {
-  if (performance.now() - changed < CALM) return;
-  const { task, name, kind, length } = node.dataset, words = node.firstChild.textContent, { choice, timed } = current();
-  if (kind) { if ((kind === 'timer') !== choice > 0) choose(kind === 'timer' ? timed || (CONFIG.lengths.includes(25) ? 25 : CONFIG.lengths[0]) : 0); }
-  else if (length) choose(Number(length));
-  else if (task) begin('start', Number(task), words);
-  else if (name) begin('name', Number(name), words);
-  else TAPS[node.id]();
+/** Off the screen nobody can take it back, so it goes out at once. */
+function sendTick() {
+  if (!tick || tick.sent) return;
+  clearTimeout(tick.timer);
+  tick.sent = true;
+  run('task-done', tick.n);
+  refresh();
+}
+
+const calm = () => performance.now() - changed >= CALM;
+pressable($('watch'), '#start, #kept, #undo, #for .chip, #kept .chip, #over .chip, #week, #digits, .button, #what, .dots, #kinds div', { tap(node) {
+  if (node.classList.contains('dots')) return $('set').classList.add('show');
+  if (node.id !== 'tick' && !calm()) return;
+  const { kind } = node.dataset;
+  if (node.classList.contains('chip')) nameIt(itemOf(node));
+  else if (kind) {
+    picking = null;
+    if ((kind === 'timer') !== current().choice > 0) choose(kind === 'timer' ? lastLength(current()) : 0);
+    else refresh();
+  } else TAPS[node.id]();
 } });
 
-// a tap on a bar shows that day, one beside it goes further, and from the last one back. So does a finger to the side
-pressable($('stats'), '.day, .card', { tap(node) {
+// these know a hold as well: another time
+pressable($('begin'), '.tile, #line .chip', {
+  tap(node) {
+    if (!calm()) return;
+    const item = node.dataset.for ? itemOf(node) : null, minutes = Number(node.dataset.minutes), last = lastLength(current());
+    if (item) begin(item, current().choice > 0 ? item.minutes || last : 0);
+    else if (minutes) begin(null, minutes);
+    else openRuler(null, last);
+  },
+  hold(node) {
+    if (!calm()) return false;
+    if (node.dataset.for) openLengths(itemOf(node));
+    else openRuler(null, Number(node.dataset.minutes) || lastLength(current()));
+  },
+});
+
+// ---- a hold on a name: another time for it
+
+let asked = null;
+function openLengths(item) {
+  const last = item.minutes || lastLength(current());
+  asked = item;
+  setText($('ask').querySelector('h2'), item.name);
+  render($('ask').querySelector('.choices'), [CONFIG.lengths, last], () => [...CONFIG.lengths.map((minutes) => el('div', { class: 'choice' + (minutes === last ? ' on' : ''), 'data-minutes': minutes }, String(minutes))), el('div', { class: 'choice' }, glyph('dial'))]);
+  $('ask').classList.add('show');
+}
+pressable($('ask'), '.choice, #ask', { tap(node, event) {
+  if (node === $('ask') && event.target.closest('.sheet')) return;
+  const { minutes } = node.dataset;
+  $('ask').classList.remove('show');
+  if (minutes) begin(asked, Number(minutes));
+  else if (node !== $('ask')) openRuler(asked, asked.minutes || lastLength(current()));
+} });
+
+// ---- the settings somebody wants at hand. They are written into the same file as those in `dekko settings`
+
+function closeSheets() { for (const id of ['ask', 'set']) $(id).classList.remove('show'); }
+
+function paintSettings(value) {
+  const hours = Math.round((value.goal || 0) / 60);
+  setText($('goal'), !hours ? say('None') : hours === 1 ? say('1 hour') : say('{} hours', hours));
+  for (const [name, on] of [['sound', value.sound !== false], ['tasks', value.tasks !== false], ['inbox', !!value.inbox]]) {
+    const node = $('set').querySelector('[data-set="' + name + '"]');
+    node.classList.toggle('on', on);
+    node.hidden = name !== 'sound' && !CONFIG.tasks;
+  }
+}
+pressable($('set'), '#less, #higher, [data-set], #set', { tap(node, event) {
+  const { set } = node.dataset, value = current();
+  if (set) return change(set, node.classList.contains('on') ? 0 : 1, { [set]: !node.classList.contains('on') });
+  if (node === $('set')) { if (!event.target.closest('.sheet')) closeSheets(); return; }
+  const now = Math.round((value.goal || 0) / 60), hours = clamp(now + (node.id === 'less' ? -1 : 1), 0, 24);
+  if (hours !== now) change('goal', hours, { goal: hours * 60 });
+} });
+
+// a tap on a bar shows that day, and one on the switch another view. So does a finger to the side
+pressable($('stats'), '.day, #views div, #back', { tap(node) {
   if (performance.now() - changed < CALM) return;
-  if (!node.dataset.day) return show(view === 1 ? 2 : 0);
+  if (!node.dataset.day) return show(Number(node.dataset.view) || 0);
   chosen = Number(node.dataset.day) === chosen ? -1 : Number(node.dataset.day);
   refresh();
 } });
@@ -318,7 +518,7 @@ pressable($('stats'), '.day, .card', { tap(node) {
   $('stats').addEventListener('touchend', ({ changedTouches: [{ screenX, screenY }] }) => {
     const dx = from ? screenX - from.screenX : 0, step = dx < 0 ? 1 : -1;
     if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(screenY - from.screenY) * 1.3) return;
-    if (step > 0 && (view === 2 || !current().weeks)) openPage(beside(1));      // nothing comes after them but the next page
+    if (step > 0 && view === viewsOf(current())) openPage(beside(1));      // nothing comes after them but the next page
     else show(view + step);
   }, { passive: true });
 }
