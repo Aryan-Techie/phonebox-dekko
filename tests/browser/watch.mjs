@@ -28,10 +28,10 @@ export const pick = async (deck, page, selector, hold) => {
 /** All of the names, from the list behind the three dots, or as they stand there if there is none. */
 export const allNames = async (deck, page, area = '#line') => {
   const dots = page.locator(area + ' .chip.all');
-  if (!await dots.count()) return page.locator(area + ' .chip').allInnerTexts();
+  if (!await dots.count()) return page.locator(area + ' .chip:not(.new)').allInnerTexts();
   await deck.press(page, area + ' .chip.all');
   await until(() => page.locator('#all.show').count(), 'the list');
-  const names = await page.locator('#all .choice .words').allInnerTexts();
+  const names = await page.locator('#all .choice:not(.new) .words').allInnerTexts();
   await deck.wait(350);
   await deck.tap(6, 180);
   await until(async () => !(await page.locator('#all.show').count()), 'the list is closed');

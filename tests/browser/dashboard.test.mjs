@@ -77,12 +77,12 @@ test('the stopwatch has a page, and names of your own to start it for', async ()
   await tab.getByLabel('Stopwatch page').check();
   await seen.click();
   await page.locator('#start').waitFor();
-  assert.equal(await page.locator('.chip').count(), 0, 'nobody else’s names');
+  assert.equal(await page.locator('.chip:not(.new)').count(), 0, 'nobody else’s names');
   const names = tab.getByLabel('Names of your own');
   await names.fill('Writing, Client work ,, ');
   await names.press('Enter');
   await page.locator('#line .chip', { hasText: 'Client work' }).waitFor();
-  assert.deepEqual(await page.locator('#line .chip').allInnerTexts(), ['Writing', 'Client work']);
+  assert.deepEqual(await page.locator('#line .chip:not(.new)').allInnerTexts(), ['Writing', 'Client work']);
   await names.fill(Array.from({ length: 51 }, (_, i) => 'n' + i).join());
   await names.press('Enter');
   await tab.locator('#status.wrong', { hasText: 'stopwatch.names holds at most 50' }).waitFor();

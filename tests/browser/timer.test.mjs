@@ -400,7 +400,7 @@ describe('Where the time went', { concurrency: 3 }, () => {
     await seven(deck, page);
     await deck.press(page, '#stats .dots');
     await until(() => page.locator('#set.show').count(), 'the settings');
-    assert.deepEqual(await page.locator('#set .set b:first-child').allInnerTexts(), ['Daily goal', 'Sound when time is up', 'Tasks of today', 'Tasks of the inbox, too']);
+    assert.deepEqual(await page.locator('#set .set b:first-child').allInnerTexts(), ['Daily goal', 'Sound when time is up', 'Names and tasks', 'Tasks of today', 'Tasks of the inbox, too']);
     assert.deepEqual([await goal(), await is('sound'), await is('tasks'), await is('inbox')], ['4 hours', true, true, false]);
     for (let i = 0; i < 3; i++) { await deck.press(page, '#less'); await deck.wait(120); }
     assert.equal(await goal(), '1 hour', 'as quickly as one taps');

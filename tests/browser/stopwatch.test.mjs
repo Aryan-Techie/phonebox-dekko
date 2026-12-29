@@ -48,7 +48,7 @@ describe('The stopwatch', { concurrency: 3 }, () => {
     await deck.wait(300);
     assert.equal((await allNames(deck, page)).pop(), 'Some day', 'the inbox at the end');
     await tell(deck, { tasks: false, inbox: false });
-    await until(async () => (await page.locator('#line .chip').allInnerTexts()).join() === 'Client work,Writing,Study', 'no tasks, and no dots for three');
+    await until(async () => (await page.locator('#line .chip:not(.new)').allInnerTexts()).join() === 'Client work,Writing,Study', 'no tasks, and no dots for three');
   }));
 
   /** What stands in the lines: names that are whole, at most three, and dots only where there is more. */
@@ -91,7 +91,7 @@ describe('The stopwatch', { concurrency: 3 }, () => {
     await deck.press(page, '#line .chip.all');
     await until(() => page.locator('#all.show').count(), 'the list');
     assert.equal(await text(page, '#all h2'), 'Start for');
-    assert.equal(await page.locator('#all .choice').count(), 9);
+    assert.equal(await page.locator('#all .choice').count(), 10, 'nine and New');
     await deck.wait(400);
     await deck.press(page, '#all .choice[data-for="task:4"]');
     await reads(page, /^0:0\d$/);
@@ -380,8 +380,9 @@ describe('The stopwatch without tasks', { concurrency: 3 }, () => {
 
   it('has the names', () => withDeck(browser, { page: 'stopwatch', time: NOON }, async (deck) => {
     const page = await deck.frame('stopwatch');
-    assert.deepEqual(await page.locator('#line .chip').allInnerTexts(), ['Writing', 'Study', 'Client work']);
+    assert.deepEqual(await page.locator('#line .chip:not(.new)').allInnerTexts(), ['Writing', 'Study', 'Client work']);
     assert.equal(await page.locator('#line .all').count(), 0, 'three need no list');
+    assert.equal(await page.locator('#line .new').count(), 1, 'but room for another');
     await pick(deck, page, '#line .chip[data-for="name:3"]');
     await reads(page, /^0:0\d$/);
     assert.equal(await text(page, '#what'), 'Client work');
@@ -392,7 +393,7 @@ describe('The stopwatch without tasks', { concurrency: 3 }, () => {
     const page = await deck.frame('stopwatch');
     await deck.press(page, '#begin .dots');
     await until(() => page.locator('#set.show').count(), 'the settings');
-    assert.deepEqual((await page.locator('#set .set:not([hidden]) b:first-child').allInnerTexts()), ['Daily goal', 'Sound when time is up']);
+    assert.deepEqual((await page.locator('#set .set:not([hidden]) b:first-child').allInnerTexts()), ['Daily goal', 'Sound when time is up', 'Names and tasks']);
   }));
 });
 
@@ -401,9 +402,10 @@ describe('The stopwatch without tasks and names', { concurrency: 3 }, () => {
   before(async () => { await buildDemo('stopwatch-only', { tasks: { enabled: false }, stopwatch: { names: [] } }); browser = await openBrowser(); });
   after(() => browser.close());
 
-  it('has only Start, and asks nothing', () => withDeck(browser, { page: 'stopwatch', time: NOON }, async (deck) => {
+  it('has only Start if they want no names, and asks nothing', () => withDeck(browser, { page: 'stopwatch', time: NOON }, async (deck) => {
     const page = await deck.frame('stopwatch');
-    assert.equal(await page.locator('#line').isVisible(), false);
+    await tell(deck, { line: false });
+    await until(async () => !(await page.locator('#line').isVisible()), 'without the line');
     const [start, week] = await page.evaluate(() => ['start', 'week'].map((id) => document.getElementById(id).getBoundingClientRect().bottom));
     assert.ok(Math.abs(start - week) < 1, 'down to the edge of the card beside it');
     await deck.press(page, '#start');
@@ -422,6 +424,7 @@ describe('The stopwatch without tasks and names', { concurrency: 3 }, () => {
 
   it('has the tiles down to the same edge', () => withDeck(browser, { page: 'stopwatch', time: NOON }, async (deck) => {
     const page = await deck.frame('stopwatch');
+    await tell(deck, { line: false });
     await deck.press(page, '#kinds [data-kind="timer"]');
     await until(() => page.locator('#tiles').isVisible(), 'the tiles');
     const [tiles, week] = await page.evaluate(() => ['tiles', 'week'].map((id) => document.getElementById(id).getBoundingClientRect().bottom));
