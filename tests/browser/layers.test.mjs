@@ -4,7 +4,7 @@ import { buildDemo, openBrowser, until, withDeck } from './deck.mjs';
 
 describe('Mac controls and Standby', { concurrency: 3 }, () => {
   let browser;
-  before(async () => { buildDemo('layers', { stopwatch: { enabled: false }, notifications: { enabled: true }, shortcuts: { more: [{ name: 'Edit', grid: [{ name: 'Save', keys: 'cmd+s', glyph: 'save' }] }] } }); browser = await openBrowser(); });
+  before(async () => { await buildDemo('layers', { stopwatch: { enabled: false }, notifications: { enabled: true }, shortcuts: { more: [{ name: 'Edit', grid: [{ name: 'Save', keys: 'cmd+s', glyph: 'save' }] }] } }); browser = await openBrowser(); });
   after(() => browser.close());
   const at = (options, test) => () => withDeck(browser, { page: 'shortcuts', ...options }, test);
 
@@ -418,7 +418,7 @@ describe('Mac controls and Standby', { concurrency: 3 }, () => {
 
 describe('The light for a microphone or camera', { concurrency: 3 }, () => {
   let browser;
-  before(async () => { buildDemo('light'); browser = await openBrowser(); });
+  before(async () => { await buildDemo('light'); browser = await openBrowser(); });
   after(() => browser.close());
   const words = (page) => page.evaluate(() => { const light = document.getElementById('live'); return light.classList.contains('show') ? (light.classList.contains('muted') ? 'grey: ' : 'red: ') + light.innerText.replace(/\s+/g, ' ').trim() : ''; });
 
@@ -453,7 +453,7 @@ describe('The light for a microphone or camera', { concurrency: 3 }, () => {
 
 describe('Themes', { concurrency: 3 }, () => {
   let browser;
-  before(async () => { buildDemo('themes'); browser = await openBrowser(); });
+  before(async () => { await buildDemo('themes'); browser = await openBrowser(); });
   after(() => browser.close());
   const look = (page) => page.evaluate(() => ['--bg', '--text', '--blue'].map((name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim()));
 

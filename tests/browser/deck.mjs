@@ -1,8 +1,10 @@
 // Opens the demo in an installed Chromium browser with a throwaway profile, and drives it with real touch events.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { execFileSync } from 'node:child_process';
+import { execFile, execFileSync } from 'node:child_process';
 import { chromium, webkit } from 'playwright-core';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { promisify } from 'node:util';
 
 export const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 let demoFile = ROOT + 'build/demo.html';
@@ -16,9 +18,9 @@ const BROWSERS = [
 ].filter(Boolean);
 
 /** Builds the demo from the sources as they are now. Test files run side by side, so each builds its own. `changes`: settings that
- *  differ from the demo's own, one group at a time. */
-export function buildDemo(name, changes) {
-  demoFile = ROOT + `build/demo-${name}.html`;
+ *  differ from the demo's own, one group at a time. The other tests go on meanwhile: a finger that stands still for it is no swipe. */
+export async function buildDemo(name, changes) {
+  const file = ROOT + `build/demo-${name}.html`;
   const own = changes ? ['--config', ROOT + `build/demo-${name}.json`] : [];
   if (changes) {
     const config = JSON.parse(readFileSync(ROOT + 'demo/config.json', 'utf8'));
@@ -26,7 +28,8 @@ export function buildDemo(name, changes) {
     mkdirSync(ROOT + 'build', { recursive: true });
     writeFileSync(own[1], JSON.stringify(config));
   }
-  execFileSync('python3', [ROOT + 'dekko', 'demo', '--build-only', '--out', demoFile, ...own], { stdio: 'pipe' });
+  await promisify(execFile)('python3', [ROOT + 'dekko', 'demo', '--build-only', '--out', file, ...own]);
+  demoFile = file;
 }
 
 /** The demo with the shortcuts of tools/pictures.json and the icons of this Mac. */
@@ -84,15 +87,18 @@ export async function openDeck(browser, { page = 'shortcuts', width = 780, heigh
     state: (path) => tab.evaluate((p) => p.split('.').reduce((value, key) => value[key], window.demo), path),
     shown: () => tab.evaluate(() => window.demo.page),
     mac: (method, ...args) => tab.evaluate(([name, rest]) => window.demo.mac[name](...rest), [method, args]),
+    /** Until no page slides any more. As long as two of them are on screen, both answer a hotkey. */
+    still: () => tab.waitForFunction(() => !document.getAnimations().length),
+    /** A finger that keeps to the clock, as a hand does. A busy computer takes its time for each step, and that must not add up: what lasts 0.7 s is no swipe any more. */
     async drag(from, to, { ms = 200, steps = Math.ceil(ms / 30), hold = 0, lift = true } = {}) {
-      const at = (x, y) => [{ x, y }];
-      await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at(...from) });
-      if (hold) await tab.waitForTimeout(hold);
+      const began = Date.now() + hold, sent = [], finger = (type, ...touchPoints) => sent.push(touch.send('Input.dispatchTouchEvent', { type, touchPoints }));
+      finger('touchStart', { x: from[0], y: from[1] });
       for (let i = 1; i <= steps; i++) {
-        await tab.waitForTimeout(ms / steps);
-        await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(from[0] + (to[0] - from[0]) * i / steps, from[1] + (to[1] - from[1]) * i / steps) });
+        await sleep(began + ms * i / steps - Date.now());
+        finger('touchMove', { x: from[0] + (to[0] - from[0]) * i / steps, y: from[1] + (to[1] - from[1]) * i / steps });
       }
-      if (lift) await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      if (lift) finger('touchEnd');
+      await Promise.all(sent);
     },
     lift: () => touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }),
     async tap(x, y, hold = 40) {

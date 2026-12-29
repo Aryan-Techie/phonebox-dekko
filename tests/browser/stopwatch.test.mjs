@@ -21,7 +21,7 @@ const isOn = (deck, name) => until(async () => (await deck.shown()) === name, na
 
 describe('The stopwatch', { concurrency: 3 }, () => {
   let browser;
-  before(async () => { buildDemo('stopwatch'); browser = await openBrowser(); });
+  before(async () => { await buildDemo('stopwatch'); browser = await openBrowser(); });
   after(() => browser.close());
   const at = (test, time = NOON) => () => withDeck(browser, { page: 'stopwatch', time }, async (deck) => test(deck, await deck.frame('stopwatch')));
 
@@ -289,7 +289,7 @@ describe('The stopwatch', { concurrency: 3 }, () => {
 
 describe('The stopwatch without tasks', { concurrency: 3 }, () => {
   let browser;
-  before(async () => { buildDemo('stopwatch-names', { tasks: { enabled: false } }); browser = await openBrowser(); });
+  before(async () => { await buildDemo('stopwatch-names', { tasks: { enabled: false } }); browser = await openBrowser(); });
   after(() => browser.close());
 
   it('has the names', () => withDeck(browser, { page: 'stopwatch', time: NOON }, async (deck) => {
@@ -305,7 +305,7 @@ describe('The stopwatch without tasks', { concurrency: 3 }, () => {
 
 describe('The stopwatch without tasks and names', { concurrency: 3 }, () => {
   let browser;
-  before(async () => { buildDemo('stopwatch-only', { tasks: { enabled: false }, stopwatch: { names: [] } }); browser = await openBrowser(); });
+  before(async () => { await buildDemo('stopwatch-only', { tasks: { enabled: false }, stopwatch: { names: [] } }); browser = await openBrowser(); });
   after(() => browser.close());
 
   it('has only Start', () => withDeck(browser, { page: 'stopwatch', time: NOON }, async (deck) => {
@@ -327,7 +327,7 @@ describe('The stopwatch without tasks and names', { concurrency: 3 }, () => {
 describe('The time of the stopwatch on the other pages', { concurrency: 3 }, () => {
   let browser;
   const tile = [{ name: 'Save', keys: 'cmd+s', glyph: 'save' }];
-  before(async () => { buildDemo('ticker', { shortcuts: { more: ['One', 'Two', 'Three', 'Four'].map((name) => ({ name, grid: tile })) } }); browser = await openBrowser(); });
+  before(async () => { await buildDemo('ticker', { shortcuts: { more: ['One', 'Two', 'Three', 'Four'].map((name) => ({ name, grid: tile })) } }); browser = await openBrowser(); });
   after(() => browser.close());
   const at = (name, test) => () => withDeck(browser, { page: name, time: NOON }, async (deck) => test(deck, await deck.frame(name)));
   const ticker = (page) => page.evaluate(() => { const node = document.getElementById('ticker'); return !node ? 'none' : node.classList.contains('show') ? node.innerText : ''; });
@@ -452,9 +452,10 @@ describe('The time of the stopwatch on the other pages', { concurrency: 3 }, () 
     await trail(deck, 81);
     await deck.mac('go', 'stopwatch');
     await isOn(deck, 'music');
+    await deck.still();
     await deck.mac('go', 'next');
     await isOn(deck, 'agents');
-    await deck.wait(480);
+    await deck.still();
     await deck.mac('go', 'next');
     await isOn(deck, 'stopwatch');
   }));

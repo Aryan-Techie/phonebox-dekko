@@ -4,7 +4,7 @@ import { buildDemo, openBrowser, until, withDeck } from './deck.mjs';
 
 describe('Music and popups', { concurrency: 3 }, () => {
   let browser;
-  before(async () => { buildDemo('music'); browser = await openBrowser(); });
+  before(async () => { await buildDemo('music'); browser = await openBrowser(); });
   after(() => browser.close());
   const at = (page, test) => () => withDeck(browser, { page }, async (deck) => test(deck, await deck.frame(page)));
 

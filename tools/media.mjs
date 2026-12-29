@@ -539,7 +539,7 @@ async function desktop(browser, name, running) {
 
 /** A page of tiles that press keys. */
 async function keys(browser) {
-  buildDemo('keys', { shortcuts: JSON.parse(readFileSync(ROOT + 'examples/decks/ableton.json', 'utf8')).shortcuts });
+  await buildDemo('keys', { shortcuts: JSON.parse(readFileSync(ROOT + 'examples/decks/ableton.json', 'utf8')).shortcuts });
   const deck = await openDeck(browser, { page: 'shortcuts', width: 780, height: 360, scale: 3, time: TIME });
   await deck.wait(700);
   await deck.tab.screenshot({ path: `${WORK}keys.png` });

@@ -6,7 +6,7 @@ import { ROOT, buildDemo, openBrowser, until, withDeck } from './deck.mjs';
 describe('Shortcuts', { concurrency: 3 }, () => {
   let browser;
   before(async () => {
-    buildDemo('shortcuts', { shortcuts: { dock: [...JSON.parse(readFileSync(ROOT + 'demo/config.json', 'utf8')).shortcuts.dock.slice(0, 4), { name: 'Undo', keys: 'ctrl+z', glyph: 'undo' }] } });
+    await buildDemo('shortcuts', { shortcuts: { dock: [...JSON.parse(readFileSync(ROOT + 'demo/config.json', 'utf8')).shortcuts.dock.slice(0, 4), { name: 'Undo', keys: 'ctrl+z', glyph: 'undo' }] } });
     browser = await openBrowser();
   });
   after(() => browser.close());
@@ -66,9 +66,9 @@ describe('Shortcuts', { concurrency: 3 }, () => {
   }));
 
   describe('with further pages', () => {
-    before(() => {
+    before(async () => {
       const twelve = Array.from({ length: 12 }, (_, i) => ({ name: 'Key ' + i, keys: 'f' + (i + 1) }));
-      buildDemo('more', { shortcuts: { more: [{ name: 'Editing', grid: twelve }, { name: 'Servers', grid: [{ name: 'Website', run: 'make' }], dock: [] }] } });
+      await buildDemo('more', { shortcuts: { more: [{ name: 'Editing', grid: twelve }, { name: 'Servers', grid: [{ name: 'Website', run: 'make' }], dock: [] }] } });
     });
     const dots = (page) => page.locator('#dots i').evaluateAll((nodes) => nodes.map((node) => node.classList.contains('here')));
 
@@ -85,6 +85,7 @@ describe('Shortcuts', { concurrency: 3 }, () => {
       await deck.mac('go', 'next');
       await until(async () => (await deck.shown()) === 'more-servers', 'a hotkey goes on as well');
       assert.equal(await (await deck.frame('more-servers')).locator('#dock .app').count(), 0);
+      await deck.still();
       await deck.mac('go', 'next');
       await until(async () => (await deck.shown()) === 'music', 'Music comes after them');
     }));

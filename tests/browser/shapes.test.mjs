@@ -15,7 +15,7 @@ const SCREENS = {
 };
 
 let browser;
-before(async () => { buildDemo('shapes'); browser = await openBrowser(); });
+before(async () => { await buildDemo('shapes'); browser = await openBrowser(); });
 after(() => browser.close());
 
 /** Waits until nothing moves that comes to an end. */

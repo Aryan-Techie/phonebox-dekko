@@ -14,7 +14,7 @@ const names = (page) => page.locator('.agent h2 > span').allInnerTexts();
 
 describe('Agents', { concurrency: 3 }, () => {
   let browser;
-  before(async () => { buildDemo('agents'); browser = await openBrowser(); });
+  before(async () => { await buildDemo('agents'); browser = await openBrowser(); });
   after(() => browser.close());
   const at = (test, options = {}) => () => withDeck(browser, { page: 'agents', time: '2026-09-15T10:09:00', ...options }, async (deck) => test(deck, await deck.frame(options.page || 'agents')));
 
@@ -188,7 +188,7 @@ const SOME = [['asks', 'waiting', -400], ['works', 'busy', -50], ['fresh', 'idle
 for (const [clear, expected] of [[0, 'asks,broke,works,fresh,over,old,server'], [5, 'asks,broke,works,fresh'], [60, 'asks,broke,works,fresh,over']]) {
   describe(`Finished sessions leave after ${clear} minutes`, () => {
     let browser;
-    before(async () => { buildDemo('agents-clear-' + clear, { agents: { clear } }); browser = await openBrowser(); });
+    before(async () => { await buildDemo('agents-clear-' + clear, { agents: { clear } }); browser = await openBrowser(); });
     after(() => browser.close());
     const at = (test) => () => withDeck(browser, { page: 'agents', time: '2026-09-15T10:09:00' }, async (deck) => test(deck, await deck.frame('agents')));
 

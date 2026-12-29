@@ -4,7 +4,7 @@ import { buildDemo, openBrowser, until, withDeck } from './deck.mjs';
 
 describe('Tasks', { concurrency: 3 }, () => {
   let browser;
-  before(async () => { buildDemo('tasks'); browser = await openBrowser(); });
+  before(async () => { await buildDemo('tasks'); browser = await openBrowser(); });
   after(() => browser.close());
   const at = (test) => () => withDeck(browser, { page: 'tasks', time: '2026-09-15T10:09:00' }, async (deck) => test(deck, await deck.frame('tasks')));
 
@@ -325,7 +325,7 @@ describe('Tasks', { concurrency: 3 }, () => {
 
 describe('Tasks, refreshed with a tap', { concurrency: 3 }, () => {
   let browser;
-  before(async () => { buildDemo('tasks-tap', { tasks: { refresh: 'tap' } }); browser = await openBrowser(); });
+  before(async () => { await buildDemo('tasks-tap', { tasks: { refresh: 'tap' } }); browser = await openBrowser(); });
   after(() => browser.close());
 
   it('Today refreshes both lists, Inbox still shows the projects, and a pull is a swipe', () => withDeck(browser, { page: 'tasks' }, async (deck) => {
@@ -348,7 +348,7 @@ describe('Tasks, refreshed with a tap', { concurrency: 3 }, () => {
 
 describe('Tasks from notes', { concurrency: 3 }, () => {
   let browser;
-  before(async () => { buildDemo('tasks-notes', { tasks: { from: 'notes', notes: '~/Notes', refresh: 'tap' } }); browser = await openBrowser(); });
+  before(async () => { await buildDemo('tasks-notes', { tasks: { from: 'notes', notes: '~/Notes', refresh: 'tap' } }); browser = await openBrowser(); });
   after(() => browser.close());
 
   it('have no projects to choose from, so either title refreshes', () => withDeck(browser, { page: 'tasks' }, async (deck) => {
