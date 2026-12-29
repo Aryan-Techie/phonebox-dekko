@@ -35,6 +35,10 @@ Black by default. Or Tokyo Night, Catppuccin, Gruvbox, Nord, Rosé Pine, Everfor
 
 <img src="media/loop-omarchy.webp" width="620" alt="An Omarchy desktop goes through five themes, and the phone below it takes the colours and the wallpaper of each at the same moment">
 
+Or put a photo of yours behind the pages, on any computer. You choose it in PhoneBox, for all of them or for a single one, and Music keeps its cover. [How](CONFIGURATION.md#a-picture-behind-the-pages)
+
+<img src="media/loop-behind.webp" width="620" alt="Snowy mountains at dusk behind the page with the apps. The pages slide, and the mountains stay where they are">
+
 ## Controls
 
 <img src="media/loop-layers.webp" width="620" alt="Swiping down shows the controls, swiping up shows Standby">

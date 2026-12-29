@@ -1,6 +1,6 @@
 # What was tested
 
-Dekko says only what was tried. This is the state of version 1.23.0.
+Dekko says only what was tried. This is the state of version 1.24.0.
 
 ## Tested by the test suite
 
@@ -46,6 +46,8 @@ Dekko says only what was tried. This is the state of version 1.23.0.
 Yours is missing? [Say how it went](https://github.com/Aryan-Techie/phonebox-dekko/issues), also when it went well.
 
 ## Tried by hand
+
+Version 1.24.0, a photo behind the pages. On the Linux laptop with the real PhoneBox 0.13.7 and its panel in a browser, as a phone lying and as a tablet: a photo for all pages showed behind Shortcuts, Agents and the stopwatch, with Dekko's own colours and with Latte. So did one that only Shortcuts had, also after Dekko was installed again, and a slideshow. Music, with nothing playing, showed it too; with a song it was only looked at in the demo. A change in PhoneBox, of the photo, of how dark it is or of the blur, was on the panel after 0.3 to 1.3 seconds. That the words stay easy to read was measured in the browser, with a white, a black and a coloured picture under the 45 % of PhoneBox. With PhoneBox's theme *White* and a dark theme of Dekko's, next to nothing of the photo is left. The hotkeys on the same PhoneBox: *next* twice, 0.12 to 1 second apart, went two pages 15 times out of 15; before, it was one page at some of these distances. Not tried: a real phone, and the real PhoneBox on a Mac or on Windows.
 
 Version 1.23.0, the app a message came from. On the Linux laptop with the real PhoneBox 0.13.5 and its panel in a browser, in a Hyprland 0.57 of its own: messages of two terminals, foot and Ghostty, came up, and *Open* had the right window in front after 0.14 seconds. Pressed again, it stayed there, and with foot closed it was started after 0.2 seconds. The same with PhoneBox 0.13.7, and there the stopwatch as well: its page after the first press of a hotkey, a tap on a name, *Finish*, *Undo* and the pause. In containers with the real shells of GNOME 48.7 and 46.0 and of KDE Plasma 6.3.6, with the helper alone and no phone: GNOME's Console said that a command had ended, Firefox ESR passed on what a website said, one message was sent by GLib and one by KDE's portal for apps in a sandbox. Each was heard, came once and under the right name, and opened the right app within 0.2 seconds. On GNOME 46 only the one of GLib was tried: the app was started, and the overview GNOME begins with lay over it. On Windows 11 in a virtual machine: real notifications in the names of Calculator, Edge, Character Map and Notepad each opened their app, a second time as well, and one of an app that was not picked did not come. Not tried: a real phone, a real Slack or Telegram, Sway, i3 and niri.
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.24.0 (2026-12-29)
+
+- **Your photo behind the pages.** The picture you choose in PhoneBox, for all pages or for a single one, can now show through Dekko's as well. In `dekko settings`, choose *PhoneBox's picture* under *Behind the pages*. The words stay easy to read, and Music keeps its cover: [A picture behind the pages](docs/CONFIGURATION.md#a-picture-behind-the-pages)
+- **A hotkey pressed twice quickly goes two pages.** The second press was often lost, because the phone hears of both at once or is still turning the page
+- **`dekko demo` on a touch screen:** a swipe to the right could take the browser back to the site before. Now it only turns the page
+
 ## 1.23.0 (2026-12-29)
 
 - **Open the app a message came from.** Tap a message on the phone, and under its text is now a button, *Open Slack*. It brings the app to the front on the computer, or starts it. On Windows and Linux, for the apps your phone may hear from: [Notifications of your apps](docs/CONFIGURATION.md#notifications-of-your-apps)
