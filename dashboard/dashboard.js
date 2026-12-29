@@ -408,8 +408,8 @@ function flick(path, name, hint, then) {
 }
 const text = (path, label, hint, more = {}) => field(label, el('input', { value: get(path) ?? '', ...more, onchange: (event) => set(path, event.target.value.trim() || (more.empty === undefined ? null : more.empty)) }), hint);
 const minutes = (path, label, hint, most) => field(label, el('input', { type: 'number', min: '0', max: String(most), value: String(get(path)), onchange: (event) => set(path, Number(event.target.value)) }), hint);
-function list(path, label, hint, button) {
-  const input = el('input', { value: get(path).join(', '), onchange: () => set(path, input.value.split(',').map((part) => part.trim()).filter(Boolean)) });
+function list(path, label, hint, button, kind = String) {
+  const input = el('input', { value: get(path).join(', '), onchange: () => set(path, input.value.split(',').map((part) => part.trim()).filter(Boolean).map(kind)) });
   return field(label, button ? el('div', {}, input, button) : input, hint);
 }
 const choice = (path, label, options, then, hint) => field(label, el('select', { onchange: (event) => { set(path, event.target.value); then?.(); } }, ...options.map(([value, name]) => el('option', { value, selected: get(path) === value }, name))), hint);
@@ -508,7 +508,11 @@ function drawParts() {
     section('Stopwatch',
       flick('stopwatch.enabled', 'Stopwatch page', 'How long you really worked, today and in the last seven days', drawParts),
       ...on('stopwatch.enabled', list('stopwatch.names', 'Names of your own', 'What you spend your time on, with commas between them, such as Writing, Study. A tap on one starts the stopwatch for it. '
-        + (get('tasks.enabled') ? 'The tasks of today stand below them' : 'Without any there is one big Start')))),
+        + (get('tasks.enabled') ? 'The tasks of today stand below them' : 'Without any there is one big Start')),
+        list('stopwatch.lengths', 'Lengths of a timer', 'In minutes, up to six, with commas between them. On the page you choose between the stopwatch and a timer', null, (part) => (/^\d+$/.test(part) ? Number(part) : part)),
+        field('Goal for a day', el('select', { onchange: (event) => set('stopwatch.goal', Number(event.target.value)) }, ...Array.from({ length: 13 }, (_, i) => el('option', { value: String(i), selected: get('stopwatch.goal') === i }, i ? i + (i > 1 ? ' hours' : ' hour') : 'None'))),
+          'The page draws a line there, and a ring says how far today is'),
+        flick('stopwatch.sound', 'Sound at the end', 'Your computer plays one when a timer or a break is over'))),
     section('Music',
       flick('music.openPage', 'Open when music starts', 'The phone goes to Music by itself'),
       flick('music.island', 'Music on every page', 'The song, small at the upper edge. A tap pauses it or goes on, a hold opens Music'),

@@ -69,6 +69,10 @@ class Config(unittest.TestCase):
             self.refused({"shortcuts": {"grid": [{"name": "A", "url": "https://example.com", key: value}]}}, f"grid[0].{key} must be a text")
         self.refused({"standby": {"whenAway": -1}}, "standby.whenAway must be 0 (never) to 600")
         self.refused({"agents": {"clear": 601}}, "agents.clear must be 0 (never) to 600")
+        for lengths in ([], [0], [601], ["25"], [True], [5, 10, 15, 20, 25, 30, 35]):
+            self.refused({"stopwatch": {"lengths": lengths}}, "stopwatch.lengths must be")
+        for goal in (-1, 25, 4.5):
+            self.refused({"stopwatch": {"goal": goal}}, "stopwatch.goal must be")
         self.refused({"standby": {"whenAway": 40}}, "standby.darkAfter must be more than standby.whenAway, which is 40")
         self.refused({"live": {"ignore": "dictation"}}, "live.ignore must be a list")
         self.refused({"font": "a'); @import url("}, "font")
@@ -81,7 +85,7 @@ class Config(unittest.TestCase):
         extra = {"dekko-away", "dekko-dark", "dekko-microphone"}
         self.assertLessEqual(extra, names())
         self.assertFalse(extra & names(standby={"whenAway": 0, "darkAfter": 0}, live={"show": False}))
-        watch = {f"dekko-stopwatch-{word}" for word in ("start", "pause", "resume", "finish", "undo")}
+        watch = {f"dekko-stopwatch-{word}" for word in ("start", "pause", "resume", "finish", "undo", "length", "more", "again", "break")}
         self.assertFalse(watch & names())
         self.assertEqual({name for name in names(stopwatch={"enabled": True}) if "stopwatch" in name}, watch)
         self.assertEqual({name for name in names(stopwatch={"enabled": True, "names": ["Writing"]}) if "stopwatch" in name}, watch | {"dekko-stopwatch-name"})
@@ -152,7 +156,7 @@ class Shortcuts(unittest.TestCase):
             if "dekko_stopwatch" in item.get("args", ""):
                 word, *value = item["args"].partition("dekko_stopwatch")[2].removeprefix(".py").split()
                 self.assertRegex(stopwatch.__doc__, rf"\b{word}\b")
-                self.assertEqual((value, item.get("value", {}).get("max")), {"start": (["{value}"], 999999), "name": (["{value}"], 12)}.get(word, ([], None)))
+                self.assertEqual((value, item.get("value", {}).get("max")), {"start": (["{value}"], 999999), "name": (["{value}"], 12), "length": (["{value}"], stopwatch.LONGEST)}.get(word, ([], None)))
             elif item["cmd"] == ours and "dekko_tasks" not in item["args"]:
                 self.assertIn(f'case "{item["args"].split()[before]}"', commands)
             else:

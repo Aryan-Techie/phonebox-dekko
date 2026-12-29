@@ -184,7 +184,7 @@ def build_pages(config, apps, font=None, head="", fahrenheit={}, behind=None):
     beside = None if config["tablet"]["beside"] == "none" else config["tablet"]["beside"]      # the other half of a tablet
     with_tasks = config["tasks"]["enabled"]
     options = {
-        "stopwatch": {**shared, "names": config["stopwatch"]["names"], "source": tasks_source(config["tasks"], said)},
+        "stopwatch": {**shared, "names": config["stopwatch"]["names"], "lengths": config["stopwatch"]["lengths"], "source": tasks_source(config["tasks"], said)},
         "shortcuts": {**shared, "grid": apps["grid"], "dock": apps["dock"], "widest": widest, "beside": beside, "standbyOnLock": config["standby"]["onLock"], "standbyWhenAway": bool(config["standby"]["whenAway"])},
         "tasks": {**shared, "source": tasks_source(config["tasks"], said), "refresh": config["tasks"]["refresh"]},
         "music": {**shared, "beside": "tasks" if beside and with_tasks else None, "lyrics": config["music"]["lyrics"], "openPage": config["music"]["openPage"]},

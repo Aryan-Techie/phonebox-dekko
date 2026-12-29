@@ -37,7 +37,7 @@ DEFAULTS = {
     "wallpaper": False,
     "browsers": ["Google Chrome"],
     "shortcuts": {"grid": [], "dock": [], "more": []},
-    "stopwatch": {"enabled": False, "names": []},
+    "stopwatch": {"enabled": False, "names": [], "lengths": [15, 25, 45, 60, 90], "goal": 0, "sound": True},
     "tasks": {"enabled": False, "from": "todoist", "notes": None, "lists": [], "refresh": "pull"},
     "agents": {"enabled": False, "show": "both", "count": "used", "branch": "auto", "clear": 0, "hide": []},
     "meetings": {"enabled": False, "calendars": [], "minutesBefore": 2, "links": []},
@@ -90,6 +90,10 @@ def check(raw):
     _need(_is_names(config["controls"]["hideOutputs"]), "controls.hideOutputs", "must be a list of names")
     _need(_is_names(config["stopwatch"]["names"]), "stopwatch.names", "must be a list of names")
     _need(len(config["stopwatch"]["names"]) <= TIMED_MAX, "stopwatch.names", f"holds at most {TIMED_MAX}")
+    lengths = config["stopwatch"]["lengths"]
+    _need(isinstance(lengths, list) and 1 <= len(lengths) <= 6 and all(type(one) is int and 1 <= one <= 600 for one in lengths), "stopwatch.lengths",
+          "must be one to six whole numbers of minutes, from 1 to 600")
+    _need(0 <= config["stopwatch"]["goal"] <= 24, "stopwatch.goal", "must be a whole number of hours a day, from 0 (none) to 24")
     _need(config["tasks"]["from"] in computer.TASKS_FROM, "tasks.from", "must be " + " or ".join(f'"{name}"' for name in computer.TASKS_FROM))
     _need(_is_names(config["tasks"]["lists"]), "tasks.lists", "must be a list of names")
     _need(config["tasks"]["refresh"] in ("pull", "tap"), "tasks.refresh", 'must be "pull" or "tap"')

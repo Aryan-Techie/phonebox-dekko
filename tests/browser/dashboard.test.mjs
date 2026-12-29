@@ -89,8 +89,17 @@ test('the stopwatch has a page, and names of your own to start it for', async ()
   await names.fill('Writing');
   await names.press('Enter');
   await page.locator('[data-name]', { hasText: 'Client work' }).waitFor({ state: 'detached' });
+  const lengths = tab.getByLabel('Lengths of a timer');
+  assert.equal(await lengths.inputValue(), '15, 25, 45, 60, 90');
+  await lengths.fill('10, 50 min, x');
+  await lengths.press('Enter');
+  await tab.locator('#status.wrong', { hasText: 'stopwatch.lengths must be one to six whole numbers' }).waitFor();
+  await lengths.fill('10, 50');
+  await lengths.press('Enter');
+  await tab.getByLabel('Goal for a day').selectOption('4');
+  await tab.getByLabel('Sound at the end').uncheck();
   await apply();
-  assert.deepEqual(read().stopwatch, { enabled: true, names: ['Writing'] });
+  assert.deepEqual(read().stopwatch, { enabled: true, names: ['Writing'], lengths: [10, 50], goal: 4, sound: false });
   await tab.getByLabel('Stopwatch page').uncheck();
   await seen.waitFor({ state: 'detached' });
   await phone('shortcuts').locator('.app').first().waitFor();

@@ -167,6 +167,36 @@
             "$ref": "#/$defs/name"
           },
           "description": "What you spend your time on, such as \"Writing\". Each is one tap on the page. With the Tasks page on, today's tasks stand below them."
+        },
+        "lengths": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 6,
+          "items": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 600
+          },
+          "default": [
+            15,
+            25,
+            45,
+            60,
+            90
+          ],
+          "description": "How long a timer can be, in minutes. Each is one tap on the page."
+        },
+        "goal": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 24,
+          "default": 0,
+          "description": "Hours a day that you want to reach. The page draws a line there. 0 is none."
+        },
+        "sound": {
+          "type": "boolean",
+          "default": true,
+          "description": "The computer plays a sound when a timer or a break is over."
         }
       }
     },

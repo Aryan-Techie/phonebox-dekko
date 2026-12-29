@@ -142,7 +142,8 @@ def _shortcuts(config):
         yield _shortcut("stopwatch-start", "start the stopwatch, for a task", task("start {value}", "stopwatch"), {**NUMBER, "min": 0})
         if config["stopwatch"]["names"]:
             yield _shortcut("stopwatch-name", "start the stopwatch, for a name of yours", task("name {value}", "stopwatch"), {**NUMBER, "max": TIMED_MAX})
-        for word, label in (("pause", "pause the stopwatch"), ("resume", "go on with the stopwatch"), ("finish", "finish the stopwatch"), ("undo", "take the end of the stopwatch back")):
+        yield _shortcut("stopwatch-length", "how long the next timer is, or none", task("length {value}", "stopwatch"), {**NUMBER, "min": 0, "max": 600})
+        for word, label in (("more", "five minutes more for the timer"), ("again", "the same once more"), ("break", "a break of five minutes"), ("pause", "pause the stopwatch"), ("resume", "go on with the stopwatch"), ("finish", "finish the stopwatch"), ("undo", "take the end of the stopwatch back")):
             yield _shortcut("stopwatch-" + word, label, task(word, "stopwatch"))
 
     if config["tasks"]["enabled"]:
