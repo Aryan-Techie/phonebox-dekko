@@ -265,6 +265,16 @@ const SCENES = {
     await d.slide([x, y], [x + 230, y], 260);
     await d.rest(1000);
   } },
+  opens: { page: 'shortcuts', line: 'Open the app a message came from', async play(d) {
+    const page = await d.frame('shortcuts');
+    await d.rest(700);
+    await d.mac('push', 'notify', { id: 1, kind: 'app', app: 'Slack', title: 'Maria', body: 'Can you look at the poster before I send it to print?', open: false, appId: 1, ms: 9000 });
+    await d.rest(1900);
+    await d.touch(page, '#popup');
+    await d.rest(2400);
+    await d.touch(page, '#popup .action', 160);
+    await d.rest(1100);
+  } },
   commands: { page: 'shortcuts', line: 'Run a command, see how it went', async play(d) {
     const page = await d.frame('shortcuts');
     await d.rest(600);

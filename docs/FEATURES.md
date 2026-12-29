@@ -109,9 +109,9 @@ Claude Code, Codex and the others, at a glance: which one waits for you, which w
 
 A small pill when an AI coding session finishes or needs you, or a meeting is about to start. Tap it for the details, swipe it away.
 
-On Windows and Linux the notifications of your apps can come there too: from the apps you name, and as much of them as you want to be seen. Off until you turn it on. [Settings](CONFIGURATION.md#notifications-of-your-apps)
+On Windows and Linux the notifications of your apps can come there too: from the apps you name, and as much of them as you want to be seen. A tap shows the text and a button that opens the app on the computer. Off until you turn it on. [Settings](CONFIGURATION.md#notifications-of-your-apps)
 
-<img src="media/loop-notices.webp" width="620" alt="A pill says that Maria wrote in Slack. A tap opens it, and her message can be read. A swipe takes it away">
+<img src="media/loop-opens.webp" width="620" alt="A pill says that Maria wrote in Slack. A tap opens it, and under her message is a green button, Open Slack. It is pressed, and the popup goes">
 
 ## And from the keyboard
 

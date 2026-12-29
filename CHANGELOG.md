@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.23.0 (2026-12-29)
+
+- **Open the app a message came from.** Tap a message on the phone, and under its text is now a button, *Open Slack*. It brings the app to the front on the computer, or starts it. On Windows and Linux, for the apps your phone may hear from: [Notifications of your apps](docs/CONFIGURATION.md#notifications-of-your-apps)
+- **Linux: messages of some apps never came to the phone,** though you had picked them. Apps made with GTK do not say their name, and on GNOME they send their messages in a way of their own: Ghostty, for example, or GNOME's Console. And on KDE some apps in a sandbox speak under the name *System Notifications*. Now all of them come, each under its own name. And if an app gives the name of its program instead, the name your computer shows for it is enough
+- **A message without a title** showed only which app it came from. Now its text is there after a tap, or at once if you chose that
+- **The first press of a hotkey turns the page at once.** As long as no page of Dekko's was on the phone, PhoneBox counted down from three before it did
+- **PhoneBox's own page editor says where to change a page of Dekko's.** There it is a single widget full of code. Its first line now names `dekko settings`
+- **`dekko settings`: choose the apps from a list** instead of typing their names, under *Notifications of your apps*
+- **`dekko settings` says what to do when PhoneBox does not answer**
+
 ## 1.22.0 (2026-12-29)
 
 - **A stopwatch, to see how much time really goes into your work.** Press *Start* when you sit down. The page then has only the time, and on every other page it hangs small at the upper edge. Start it for nothing at all, for a task of today, or for a name of your own, such as Writing. It pauses while the computer is locked or asleep, and goes on when you are back. After that you see today's total and the last seven days. The times are in a file on your computer and nowhere else. Off until you turn it on in `dekko settings`: [Stopwatch](docs/SETUP.md#stopwatch)

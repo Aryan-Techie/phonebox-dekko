@@ -1,6 +1,6 @@
 # What was tested
 
-Dekko says only what was tried. This is the state of version 1.22.0.
+Dekko says only what was tried. This is the state of version 1.23.0.
 
 ## Tested by the test suite
 
@@ -46,6 +46,8 @@ Dekko says only what was tried. This is the state of version 1.22.0.
 Yours is missing? [Say how it went](https://github.com/Aryan-Techie/phonebox-dekko/issues), also when it went well.
 
 ## Tried by hand
+
+Version 1.23.0, the app a message came from. On the Linux laptop with the real PhoneBox 0.13.5 and its panel in a browser, in a Hyprland 0.57 of its own: messages of two terminals, foot and Ghostty, came up, and *Open* had the right window in front after 0.14 seconds. Pressed again, it stayed there, and with foot closed it was started after 0.2 seconds. The same with PhoneBox 0.13.7, and there the stopwatch as well: its page after the first press of a hotkey, a tap on a name, *Finish*, *Undo* and the pause. In containers with the real shells of GNOME 48.7 and 46.0 and of KDE Plasma 6.3.6, with the helper alone and no phone: GNOME's Console said that a command had ended, Firefox ESR passed on what a website said, one message was sent by GLib and one by KDE's portal for apps in a sandbox. Each was heard, came once and under the right name, and opened the right app within 0.2 seconds. On GNOME 46 only the one of GLib was tried: the app was started, and the overview GNOME begins with lay over it. On Windows 11 in a virtual machine: real notifications in the names of Calculator, Edge, Character Map and Notepad each opened their app, a second time as well, and one of an app that was not picked did not come. Not tried: a real phone, a real Slack or Telegram, Sway, i3 and niri.
 
 Version 1.22.0, the stopwatch. On the Linux laptop with the real PhoneBox 0.13.5 and its panel in a browser, in a Hyprland 0.57 of its own: a tap on a name started it after 0.2 seconds, and after 68 seconds the page said 1:08. The screen was locked the way Omarchy's own shell does it. Dekko noticed after 3 to 5 seconds, and once it was open again the time went on without the 20 seconds in between. *Finish* put a line into the file, *Undo* took it out, and the command for the keyboard paused it and let it go on. Untouched for two minutes, the panel stayed on the stopwatch; with nothing running, PhoneBox went back to its first page as always. With one minute in place of the three hours, a session nobody came back to ended at the last key that was pressed. On Windows 11 in a virtual machine with PhoneBox 0.13.6: the same taps, and the lock of Windows itself, noticed after 1 to 5 seconds and over 2 seconds after the password. A file held open by another program got its line within a minute of being free. LibreOffice 26.8 shows the file in four columns, with the minutes as numbers. Not tried: a real phone, a computer that really sleeps on Windows and Linux, Numbers, and Excel.
 
@@ -180,7 +182,7 @@ Sway 1.12, on a screen that exists only in memory: hearing of windows, to the fr
 ## Not tested yet
 
 - **On Windows:** a real phone, a real microphone or camera, recording with a graphics card's own encoder, more than one monitor, joining a meeting, sleep, screens off, Windows 10, and a computer with an ARM processor.
-- **Notifications of apps:** on a real phone, from a real Slack or Telegram, while the computer locks, and on a complete KDE or GNOME desktop.
+- **Notifications of apps:** on a real phone, from a real Slack or Telegram, while the computer locks, and on a KDE or GNOME desktop somebody works on: only their shells were tried, in containers.
 - **`brew upgrade`** from one release to the next: only against a stand-in.
 - **On Linux:** a phone on the cable, locking, sleep, screens off, joining a meeting, i3, niri, and a complete KDE or GNOME desktop. The Tasks page runs the same program as on a Mac.
 - **On a real phone:** the Tasks page, meetings, screen recording, lock, screens off and sleep, and Standby while the Mac is locked.
