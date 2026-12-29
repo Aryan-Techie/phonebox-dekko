@@ -76,6 +76,27 @@ describe('Mac controls and Standby', { concurrency: 3 }, () => {
     await until(async () => { const top = await page.evaluate(() => document.querySelector('#deck').getBoundingClientRect().top); return top > 70 && top < 105; }, 'the page is where the finger is');
   }));
 
+  // a phone that has something else to do hears of a finger late, and of several of its moves at once
+  it('a page that is busy tells a slow finger from a quick one all the same', at({}, async (deck) => {
+    const page = await deck.frame('shortcuts');
+    await page.evaluate(() => { const start = Date.now(); let n = 0; window.realNow = Date.now; Date.now = () => start + n++; });      // as if all of it came in one moment
+    await deck.drag([390, 200], [390, 150], { ms: 700 });
+    await deck.wait(500);
+    assert.equal(await shown(deck), 'shortcuts', 'slow and short: it stays');
+    await page.evaluate(() => { Date.now = window.realNow; });
+    await open(deck, 'standby');      // on the page itself PhoneBox watches for swipes to the side
+    await (await deck.frame('standby')).evaluate(() => { const now = Date.now; let n = 0; Date.now = () => now() + n++ * 400; });      // as if each move had waited for its turn
+    await deck.drag([330, 60], [130, 62], { ms: 150 });
+    await until(async () => (await deck.shown()) !== 'shortcuts', 'the next page');
+  }));
+
+  it('a page that hears of the first moves together is where the finger is', at({}, async (deck) => {
+    const page = await deck.frame('shortcuts');
+    await deck.drag([390, 60], [390, 160], { ms: 30, steps: 1, lift: false });
+    await until(async () => { const top = await page.evaluate(() => document.querySelector('#deck').getBoundingClientRect().top); return top > 70 && top < 105; }, 'there');
+    await deck.lift();
+  }));
+
   it('locking the Mac opens Standby, unlocking goes back', at({}, async (deck) => {
     await deck.mac('lock', true);
     await until(async () => (await shown(deck)) === 'standby', 'Standby');

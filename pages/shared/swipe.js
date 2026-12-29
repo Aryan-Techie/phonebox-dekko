@@ -7,10 +7,12 @@
  * A list that can still scroll in that direction, or that was scrolling a moment ago, and anything marked data-drag keep
  * their own movement. So does all of the page while on.busy() says that it has the finger. A pull downward may be the
  * page's: on.pull(node) gives { move(dy), end(lifted) } for one it wants, null for one that does nothing, and undefined where it is a swipe like any other.
+ * Times are those of the events, when the finger moved: a busy phone tells of it late, and of several moves at once.
  */
 function verticalSwipe(on) {
-  let touch = null, scrolled = 0;
-  addEventListener('scroll', () => { scrolled = Date.now(); }, { passive: true, capture: true });
+  const CLEAR = 10;      // px until it is plain where it goes
+  let touch = null, scrolled = -1e9;
+  addEventListener('scroll', (event) => { scrolled = event.timeStamp; }, { passive: true, capture: true });
 
   function keepsVertical(node, direction) {
     for (; node && node.nodeType === 1; node = node.parentElement) {
@@ -37,7 +39,7 @@ function verticalSwipe(on) {
     touch = null;
     if (event.touches.length !== 1) return;
     const { screenX, screenY } = event.touches[0];
-    touch = { x: screenX, y: screenY, at: Date.now(), target: event.target, active: false, track: [] };
+    touch = { x: screenX, y: screenY, at: event.timeStamp, target: event.target, active: false, track: [] };
   }, { passive: true, capture: true });
 
   addEventListener('touchmove', (event) => {
@@ -51,20 +53,22 @@ function verticalSwipe(on) {
     }
     if (!touch.active) {
       if (on.busy && on.busy()) { touch = null; return; }
-      if (Math.abs(dy) < 10 || Math.abs(dy) < Math.abs(dx) * 1.3) return;   // not yet clear, or sideways
+      if (Math.abs(dy) < CLEAR || Math.abs(dy) < Math.abs(dx) * 1.3) return;   // not yet clear, or sideways
       if (Math.abs(dx) > 24 || event.defaultPrevented || keepsVertical(touch.target, Math.sign(dy))) { touch = null; return; }
       if (event.cancelable) event.preventDefault();
       const pull = dy > 0 && on.pull ? on.pull(touch.target) : undefined;
       if (pull) (touch.pull = pull).move(dy);
       else if (pull === null) touch = null;
-      else { touch.active = true; touch.y = screenY; on.start(); }
-      return;
+      if (pull || !touch) return;
+      touch.active = true;
+      touch.y += Math.sign(dy) * CLEAR;      // from there on the page is under the finger, however far that is by now
+      on.start();
     }
     if (event.cancelable) event.preventDefault();
-    const now = Date.now();
+    const now = event.timeStamp;
     touch.track.push([now, screenY]);
     while (touch.track.length > 2 && now - touch.track[0][0] > 90) touch.track.shift();
-    on.move(dy);
+    on.move(screenY - touch.y);
   }, { passive: false, capture: true });
 
   function finish(event, lifted) {
@@ -84,7 +88,7 @@ function verticalSwipe(on) {
     }
     const { screenX, screenY } = event.changedTouches[0];
     const dx = screenX - done.x, dy = screenY - done.y;
-    const quick = lifted && Date.now() - done.at < 700 && Math.abs(dx) >= 40 && Math.abs(dx) > Math.abs(dy) * 1.3;
+    const quick = lifted && event.timeStamp - done.at < 700 && Math.abs(dx) >= 40 && Math.abs(dx) > Math.abs(dy) * 1.3;
     if (quick && on.side && !(on.busy && on.busy()) && !keepsSideways(done.target)) on.side(dx < 0 ? 1 : -1);
   }
   addEventListener('touchend', (event) => finish(event, true), { passive: false, capture: true });

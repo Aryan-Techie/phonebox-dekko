@@ -138,8 +138,7 @@ for (const [phoneBox, edit, shade] of [['', undefined, undefined], [' with its t
       for (const [name, theme] of Object.entries(THEMES)) {
         await push(deck, 'theme', theme);
         await lay(deck, ['#4080c0']);      // the last cover was red
-        const [[red, , blue]] = await dots(deck, [music], [[390, 60]]);
-        assert.ok(blue > red + 20, `${name}: the picture is there: ${red} and ${blue}`);
+        await until(async () => { const [[red, , blue]] = await dots(deck, [music], [[390, 60]]); return blue > red + 20; }, name + ': the picture is there');
         await lay(deck, ['#ffffff']);
         const { ink, a } = await music.evaluate(() => { const [r, g, b, a = 1] = getComputedStyle(document.getElementById('nothing')).color.match(/[\d.]+/g).map(Number); return { ink: [r, g, b], a }; });
         const words = least({ rgb: ink, a }, await dots(deck, [music], [[390, 60], [30, 200]]));
