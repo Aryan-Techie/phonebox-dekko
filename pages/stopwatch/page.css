@@ -288,10 +288,10 @@
 .choice.down { transform: scale(.94); }
 .choice.on { background: var(--green); color: #04210c; }
 #set .sheet { width: 11.6rem; padding: .1rem .5rem; }
-.set { display: flex; align-items: center; justify-content: space-between; height: 1.56rem; font-size: .46rem; border-bottom: 1px solid var(--line); }
+.set { display: flex; align-items: center; justify-content: space-between; height: 1.36rem; font-size: .46rem; border-bottom: 1px solid var(--line); }
 .set[hidden] { display: none; }
 .set > b { font-weight: 600; }
-.step { display: flex; align-items: center; height: 1.1rem; border-radius: .55rem; background: var(--strong); }
+.step { display: flex; align-items: center; height: 1.04rem; border-radius: .52rem; background: var(--strong); }
 .step b { min-width: 2.1rem; text-align: center; font-size: .42rem; font-weight: 700; }
 .step i { display: grid; place-items: center; width: 1.2rem; height: 100%; font-size: .5rem; }
 .step .down { opacity: .5; }
@@ -299,7 +299,7 @@
 .flick::after { content: ""; position: absolute; left: .06rem; top: .06rem; width: .74rem; height: .74rem; border-radius: 50%; background: #fff; transition: transform .2s; }
 .on > .flick { background: var(--green); }
 .on > .flick::after { transform: translateX(.58rem); }
-#set p { padding: .3rem 0 .34rem; font-size: .3rem; font-weight: 600; color: var(--text-2); }
+#set p { padding: .24rem 0 .3rem; font-size: .3rem; font-weight: 600; color: var(--text-2); }
 
 /* a screen that stands: the week below, and the minutes above the seconds */
 @media (orientation: portrait) {

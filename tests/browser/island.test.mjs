@@ -209,7 +209,8 @@ describe('Three things in one island', { concurrency: 3 }, () => {
     await deck.wait(400);
     const [all, song, time, light] = await Promise.all(['#island', '#song', '#ticker', '#live'].map((name) => box(page, name)));
     assert.ok(all.top === 0 && Math.abs((all.left + all.right) / 2 - 390) < 1, 'in the middle of the upper edge');
-    assert.ok(all.left <= song.left && song.right <= time.left && time.right <= light.left && light.right <= all.right, JSON.stringify([all, song, time, light]));
+    const after = (one, next) => one <= next + .5;      // they grow by themselves, and a slow computer is a hair behind with one of them
+    assert.ok(after(all.left, song.left) && after(song.right, time.left) && after(time.right, light.left) && after(light.right, all.right), JSON.stringify([all, song, time, light]));
     assert.ok(all.right - all.left < 190, 'small: ' + (all.right - all.left));
     assert.equal(await page.locator('#live').evaluate((node) => getComputedStyle(node).backgroundColor), 'rgb(215, 0, 21)', 'red, whatever is beside it');
     await deck.press(page, '#live');

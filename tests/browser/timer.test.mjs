@@ -402,6 +402,10 @@ describe('Where the time went', { concurrency: 3 }, () => {
     await until(() => page.locator('#set.show').count(), 'the settings');
     assert.deepEqual(await page.locator('#set .set b:first-child').allInnerTexts(), ['Daily goal', 'Sound when time is up', 'Names and tasks', 'Tasks of today', 'Tasks of the inbox, too']);
     assert.deepEqual([await goal(), await is('sound'), await is('tasks'), await is('inbox')], ['4 hours', true, true, false]);
+    await until(() => page.locator('#island.show').count(), 'the song is up there');
+    await deck.wait(600);
+    const [island, sheet] = await page.evaluate(() => [document.getElementById('island').getBoundingClientRect().bottom, document.querySelector('#set .sheet').getBoundingClientRect().top]);
+    assert.ok(sheet > island, `the sheet begins at ${sheet}, and the island ends at ${island}`);
     for (let i = 0; i < 3; i++) { await deck.press(page, '#less'); await deck.wait(120); }
     assert.equal(await goal(), '1 hour', 'as quickly as one taps');
     await until(async () => (await deck.state('mac.watch.goal')) === 60, 'the computer has the last one');
