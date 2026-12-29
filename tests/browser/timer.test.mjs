@@ -102,7 +102,15 @@ describe('The timer', { concurrency: 3 }, () => {
   it('each name has the time it had last, others the green one', at(async (deck, page) => {
     await tell(deck, { choice: 25, timed: 25, times: [['Writing', 45], ['Study', 0]] });
     await until(async () => (await page.locator('#line .chip').first().innerText()).replace(/\s+/g, ' ') === 'Writing 45', 'its own');
-    assert.match(await page.locator('#line .chip[data-for="name:2"]').innerText(), /^Study\s*25$/);
+    await deck.press(page, '#line .chip.all');
+    await until(() => page.locator('#all.show').count(), 'the list');
+    assert.match(await page.locator('#all .choice[data-for="name:2"]').innerText(), /^Study\s*25$/);
+    await deck.wait(400);
+    await page.locator('#all .choice[data-for="name:2"]').scrollIntoViewIfNeeded();
+    await deck.press(page, '#all .choice[data-for="name:2"]', 650);
+    await until(async () => (await page.locator('#ask.show').count()) && (await text(page, '#ask h2')) === 'Study', 'a hold means another time there, too');
+    await deck.tap(6, 180);
+    await until(async () => !(await page.locator('#ask.show').count()), 'closed');
     await calm(deck);
     await pick(deck, page, '#line .chip[data-for="name:1"]');
     await reads(page, /^44:5\d$/);
@@ -300,7 +308,7 @@ describe('Where the time went', { concurrency: 3 }, () => {
     assert.deepEqual(await words(page, '#twelve .months span'), ['July', 'August', 'September']);
     assert.deepEqual(await words(page, '#facts .card'), ['9 days longest run at your 4 hours', '2h 10m longest without a break', '9 AM to 12 PM when you get most done']);
     const weeks = await deck.state('mac.watch.weeks');
-    assert.equal(await text(page, '#all'), Math.round(weeks.slice(-79).reduce((sum, day) => sum + day) / 60) + 'h');
+    assert.equal(await text(page, '#far-sum'), Math.round(weeks.slice(-79).reduce((sum, day) => sum + day) / 60) + 'h');
     const shades = await page.locator('#grid i').evaluateAll((cells) => cells.map((cell) => Number(cell.dataset.level)));
     assert.deepEqual(shades.map((level) => level === 0), weeks.slice(-79).map((day) => day === 0), 'grey is a day with nothing');
     assert.deepEqual(shades.map((level) => level === 5), weeks.slice(-79).map((day) => day >= 240), 'and the strongest one with the goal');

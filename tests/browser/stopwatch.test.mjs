@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
 import { buildDemo, openBrowser, until, withDeck } from './deck.mjs';
-import { MINUTE, HOUR, NOON, tell, digits, reads, runs, text, pick, calm, isOn } from './watch.mjs';
+import { MINUTE, HOUR, NOON, tell, digits, reads, runs, text, pick, calm, isOn, allNames } from './watch.mjs';
 
 describe('The stopwatch', { concurrency: 3 }, () => {
   let browser;
@@ -19,8 +19,6 @@ describe('The stopwatch', { concurrency: 3 }, () => {
     await reads(page, /^0:0[2-9]$/, 'it goes on');
     assert.equal(await page.locator('#start').isVisible(), false);
   }));
-
-  const chips = (page) => page.locator('#line .chip').allInnerTexts();
 
   it('starts with a task', at(async (deck, page) => {
     await pick(deck, page, '#line .chip[data-for="task:2"]');
@@ -39,16 +37,64 @@ describe('The stopwatch', { concurrency: 3 }, () => {
 
   it('has a line of what it can be for: the tasks of today, then the names', at(async (deck, page) => {
     const own = ['Writing', 'Study', 'Client work'], today = ['Send the poster to the printer', 'Reply to Maya about the workshop', 'Water the plants'];
-    assert.deepEqual((await chips(page)).slice(0, 3), today);
-    assert.deepEqual((await chips(page)).slice(-3), own);
+    const first = () => page.locator('#line .chip').first().innerText(), all = await allNames(deck, page);
+    assert.deepEqual([all.slice(0, 3), all.slice(-3)], [today, own]);
     await deck.mac('push', 'tasks', { today: [{ n: 9, text: '**Write** [the talk](https://example.com)', due: '2026-09-15', priority: 4 }, { n: 10, text: 'Next week', due: '2026-09-22', priority: 4 }, { n: 11, text: 'Study', due: '2026-09-15', priority: 4 }], inbox: [{ n: 12, text: 'Some day', due: null, priority: 4 }, { n: 9, text: 'Write the talk', due: null, priority: 4 }] });
-    await until(async () => (await chips(page)).join() === 'Write the talk,Study,Writing,Client work', 'only what is due, and nothing twice');
+    await until(async () => (await first()) === 'Write the talk', 'only what is due');
+    assert.deepEqual(await allNames(deck, page), ['Write the talk', 'Study', 'Writing', 'Client work'], 'and nothing twice');
     await tell(deck, { times: [['Client work', 45], ['Study', 0]] });
-    await until(async () => (await chips(page))[0] === 'Client work', 'the one from last time comes first');
+    await until(async () => (await first()) === 'Client work', 'the one from last time comes first');
     await tell(deck, { inbox: true });
-    await until(async () => (await chips(page)).pop() === 'Some day', 'the inbox at the end');
+    await deck.wait(300);
+    assert.equal((await allNames(deck, page)).pop(), 'Some day', 'the inbox at the end');
     await tell(deck, { tasks: false, inbox: false });
-    await until(async () => (await chips(page)).join() === 'Client work,Writing,Study', 'no tasks');
+    await until(async () => (await page.locator('#line .chip').allInnerTexts()).join() === 'Client work,Writing,Study', 'no tasks, and no dots for three');
+  }));
+
+  /** What stands in the lines: names that are whole, at most three, and dots only where there is more. */
+  const whole = (page, area) => page.evaluate((name) => {
+    const line = document.querySelector(name), box = line.getBoundingClientRect(), chips = [...line.querySelectorAll('.chip')].map((chip) => { const { left, right, width } = chip.getBoundingClientRect(); const name = chip.querySelector('.clip'); return { left, right, width, dots: chip.classList.contains('all'), short: !!name && name.scrollWidth > name.clientWidth }; }), few = chips.filter(({ dots }) => !dots);
+    return { names: chips.filter(({ dots }) => !dots).length, dots: chips.filter(({ dots }) => dots).length, narrow: few.filter(({ short, width }) => short && width < 60).length, out: chips.filter(({ left, right }) => left < box.left - 1 || right > Math.min(box.right, innerWidth) + 1).length, apart: chips.every((chip, i) => !i || chip.left - chips[i - 1].right > 4), scrolls: line.scrollWidth > line.clientWidth + 1, unfair: few.some((one) => one.short && few.some((other) => other.width > one.width + 1)) };
+  }, area);
+
+  for (const [width, height] of [[780, 360], [568, 320], [360, 780]]) it(`at ${width} by ${height} no name is cut off, and the others are behind three dots`, () => withDeck(browser, { page: 'stopwatch', time: NOON, width, height }, async (deck) => {
+    const page = await deck.frame('stopwatch'), fine = async (area) => { const { names, dots, ...wrong } = await whole(page, area); assert.ok(names >= 1 && names <= 3 && dots === 1, `${area}: ${names} names, ${dots} dots`); assert.deepEqual(wrong, { narrow: 0, out: 0, apart: true, scrolls: false, unfair: false }, area); return names; };
+    await fine('#line .names');
+    await tell(deck, { choice: 25, timed: 25, times: [['Writing', 45]], inbox: true });
+    await until(async () => (await page.locator('#line .chip').first().innerText()).startsWith('Writing'), 'a short name whole beside long ones');
+    await fine('#line .names');
+    await deck.press(page, '#line .chip.all');
+    await until(() => page.locator('#all.show').count(), 'the list');
+    await deck.wait(400);
+    assert.deepEqual(await page.evaluate(() => { const { left, top, right, bottom } = document.querySelector('#all .sheet').getBoundingClientRect(), list = document.querySelector('#all .choices'); return [left > 0 && top > 0 && right < innerWidth && bottom < innerHeight, list.scrollHeight > list.clientHeight]; }), [true, true], 'the list is on the screen, and scrolls in itself');
+    await deck.tap(4, 4);
+    await tell(deck, { choice: 0, inbox: false });
+    await calm(deck);
+    await deck.press(page, '#start');
+    await reads(page, /^0/);
+    await fine('#for');
+    await until(async () => (await deck.state('mac.watch.state')) === 'running', 'the computer knows');
+    await tell(deck, {}, 5 * MINUTE);
+    await calm(deck);
+    await deck.press(page, '#finish');
+    await until(async () => /What was it for/.test(await text(page, '#kept')), 'it asks');
+    await fine('#kept .names');
+    await until(async () => (await deck.state('mac.watch.state')) === 'idle', 'the computer has finished it, too');
+    await tell(deck, { state: 'over', name: '', since: 0, before: 25 * MINUTE, length: 25 * MINUTE, asked: 25, undo: null });
+    await until(() => page.locator('#watch.over').count(), 'zero');
+    assert.ok(await fine('#over .names') >= (width > height ? 3 : 1));
+  }));
+
+  it('the list behind the dots starts, or names what runs, and says when it is over', at(async (deck, page) => {
+    await deck.press(page, '#line .chip.all');
+    await until(() => page.locator('#all.show').count(), 'the list');
+    assert.equal(await text(page, '#all h2'), 'Start for');
+    assert.equal(await page.locator('#all .choice').count(), 9);
+    await deck.wait(400);
+    await deck.press(page, '#all .choice[data-for="task:4"]');
+    await reads(page, /^0:0\d$/);
+    assert.equal((await runs(deck)).pop(), 'dekko-stopwatch-task 4000');
+    assert.equal(await page.locator('#all.show').count(), 0);
   }));
 
   it('what it is for can be said while it runs, corrected, and taken back', at(async (deck, page) => {
@@ -61,9 +107,11 @@ describe('The stopwatch', { concurrency: 3 }, () => {
     assert.equal(await page.locator('#for').isVisible(), false, 'and it is quiet again');
     await until(async () => (await deck.state('mac.watch.name')) === 'Reply to Maya about the workshop', 'the computer knows');
     await deck.press(page, '#what');
-    await until(() => page.locator('#for').isVisible(), 'a tap on it asks again');
-    assert.equal(await page.locator('#for .chip.on').innerText(), 'Reply to Maya about the workshop');
-    await pick(deck, page, '#for .chip[data-for="none:0"]');
+    await until(() => page.locator('#all.show').count(), 'a tap on it opens the list');
+    assert.deepEqual([await text(page, '#all h2'), await text(page, '#all .choice.on .words')], ['What for?', 'Reply to Maya about the workshop']);
+    await deck.wait(400);
+    await page.locator('#all .choice[data-for="none:0"]').scrollIntoViewIfNeeded();
+    await deck.press(page, '#all .choice[data-for="none:0"]');
     await until(async () => (await text(page, '#what')) === 'What for?', 'for nothing');
     assert.deepEqual(await runs(deck), ['dekko-stopwatch-start 0', 'dekko-stopwatch-for-task 2', 'dekko-stopwatch-for-task 0']);
     await reads(page, /^0:0\d$/, 'all the while it ran');
@@ -331,6 +379,7 @@ describe('The stopwatch without tasks', { concurrency: 3 }, () => {
   it('has the names', () => withDeck(browser, { page: 'stopwatch', time: NOON }, async (deck) => {
     const page = await deck.frame('stopwatch');
     assert.deepEqual(await page.locator('#line .chip').allInnerTexts(), ['Writing', 'Study', 'Client work']);
+    assert.equal(await page.locator('#line .all').count(), 0, 'three need no list');
     await pick(deck, page, '#line .chip[data-for="name:3"]');
     await reads(page, /^0:0\d$/);
     assert.equal(await text(page, '#what'), 'Client work');

@@ -43,12 +43,13 @@
 .timed #start, .ended #start, .ended #tiles, .picks #start, .picks #tiles, .picks #line { display: none; }
 
 #kept, #pick { display: none; }
-.ended #kept { display: flex; justify-content: flex-start; padding: 0 .5rem; }
-#kept > span .glyph { margin-right: .3rem; font-size: .9rem; stroke-width: 3; }
+.ended #kept { display: flex; flex-direction: column; align-items: stretch; justify-content: center; padding: 0 .46rem; }
+#kept header { display: flex; align-items: center; }
+#kept header > span .glyph { margin-right: .3rem; font-size: .9rem; stroke-width: 3; }
 #kept .words { flex: 1; min-width: 0; }
 #kept .words > b { display: block; font-size: .94rem; font-weight: 800; line-height: 1.15; letter-spacing: -.03em; }
 #kept p { margin-top: .06rem; font-size: .42rem; font-weight: 600; }
-#kept .names { margin-top: .24rem; }
+#kept .names { margin-top: .4rem; }
 #undo { flex: none; display: flex; align-items: center; height: 1.24rem; margin-left: .3rem; padding: 0 .5rem; border-radius: .62rem; background: #04210c; color: #fff; font-size: .42rem; font-weight: 700; transition: transform .15s; }
 #undo.down { transform: scale(.95); }
 .asks #line { display: none; }
@@ -73,18 +74,17 @@
 #pick .button { flex: 1; }
 #pick #go { flex: 1.7; margin-left: .24rem; background: var(--green); color: #04210c; }
 
-/* what it can be for, in one line that a finger moves */
-#line { display: none; flex: none; height: 1.16rem; margin-top: .24rem; border-radius: .58rem; background: var(--card); overflow: hidden; }
+/* what it can be for: a few names in one line, and three dots for all of them */
+#line { display: none; flex: none; height: 1.16rem; margin-top: .24rem; padding: 0 .14rem; border-radius: .58rem; background: var(--card); }
 #line.show { display: block; }
 .asks #line.show, .picks #line.show { display: none; }
-.names { display: flex; align-items: center; min-width: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior: contain; }
-.names::-webkit-scrollbar { display: none; }
+.names { display: flex; align-items: center; min-width: 0; }
 .names:empty { display: none; }
-#line .names { height: 100%; padding: 0 .14rem; }
-.chip { flex: none; display: flex; align-items: center; max-width: 6.4rem; height: .88rem; margin-right: .16rem; padding: 0 .36rem; border-radius: .44rem; background: rgba(var(--ink), .1); font-size: .38rem; font-weight: 600; transition: transform .15s; }
+#line .names { height: 100%; }
+.chip { flex: none; min-width: 0; display: flex; align-items: center; justify-content: center; max-width: 7rem; height: .88rem; margin-right: .16rem; padding: 0 .32rem; border-radius: .44rem; background: rgba(var(--ink), .1); font-size: .38rem; font-weight: 600; white-space: nowrap; transition: transform .15s; }
 .chip:last-child { margin-right: 0; }
 .chip em { flex: none; margin-left: .16rem; font-style: normal; font-variant-numeric: tabular-nums; color: var(--green); }
-.chip.on { background: var(--text); color: var(--bg); }
+.chip.all { flex: none; width: 1.1rem; padding: 0; font-size: .54rem; }
 .chip.down { transform: scale(.94); }
 #kept .chip, #over .chip { background: #04210c; color: #fff; }
 
@@ -237,7 +237,7 @@
 #what .right { margin: 0 0 0 .1rem; }
 #for { flex: 1 1 0; margin-left: .3rem; }
 #for:empty { display: none; }
-#what.asks { flex: none; max-width: 40%; }
+#what.asks { flex: none; }
 #what small { flex: none; margin-left: .24rem; font-size: .36rem; color: var(--text-2); }
 #digits { flex: none; align-self: flex-start; margin: -.5rem 0 -.5rem -.3rem; font-size: 7.5rem; font-weight: 700; line-height: 1; letter-spacing: -.045em; font-variant-numeric: tabular-nums; white-space: nowrap; transition: color .3s; }
 #digits.long { margin-left: -.2rem; font-size: 5.3rem; }
@@ -260,7 +260,14 @@
 .sheet { width: 13rem; max-width: 92%; padding: .42rem; border-radius: .56rem; background: var(--raised); transform: scale(.9); transition: transform .32s cubic-bezier(.2, .9, .25, 1.15); }
 .show .sheet { transform: none; }
 .sheet h2 { margin-bottom: .32rem; font-size: .48rem; font-weight: 700; letter-spacing: -.015em; }
-.choices { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); grid-gap: .2rem; }
+#ask .choices { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); grid-gap: .2rem; }
+#all .sheet { display: flex; flex-direction: column; width: 17rem; max-height: calc(var(--high) * .88); padding-bottom: 0; }
+#all h2 { flex: none; }
+#all .choices { flex: 0 1 auto; min-height: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-gap: .16rem; padding-bottom: .42rem; touch-action: pan-y; }
+#all .choice { display: flex; align-items: center; height: auto; min-height: 1.16rem; padding: .16rem .36rem; border-radius: .34rem; font-size: .4rem; font-weight: 600; line-height: 1.25; letter-spacing: 0; }
+#all .words { flex: 1; min-width: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+#all em { flex: none; margin-left: .2rem; font-style: normal; font-weight: 700; color: var(--green); }
+#all .on em { color: inherit; }
 .choice { display: grid; place-items: center; height: 1.7rem; border-radius: .4rem; background: var(--strong); font-size: .7rem; font-weight: 700; letter-spacing: -.02em; transition: transform .15s; }
 .choice.down { transform: scale(.94); }
 .choice.on { background: var(--green); color: #04210c; }
@@ -290,10 +297,6 @@
   .fact p { max-width: 2.7rem; }
   .halves { display: block; }
   .half { width: auto !important; height: 50%; padding-bottom: .4rem; }
-  .ended #kept { flex-wrap: wrap; align-content: center; padding: .3rem .5rem; }
-  #kept > span { display: none; }
-  #kept .words { flex: 1 0 100%; margin-bottom: .4rem; }
-  #undo { margin: 0; }
   #top { flex-wrap: wrap; height: auto; }
   #what, #what.asks { flex: 1 1 0; max-width: none; }
   #top #for { flex: 1 0 100%; order: 1; margin: .3rem 0 0; }
@@ -310,5 +313,7 @@
   #over .answers { flex-wrap: wrap; margin: -.24rem 0 0 -.24rem; }
   #over .button, #over #done { flex: 1 0 40%; margin: .24rem 0 0 .24rem; padding: 0 .2rem; }
   .sheet, #set .sheet { width: 92vw; }
-  .choices { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #ask .choices { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #all .sheet { width: 92vw; max-height: calc(var(--high) * .8); }
+  #all .choices { grid-template-columns: minmax(0, 1fr); }
 }

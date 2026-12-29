@@ -18,7 +18,7 @@ let told = null;          // what the computer said last
 let guess = null;         // what a tap makes of it, until the answer is in
 let ended = null;         // { before: what ran until Finish was tapped, until }
 let picking = null;       // { item, minutes }: the ruler is open, for one of the names or for nothing
-let asking = false;       // the names are there to correct the one of what runs
+let listed = null;        // the list of all names is open: 'start', or 'name' for what runs or is over
 let tick = null;          // { n, timer, sent }: a task that is ticked off at zero
 let tasks = null, view = 0, chosen = -1, answer = 0, settling = 0, tapped = 0, shownAs = 'idle', changed = -CALM;
 
@@ -76,10 +76,30 @@ function reasons(value) {
   return last > 0 ? [all[last], ...all.slice(0, last), ...all.slice(last + 1)] : all;
 }
 
-/** Them as chips. `minutes`: what a tap on one without a time of its own starts, 0 for none to show. */
-function paintNames(node, all, { minutes = 0, on = null } = {}) {
-  render(node, [all, minutes, on], () => all.map((one) => el('div', { class: 'chip' + (on === one.name ? ' on' : ''), 'data-for': one.kind + ':' + one.n },
-    el('span', { class: 'clip' }, one.name), minutes > 0 && el('em', {}, String(one.minutes || minutes)))));
+/** At most three of them as chips, each of them whole, and a last one with three dots for the list of all.
+ * `minutes`: what a tap on one without a time of its own starts, 0 for none to show. */
+const FEW = 3, LEAST = 3;      // LEAST: rem. A name gets shorter, but not shorter than this
+function paintNames(node, all, minutes = 0) {
+  const stamp = JSON.stringify([all, minutes, node.clientWidth]);
+  if (node.dekkoNames === stamp) return;
+  const chip = (one) => el('div', { class: 'chip', 'data-for': one.kind + ':' + one.n }, el('span', { class: 'clip' }, one.name), minutes > 0 && el('em', {}, String(one.minutes || minutes)));
+  const dots = el('div', { class: 'chip all' }, glyph('more'));
+  node.dekkoNames = node.clientWidth || !all.length ? stamp : '';      // out of sight it has no width: then once more
+  node.textContent = '';
+  node.append(...all.slice(0, FEW).map(chip), all.length > FEW ? dots : '');
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize), chips = () => [...node.querySelectorAll('.chip:not(.all)')];
+  // as many as have room for a few letters each. Short ones are whole, and those that are long share what is left
+  const natural = chips().map((one) => one.offsetWidth), gap = .16 * rem;
+  for (let many = natural.length; node.clientWidth && many > 0; many--) {
+    const listed = many < natural.length || dots.parentNode, room = node.clientWidth - (listed ? dots.offsetWidth || 1.1 * rem : 0) - gap * (many - (listed ? 0 : 1));
+    let left = room;
+    const widths = natural.slice(0, many).map((width, i) => [width, i]).sort(([a], [b]) => a - b).map(([width, i], k) => { const mine = Math.min(width, left / (many - k)); left -= mine; return [i, mine]; });
+    if (many > 1 && widths.some(([i, mine]) => mine < Math.min(natural[i], LEAST * rem) - .5)) continue;
+    chips().slice(many).forEach((one) => one.remove());
+    if (listed && !dots.parentNode) node.append(dots);
+    widths.forEach(([i, mine]) => { chips()[i].style.width = Math.floor(mine * 100) / 100 + 'px'; });
+    break;
+  }
 }
 
 /** Any other length: a ruler, minute by minute. A finger throws it, and it comes to rest on one. */
@@ -208,7 +228,7 @@ const hoursOf = (days) => Math.round(total(days.map(([, many]) => many)) / 60) +
 
 function paintTwelve(value) {
   const days = sinceMonday(value.weeks), goal = value.goal || 0;
-  setText($('all'), hoursOf(days));
+  setText($('far-sum'), hoursOf(days));
   render($('grid'), [value.weeks, goal, +whichDay(6)], () => cells(days, mostOf(days, goal)));
   render($('twelve').querySelector('.months'), +whichDay(6), () => months(days, WEEKS, 'long'));
   render($('facts'), [value.facts, goal, value.weeks], () => factsOf(value.facts, value.weeks, goal).map(([large, text, more = '']) => el('div', { class: 'card' + more }, el('b', {}, large), el('p', {}, text))));
@@ -250,11 +270,11 @@ function paintTime(value) {
   setText(digits.querySelector('span'), pad(seconds % 60));
   digits.className = hours > 9 ? 'longer' : hours ? 'long' : '';
   $('running').classList.toggle('stands', !runs);
-  const why = runs ? '' : value.state === 'away' ? say('Paused, the computer is locked') : say('Paused|stopwatch'), all = reasons(value), open = all.length > 0 && (!value.name || asking);
+  const why = runs ? '' : value.state === 'away' ? say('Paused, the computer is locked') : say('Paused|stopwatch'), all = reasons(value), open = all.length > 0 && !value.name;
   render($('what'), [value.name, why, all.length > 0], () => [runs ? el('i') : glyph('pause'), el('span', { class: 'clip' }, value.name ? plain(value.name) : why || (all.length ? say('What for?') : say('Running'))),
     value.name && all.length ? rightGlyph() : '', value.name && why ? el('small', {}, why) : ''].filter(Boolean));
   $('what').classList.toggle('asks', open);
-  paintNames($('for'), !open ? [] : value.name ? [...all, { kind: 'none', n: 0, name: say('Nothing|for') }] : all, { on: value.name });
+  paintNames($('for'), open ? all : []);
   const today = inWords(daysOf(value)[6]);
   render($('today'), today, () => [say('Today') + ' ', el('b', {}, today)]);
   $('running').classList.toggle('timed', length > 0);
@@ -288,7 +308,6 @@ function paint() {
   const last = ended && value.undo, as = last ? 'kept' : value.state;
   if (as !== shownAs) { shownAs = as; changed = performance.now(); }
   if (on) { view = 0; chosen = -1; picking = null; }
-  if (value.state !== 'running' && value.state !== 'paused' && value.state !== 'away') asking = false;
   $('watch').classList.toggle('on', on);
   $('watch').classList.toggle('deeper', view > 0);
   $('watch').classList.toggle('over', value.state === 'over');
@@ -311,7 +330,7 @@ function paint() {
   const all = reasons(value);
   paintKind(value);
   $('line').classList.toggle('show', all.length > 0);
-  paintNames($('line').firstElementChild, all, { minutes: value.choice > 0 ? lastLength(value) : 0 });
+  paintNames($('line').firstElementChild, all, value.choice > 0 ? lastLength(value) : 0);
   paintWeek(value);
 }
 
@@ -329,7 +348,6 @@ onVisible((on) => {
   view = 0;
   chosen = -1;
   picking = null;
-  asking = false;
   closeSheets();
   sendTick();
 });
@@ -383,7 +401,6 @@ function begin(item, minutes) {
 /** Says what it is for: what runs, what is at zero, or what was just finished. */
 function nameIt(item) {
   const value = current(), name = item.kind === 'none' ? '' : item.name, task = item.kind === 'task' ? item.n : 0;
-  asking = false;
   if (ended && value.undo) {
     ended = { before: Object.assign({}, ended.before, { name, task }), until: performance.now() + KEPT, asks: false };
     setTimeout(refresh, KEPT + 50);
@@ -418,7 +435,7 @@ const TAPS = {
   },
   digits() { TAPS.hold(); },
   week() { if (told) show(1); },
-  what() { if (current().name && reasons(current()).length) { asking = !asking; refresh(); } },
+  what() { if (reasons(current()).length) openAll('name'); },
   cancel() { picking = null; refresh(); },
   go() { begin(picking.item, picking.minutes); },
   tick() {
@@ -444,7 +461,8 @@ pressable($('watch'), '#start, #kept, #undo, #for .chip, #kept .chip, #over .chi
   if (node.classList.contains('dots')) return $('set').classList.add('show');
   if (node.id !== 'tick' && !calm()) return;
   const { kind } = node.dataset;
-  if (node.classList.contains('chip')) nameIt(itemOf(node));
+  if (node.classList.contains('all')) openAll('name');
+  else if (node.classList.contains('chip')) nameIt(itemOf(node));
   else if (kind) {
     picking = null;
     if ((kind === 'timer') !== current().choice > 0) choose(kind === 'timer' ? lastLength(current()) : 0);
@@ -456,6 +474,7 @@ pressable($('watch'), '#start, #kept, #undo, #for .chip, #kept .chip, #over .chi
 pressable($('begin'), '.tile, #line .chip', {
   tap(node) {
     if (!calm()) return;
+    if (node.classList.contains('all')) return openAll('start');
     const item = node.dataset.for ? itemOf(node) : null, minutes = Number(node.dataset.minutes), last = lastLength(current());
     if (item) begin(item, current().choice > 0 ? item.minutes || last : 0);
     else if (minutes) begin(null, minutes);
@@ -463,8 +482,46 @@ pressable($('begin'), '.tile, #line .chip', {
   },
   hold(node) {
     if (!calm()) return false;
+    if (node.classList.contains('all')) return openAll('start');
     if (node.dataset.for) openLengths(itemOf(node));
     else openRuler(null, Number(node.dataset.minutes) || lastLength(current()));
+  },
+});
+
+// ---- the list of all names
+
+function openAll(what) {
+  const value = current(), start = what === 'start', name = value.name || (ended && ended.before.name) || '', last = lastLength(value), all = reasons(value);
+  listed = what;
+  if (ended) ended.until = Infinity;      // nobody has to hurry with a list
+  setText($('all').querySelector('h2'), start ? say('Start for') : say('What for?'));
+  const list = $('all').querySelector('.choices');
+  list.textContent = '';
+  list.append(...[...all, ...(!start && name ? [{ kind: 'none', n: 0, name: say('Nothing|for') }] : [])].map((one) => el('div', { class: 'choice' + (!start && one.name === name ? ' on' : ''), 'data-for': one.kind + ':' + one.n },
+    el('span', { class: 'words' }, one.name), start && value.choice > 0 && el('em', {}, String(one.minutes || last)))));
+  list.scrollTop = 0;
+  $('all').classList.add('show');
+}
+function closeAll() {
+  listed = null;
+  $('all').classList.remove('show');
+  if (!ended || ended.until !== Infinity) return;
+  ended.until = performance.now() + KEPT;
+  setTimeout(refresh, KEPT + 50);
+}
+pressable($('all'), '.choice, #all', {
+  tap(node, event) {
+    if (node === $('all') && event.target.closest('.sheet')) return;
+    const item = node === $('all') ? null : itemOf(node), start = listed === 'start', { choice } = current();
+    closeAll();
+    if (item && start) begin(item, choice > 0 ? item.minutes || lastLength(current()) : 0);
+    else if (item) nameIt(item);
+  },
+  hold(node) {
+    if (node === $('all') || listed !== 'start') return false;
+    const item = itemOf(node);
+    closeAll();
+    openLengths(item);
   },
 });
 
@@ -488,7 +545,10 @@ pressable($('ask'), '.choice, #ask', { tap(node, event) {
 
 // ---- the settings somebody wants at hand. They are written into the same file as those in `dekko settings`
 
-function closeSheets() { for (const id of ['ask', 'set']) $(id).classList.remove('show'); }
+function closeSheets() {
+  for (const id of ['ask', 'set']) $(id).classList.remove('show');
+  closeAll();
+}
 
 function paintSettings(value) {
   const hours = Math.round((value.goal || 0) / 60);

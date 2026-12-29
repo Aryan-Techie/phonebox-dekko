@@ -231,7 +231,9 @@ Switch it on in `dekko settings`, under *Stopwatch*, or here:
 
 Press *Start* when you sit down to work. Then the page has only the time, what it is for, *Pause* and *Finish*. On every other page the time hangs small at the upper edge, and a tap on it leads back. While nothing runs you see today's total and the last seven days. Tap that card, and it says where the time went. Tap one of the days there, and you see it from morning to night. The switch at the top, or a swipe, leads to twelve weeks and to the year, and the arrow back.
 
-You can start it for nothing at all, for a name of your own, or for a task of today if the [Tasks page](#tasks) is on. New tasks go where yours are, not onto the phone. `names` holds up to twelve. They all stand in one line, the one from last time first.
+You can start it for nothing at all, for a name of your own, or for a task of today if the [Tasks page](#tasks) is on. New tasks go where yours are, not onto the phone. `names` holds up to twelve. Three of them stand below, the one from last time first, and three dots open the list of all.
+
+**Without Todoist** you miss nothing here: `names` are enough, and tasks can also come from [Apple's Reminders](#tasks-from-apples-reminders) or from [a file with notes](#tasks-from-your-notes), both without an account.
 
 **What it is for,** in one rule: a tap starts, and never asks first.
 
