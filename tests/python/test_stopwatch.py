@@ -42,6 +42,13 @@ def spans(state):
     return [(datetime.strptime(start, "%Y-%m-%d %H:%M").timestamp() - T, minutes) for start, _, minutes, _ in state["unsaved"]]
 
 
+def stopwatch_steps(state, *steps):
+    """Like `ran`, with more to say to a step: (what, when, ...)."""
+    for what, when, *more in steps:
+        state = what(state, T + when, *more)
+    return state
+
+
 class Session(unittest.TestCase):
     """The rules, without a clock and without files."""
 
@@ -167,6 +174,55 @@ class Timer(unittest.TestCase):
     def test_a_session_of_an_older_dekko(self):
         old = {"session": {"name": "Write", "stretches": [], "since": T, "held": None}, "undo": None, "unsaved": [], "seen": None, "awake": None, "left": None, "anyway": False}
         self.assertEqual(spans(stopwatch.finish(stopwatch.ring(old, T + 600), T + 600)), [(0, 10)])
+
+
+class Named(unittest.TestCase):
+    """A tap starts at once. What it is for can be said before, while it runs, or once it is over."""
+
+    def timer(self, *steps, name="", number=0):
+        return stopwatch_steps(stopwatch.start(EMPTY, name, T, 25, number), *steps)
+
+    def test_a_tap_says_how_long(self):
+        state = self.timer(name="Write")
+        self.assertEqual((state["session"]["length"], state["session"]["asked"], state["choice"], state["timed"]), (1500, 1500, 25, 25))
+        state = stopwatch.start(state, "Study", T + 60, 0)
+        self.assertEqual((state["session"]["length"], state["choice"], state["timed"]), (0, 0, 25), "0 is a stopwatch, and the last length stays")
+        self.assertEqual(stopwatch.start(state, "", T + 120)["session"]["length"], 0, "a key on the computer begins what is chosen")
+
+    def test_each_name_has_the_length_it_had_last(self):
+        state = self.timer(name="Write")
+        for at_, name, length in ((60, "Study", 60), (120, "Write", 45), (180, "", 15), (240, "Study", 0)):
+            state = stopwatch.start(state, name, T + at_, length)
+        self.assertEqual(state["times"], [["Study", 60], ["Write", 45]], "the newest first; without a name there is none, and a stopwatch leaves the length")
+        for i in range(stopwatch.TIMES + 10):
+            state = stopwatch.start(state, f"Name {i}", T + 300 + i, 25)
+        self.assertEqual((len(state["times"]), state["times"][0]), (stopwatch.TIMES, [f"Name {stopwatch.TIMES + 9}", 25]))
+
+    def test_a_name_while_it_runs_is_for_all_of_it(self):
+        state = self.timer((stopwatch.pause, 600), (stopwatch.resume, 900), (stopwatch.call, 1000, "Write", 7))
+        self.assertEqual((state["session"]["name"], state["session"]["task"], state["session"]["since"], state["times"]), ("Write", 7, T + 900, [["Write", 25]]))
+        self.assertEqual({name for *_, name in stopwatch.finish(state, T + 1200)["unsaved"]}, {"Write"})
+        corrected = stopwatch.call(state, T + 1010, "Study")
+        self.assertEqual((corrected["session"]["name"], corrected["session"]["task"]), ("Study", 0))
+        self.assertEqual(stopwatch.call(corrected, T + 1020, "")["session"]["name"], "")
+
+    def test_a_name_at_zero(self):
+        state = self.timer((stopwatch.ring, 1500), (stopwatch.call, 1600, "Write"), (stopwatch.finish, 1700))
+        self.assertEqual([line[2:] for line in state["unsaved"]], [[25, "Write"]])
+
+    def test_a_name_after_the_end(self):
+        """Its lines have to be in `unsaved`, as for `undo`."""
+        done = self.timer((stopwatch.pause, 600), (stopwatch.resume, 900), (stopwatch.finish, 1500))
+        state = stopwatch.call({**done, "unsaved": [["2026-12-28 08:00", "2026-12-28 08:30", 30, "Before"], *done["unsaved"]]}, T + 1520, "Write", 7)
+        self.assertEqual([line[3] for line in state["unsaved"]], ["Before", "Write", "Write"])
+        self.assertEqual((state["undo"]["name"], state["undo"]["lines"], state["undo"]["session"]["task"]), ("Write", state["unsaved"][1:], 7))
+        self.assertEqual(stopwatch.undo(state, T + 1530)["session"]["name"], "Write", "and taking the end back keeps it")
+        self.assertEqual(stopwatch.call(done, T + 1500 + stopwatch.UNDO + 1, "Write"), done, "later it is too late")
+        self.assertEqual(stopwatch.call(EMPTY, T, "Write"), EMPTY)
+
+    def test_again_is_for_the_same_task(self):
+        state = self.timer((stopwatch.ring, 1500), (stopwatch.again, 1600), name="Write", number=7)
+        self.assertEqual((state["session"]["name"], state["session"]["task"], state["session"]["length"]), ("Write", 7, 1500))
 
 
 class Away(unittest.TestCase):
@@ -354,6 +410,19 @@ class Numbers(unittest.TestCase):
         self.assertEqual(self.of(*lines)["facts"], {"streak": 14, "longest": 190, "hours": [9, 12]}, "without a goal every day counts that has something")
         self.assertEqual(self.of(*lines, goal=150)["facts"]["streak"], 1)
 
+    def test_a_year(self):
+        lines = [line(28, "09:00", "10:00"), line(5, "14:00", "15:30", month=10), line(2, "09:00", "12:00", month=1), ["2025-12-23 09:00", "2025-12-23 09:20", 20, ""], ["2025-12-22 09:00", "2025-12-22 12:00", 180, ""]]
+        said = self.of(*lines)
+        self.assertEqual((len(said["year"]), said["year"][-1], sum(said["year"])), (371, 60, 60 + 90 + 180 + 20), "53 weeks, and not a day more")
+        self.assertEqual(said["year"][-84:], said["weeks"])
+
+    def test_the_facts_of_a_year(self):
+        """Longer ago than twelve weeks: only the year knows it."""
+        lines = [line(day, "14:00", "16:30") for day in range(1, 11)] + [line(day, "09:00", "12:20", month=3) for day in range(1, 21)]
+        said = self.of(*lines)
+        self.assertIsNone(said["facts"], "ten days are too few")
+        self.assertEqual(said["yearFacts"], {"streak": 20, "longest": 200, "hours": [9, 12]})
+
     def test_a_stretch_over_midnight_is_one(self):
         lines = [line(day, "09:00", "09:10") for day in range(1, 15)] + [["2026-12-20 22:00", "2026-12-21 00:00", 120, "Late"], ["2026-12-21 00:00", "2026-12-21 01:30", 90, "Late"]]
         self.assertEqual(self.of(*lines)["facts"]["longest"], 210)
@@ -368,6 +437,10 @@ class Numbers(unittest.TestCase):
         said = self.of(*lines)
         self.assertLess(time.monotonic() - began, 1)
         self.assertLess(len(json.dumps(said)), 20_000)
+        year = [[f"2026-{month:02d}-{day:02d} {hour:02d}:00", f"2026-{month:02d}-{day:02d} {hour:02d}:55", 55, f"Name {hour}"] for month in range(1, 13) for day in range(1, 29) for hour in range(24)]
+        began = time.monotonic()
+        self.assertLess(len(json.dumps(self.of(*year))), 20_000)
+        self.assertLess(time.monotonic() - began, 1.5)
 
 
 class History(unittest.TestCase):
@@ -703,6 +776,66 @@ class Taps(unittest.TestCase):
             self.assertEqual(sum(self.tap("sync")["days"]), 10)
         self.assertEqual((self.private / "stopwatch.csv").read_text(encoding="utf-8").count("Send the poster"), 1 if date.fromtimestamp(time.time() - 600) == date.today() else 2)
 
+    def test_a_tile_starts_and_is_remembered(self):
+        value = self.tap("timer", "45")
+        self.assertEqual((value["state"], value["length"], value["name"], value["choice"], value["timed"], value["custom"]), ("running", 45 * 60_000, "", 45, 45, 0))
+        value = self.tap("timer", "35")
+        self.assertEqual((value["length"], value["timed"], value["custom"]), (35 * 60_000, 35, 35), "one that is not among the lengths is the sixth tile")
+        self.assertEqual(self.tap("timer", "25")["custom"], 35, "and stays there")
+
+    def test_a_task_and_a_name_with_a_length(self):
+        value = self.tap("task", "5045")
+        self.assertEqual((value["name"], value["task"], value["length"], value["times"]), ("Send the poster to Maya", 5, 45 * 60_000, [["Send the poster to Maya", 45]]))
+        value = self.tap("named", "2090")
+        self.assertEqual((value["name"], value["task"], value["length"], value["times"][0]), ("Étude 🎹", 0, 90 * 60_000, ["Étude 🎹", 90]))
+        value = self.tap("task", "6000")
+        self.assertEqual((value["name"], value["task"], value["length"], value["choice"]), ("Later", 6, 0, 0), "no minutes: a stopwatch")
+
+    def test_said_while_it_runs_and_after_the_end(self):
+        self.tap("timer", "25")
+        self.began(600)
+        value = self.tap("for-task", "5")
+        self.assertEqual((value["state"], value["name"], value["task"], value["length"]), ("running", "Send the poster to Maya", 5, 25 * 60_000))
+        self.assertEqual(self.tap("for-name", "0")["name"], "")
+        self.tap("finish")
+        file = self.private / "stopwatch.csv"
+        self.assertNotIn("Writing", file.read_text(encoding="utf-8"))
+        value = self.tap("for-name", "1")
+        self.assertEqual((value["state"], value["undo"]["name"], value["names"]), ("idle", "Writing", [["Writing", 10]]))
+        lines = file.read_text(encoding="utf-8").splitlines()
+        self.assertEqual((len(lines), lines[-1].split(",")[-1]), (2 if date.fromtimestamp(time.time() - 600) == date.today() else 3, "Writing"), "the same line, now with the name")
+
+    def test_a_name_after_the_end_where_the_file_was_changed(self):
+        self.tap("timer", "25")
+        self.began(600)
+        self.tap("finish")
+        file = self.private / "stopwatch.csv"
+        file.write_text(file.read_text(encoding="utf-8") + "2026-01-01 10:00,2026-01-01 10:30,30,By hand\n", encoding="utf-8")
+        before = file.read_text(encoding="utf-8")
+        self.tap("for-name", "1")
+        self.assertEqual(file.read_text(encoding="utf-8"), before, "nothing in it is touched")
+
+    def test_settings_from_the_phone(self):
+        """They go into both files: the one `dekko settings` shows, and the one that is installed."""
+        self.private.mkdir(parents=True, exist_ok=True)
+        own = self.private / "config.json"
+        own.write_text(json.dumps({"$schema": "x", "shortcuts": {"grid": []}, "stopwatch": {"enabled": True, "names": ["Étude 🎹"]}}, indent=2, ensure_ascii=False), encoding="utf-8")
+        value = self.tap("goal", "6")
+        self.assertEqual((value["goal"], value["sound"], value["tasks"], value["inbox"]), (360, True, True, False))
+        for word, key in (("sound", "sound"), ("tasks", "tasks")):
+            self.assertIs(self.tap(word, "0")[key], False)
+        self.assertIs(self.tap("inbox", "1")["inbox"], True)
+        for file in (own, self.home / "config.json"):
+            self.assertEqual({key: value for key, value in json.loads(file.read_text(encoding="utf-8"))["stopwatch"].items() if key not in ("enabled", "names")}, {"goal": 6, "sound": False, "tasks": False, "inbox": True})
+        self.assertEqual(list(json.loads(own.read_text(encoding="utf-8"))), ["$schema", "shortcuts", "stopwatch"], "all else as it was, and in its order")
+        self.assertIn('  "stopwatch": {', own.read_text(encoding="utf-8"), "still a file for people")
+
+    def test_settings_where_the_users_file_is_no_json(self):
+        self.private.mkdir(parents=True, exist_ok=True)
+        (self.private / "config.json").write_text("{ // mine", encoding="utf-8")
+        self.assertEqual(self.tap("goal", "3")["goal"], 180)
+        self.assertEqual((self.private / "config.json").read_text(encoding="utf-8"), "{ // mine")
+
     def test_an_update_while_something_runs(self):
         """What 1.25.0 wrote down knows nothing of timers. The time goes on, and so does an end that is taken back."""
         (self.home / "state").mkdir()
@@ -730,7 +863,7 @@ class Taps(unittest.TestCase):
         self.assertEqual(self.tap("sync")["state"], "running")
 
     def test_words_it_does_not_know(self):
-        for words in ([], ["start"], ["start", "x"], ["name", "0"], ["delete"], ["start", "1", "2"], ["length"], ["length", "601"], ["more", "5"]):
+        for words in ([], ["start"], ["start", "x"], ["name", "0"], ["delete"], ["start", "1", "2"], ["length"], ["length", "601"], ["more", "5"], ["timer", "0"], ["timer", "601"], ["task", "999"], ["task", "5601"], ["named", "0"], ["for-task"], ["goal", "25"], ["sound", "2"]):
             self.assertNotEqual(self.start(*words).returncode, 0, words)
 
 
