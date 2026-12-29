@@ -484,6 +484,72 @@ class Service(unittest.TestCase):
         self.assertIsNone(stopwatch.read_state()["session"])
         self.assertEqual([minutes for _, _, minutes, _ in stopwatch.saved()], [10])
 
+    def played(self):
+        """What the computer played, from now on."""
+        played = []
+        mock.patch.object(stopwatch, "play", lambda: played.append(self.now)).start()
+        (stopwatch.tasks.HOME / "config.json").write_text(json.dumps({"stopwatch": {"enabled": True}}))
+        return played
+
+    def test_a_timer_from_its_start_to_zero(self):
+        played = self.played()
+        stopwatch.act("length", 25)
+        stopwatch.act("start")
+        self.assertEqual({key: self.sent[-1][key] for key in ("state", "length", "choice", "since")}, {"state": "running", "length": 1500_000, "choice": 25, "since": T * 1000})
+        self.assertEqual({value["state"] for value in self.rounds(1490)}, {"running"})
+        value = self.rounds(10)[-1]
+        self.assertEqual((value["state"], value["before"], value["days"][6]), ("over", 1500_000, 25))
+        self.assertEqual(played, [T + 1500], "once")
+        self.rounds(120)
+        self.assertEqual(len(played), 1)
+
+    def test_it_wakes_for_zero(self):
+        self.assertEqual(stopwatch.until_next_look(T), stopwatch.ROUND)
+        stopwatch.act("length", 1)
+        stopwatch.act("start")
+        self.assertEqual(stopwatch.until_next_look(T + 45), stopwatch.ROUND)
+        self.assertAlmostEqual(stopwatch.until_next_look(T + 53.4), 6.6 + stopwatch.LATE, places=3)
+        self.assertEqual(stopwatch.until_next_look(T + 70), stopwatch.LATE, "never less than nothing")
+
+    def test_no_sound_for_nobody(self):
+        for name, before in (("locked", lambda: setattr(self, "locked", True)), ("asleep", lambda: setattr(self, "now", self.now + 900)), ("off", None)):
+            with self.subTest(name):
+                played = self.played()
+                if name == "off":
+                    (stopwatch.tasks.HOME / "config.json").write_text(json.dumps({"stopwatch": {"enabled": True, "sound": False}}))
+                stopwatch.act("length", 25)
+                stopwatch.act("start")
+                self.rounds(1490)
+                if before:
+                    before()
+                self.rounds(30)
+                self.assertEqual(played, [])
+                self.locked = False
+                stopwatch.act("finish")
+                self.now += 100
+
+    def test_a_break(self):
+        played = self.played()
+        stopwatch.act("length", 1)
+        stopwatch.act("start")
+        self.rounds(60)
+        stopwatch.act("break")
+        self.assertEqual((self.sent[-1]["state"], self.sent[-1]["rest"], self.sent[-1]["days"][6]), ("idle", (self.now + stopwatch.REST) * 1000, 1))
+        self.assertEqual(len(self.rounds(stopwatch.REST - 10)[stopwatch.REST // stopwatch.AGAIN:]), 0)
+        self.assertIsNone(self.rounds(20)[-1]["rest"])
+        self.assertEqual(len(played), 2)
+
+    def test_more_and_again(self):
+        self.played()
+        stopwatch.act("length", 25)
+        stopwatch.act("start")
+        stopwatch.act("more")
+        stopwatch.act("more")
+        self.assertEqual(self.sent[-1]["length"], 35 * 60_000)
+        self.rounds(600)
+        stopwatch.act("again")
+        self.assertEqual((self.sent[-1]["length"], self.sent[-1]["since"], self.sent[-1]["days"][6]), (1500_000, self.now * 1000, 10))
+
     def test_what_the_system_says(self):
         mock.patch.stopall()
         first = stopwatch.awake()
@@ -593,7 +659,7 @@ class Taps(unittest.TestCase):
         self.assertEqual(self.tap("sync")["state"], "running")
 
     def test_words_it_does_not_know(self):
-        for words in ([], ["start"], ["start", "x"], ["name", "0"], ["delete"], ["start", "1", "2"]):
+        for words in ([], ["start"], ["start", "x"], ["name", "0"], ["delete"], ["start", "1", "2"], ["length"], ["length", "601"], ["more", "5"]):
             self.assertNotEqual(self.start(*words).returncode, 0, words)
 
 

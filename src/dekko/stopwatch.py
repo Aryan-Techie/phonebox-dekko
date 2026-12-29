@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
-"""The stopwatch: how long somebody really worked, today and in the last seven days.
+"""The stopwatch and the timer: how long somebody really worked, today and in the last seven days.
 
-  watch       looks every ten seconds whether the computer is locked or slept, as long as something runs
+  watch       looks every ten seconds whether the computer is locked or slept, as long as something runs, and at zero
   start N     begins, with task N of the Tasks page, or with 0 for no task
   name N      begins, with the Nth of the user's own names (config.json, stopwatch.names)
+  length N    what start begins from now on: a timer of N minutes, or with 0 a stopwatch
   pause       resume      finish      undo: takes the last finish back
+  more        five minutes more for the timer
+  again       finishes, and begins the same once more      break: finishes, and counts five minutes that are written nowhere
   toggle      begins, pauses or goes on, for a key on the keyboard
   sync        sends the phone what is known, once
 
@@ -20,6 +23,7 @@ import json
 import os
 import re
 import select
+import shutil
 import subprocess
 import sys
 import time
@@ -47,6 +51,9 @@ MORE = 5 * 60        # seconds a tap adds to a timer
 REST = 5 * 60        # seconds of a break
 AGAIN = 300          # seconds until the phone hears the same once more, in case it got lost
 SOON = 60            # the same while something runs, or after the phone could not be told
+LATE = .3            # seconds after zero at which it looks, so that zero is there for sure
+HEARD = 30           # seconds after zero in which a sound still makes sense
+LONGEST = 600        # minutes
 
 # seen: the last look, and awake: what the computer's own clock said then. left: since when it is locked or asleep.
 # anyway: the time runs although it is locked, because somebody said so on the phone. choice: what Start begins, a timer of so many
@@ -312,10 +319,13 @@ def value(state, now):
     """What the phone gets."""
     session, last, lines, today = state["session"], state["undo"], saved() + state["unsaved"], date.fromtimestamp(now)
     return {
-        "state": "idle" if not session else "running" if session["since"] else "away" if session["held"] == "away" else "paused",
+        "state": "idle" if not session else "running" if session["since"] else {"away": "away", "time": "over"}.get(session["held"], "paused"),
         "name": session["name"] if session else "",
         "since": (session["since"] or 0) * 1000 if session else 0,
         "before": sum(end - begin for begin, end in session["stretches"]) * 1000 if session else 0,
+        "length": session.get("length", 0) * 1000 if session else 0,
+        "choice": state["choice"],
+        "rest": state["rest"] * 1000 if state["rest"] else None,
         "day": today.isoformat(),
         "days": week(lines, session, today),
         "names": by_name(lines, session, today),
@@ -374,7 +384,7 @@ def act(word, n=0):
 def _act(word, n, now):
     state, key = read_state(), word == "toggle"
     ran = bool(state["session"] and state["session"]["since"])      # so the phone shows it
-    state = asleep(state, now, awake())
+    state = ring(asleep(state, now, awake()), now)
     if state["left"]:      # faster than the next look
         state = look(state, now, is_locked(), 0)
     if key:
@@ -392,8 +402,10 @@ def _act(word, n, now):
                 return tasks.log("undo: the file with the times was changed, or somebody has it open")
             state = {**state, "unsaved": last["lines"]}
         state = undo(state, now)
+    elif word == "length":
+        state = choose(state, now, n)
     elif word != "sync":
-        state = {"pause": pause, "resume": resume, "finish": finish}[word](state, now)
+        state = {"pause": pause, "resume": resume, "finish": finish, "more": more, "again": again, "break": rest}[word](state, now)
     trouble = keep(state, now)
     if trouble:
         tasks.log(trouble)
@@ -416,6 +428,33 @@ def is_locked():
         except OSError:
             pass      # another window manager
     return system.is_locked(None)
+
+
+def play():
+    """The sound for zero: one the system brings along."""
+    try:
+        if tasks.WINDOWS:
+            import winsound
+            winsound.PlaySound("SystemAsterisk", winsound.SND_ALIAS | winsound.SND_ASYNC)
+        elif sys.platform == "darwin":
+            subprocess.Popen(["/usr/bin/afplay", "/System/Library/Sounds/Glass.aiff"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        else:
+            sound = "/usr/share/sounds/freedesktop/stereo/complete.oga"
+            player = next((found for found in map(shutil.which, ("pw-play", "paplay")) if found), None)
+            if player and os.path.exists(sound):
+                subprocess.Popen([player, sound], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except (OSError, RuntimeError) as error:      # the phone says it all the same
+        tasks.log(f"no sound: {error!r}")
+
+
+def rang(before, state, now):
+    """Whether a timer came to zero or a break to its end between these two, a moment ago."""
+    session, zero = state["session"], None
+    if session and session["held"] == "time" and (before["session"] or {}).get("held") != "time":
+        zero = session["stretches"][-1][1]
+    elif before["rest"] and not state["rest"]:
+        zero = before["rest"]
+    return zero is not None and 0 <= now - zero < HEARD
 
 
 _desktop = {"link": None, "next": 0}      # Linux: what says that nobody is there, for as long as something runs. Without one, when to try again
@@ -469,6 +508,7 @@ def one_round(known):
     sent, sent_at, still, trouble = known
     turn, now, state = tasks.wait_for_turn("stopwatch"), int(time.time()), read_state()
     try:
+        before = state
         if state["session"]:
             idle = untouched()
             still = (still or now - idle) if idle >= tasks.IDLE else None      # Linux says only that nobody is there, not for how long
@@ -477,15 +517,27 @@ def one_round(known):
             write_state(state)
         else:
             let_go()
-        news = [{key: state[key] for key in ("session", "unsaved")}, date.fromtimestamp(now).isoformat()]
+            if state["rest"]:
+                state = ring(state, now)
+                write_state(state)
+        news = [{key: state[key] for key in ("session", "unsaved", "choice", "rest")}, date.fromtimestamp(now).isoformat()]
         if news != sent or now - sent_at > (SOON if state["session"] or trouble else AGAIN) or now < sent_at:
             wrong = keep(state, now)
             if wrong and wrong != trouble:
                 tasks.log(wrong)
             sent, sent_at, trouble = [{**news[0], "unsaved": read_state()["unsaved"]}, news[1]], now, wrong
+        if rang(before, state, now) and not is_locked() and (settings().get("stopwatch") or {}).get("sound", True):
+            play()
     finally:
         turn.close()
     return sent, sent_at, still, trouble
+
+
+def until_next_look(now):
+    """Seconds. A timer is at zero when it is, and not up to ten seconds later."""
+    state = read_state()
+    moment = due(state) or state["rest"]
+    return min(ROUND, max(0, moment - now) + LATE) if moment else ROUND
 
 
 def watch():
@@ -493,17 +545,17 @@ def watch():
     known = None, 0, None, ""
     while True:
         known = one_round(known)
-        time.sleep(ROUND)
+        time.sleep(until_next_look(time.time()))
 
 
 def main(words):
-    if len(words) == 2 and re.fullmatch("start|name", words[0]) and words[1].isdigit() and (words[0] == "start" or int(words[1])):
+    if len(words) == 2 and re.fullmatch("start|name|length", words[0]) and words[1].isdigit() and (int(words[1]) or words[0] != "name") and (words[0] != "length" or int(words[1]) <= LONGEST):
         act(words[0], int(words[1]))
     elif words == ["watch"]:
         watch()
     elif words == ["toggle"] and not (settings().get("stopwatch") or {}).get("enabled"):
         sys.exit("The stopwatch is off. Turn it on in dekko settings.")
-    elif len(words) == 1 and re.fullmatch("pause|resume|finish|undo|toggle|sync", words[0]):
+    elif len(words) == 1 and re.fullmatch("pause|resume|finish|undo|more|again|break|toggle|sync", words[0]):
         act(words[0])
     else:
         sys.exit(__doc__)
