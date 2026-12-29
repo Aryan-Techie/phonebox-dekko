@@ -37,7 +37,7 @@ DEFAULTS = {
     "wallpaper": False,
     "browsers": ["Google Chrome"],
     "shortcuts": {"grid": [], "dock": [], "more": []},
-    "stopwatch": {"enabled": False, "names": [], "lengths": [15, 25, 45, 60, 90], "goal": 0, "sound": True},
+    "stopwatch": {"enabled": False, "names": [], "lengths": [15, 25, 45, 60, 90], "goal": 0, "sound": True, "tasks": True, "inbox": False},
     "tasks": {"enabled": False, "from": "todoist", "notes": None, "lists": [], "refresh": "pull"},
     "agents": {"enabled": False, "show": "both", "count": "used", "branch": "auto", "clear": 0, "hide": []},
     "meetings": {"enabled": False, "calendars": [], "minutesBefore": 2, "links": []},

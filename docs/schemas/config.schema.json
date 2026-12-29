@@ -166,7 +166,7 @@
           "items": {
             "$ref": "#/$defs/name"
           },
-          "description": "What you spend your time on, such as \"Writing\". Each is one tap on the page. With the Tasks page on, today's tasks stand below them."
+          "description": "What you spend your time on, such as \"Writing\". Each is one tap on the page. With the Tasks page on, today's tasks stand beside them."
         },
         "lengths": {
           "type": "array",
@@ -197,6 +197,16 @@
           "type": "boolean",
           "default": true,
           "description": "The computer plays a sound when a timer or a break is over."
+        },
+        "tasks": {
+          "type": "boolean",
+          "default": true,
+          "description": "The tasks of today on the Stopwatch page, if the Tasks page is on. Each is one tap."
+        },
+        "inbox": {
+          "type": "boolean",
+          "default": false,
+          "description": "The tasks of the inbox there as well, after those of today."
         }
       }
     },

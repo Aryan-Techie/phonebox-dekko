@@ -85,10 +85,10 @@ class Config(unittest.TestCase):
         extra = {"dekko-away", "dekko-dark", "dekko-microphone"}
         self.assertLessEqual(extra, names())
         self.assertFalse(extra & names(standby={"whenAway": 0, "darkAfter": 0}, live={"show": False}))
-        watch = {f"dekko-stopwatch-{word}" for word in ("start", "pause", "resume", "finish", "undo", "length", "more", "again", "break")}
+        watch = {f"dekko-stopwatch-{word}" for word in ("start", "pause", "resume", "finish", "undo", "length", "more", "again", "break", "timer", "task", "for-task", "goal", "sound", "tasks", "inbox")}
         self.assertFalse(watch & names())
         self.assertEqual({name for name in names(stopwatch={"enabled": True}) if "stopwatch" in name}, watch)
-        self.assertEqual({name for name in names(stopwatch={"enabled": True, "names": ["Writing"]}) if "stopwatch" in name}, watch | {"dekko-stopwatch-name"})
+        self.assertEqual({name for name in names(stopwatch={"enabled": True, "names": ["Writing"]}) if "stopwatch" in name}, watch | {f"dekko-stopwatch-{word}" for word in ("name", "named", "for-name")})
 
     def test_a_page_goes_where_it_belongs(self):
         """To the left of the one it stands before in Dekko, wherever that was moved to since."""
@@ -156,7 +156,9 @@ class Shortcuts(unittest.TestCase):
             if "dekko_stopwatch" in item.get("args", ""):
                 word, *value = item["args"].partition("dekko_stopwatch")[2].removeprefix(".py").split()
                 self.assertRegex(stopwatch.__doc__, rf"\b{word}\b")
-                self.assertEqual((value, item.get("value", {}).get("max")), {"start": (["{value}"], 999999), "name": (["{value}"], 12), "length": (["{value}"], stopwatch.LONGEST)}.get(word, ([], None)))
+                self.assertEqual(value, ["{value}"] if "value" in item else [], word)
+                if value:      # what PhoneBox lets through, the program takes
+                    self.assertTrue(stopwatch.is_said(word, item["value"]["min"]) and stopwatch.is_said(word, item["value"]["max"]), f"{word}: {item['value']}")
             elif item["cmd"] == ours and "dekko_tasks" not in item["args"]:
                 self.assertIn(f'case "{item["args"].split()[before]}"', commands)
             else:

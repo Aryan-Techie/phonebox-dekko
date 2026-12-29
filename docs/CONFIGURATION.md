@@ -135,10 +135,17 @@ The drawings of the pages themselves work too: `speaker` `muted` `moon` `capture
 | Setting | Default | |
 |---|---|---|
 | `stopwatch.enabled` | `false` | The [Stopwatch page](SETUP.md#stopwatch): how long you really worked, today and in the last seven days |
-| `stopwatch.names` | `[]` | What you spend your time on, such as `["Writing", "Study"]`: up to 12, each is one tap on the page. With the Tasks page on, today's tasks stand below them |
+| `stopwatch.names` | `[]` | What you spend your time on, such as `["Writing", "Study"]`: up to 12, each is one tap on the page. With the Tasks page on, today's tasks stand beside them |
 | `stopwatch.lengths` | `[15, 25, 45, 60, 90]` | How long a timer can be, in minutes: one to six numbers, each is one tap on the page |
 | `stopwatch.goal` | `0` | Hours a day that you want to reach, such as `4`. The page draws a line there. `0` is none |
 | `stopwatch.sound` | `true` | The computer plays a sound when a timer or a break is over |
+| `stopwatch.tasks` | `true` | With the Tasks page on: the tasks of today are on the Stopwatch page, each is one tap |
+| `stopwatch.inbox` | `false` | Those of the inbox as well, after them |
+
+The goal, the sound and these two can be changed on the phone, behind the three dots. What you choose there is written into this file.
+
+| Setting | Default | |
+|---|---|---|
 | `tasks.enabled` | `false` | The Tasks page |
 | `tasks.from` | `"todoist"` | Where the tasks are: `"todoist"`, which needs a [token](SETUP.md#tasks), `"notes"`, or on a Mac `"reminders"` |
 | `tasks.notes` | `null` | For `"notes"`: the path of a Markdown file, a `todo.txt`, or a folder such as an Obsidian vault. [What it reads and writes](SETUP.md#tasks-from-your-notes) |

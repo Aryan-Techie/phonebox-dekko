@@ -15,6 +15,7 @@ PREFIX = "dekko-"
 PAGE_TITLES = {"stopwatch": ("Stopwatch", "⏱️"), "tasks": ("Tasks", "✅"), "shortcuts": ("Shortcuts", "📱"), "music": ("Music", "🎵"), "agents": ("Agents", "✳️")}
 NOTE = "<!-- Dekko makes this page. To change it, run: dekko settings. What you change here is gone after the next Apply. -->\n"      # what one finds in PhoneBox's own editor
 NUMBER = {"min": 1, "max": 999999, "step": 1}      # a task, a meeting or a sound output, named by its number
+LONGEST = 600      # minutes of a timer
 SPLIT = {"min": 28, "max": 72, "step": 1}      # what Today gets of the Tasks page, in percent
 PROCESS_MAX = 2 ** 32 - 1      # a session is named by the number of its process
 APP_MAX = 2 ** 32 - 1      # an app by a number made of its id (helper/dekko_helper/notices.py)
@@ -142,7 +143,15 @@ def _shortcuts(config):
         yield _shortcut("stopwatch-start", "start the stopwatch, for a task", task("start {value}", "stopwatch"), {**NUMBER, "min": 0})
         if config["stopwatch"]["names"]:
             yield _shortcut("stopwatch-name", "start the stopwatch, for a name of yours", task("name {value}", "stopwatch"), {**NUMBER, "max": TIMED_MAX})
-        yield _shortcut("stopwatch-length", "how long the next timer is, or none", task("length {value}", "stopwatch"), {**NUMBER, "min": 0, "max": 600})
+            yield _shortcut("stopwatch-named", "start the stopwatch, for a name of yours and so many minutes", task("named {value}", "stopwatch"), {**NUMBER, "min": 1000, "max": TIMED_MAX * 1000 + LONGEST})
+            yield _shortcut("stopwatch-for-name", "say that the time is for a name of yours", task("for-name {value}", "stopwatch"), {**NUMBER, "min": 0, "max": TIMED_MAX})
+        yield _shortcut("stopwatch-length", "how long the next timer is, or none", task("length {value}", "stopwatch"), {**NUMBER, "min": 0, "max": LONGEST})
+        yield _shortcut("stopwatch-timer", "start a timer", task("timer {value}", "stopwatch"), {**NUMBER, "max": LONGEST})
+        yield _shortcut("stopwatch-task", "start the stopwatch, for a task and so many minutes", task("task {value}", "stopwatch"), {**NUMBER, "min": 1000, "max": NUMBER["max"] * 1000 + LONGEST})
+        yield _shortcut("stopwatch-for-task", "say that the time is for a task, or for nothing", task("for-task {value}", "stopwatch"), {**NUMBER, "min": 0})
+        yield _shortcut("stopwatch-goal", "hours a day to reach, or none", task("goal {value}", "stopwatch"), {**NUMBER, "min": 0, "max": 24})
+        for word, label in (("sound", "a sound at the end of a timer, or none"), ("tasks", "tasks of today on the stopwatch, or none"), ("inbox", "tasks of the inbox on the stopwatch, or none")):
+            yield _shortcut("stopwatch-" + word, label, task(word + " {value}", "stopwatch"), {**NUMBER, "min": 0, "max": 1})
         for word, label in (("more", "five minutes more for the timer"), ("again", "the same once more"), ("break", "a break of five minutes"), ("pause", "pause the stopwatch"), ("resume", "go on with the stopwatch"), ("finish", "finish the stopwatch"), ("undo", "take the end of the stopwatch back")):
             yield _shortcut("stopwatch-" + word, label, task(word, "stopwatch"))
 
