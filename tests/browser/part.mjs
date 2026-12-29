@@ -4,7 +4,7 @@ import { readdirSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-const HERE = fileURLToPath(new URL('.', import.meta.url)), FIRST = ['shapes', 'site', 'music', 'shortcuts', 'behind'].map((name) => name + '.test.mjs');
+const HERE = fileURLToPath(new URL('.', import.meta.url)), FIRST = ['shapes', 'site', 'behind'].map((name) => name + '.test.mjs');
 const all = readdirSync(HERE).filter((name) => name.endsWith('.test.mjs')).sort(), missing = FIRST.filter((name) => !all.includes(name)), part = process.argv[2];
 if (missing.length || !['1', '2'].includes(part)) throw new Error(missing.length ? 'Not there any more: ' + missing : 'Which part, 1 or 2?');
 const files = part === '1' ? FIRST : all.filter((name) => !FIRST.includes(name));
