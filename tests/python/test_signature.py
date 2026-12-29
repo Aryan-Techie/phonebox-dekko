@@ -146,7 +146,7 @@ class Pictures(unittest.TestCase):
         about = [{"after": "Two", "bug": True}, {"after": "Three", "bug": True, "by": "somebody", "number": 17}, {"after": "One", "picture": "live.webp", "alt": "A light"}]
         text = "- **One is new.** Words\n- **Two went wrong.** Words\n  and more of them\n- **Three too**\n"
         page = self.release.page(text, "1.2.3", "1.2.2", about)
-        self.assertEqual(re.findall(r"^## (.*)$", page, re.M), ["Get Dekko 1.2.3", "Improvements", "Bugs fixed"])
+        self.assertEqual(re.findall(r"^## (.*)$", page, re.M), ["Get Dekko", "Improvements", "Bugs fixed"])
         better, bugs = page.split("## Improvements")[1].split("## Bugs fixed")
         self.assertTrue("One is new" in better and "media/live.webp" in better and "Two" not in better)
         self.assertIn("- **Two went wrong.** Words\n  and more of them\n", bugs)

@@ -84,10 +84,10 @@ SYSTEMS = (("mac", "Get Dekko for Mac", SITE + "/#install"), ("windows", "Get De
 SCRIPTS = "https://raw.githubusercontent.com/Aryan-Techie/phonebox-dekko/main"      # as in the README: the scripts bring the newest release
 
 
-def way_in(version):
-    """The buttons, and what they lead to: a line for each system."""
+def way_in():
+    """The buttons, and what they lead to: a line for each system. Without a number: what they bring is always the newest."""
     buttons = "\n".join(f'<a href="{to}"><img src="{SCRIPTS}/docs/media/get-{name}.svg" height="56" alt="{alt}"></a>' for name, alt, to in SYSTEMS)
-    return f"""## Get Dekko {version}
+    return f"""## Get Dekko
 
 <p>
 {buttons}
@@ -123,7 +123,7 @@ def page(news, version, before, about=None):
         line = line.rstrip()
         by = "".join(f"{' By' if re.search(r'[.!?][*]*$', line) else ', by'} @{one['by']} in #{one['number']}" for one in said if "by" in one)      # GitHub makes links of both, and shows who it was
         (bugs if any(one.get("bug") for one in said) else better).append(line + by)
-    parts = [first.strip(), way_in(version)]
+    parts = [first.strip(), way_in()]
     parts += [f"## {name}\n\n" + "\n".join(some) for name, some in (("Improvements", better), ("Bugs fixed", bugs)) if some]
     parts.append(f"[Every change since {before}]({REPOSITORY}/compare/v{before}...v{version}) · " * bool(before) + f"[What was tried, and on what]({REPOSITORY}/blob/v{version}/docs/TESTING.md) · Something is wrong? [Tell me]({REPOSITORY}/issues)")
     return with_pictures("\n\n".join(part for part in parts if part), version, about) + "\n"
