@@ -100,9 +100,17 @@ export async function openDeck(browser, { page = 'shortcuts', width = 780, heigh
       await tab.waitForTimeout(hold);
       await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     },
+    /** Where to put the finger, once it stands still: a page that slides in takes its tiles along. */
     async middle(frame, selector) {
-      const box = await frame.locator(selector).first().boundingBox();
-      return [box.x + box.width / 2, box.y + box.height / 2];
+      const look = async () => { const { x, y, width, height } = await frame.locator(selector).first().boundingBox(); return [x + width / 2, y + height / 2]; };
+      let here = await look();
+      for (let i = 0; i < 30; i++) {
+        const before = here;
+        await tab.waitForTimeout(20);
+        here = await look();
+        if (Math.hypot(here[0] - before[0], here[1] - before[1]) < 1) break;
+      }
+      return here;
     },
     async press(frame, selector, hold) { await deck.tap(...await deck.middle(frame, selector), hold); },
     wait: (ms) => tab.waitForTimeout(ms),
