@@ -1,4 +1,10 @@
 {
+  "1.26.0": [
+    { "after": "A timer beside the stopwatch", "picture": "loop-timer.webp", "alt": "A tap on Timer and one on 25 min. The page counts down in huge digits, over a line that fills. On the page with the apps the island says what is left. At zero it opens in green: Time is up. A tap on it leads to 25 minutes kept, with Go on, Break 5 min, 25 again and Done" },
+    { "after": "See where your week went", "picture": "loop-week.webp", "alt": "A tap on the seven bars opens them. A tap on a day shows it from morning to night, with what each session was for. A swipe, and there are twelve weeks and three facts" },
+    { "after": "A goal for the day", "picture": "timer.webp", "alt": "Timer is chosen, with 25 min on the big green button and 15, 25, 45, 60 and 90 below it. Beside it 2h 35m for today, a ring at 65 percent, and seven bars under a dashed line" },
+    { "after": "A second press of a hotkey was lost", "bug": true }
+  ],
   "1.25.0": [
     { "after": "Your music on every page", "picture": "loop-island.webp", "alt": "A small black island hangs at the upper edge of the page with the apps: a cover, and five bars that move. A tap, and the bars lie flat. Another, and they move again. On Tasks it is there too, and a new song opens it to say its name" },
     { "after": "One island for all of it", "picture": "island.webp", "alt": "At the upper edge of the Tasks page hangs a black island: the cover of the song with five blue bars, a green clock with 42m, and a red light with a microphone and a camera" },

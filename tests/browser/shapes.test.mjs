@@ -8,7 +8,7 @@ import { buildDemo, frameOf, moveClock, openBrowser, ROOT, until } from './deck.
 const PAGES = ['shortcuts', 'stopwatch', 'tasks', 'music', 'agents', 'controls', 'standby'];
 /** What else a page may show, with a layout of its own. `since` is how many ms ago. */
 const NAME = 'Write the wall text for the spring exhibition, in both languages';
-const LATER = { stopwatch: [{ state: 'running', since: 2530e3 }, { state: 'running', since: 2530e3, before: 36000e3 }, { state: 'paused', before: 6130e3 }, { state: 'away', before: 2530e3, name: '' }] };
+const LATER = { stopwatch: [{ state: 'running', since: 2530e3 }, { state: 'running', since: 400e3, length: 25 * 60e3 }, { state: 'running', since: 400e3, length: 600 * 60e3 }, { state: 'over', before: 600 * 60e3, length: 600 * 60e3, asked: 600 }, { state: 'running', since: 2530e3, before: 36000e3 }, { state: 'paused', before: 6130e3 }, { state: 'away', before: 2530e3, name: '' }] };
 const SCREENS = {
   'iPhone SE, first': [320, 568], 'iPhone SE': [375, 667], 'iPhone in Safari': [390, 664], 'iPhone from the Home Screen': [390, 844], 'narrow Android': [360, 800],
   'iPad': [820, 1180], 'large iPad': [1024, 1366], 'small tablet': [600, 960],
@@ -59,10 +59,26 @@ const misplaced = ([top, right, bottom, left] = [0, 0, 0, 0]) => {
 async function fits(deck, page, edges) {
   assert.deepEqual(await deck.frame.evaluate(misplaced, edges), [], page);
   for (const watch of LATER[page] || []) {
-    await deck.tab.evaluate((now) => { const { mac } = window.demo; Object.assign(mac.watch, now, { since: now.since && Date.now() - now.since }); mac.tellWatch(); }, { name: NAME, since: 0, before: 0, ...watch });
-    await until(() => deck.frame.locator('#digits').isVisible(), 'the time');
+    await deck.tab.evaluate((now) => { const { mac } = window.demo; Object.assign(mac.watch, now, { since: now.since && Date.now() - now.since }); mac.tellWatch(); }, { name: NAME, since: 0, before: 0, length: 0, ...watch });
+    await until(() => deck.frame.locator(watch.state === 'over' ? '#over h1' : '#digits').isVisible(), 'the time');
     await still(deck.frame);
-    assert.deepEqual(await deck.frame.evaluate(misplaced, edges), [], `${page}, ${watch.state} for ${watch.before || watch.since} ms`);
+    assert.deepEqual(await deck.frame.evaluate(misplaced, edges), [], `${page}, ${watch.state} for ${watch.before || watch.since} ms of ${watch.length || 0}`);
+  }
+  if (page === 'stopwatch') await furtherFits(deck, edges);
+}
+
+/** The timer before it runs, your week with a long day in it, and the twelve weeks. */
+async function furtherFits({ tab, frame }, edges) {
+  const names = Array.from({ length: 8 }, (_, i) => [NAME + ' ' + i, 700 - i]), parts = [0, 1, 2, 3, 4, 5, 6, 7, 8].map((name) => [name, 120]);
+  await tab.evaluate((now) => { const { mac } = window.demo; Object.assign(mac.watch, now); mac.tellWatch(); }, { state: 'idle', since: 0, before: 0, choice: 600, days: [0, 5, 1080, 600, 1440, 60, 1080], names, parts: [[], [[0, 5]], parts, [[0, 600]], [[1, 1440]], [[2, 60]], parts], goal: 630, last: 9999,
+    facts: { streak: 84, longest: 1439, hours: [21, 24] } });
+  const looks = [['the timer', '#lengths', null], ['your week', '#seven', '#week'], ['a day', '#one', '#large .day:nth-child(3)'], ['twelve weeks', '#twelve', '#large h1']];
+  for (const [what, there, press] of looks) {
+    await tab.waitForTimeout(650);      // it takes no second tap right after a change
+    if (press) await frame.locator(press).tap();
+    await until(() => frame.locator(there).isVisible(), what);
+    await still(frame);
+    assert.deepEqual(await frame.evaluate(misplaced, edges), [], what);
   }
 }
 

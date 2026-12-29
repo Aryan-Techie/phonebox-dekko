@@ -68,6 +68,9 @@ const works = (minutes, seconds) => async (deck) => {
 const STILLS = {
   shortcuts: ['shortcuts'],
   stopwatch: ['stopwatch'],
+  timer: ['stopwatch', async (deck) => { await deck.press(await deck.frame('stopwatch'), '#kinds [data-kind="timer"]'); await deck.wait(6500); }],
+  week: ['stopwatch', async (deck) => { const page = await deck.frame('stopwatch'); await deck.press(page, '#week'); await deck.wait(700); await deck.press(page, '#large .day:nth-child(6)'); await deck.wait(5000); }],
+  weeks: ['stopwatch', async (deck) => { const page = await deck.frame('stopwatch'); await deck.press(page, '#week'); await deck.wait(700); await deck.press(page, '#large h1'); await deck.wait(5000); }],
   island: ['tasks', async (deck) => { await works(42, 5)(deck); await deck.mac('call', true); await deck.wait(6500); }],
   tasks: ['tasks'],
   music: ['music'],
@@ -235,6 +238,37 @@ const SCENES = {
     await d.rest(3300);
     await d.touch(await d.frame('stopwatch'), '#finish');
     await d.rest(3600);
+  } },
+  // the hours in between are left out: the computer in the demo is told that it began earlier
+  timer: { page: 'stopwatch', line: 'Or count down, whatever page you are on', async play(d) {
+    const page = await d.frame('stopwatch');
+    await d.rest(900);
+    await d.touch(page, '#kinds [data-kind="timer"]');
+    await d.rest(1100);
+    await d.touch(page, '#start');
+    await d.rest(2600);
+    await d.mac('go', 'shortcuts');
+    await d.rest(1700);
+    await d.mac('beganBefore', 25 * 60e3 - 1900);
+    await d.rest(4600);
+    await d.touch(await d.frame('shortcuts'), '#ticker');
+    await d.rest(2600);
+    await d.touch(page, '#break');
+    await d.rest(2200);
+  } },
+  week: { page: 'stopwatch', line: 'See where your week went', async play(d) {
+    const page = await d.frame('stopwatch');
+    await d.rest(1200);
+    await d.touch(page, '#week');
+    await d.rest(1900);
+    await d.touch(page, '#large .day:nth-child(6)');
+    await d.rest(1700);
+    await d.touch(page, '#large .day:nth-child(2)');
+    await d.rest(1700);
+    await d.slide([600, 170], [330, 174]);
+    await d.rest(2900);
+    await d.touch(page, '#facts');
+    await d.rest(1100);
   } },
   island: { page: 'shortcuts', line: 'Your music on every page', async play(d) {
     const page = await d.frame('shortcuts');

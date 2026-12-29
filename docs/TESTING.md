@@ -1,6 +1,6 @@
 # What was tested
 
-Dekko says only what was tried. This is the state of version 1.25.0.
+Dekko says only what was tried. This is the state of version 1.26.0.
 
 ## Tested by the test suite
 
@@ -16,7 +16,7 @@ Dekko says only what was tried. This is the state of version 1.25.0.
 | The bar between the lists | Its size went through a real PhoneBox 0.13 on Linux and was still there after PhoneBox had been restarted. Dragging it was tried in browsers, not yet on a real phone |
 | Tasks from notes | Against files made for it: what counts as a task, daily notes, filters, dates, priorities, repeats, and that a change touches one line and nothing else. The marks were compared with the source code of Obsidian's Tasks plugin. In Obsidian itself nobody has tried it yet |
 | Tasks from Reminders | With reminders the test makes up: what is shown, moves, priorities, alarms and time zones |
-| The stopwatch | Its sums, with whole days made up for it: pauses, midnight, a short lock and a long one, sleep, a clock that is set back, and nobody there for three hours. Its file, when another program holds it, has written it anew or left nonsense in it. The page and the small time, in a browser: starting, pausing, finishing and taking that back, an answer that never comes, and that the phone stays on the page while a session is open. A Mac of GitHub's locks its screen for real, and Dekko has to notice |
+| The stopwatch and the timer | Their sums, with whole days made up for it: zero to the second however late somebody looks, five minutes more, again, a break, pauses, midnight, a short lock and a long one, sleep, a clock that is set back, and nobody there for three hours. Its file, when another program holds it, has written it anew or left nonsense in it. The page and the small time, in a browser: starting, pausing, finishing and taking that back, zero on the page one sees and on the next one, your week, a day in it, the twelve weeks and the facts, also with nothing to say yet, an answer that never comes, and that the phone stays on the page while a session is open. A Mac of GitHub's locks its screen for real, and Dekko has to notice |
 | The Mac programs | They build without warnings. The helper reads icons, sends its values to the stand-in, and runs and stops commands |
 | The Linux programs | Against stand-ins for Hyprland, the sound server and the desktop's tools: opening, showing, closing, sound, locking, themes, meetings, commands, and that the watcher hears of changes and asks for little |
 | Recording on Windows | A film from tap to tap: that it has a picture and a sound track of the same length, 30 pictures a second and none out of order, and that uninstalling saves one that runs. Where the Windows it runs on has no screen or no encoder, this is left out and says so |

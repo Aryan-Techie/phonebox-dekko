@@ -229,7 +229,7 @@ Switch it on in `dekko settings`, under *Stopwatch*, or here:
 "stopwatch": { "enabled": true, "names": ["Writing", "Study"] }
 ```
 
-Press *Start* when you sit down to work. Then the page has only the time, what it is for, *Pause* and *Finish*. On every other page the time hangs small at the upper edge, and a tap on it leads back. While nothing runs you see today's total and the last seven days. Tap the bars, and they say where the time went, by name.
+Press *Start* when you sit down to work. Then the page has only the time, what it is for, *Pause* and *Finish*. On every other page the time hangs small at the upper edge, and a tap on it leads back. While nothing runs you see today's total and the last seven days. Tap the bars, and they say where the time went. Tap one of the days there, and you see it from morning to night; tap beside them, or swipe, and you see twelve weeks. One more tap leads back.
 
 You can start it for nothing at all, for a name of your own, or for a task of today if the [Tasks page](#tasks) is on. New tasks go where yours are, not onto the phone. `names` holds up to twelve.
 
@@ -239,6 +239,23 @@ You can start it for nothing at all, for a name of your own, or for a task of to
 - **You do not touch the computer:** it goes on, because reading on paper is work too. Only after three hours without a touch does it end, and then at the last touch.
 - **You press *Start* or *Go on* on the phone while the computer is locked:** it runs until the next time you lock it.
 - Less than a minute is not kept. After *Finish* there is *Undo* for a few seconds.
+
+**The timer.** Tap *Timer* above *Start*, and choose how long. Your computer remembers it, and names and tasks start with the same. A pause and a locked computer stop it, as they stop the stopwatch. *+5 min* makes it longer, as often as you like. At zero it stops, the computer plays a sound, and the phone says so in green on whatever page it is:
+
+- ***Go on*** makes a stopwatch of it, which counts up from there.
+- ***Break 5 min*** finishes, and counts five minutes down that are written nowhere. *Start* ends a break.
+- ***25 again*** finishes, and starts the same once more.
+- ***Done*** finishes. If nobody answers for half an hour, it finishes by itself.
+
+The time after zero counts only if you tap *Go on*.
+
+```json
+"stopwatch": { "enabled": true, "lengths": [15, 25, 45, 60, 90], "goal": 4, "sound": true }
+```
+
+`lengths` are the times to choose from, one to six. `goal` is how many hours a day you want to reach: then there is a ring for today and a line over the bars. Without one there is neither. `sound: false` leaves out the sound, which is also not there while the computer is locked. On Linux it is the desktop's own, `complete.oga` of freedesktop, played with `pw-play` or `paplay`.
+
+**Your week in numbers.** *+2h 20m* compares the last seven days with the seven before. The colours go by how much time a name got in those seven days, so they can change from week to week. The three facts beside the twelve weeks come once fourteen days have something in them. With a goal, the longest run counts the days that reached it, without one the days with anything at all.
 
 **What the phone shows.** As long as a session is open, the phone stays on this page. From other pages PhoneBox goes back to its first one after a while. Two things still come first:
 

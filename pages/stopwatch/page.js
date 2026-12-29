@@ -14,7 +14,7 @@ const NOTHING = { state: 'idle', name: '', since: 0, before: 0, length: 0, choic
 let told = null;          // what the computer said last
 let guess = null;         // what a tap makes of it, until the answer is in
 let ended = null;         // { before: what ran until Finish was tapped, until }
-let tasks = null, byName = false, answer = 0, settling = 0, tapped = 0, shownAs = 'idle', changed = -CALM;
+let tasks = null, view = 0, chosen = -1, answer = 0, settling = 0, tapped = 0, shownAs = 'idle', changed = -CALM;
 
 const isOn = (value) => value.state !== 'idle';
 
@@ -65,35 +65,104 @@ function paintWith() {
   $('with').classList.toggle('more', list.scrollHeight > list.clientHeight + 2);
 }
 
+const total = (numbers) => numbers.reduce((sum, number) => sum + number, 0);
+const whichDay = (i) => { const today = dayStart(macNow()); return new Date(today.getFullYear(), today.getMonth(), today.getDate() - 6 + i); };
+const dayName = (i, weekday) => whichDay(i).toLocaleDateString(LOCALE || 'en', { weekday });
+
 function paintWeek(value) {
-  const minutes = daysOf(value).map(Math.round), sum = minutes.reduce((all, day) => all + day), today = dayStart(macNow());
-  const words = [[say('Today'), told ? inWords(minutes[6]) : '–'], [say('Last 7 days'), told ? inWords(sum) : '']];
-  const [[which, total], [other, less]] = byName ? [...words].reverse() : words;
-  setText($('which'), which);
-  setText($('total'), total);
-  setText($('foot').firstChild, other);
-  setText($('sum'), less);
-  $('week').classList.toggle('by-name', byName);
-  const goal = value.goal || 0, most = Math.max(60, goal * 1.05, ...minutes), parts = partsOf(value, minutes);
-  render($('bars'), [minutes, parts, goal, +today], () => [
-    ...minutes.map((many, i) => el('div', { class: 'day' }, el('div', { class: 'bar' }, el('u', { style: { height: Math.round(many / most * 1000) / 10 + '%' } }, parts[i].map(([name, some]) => el('i', { class: 'c' + name, style: { flex: String(some) } })))),
-      el('span', {}, new Date(today.getFullYear(), today.getMonth(), today.getDate() - 6 + i).toLocaleDateString(LOCALE || 'en', { weekday: 'narrow' })))),
-    goal && el('div', { id: 'goal', style: { '--at': goal / most } }),
-  ].filter(Boolean));
-  const share = goal ? minutes[6] / goal : 0;
-  $('ring').classList.toggle('show', goal > 0 && !byName);
+  const minutes = daysOf(value).map(Math.round), goal = value.goal || 0, share = goal ? minutes[6] / goal : 0;
+  setText($('total'), told ? inWords(minutes[6]) : '–');
+  setText($('sum'), told ? inWords(total(minutes)) : '');
+  paintBars($('bars'), value, minutes, 6);
+  $('ring').classList.toggle('show', goal > 0);
   setText($('ring').querySelector('b'), Math.min(999, Math.round(share * 100)) + '%');
   $('ring').querySelector('circle + circle').style.strokeDasharray = Math.min(1, share) * 97.4 + ' 200';
-  render($('names'), value.names, () => value.names.map(([name, many]) => el('div', { class: 'name' }, el('span', { class: 'clip' }, name ? plain(name) : say('Without a name')), el('b', {}, inWords(many)))));
+}
+
+/** Seven bars in the colours of what the time went to. `bright`: the day that stands out, or -1 for all of them. */
+function paintBars(node, value, minutes, bright) {
+  const goal = value.goal || 0, most = Math.max(60, goal * 1.05, ...minutes), parts = partsOf(value, minutes);
+  render(node, [minutes, parts, goal, +whichDay(6)], () => [
+    ...minutes.map((many, i) => el('div', { class: 'day', 'data-day': i }, el('div', { class: 'bar' }, el('u', { style: { height: Math.round(many / most * 1000) / 10 + '%' } }, parts[i].map(([name, some]) => el('i', { class: 'c' + name, style: { flex: String(some) } })))),
+      el('span', {}, dayName(i, 'narrow')))),
+    goal && el('div', { class: 'goal', style: { '--at': goal / most } }),
+  ].filter(Boolean));
+  node.classList.toggle('some', bright >= 0);
+  [...node.querySelectorAll('.day')].forEach((day, i) => day.classList.toggle('on', i === bright));
+}
+
+/** One of the lists for seven days, today last, though the computer may not have said yet that it is another day. */
+function lately(value, list) {
+  const gone = value.day ? clamp(daysBetween(value.day + 'T00:00:00', dayStart(macNow())), 0, 7) : 0;
+  return [...(list || []).slice(gone), ...Array(gone).fill([])];
 }
 
 /** What each day went to: [[place of the name, minutes], ...]. What runs now is in it, though the computer has not written it down. */
 function partsOf(value, minutes) {
-  const gone = value.day ? clamp(daysBetween(value.day + 'T00:00:00', dayStart(macNow())), 0, 7) : 0, known = [...(value.parts || []).slice(gone), ...Array(gone).fill([])];
+  const known = lately(value, value.parts);
   return minutes.map((many, i) => {
-    const parts = (known[i] || []).map(([name, some]) => [Math.min(name, 8), some]), rest = many - parts.reduce((sum, [, some]) => sum + some, 0);
+    const parts = (known[i] || []).map(([name, some]) => [Math.min(name, 8), some]), rest = many - total(parts.map(([, some]) => some));
     return rest > 0 ? [...parts, [8, rest]] : parts;
   });
+}
+
+// ---- a tap on the week goes further: where the time of each day went, then twelve weeks
+
+const TICKS = [[7, 23], [3, 23], [4, 24], [0, 24]];      // from which hour to which a day is drawn: the first that has all of it
+const WEEKS = 12, ENOUGH = 14;      // as stopwatch.py has them
+const ampm = (hour) => (hour % 24 < 12 ? ' AM' : ' PM'), twelve = (hour) => hour % 12 || 12;
+const atHour = (hour) => (CONFIG.clock24 ? String(hour) : twelve(hour) + ampm(hour));
+
+function paintSeven(value) {
+  const minutes = daysOf(value).map(Math.round), sum = total(minutes), more = sum - (value.last || 0);
+  setText($('large').querySelector('h1'), inWords(sum));
+  setText($('change'), (more < 0 ? '−' : '+') + inWords(Math.abs(more)));
+  $('change').classList.toggle('less', more < 0);
+  $('change').hidden = !value.last || !more;
+  paintBars($('large').querySelector('.days'), value, minutes, chosen);
+  const isDay = chosen >= 0, parts = isDay ? partsOf(value, minutes)[chosen] : [];
+  $('one').hidden = !isDay;
+  const rows = isDay ? [...parts].sort((a, b) => b[1] - a[1]).map(([place, many]) => [place, value.names[place] ? value.names[place][0] : null, many]) : value.names.map(([name, many], place) => [place, name, many]), others = sum - total(value.names.map(([, many]) => many));
+  if (!isDay && others > 0) rows.push([8, null, others]);
+  render($('names').firstChild, rows, () => (rows.length ? rows.map(([place, name, many]) => el('div', { class: 'name' }, el('i', { class: 'c' + place }), el('span', { class: 'clip' }, name ? plain(name) : name === '' ? say('Without a name') : say('Everything else')), el('b', {}, inWords(many))))
+    : el('p', {}, isDay ? say('Nothing on this day') : say('Nothing in these days'))));
+  if (!isDay) return;
+  const [title, long] = $('one').querySelectorAll('b');
+  setText(title, chosen === 6 ? say('Today') : dayName(chosen, 'long'));
+  setText(long, inWords(minutes[chosen]));
+  const sessions = lately(value, value.sessions)[chosen] || [], first = Math.min(...sessions.map(([from]) => from)), last = Math.max(...sessions.map(([, to]) => to));
+  const [from, to] = TICKS.find(([from, to]) => from * 60 <= first && last <= to * 60) || TICKS[3], part = (many) => Math.round(many / (to - from) / 60 * 1e4) / 100 + '%';
+  render($('line'), [sessions, from], () => sessions.map(([start, end, place]) => el('i', { class: 'c' + Math.min(place, 8), style: { left: part(start - from * 60), width: part(end - start) } })));
+  render($('hours'), [from, to], () => [0, 1, 2, 3, 4].map((i) => el('span', {}, atHour(from + (to - from) / 4 * i))));
+}
+
+/** A column for each week, from Monday to Sunday, and the month above whose first day it is. */
+function paintTwelve(value) {
+  const today = whichDay(6), rest = (7 - today.getDay()) % 7, days = value.weeks.slice(rest), goal = value.goal || 0, most = goal || Math.max(60, ...days);
+  setText($('all'), Math.round(total(days) / 60) + 'h');
+  render($('grid'), [days, goal], () => days.map((many) => { const level = many ? Math.max(1, Math.min(5, Math.floor(many / most * 5))) : 0; return el('i', { 'data-level': level }); }));
+  render($('months'), +today, () => {
+    const found = days.map((_, i) => [new Date(today.getFullYear(), today.getMonth(), today.getDate() - days.length + 1 + i), Math.floor(i / 7)]).filter(([day], i) => !i || day.getDate() === 1);
+    if (found.length > 1 && found[1][1] < 3) found.shift();
+    return found.map(([day, column]) => el('span', { class: column > WEEKS - 3 ? 'end' : null, style: { '--at': column / WEEKS } }, day.toLocaleDateString(LOCALE || 'en', { month: 'long' })));
+  });
+  const { facts } = value, card = (large, text, ...more) => el('div', { class: 'card' }, el('b', {}, large, ...more), el('p', {}, text));
+  const half = (text) => el('small', {}, text);
+  render($('facts'), [facts, goal, days], () => {
+    if (!facts) return card(say('{} of {} days', value.weeks.filter(Boolean).length, ENOUGH), say('then there are three facts about you here'));
+    const { streak, longest, hours: [from, to] } = facts, same = ampm(from) === ampm(to);
+    const hours = goal % 60 ? say('longest run at your {}', inWords(goal)) : goal === 60 ? say('longest run at your hour') : goal ? say('longest run at your {} hours', goal / 60) : say('longest run, one after the other');
+    const when = CONFIG.clock24 ? [say('{} to {}', from, to)] : say('{} to {}', twelve(from) + (same ? '' : ampm(from)), twelve(to) + ampm(to)).split(/( [AP]M)/).map((text, i) => (i % 2 ? half(text) : text));
+    return [streak > 0 && card(streak === 1 ? say('1 day') : say('{} days', streak), hours), card(inWords(longest), say('longest without a break')), card('', say('when you get most done'), ...when)].filter(Boolean);
+  });
+}
+
+/** 0 is the page as it is, 1 your week and 2 twelve weeks. */
+function show(next) {
+  const { weeks } = current();
+  view = next > 1 && !weeks ? 0 : next;
+  if (!view) chosen = -1;
+  refresh();
 }
 
 // ---- while it runs: only the time
@@ -133,7 +202,9 @@ function paint() {
   if (on || (ended && performance.now() > ended.until)) ended = null;
   const last = ended && value.undo, as = last ? 'kept' : value.state;
   if (as !== shownAs) { shownAs = as; changed = performance.now(); }
+  if (on) { view = 0; chosen = -1; }
   $('watch').classList.toggle('on', on);
+  for (const [name, at] of [['deeper', view > 0], ['at-week', view === 1], ['at-weeks', view === 2]]) $('watch').classList.toggle(name, at);
   $('watch').classList.toggle('over', value.state === 'over');
   $('begin').classList.toggle('ended', !!last);
   if (last) {
@@ -142,6 +213,8 @@ function paint() {
   }
   if (value.state === 'over') return paintOver(value);
   if (on) return paintTime(value);
+  if (view === 1) return paintSeven(value);
+  if (view === 2) return paintTwelve(value);
   paintKind(value);
   paintWith();
   paintWeek(value);
@@ -155,7 +228,7 @@ const goOn = whileVisible(30000, () => {
 const refresh = () => { if (visible) goOn(); else paint(); };
 onShape(refresh);
 whileVisible(60000, () => { const [x, y] = drift(); $('running').style.transform = 'translate(' + x + 'px, ' + y + 'px)'; });
-onVisible((on) => { $('watch').classList.toggle('seen', on); if (!on) byName = false; });
+onVisible((on) => { $('watch').classList.toggle('seen', on); if (!on) { view = 0; chosen = -1; } });
 
 /** PhoneBox turns to its first page when nobody has touched the phone for a while. Not away from an open session: the page says
  * that somebody is there, with the message PhoneBox's own bridge sends for a touch. It counts only for the page on the screen. */
@@ -218,7 +291,7 @@ const TAPS = {
     else change('resume', undefined, { state: 'running', since: macNow() });
   },
   digits() { TAPS.hold(); },
-  week() { byName = !byName; refresh(); },
+  week() { if (told) show(1); },
 };
 
 pressable($('watch'), '#start, #kept, #undo, .row, .chip, #week, #digits, .button, #kinds div, #lengths div', { tap(node) {
@@ -230,3 +303,22 @@ pressable($('watch'), '#start, #kept, #undo, .row, .chip, #week, #digits, .butto
   else if (name) begin('name', Number(name), words);
   else TAPS[node.id]();
 } });
+
+// a tap on a bar shows that day, one beside it goes further, and from the last one back. So does a finger to the side
+pressable($('stats'), '.day, .card', { tap(node) {
+  if (performance.now() - changed < CALM) return;
+  if (!node.dataset.day) return show(view === 1 ? 2 : 0);
+  chosen = Number(node.dataset.day) === chosen ? -1 : Number(node.dataset.day);
+  refresh();
+} });
+{
+  let from = null;
+  const beside = (step) => PAGES[(PAGES.indexOf(PAGE) + step + PAGES.length) % PAGES.length];
+  $('stats').addEventListener('touchstart', ({ touches }) => { from = touches.length === 1 ? touches[0] : null; }, { passive: true });
+  $('stats').addEventListener('touchend', ({ changedTouches: [{ screenX, screenY }] }) => {
+    const dx = from ? screenX - from.screenX : 0, step = dx < 0 ? 1 : -1;
+    if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(screenY - from.screenY) * 1.3) return;
+    if (step > 0 && (view === 2 || !current().weeks)) openPage(beside(1));      // nothing comes after them but the next page
+    else show(view + step);
+  }, { passive: true });
+}

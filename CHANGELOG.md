@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.26.0 (2026-12-30)
+
+- **A timer beside the stopwatch.** Tap *Timer*, choose 15, 25, 45, 60 or 90 minutes, and it counts down in the same large digits. What is left hangs small at the upper edge of every other page. At zero your computer plays a sound and the phone says so in green, on whatever page it is: go on, take a break of five minutes, start the same again, or be done. Whatever ran counts into the same week. The lengths can be changed in `dekko settings`, and the sound switched off
+- **See where your week went.** The seven bars have the colours of what the time went to. Tap them for more: whether it was more or less than the week before, and each day from morning to night. One tap further are twelve weeks, and after the first two of them your longest run of days, your longest time without a break, and the hours in which you get most done
+- **A goal for the day.** Say in `dekko settings` how many hours you want to reach. A ring fills through the day, and a line stands over the bars
+- **A second press of a hotkey was lost** while a busy phone had not begun to turn the page
+
 ## 1.25.0 (2026-12-29)
 
 - **Your music on every page.** While music plays, the song hangs in a small island at the upper edge of every other page, with its cover and moving bars. A tap pauses it or goes on, and the page stays. A hold opens Music. A new song says its name for a moment. Off switch: *Music on every page* in `dekko settings`

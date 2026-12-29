@@ -206,26 +206,12 @@ describe('The stopwatch', { concurrency: 3 }, () => {
     await reads(page, /^0:0[2-9]$/, 'still what the finger wanted');
   }));
 
-  it('shows the last seven days, and where the time went', at(async (deck, page) => {
+  it('shows the last seven days', at(async (deck, page) => {
     assert.equal(await text(page, '#total'), '2h 35m');
     assert.equal(await text(page, '#sum'), '14h 10m');
     assert.deepEqual(await page.locator('#bars .day').allInnerTexts(), ['W', 'T', 'F', 'S', 'S', 'M', 'T']);
     const heights = await page.locator('#bars u').evaluateAll((bars) => bars.map((bar) => Math.round(bar.getBoundingClientRect().height)));
     assert.ok(heights[5] === Math.max(...heights) && heights[6] > heights[2] && heights[3] > 0, String(heights));
-    await deck.press(page, '#week');
-    await until(() => page.locator('#names').isVisible(), 'the names');
-    assert.match(await page.locator('#names .name').first().innerText(), /^Client work\s+5h 10m$/);
-    assert.match(await text(page, '#names'), /Without a name/);
-    assert.equal(await text(page, '#total'), '14h 10m', 'their sum');
-    await deck.press(page, '#week');
-    await until(() => page.locator('#bars').isVisible(), 'the days again');
-    await deck.press(page, '#week');
-    await until(() => page.locator('#names').isVisible(), 'the names');
-    await deck.mac('go', 'tasks');
-    await isOn(deck, 'tasks');
-    await deck.wait(600);
-    await deck.mac('go', 'stopwatch');
-    await until(() => page.locator('#bars').isVisible(), 'and whoever comes back sees the days');
   }));
 
   it('five minutes on the first day are a short bar', at(async (deck, page) => {
@@ -416,15 +402,142 @@ describe('The timer', { concurrency: 3 }, () => {
   }));
 
   it('draws each day in the colours of what it went to, and the goal', at(async (deck, page) => {
-    const parts = await page.locator('.day').evaluateAll((days) => days.map((day) => [...day.querySelectorAll('u i')].map((part) => getComputedStyle(part).backgroundColor)));
+    const parts = await page.locator('#bars .day').evaluateAll((days) => days.map((day) => [...day.querySelectorAll('u i')].map((part) => getComputedStyle(part).backgroundColor)));
     assert.deepEqual(parts.map((day) => day.length), [3, 2, 2, 0, 1, 3, 4]);
     assert.equal(parts[0][0], parts[1][0], 'the same name has the same colour');
     assert.equal(new Set(parts[6]).size, 4);
     assert.equal(await text(page, '#ring b'), '65%');
-    const line = await page.locator('#goal').evaluate((node) => node.getBoundingClientRect().top), bars = await page.locator('.day u').evaluateAll((all) => all.map((bar) => bar.getBoundingClientRect().top));
+    const line = await page.locator('#bars .goal').evaluate((node) => node.getBoundingClientRect().top), bars = await page.locator('#bars .day u').evaluateAll((all) => all.map((bar) => bar.getBoundingClientRect().top));
     assert.deepEqual(bars.map((top) => top < line), [false, false, false, false, false, true, false], 'only Monday was more than four hours');
     await tell(deck, { goal: 0 });
-    await until(async () => !(await page.locator('#ring').isVisible()) && !(await page.locator('#goal').isVisible()), 'without a goal there is none');
+    await until(async () => !(await page.locator('#ring').isVisible()) && !(await page.locator('#bars .goal').isVisible()), 'without a goal there is none');
+  }));
+});
+
+describe('Where the time went', { concurrency: 3 }, () => {
+  let browser;
+  before(async () => { await buildDemo('weeks'); browser = await openBrowser(); });
+  after(() => browser.close());
+  const at = (test, options = {}) => () => withDeck(browser, { page: 'stopwatch', time: NOON, ...options }, async (deck) => test(deck, await deck.frame('stopwatch')));
+  const seven = async (deck, page) => { await deck.press(page, '#week'); await until(() => page.locator('#seven').isVisible(), 'your week'); await deck.wait(350); };
+  const twelve = async (deck, page) => { await seven(deck, page); await deck.press(page, '#large h1'); await until(() => page.locator('#twelve').isVisible(), 'twelve weeks'); await deck.wait(350); };
+  const words = async (page, selector) => (await page.locator(selector).allInnerTexts()).map((one) => one.replace(/\s+/g, ' ').trim());
+  const colour = (page, selector) => page.locator(selector).evaluateAll((all) => all.map((node) => getComputedStyle(node).backgroundColor));
+
+  it('a tap on the card opens your week, with more or less than the one before, and where it went', at(async (deck, page) => {
+    await seven(deck, page);
+    assert.equal(await text(page, '#large h1'), '14h 10m');
+    assert.equal(await text(page, '#change'), '+2h 20m');
+    assert.equal(await page.locator('#one').isVisible(), false, 'no day is chosen');
+    assert.deepEqual(await words(page, '#names .name'), ['Client work 5h 10m', 'Write the wall text 4h 25m', 'Writing 2h 20m', 'Without a name 1h 30m', 'Study 45m']);
+    const dots = await colour(page, '#names .name i'), bars = await colour(page, '#large .day:nth-child(6) u i');
+    assert.deepEqual([dots[0], dots[1], dots[3]], bars, 'a name has the colour it has in the bars');
+    assert.equal(await page.locator('#before').isVisible(), false);
+    assert.deepEqual(await runs(deck), []);
+    await tell(deck, { names: [['Client work', 310], ['Writing', 140]] });
+    await until(async () => (await words(page, '#names .name')).pop() === 'Everything else 6h 40m', 'all of it, also what got no line of its own');
+    await tell(deck, { last: 900 });
+    await until(async () => (await text(page, '#change')) === '−50m', 'less than before');
+    await tell(deck, { last: 0 });
+    await until(async () => !(await page.locator('#change').isVisible()), 'nothing to compare it with');
+  }));
+
+  it('a tap on a bar shows that day from morning to night, and another one the week again', at(async (deck, page) => {
+    await seven(deck, page);
+    await deck.press(page, '#large .day:nth-child(6)');
+    await until(() => page.locator('#one').isVisible(), 'the day');
+    assert.deepEqual(await words(page, '#one p > *'), ['Monday', '4h 20m']);
+    assert.deepEqual(await words(page, '#names .name'), ['Client work 2h', 'Write the wall text 1h 40m', 'Without a name 40m']);
+    assert.deepEqual(await words(page, '#hours span'), ['7 AM', '11 AM', '3 PM', '7 PM', '11 PM']);
+    const line = await page.locator('#line').evaluate((node) => { const all = node.getBoundingClientRect(); return [...node.children].map((part) => { const box = part.getBoundingClientRect(); return [box.left - all.left, box.width].map((px) => Math.round(px / all.width * 960)); }); });
+    for (const [i, [from, long]] of [[100, 120], [240, 40], [370, 60], [510, 40]].entries()) assert.ok(Math.abs(line[i][0] - from) < 6 && Math.abs(line[i][1] - long) < 6, 'minutes after seven: ' + JSON.stringify(line));
+    const [first, second, third] = await colour(page, '#line i');
+    assert.ok(first !== second && second === third);
+    assert.deepEqual(await page.locator('#large .day').evaluateAll((days) => days.map((day) => day.classList.contains('on'))), [false, false, false, false, false, true, false]);
+    await deck.press(page, '#large .day:nth-child(7)');
+    await until(async () => (await words(page, '#one p > *')).join() === 'Today,2h 35m', 'today');
+    await deck.press(page, '#large .day:nth-child(4)');
+    await until(async () => (await words(page, '#one p > *')).join() === 'Saturday,0m', 'a day with nothing');
+    assert.equal(await text(page, '#names'), 'Nothing on this day');
+    await deck.press(page, '#large .day:nth-child(4)');
+    await until(async () => !(await page.locator('#one').isVisible()), 'the week again');
+    assert.equal(await page.locator('#names .name').count(), 5);
+  }));
+
+  it('the line gets longer for a night', at(async (deck, page) => {
+    const night = (from, to) => tell(deck, { days: [0, 0, 0, 0, 0, 0, to - from], names: [['', to - from]], parts: [[], [], [], [], [], [], [[0, to - from]]], sessions: [[], [], [], [], [], [], [[from, to, 0]]] });
+    const inside = () => page.evaluate(() => { const [all, part] = [document.getElementById('line'), document.querySelector('#line i')].map((node) => node.getBoundingClientRect()); return part.left >= all.left - 1 && part.right <= all.right + 1; });
+    await seven(deck, page);
+    await deck.press(page, '#large .day:nth-child(7)');
+    for (const [from, to, hours] of [[23 * 60 + 10, 24 * 60, ['4 AM', '9 AM', '2 PM', '7 PM', '12 AM']], [5 * 60, 6 * 60, ['3 AM', '8 AM', '1 PM', '6 PM', '11 PM']], [10, 90, ['12 AM', '6 AM', '12 PM', '6 PM', '12 AM']]]) {
+      await night(from, to);
+      await until(async () => (await words(page, '#hours span')).join() === hours.join(), 'from ' + hours[0]);
+      assert.ok(await inside());
+    }
+  }));
+
+  it('a tap beside the bars goes on to twelve weeks and three facts, and one more leads back', at(async (deck, page) => {
+    await twelve(deck, page);
+    assert.equal(await page.locator('#grid i').count(), 79, 'eleven weeks, Monday and Tuesday');
+    const places = await page.locator('#grid i').evaluateAll((cells) => [cells[0], cells[6], cells[7], cells[78]].map((cell) => { const { left, top } = cell.getBoundingClientRect(), all = cell.parentNode.getBoundingClientRect(); return [Math.floor((left - all.left + 2) / all.width * 12), Math.floor((top - all.top + 2) / all.height * 7)]; }));
+    assert.deepEqual(places, [[0, 0], [0, 6], [1, 0], [11, 1]], 'a column for each week, from Monday');
+    assert.deepEqual(await words(page, '#months span'), ['July', 'August', 'September']);
+    assert.deepEqual(await words(page, '#facts .card'), ['9 days longest run at your 4 hours', '2h 10m longest without a break', '9 AM to 12 PM when you get most done']);
+    const weeks = await deck.state('mac.watch.weeks');
+    assert.equal(await text(page, '#all'), Math.round(weeks.slice(-79).reduce((sum, day) => sum + day) / 60) + 'h');
+    const shades = await page.locator('#grid i').evaluateAll((cells) => cells.map((cell) => Number(cell.dataset.level)));
+    assert.deepEqual(shades.map((level) => level === 0), weeks.slice(-79).map((day) => day === 0), 'grey is a day with nothing');
+    assert.deepEqual(shades.map((level) => level === 5), weeks.slice(-79).map((day) => day >= 240), 'and the strongest one with the goal');
+    await deck.press(page, '#facts');
+    await until(() => page.locator('#before').isVisible(), 'the page as it was');
+    assert.deepEqual(await runs(deck), []);
+  }));
+
+  it('a finger to the side goes through them, and turns the page only at their end', at(async (deck, page) => {
+    const swipe = async (way) => { await deck.drag([390 - way * 90, 180], [390 + way * 90, 184], { ms: 120 }); await deck.wait(600); };
+    await seven(deck, page);
+    await swipe(-1);
+    assert.equal(await page.locator('#twelve').isVisible(), true, 'further');
+    await swipe(1);
+    assert.equal(await page.locator('#seven').isVisible(), true, 'back');
+    await swipe(1);
+    assert.equal(await page.locator('#before').isVisible(), true, 'and out');
+    assert.equal(await deck.shown(), 'stopwatch');
+    await twelve(deck, page);
+    await swipe(-1);
+    await isOn(deck, 'tasks');
+    await deck.mac('go', 'stopwatch');
+    await until(() => page.locator('#before').isVisible(), 'whoever comes back sees Start');
+  }));
+
+  it('says nothing about habits before there are two weeks to say it from', at(async (deck, page) => {
+    await tell(deck, { facts: null, weeks: Array.from({ length: 84 }, (_, i) => (i > 78 ? 60 : 0)) });
+    await twelve(deck, page);
+    assert.deepEqual(await words(page, '#facts .card'), ['5 of 14 days then there are three facts about you here']);
+    await tell(deck, { goal: 0, facts: { streak: 1, longest: 30, hours: [22, 24] } });
+    await until(async () => (await words(page, '#facts .card')).join('|') === '1 day longest run, one after the other|30m longest without a break|10 PM to 12 AM when you get most done', 'without a goal every day counts');
+    await tell(deck, { goal: 90, facts: { streak: 0, longest: 30, hours: [13, 16] } });
+    await until(async () => (await words(page, '#facts .card')).join('|') === '30m longest without a break|1 to 4 PM when you get most done', 'no run is no fact');
+    await tell(deck, { goal: 90, facts: { streak: 2, longest: 30, hours: [13, 16] } });
+    await until(async () => (await words(page, '#facts .card'))[0] === '2 days longest run at your 1h 30m', 'a goal with a half');
+  }));
+
+  it('makes room when something starts, and is gone after it', at(async (deck, page) => {
+    await seven(deck, page);
+    await tell(deck, { name: 'Write the talk' }, 5 * MINUTE);      // with a key on the computer
+    await reads(page, /^5:0\d$/);
+    await until(async () => !(await page.locator('#seven').isVisible()), 'only the time');
+    await tell(deck, { state: 'idle', since: 0 });
+    await until(() => page.locator('#before').isVisible(), 'Start');
+    assert.equal(await page.locator('#seven').isVisible(), false);
+  }));
+
+  it('gets along with a computer that knows only the seven days', at(async (deck, page) => {
+    await tell(deck, { parts: undefined, sessions: undefined, weeks: undefined, last: undefined, facts: undefined, goal: undefined });
+    await seven(deck, page);
+    assert.equal(await page.locator('#change').isVisible(), false);
+    await deck.press(page, '#large h1');
+    await until(() => page.locator('#before').isVisible(), 'there are no twelve weeks, so it leads back');
   }));
 });
 

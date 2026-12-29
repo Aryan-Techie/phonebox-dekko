@@ -1,7 +1,7 @@
 /* Before it runs: Start, what to start with, and the week. While it runs there is only the time. */
 #watch { position: relative; height: 100%; }
 #before, #running { position: absolute; left: 0; right: 0; top: 0; bottom: 0; }
-.on #before, #watch:not(.on) #running { opacity: 0; visibility: hidden; }
+.on #before, .deeper #before, #watch:not(.on) #running { opacity: 0; visibility: hidden; }
 /* Only for somebody who looks. A browser keeps the changes of a page out of sight until it comes in, and would play them then */
 .seen #before, .seen #running { transition: opacity .25s ease, visibility 0s; }
 .seen.on #before, .seen:not(.on) #running { transition: opacity .15s ease, visibility 0s .15s; }
@@ -73,13 +73,13 @@
 #total { flex: none; margin-top: .1rem; font-size: 1.06rem; font-weight: 600; line-height: 1; letter-spacing: -.045em; font-variant-numeric: tabular-nums; white-space: nowrap; }
 #foot { display: flex; justify-content: space-between; margin-top: .26rem; }
 #foot b { font-weight: 600; color: var(--text); }
-#bars { flex: 1; min-height: 0; max-height: 57%; margin-top: auto; padding-top: .3rem; display: flex; justify-content: space-between; }
+.days { position: relative; flex: 1; min-height: 0; max-height: 57%; margin-top: auto; padding-top: .3rem; display: flex; justify-content: space-between; }
 .day { position: relative; display: flex; flex-direction: column; align-items: center; width: .5rem; font-size: .26rem; font-weight: 600; color: var(--text-3); }
 .bar { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; justify-content: flex-end; }
-.day u { flex: none; min-height: .06rem; display: flex; flex-direction: column-reverse; overflow: hidden; border-radius: .12rem; background: rgba(var(--ink), .2); opacity: .7; }
+.day u { flex: none; min-height: .06rem; display: flex; flex-direction: column-reverse; overflow: hidden; border-radius: .12rem; background: rgba(var(--ink), .2); transition: opacity .2s; }
+.some .day:not(.on) u { opacity: .7; }
 .day span { flex: none; height: .38rem; padding-top: .12rem; line-height: .26rem; }
-.day:nth-child(7) { color: var(--text); }
-.day:nth-child(7) u { opacity: 1; }
+.day.on { color: var(--text); }
 .day i { min-height: 1px; }
 .day i + i { border-bottom: 1px solid var(--solid); }
 .c0 { background: var(--green); }
@@ -91,21 +91,72 @@
 .c6 { background: var(--red); }
 .c7 { background: var(--indigo); }
 .c8 { background: var(--strong); }
-#bars { position: relative; }
-#goal { position: absolute; left: 0; right: 0; bottom: calc(.38rem + (100% - .68rem) * var(--at)); border-top: 1px dashed var(--text-3); }
+.goal { position: absolute; left: 0; right: 0; bottom: calc(.38rem + (100% - .68rem) * var(--at)); border-top: 1px dashed var(--text-3); }
 #week { position: relative; }
 #ring { display: none; position: absolute; right: .4rem; top: .4rem; width: 1.36rem; height: 1.36rem; }
 #ring.show { display: grid; place-items: center; }
 #ring svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; fill: none; stroke: var(--green); stroke-width: 4; stroke-linecap: round; transform: rotate(-90deg); }
 #ring circle:first-child { stroke-opacity: .25; }
 #ring b { font-size: .32rem; font-weight: 700; }
-#names { display: none; flex: 1; min-height: 0; margin-top: .24rem; }
-.by-name #bars { display: none; }
-.by-name #names { display: block; }
-.name { display: flex; align-items: center; height: .74rem; font-size: .36rem; font-weight: 600; }
+
+/* a tap on it goes further: your week, then twelve weeks. PhoneBox turns no page where touch-action keeps the finger */
+#stats { touch-action: none; }
+#names .list { touch-action: pan-y; }
+#seven, #twelve { position: absolute; left: 0; right: 0; top: 0; bottom: 0; display: grid; grid-gap: var(--gap); padding: var(--gap); opacity: 0; visibility: hidden; transform: translateX(.6rem); }
+#seven { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
+#twelve { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
+.at-week #seven, .at-weeks #twelve { opacity: 1; visibility: visible; transform: none; }
+.at-weeks #seven { transform: translateX(-.6rem); }
+.seen #seven, .seen #twelve { transition: opacity .15s ease, transform .25s var(--glide), visibility 0s .15s; }
+.seen.at-week #seven, .seen.at-weeks #twelve { transition: opacity .25s ease, transform .35s var(--glide), visibility 0s; }
+#stats [hidden] { display: none; }
+#stats .down:not(.day) { background: var(--raised); }
+.side { min-height: 0; display: flex; flex-direction: column; }
+.side .card:not([hidden]) + .card { margin-top: var(--gap); }
+
+#large, #far { display: flex; flex-direction: column; padding: .4rem .46rem; }
+#large > p, #far > p, #facts p { flex: none; font-size: .29rem; font-weight: 600; color: var(--text-2); }
+#large h1 { flex: none; margin-top: .1rem; font-size: 1.06rem; font-weight: 600; line-height: 1; letter-spacing: -.045em; font-variant-numeric: tabular-nums; }
+#change { position: absolute; right: .42rem; top: .42rem; height: .58rem; padding: 0 .2rem; border-radius: .29rem; background: rgba(48, 209, 88, .2); color: var(--green); font-size: .3rem; font-weight: 700; line-height: .58rem; }
+#change.less { background: var(--fill); color: var(--text-2); }
+#large .days { max-height: 66%; }
+#large .day { width: 1rem; }
+#large .day::after { content: ''; position: absolute; left: -.42rem; right: -.42rem; top: 0; bottom: -.4rem; }      /* a finger may land beside the bar and above it */
+#large .day.down u { opacity: .5; }
+
+#one { flex: none; padding: .32rem .46rem .26rem; }
+#one p { display: flex; justify-content: space-between; align-items: baseline; font-size: .44rem; }
+#one b { font-weight: 700; letter-spacing: -.01em; }
+#one b + b { flex: none; margin-left: .3rem; font-size: .52rem; font-weight: 600; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+#line { position: relative; height: .72rem; margin-top: .16rem; border-radius: .12rem; background: var(--raised); overflow: hidden; }
+#line i { position: absolute; top: 0; bottom: 0; min-width: 2px; border-radius: .06rem; }
+#hours { display: flex; justify-content: space-between; margin-top: .1rem; font-size: .24rem; font-weight: 600; color: var(--text-3); }
+#names { flex: 1; }
+#names .list { height: 100%; display: flex; flex-direction: column; padding: .1rem .46rem; }
+#names p { margin: auto; font-size: .36rem; font-weight: 600; color: var(--text-3); }
+.name { flex: 1 0 .92rem; max-height: 2.2rem; display: flex; align-items: center; font-size: .38rem; font-weight: 600; }
 .name + .name { border-top: 1px solid var(--line); }
+.name i { flex: none; width: .22rem; height: .22rem; margin-right: .2rem; border-radius: .07rem; }
 .name .clip { flex: 1; }
 .name b { flex: none; margin-left: .3rem; font-weight: 600; color: var(--text-2); font-variant-numeric: tabular-nums; }
+
+#far > p { display: flex; justify-content: space-between; }
+#far > p b { font-weight: 700; color: var(--text); }
+#grid { flex: 1; min-height: 0; margin: .24rem -.05rem .1rem; display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, minmax(0, 1fr)); grid-template-columns: repeat(12, minmax(0, 1fr)); }
+#grid i { margin: .05rem; border-radius: .1rem; background: var(--green); }
+#grid [data-level="0"] { background: var(--raised); }
+#grid [data-level="1"] { opacity: .25; }
+#grid [data-level="2"] { opacity: .4; }
+#grid [data-level="3"] { opacity: .56; }
+#grid [data-level="4"] { opacity: .76; }
+#months { flex: none; position: relative; height: .3rem; font-size: .24rem; font-weight: 600; color: var(--text-3); }
+#months span { position: absolute; left: calc(100% * var(--at)); }
+#months .end { left: auto; right: 0; }
+#facts .card { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 0 .46rem; }
+#facts b { font-size: .84rem; font-weight: 600; line-height: 1.1; letter-spacing: -.04em; white-space: nowrap; }
+#facts small { font-size: .46rem; font-weight: 600; letter-spacing: 0; }
+#facts p { margin-top: .1rem; }
+#facts .card:first-child:not(:last-child) b { color: var(--green); }
 
 /* a timer: when it ends, and how far it is */
 #top { flex: none; display: flex; align-items: center; justify-content: space-between; }
@@ -132,7 +183,7 @@
 
 /* only the time */
 #running { display: flex; flex-direction: column; justify-content: space-between; padding: .46rem .6rem; }
-#what { flex: none; display: flex; align-items: center; font-size: .46rem; font-weight: 600; line-height: 1.2; letter-spacing: -.01em; }
+#what { min-width: 0; display: flex; align-items: center; font-size: .46rem; font-weight: 600; line-height: 1.2; letter-spacing: -.01em; }
 #what i { flex: none; width: .18rem; height: .18rem; margin-right: .2rem; border-radius: 50%; background: var(--green); }
 #what .glyph { flex: none; margin: 0 .14rem 0 -.08rem; font-size: .42rem; color: var(--text-2); }
 #what small { flex: none; margin-left: .24rem; font-size: .36rem; color: var(--text-2); }
@@ -156,6 +207,8 @@
   #before { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 7.4rem); }
   #kept > .glyph, .ended:not(.only) #kept [data-glyph] { display: none; }
   #bars { max-height: none; }
+  #seven { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 1.1fr); }
+  #twelve { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 7.8rem) minmax(0, 1fr); }
   #digits, #digits.long, #digits.longer { margin: 0 0 0 -.2rem; line-height: .92; }
   #digits.long { font-size: 4.9rem; }
   #digits.longer { font-size: 3.8rem; }

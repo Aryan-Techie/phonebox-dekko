@@ -119,9 +119,9 @@ const mac = {
       parts: [[[0, 60], [1, 45], [3, 20]], [[0, 130], [2, 60]], [[1, 50], [4, 25]], [], [[2, 45]], [[0, 120], [1, 100], [3, 40]], [[1, 70], [2, 35], [3, 30], [4, 20]]],
       sessions: [[[540, 600, 0], [630, 675, 1], [840, 860, 3]], [[545, 675, 0], [780, 840, 2]], [[600, 650, 1], [900, 925, 4]], [], [[1080, 1125, 2]],
         [[520, 640, 0], [660, 700, 1], [790, 850, 1], [930, 970, 3]], [[485, 555, 1], [570, 605, 2], [612, 642, 3], [650, 670, 4]]],
-      last: 710, goal: 240, facts: { streak: 9, longest: 112, hours: [9, 12] },
-      weeks: Array.from({ length: 77 }, (_, i) => (i % 7 > 4 && i % 3 ? 0 : Math.round(40 + 220 * Math.abs(Math.sin(i * 1.3 + i * i * .07))))) };
-    this.watch.weeks.push(...this.watch.days);
+      last: 710, goal: 240, facts: { streak: 9, longest: 130, hours: [9, 12] },
+      weeks: Array.from({ length: 70 }, (_, i) => (i > 44 && i < 54 ? 245 + i % 3 * 10 : new Date(Date.now() - (83 - i) * 24 * 60 * MINUTE).getDay() % 6 ? Math.round(60 + 175 * Math.abs(Math.sin(i * 1.3))) : i % 4 ? 0 : 45)) };
+    this.watch.weeks.push(100, 150, 120, 0, 40, 180, 120, ...this.watch.days);      // together what `last` says
     this.tellWatch();
     const event = (n, calendar, colour, title, start, minutes, join) => ({ n, calendar, colour, title, start, end: start + minutes * MINUTE, allDay: false, join });
     const morning = new Date(); morning.setDate(morning.getDate() + 1); morning.setHours(9, 30, 0, 0);
@@ -153,6 +153,8 @@ const mac = {
     if (zero) this.ringing = setTimeout(() => this.changeWatch('ring'), zero - Date.now());
     this.push('stopwatch', Object.assign({}, watch, { days: [...watch.days] }));
   },
+  /** What runs began so many ms ago. For films, which cannot wait. */
+  beganBefore(ms) { this.watch.since = Date.now() - ms; this.tellWatch(); },
   changeWatch(what, value) {
     const { watch } = this, now = Math.floor(Date.now() / 1000) * 1000, ran = watch.since ? now - watch.since : 0;
     const before = watch.before + ran, days = [...watch.days.slice(0, 6), watch.days[6] + Math.round(ran / MINUTE)];

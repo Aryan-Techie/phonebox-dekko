@@ -72,7 +72,7 @@ PhoneBox keeps the page on screen and its neighbours alive. So:
 | `dekko-cover` | The cover as a square JPEG in a data address, below PhoneBox's 64 KB limit |
 | `dekko-tasks` | `{ today: [...], inbox: [...] }`, with Todoist also `projects` to choose from, and `project` if one is shown instead of the inbox |
 | `dekko-tasks-split` | What Today gets of the page, in percent: 28 to 72. Nothing is there until somebody moved the bar |
-| `dekko-stopwatch` | `{ state, name, since, before, day, days, names, undo }`: what runs, since when and how long before that, and the minutes of the last seven days. The phone counts on from there by itself |
+| `dekko-stopwatch` | `{ state, name, since, before, length, asked, choice, timed, rest, day, days, names, undo }`: what runs, since when, how long before that and, for a timer, how long it is meant to be; what *Start* begins; until when a break is; and the minutes of the last seven days. The phone counts on from there by itself. Then what the page draws of the past: `parts` and `sessions` of those days, `last`, `weeks`, `goal` and `facts` |
 | `dekko-meetings` | `{ calendars: [...], events: [...] }` |
 | `dekko-live` | `{ microphone: ["zoom.us"], camera, muted, canMute }`: what is in use |
 | `dekko-away`, `dekko-dark` | `true` when nobody has been there for a while. Two more rules: Standby, and PhoneBox's night screen |
@@ -115,6 +115,10 @@ On Windows it is told when another window comes to the front, when the screens g
 ## The stopwatch
 
 The computer keeps the time and the phone only shows it. So nothing is lost when the phone reloads, sleeps or is not there at all. A tap starts `stopwatch.py` for a moment, which changes `state/stopwatch.json`, writes finished sessions into the file with the times, and pushes `dekko-stopwatch`. The same program runs as a service and looks every ten seconds, but only while something runs.
+
+A timer is a session with a `length`. It is at zero when it is, to the second, however late somebody looks: the service sleeps until then instead of its ten seconds, and the phone knows the moment as well and turns green by its own clock. After that nothing counts until somebody says *Go on*.
+
+The statistics are made anew from the file each time, and the phone gets only sums. A name is a number in them, its place among the eight with the most time, so that it has the same colour in every picture; all others are the ninth.
 
 The rules are plain functions that get the time and know no files, so the tests can let a night pass in a moment. That the computer slept is seen without asking the system for its events: every system has a clock that stands still while it does, and the service compares it with the time of day. A service that was stopped or updated in between has therefore missed nothing.
 

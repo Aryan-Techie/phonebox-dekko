@@ -87,11 +87,27 @@ To have the lists read again at once, tap the number beside a title, or pull a l
 
 <img src="media/loop-stopwatch.webp" width="620" alt="The page with the apps has 42m at its upper edge. A tap, and the stopwatch fills the screen: 42 minutes and 5 seconds for Write the wall text. Finish, and the page says 42m kept, with 3h 17m for today and seven bars">
 
-Press *Start* when you sit down to work, and see how much time really goes into it. While it runs, the page has the time and nothing else to look at, and on every other page it hangs small at the upper edge, beside the song. Start it for nothing at all, for a task of today, or for a name of your own, such as Writing. It pauses while the computer is locked or asleep and goes on when you are back, so no lunch is counted and no night. After that: today's total and the last seven days.
+Press *Start* when you sit down to work, and see how much time really goes into it. While it runs, the page has the time and nothing else to look at, and on every other page it hangs small at the upper edge, beside the song. Start it for nothing at all, for a task of today, or for a name of your own, such as Writing. It pauses while the computer is locked or asleep and goes on when you are back, so no lunch is counted and no night. After that: today's total and the last seven days, in the colours of what the time went to.
 
 <img src="media/stopwatch.webp" width="620" alt="Before it runs: a big green Start, the names Writing, Study and Client work, the tasks of today, and beside them 2h 35m for today with seven bars">
 
-The times are in a CSV file on your computer, for Numbers or Excel, and nowhere else. Optional. [What counts](SETUP.md#stopwatch)
+### Or a timer
+
+<img src="media/loop-timer.webp" width="620" alt="A tap on Timer and one on 25 min. The page counts down in huge digits, over a line that fills. On the page with the apps the island says what is left. At zero it opens in green: Time is up. A tap on it leads to 25 minutes kept, with Go on, Break 5 min, 25 again and Done">
+
+If you would rather have an end in sight, tap *Timer* and a length. The same digits count down, a line fills, and *+5 min* is there when you need it. At zero the computer plays a sound, and whatever page the phone is on says so in green. Then you go on, take a break of five minutes, start the same again, or are done. What counts is the time that ran: if nobody is there at zero, nothing is added. Both write into the same week.
+
+### Your week
+
+<img src="media/loop-week.webp" width="620" alt="A tap on the seven bars opens them. A tap on a day shows it from morning to night, with what each session was for. A swipe, and there are twelve weeks and three facts">
+
+<img src="media/week.webp" width="620" alt="Your week: 14h 10m, 2h 20m more than the seven days before, with a bar for each day. Monday is tapped, and beside the bars is that day from 7 in the morning to 11 at night with its four sessions, and what they were for">
+
+Tap the bars, and they open. You see whether it was more or less than the seven days before, and where the time went. Tap a day, and it is there from morning to night. One more tap, or a swipe, and you have twelve weeks at a glance. After two of them there are three facts beside it: your longest run of days, the longest time without a break, and the hours in which you get most done. With a goal of so many hours a day, a ring fills through the day and a line shows where it is.
+
+<img src="media/weeks.webp" width="620" alt="The last twelve weeks as a grid, a column for each week, greener the more was done on a day. Beside it: 9 days, longest run at your 4 hours. 2h 10m, longest without a break. 9 AM to 12 PM, when you get most done">
+
+The times are in a CSV file on your computer, for Numbers or Excel, and nowhere else. All sums are made from it, on your computer. Optional. [What counts](SETUP.md#stopwatch)
 
 ## Music
 
