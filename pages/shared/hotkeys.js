@@ -33,11 +33,15 @@ const PAGES = ['stopwatch', 'tasks', 'shortcuts', ...CONFIG.more, 'music', 'agen
   // Loaded anew on a page that is not Dekko's: what the computer remembers is from before.
   setTimeout(() => { if (used && !hasTold && !visible && !document.hidden && trail % 10 === mine) tellShown(0); }, 4000);
 
+  // While pages slide, two of them are on screen and hear the next key. The one that is on its way out leaves it to the other.
+  let left = -1e9;
+  const turnTo = (page) => sheets.leaveFor(() => { left = performance.now(); openPage(page); });
+
   /** To the page before this one. Where nobody knows it, to Shortcuts. */
   function goBack() {
     const before = PAGES[(trail % 10 === mine ? Math.floor(trail / 10) : trail % 10) - 1];
     const to = before && before !== PAGE ? before : 'shortcuts';
-    if (to !== PAGE) openPage(to);
+    if (to !== PAGE) turnTo(to);
   }
 
   onPush('go', (value, fresh) => {
@@ -49,10 +53,10 @@ const PAGES = ['stopwatch', 'tasks', 'shortcuts', ...CONFIG.more, 'music', 'agen
       if (isLayer) { if (PAGE === 'shortcuts') sheets.toggle(to); } else if (sheets.isOpen()) { if (to === PAGE) sheets.settle(0, visible ? 380 : 0); else sheets.leaveFor(() => {}); }
       return;
     }
-    if (!visible) return;
+    if (!visible || performance.now() - left < 450) return;
     if (isLayer) sheets.toggle(to);
-    else if (to === 'next' || to === 'previous') sheets.leaveFor(() => openPage(PAGES[(PAGES.indexOf(PAGE) + (to === 'next' ? 1 : PAGES.length - 1)) % PAGES.length]));
-    else if (to !== PAGE) { if (PAGES.includes(to) || PAGE !== 'shortcuts') sheets.leaveFor(() => openPage(PAGES.includes(to) ? to : 'shortcuts')); }
+    else if (to === 'next' || to === 'previous') turnTo(PAGES[(PAGES.indexOf(PAGE) + (to === 'next' ? 1 : PAGES.length - 1)) % PAGES.length]);
+    else if (to !== PAGE) { if (PAGES.includes(to) || PAGE !== 'shortcuts') turnTo(PAGES.includes(to) ? to : 'shortcuts'); }
     else if (sheets.isOpen()) sheets.settle(0, 380);
     else goBack();
   });

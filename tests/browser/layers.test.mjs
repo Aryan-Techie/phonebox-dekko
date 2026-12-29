@@ -407,6 +407,25 @@ describe('Mac controls and Standby', { concurrency: 3 }, () => {
     assert.equal(await deck.tab.evaluate(() => 'dekko-page' in window.demo.mac.data.push), false);
   }));
 
+  for (const [key, to] of [['previous', 'more-edit'], ['next', 'shortcuts']]) it(`${key} twice in a row goes two pages, though both are on screen while they slide`, at({ page: 'agents' }, async (deck) => {
+    await deck.mac('go', key);
+    await deck.wait(200);
+    await deck.mac('go', key);
+    await deck.wait(700);
+    assert.equal(await deck.shown(), to);
+  }));
+
+  it('a key twice in a row goes there and back again', at({ page: 'music' }, async (deck) => {
+    await stay(deck, 4);
+    await deck.mac('go', 'tasks');
+    await deck.wait(200);
+    await deck.mac('go', 'tasks');
+    await deck.wait(700);
+    assert.equal(await deck.shown(), 'music');
+    await deck.mac('go', 'agents');
+    await page(deck, 'agents');      // Music, which was left and came back, hears keys again
+  }));
+
   it('next and previous turn pages', at({ page: 'shortcuts' }, async (deck) => {
     await deck.mac('go', 'next');
     await page(deck, 'more-edit');
