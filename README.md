@@ -48,8 +48,10 @@ It wears [your colours](docs/FEATURES.md#your-colours), [counts the time you rea
 > “Tap to open and hold to stop feels really natural, and running my own commands from a button is my favourite part.”
 > <br>[hello_humen on Reddit](https://www.reddit.com/r/MacOS/comments/1ytve7e/comment/19upo2cfghatg/), with a tablet from the drawer and a MacBook
 
-<p align="center"><img src="docs/media/desk-xperia-z3.webp" width="740" alt="A Sony phone in a small black stand. On its screen are the icons of Thunderbird, Kate, Spotify, Discord, GIMP, Steam, Firefox and others">
-<br>A Sony Xperia Z3 from 2014, back at work beside Debian and KDE. Photo: <a href="https://www.threads.com/@charkwu/post/DhcACNAl7Bz">charkwu on Threads</a></p>
+<p align="center">
+<img src="docs/media/desk-xperia-z3.webp" width="362" alt="A Sony phone in a small black stand. On its screen are the icons of Thunderbird, Kate, Spotify, Discord, GIMP, Steam, Firefox and others">
+<img src="docs/media/desk-ipad-pro.webp" width="362" alt="An iPad in front of a computer. Its left half shows icons, among them Spotify, YouTube, Pinterest, Discord and Photoshop, its right half a clock, a quote and the month">
+<br>A Sony Xperia Z3 from 2014, back at work beside Debian and KDE, and an iPad Pro beside Windows 11. Photos: <a href="https://www.threads.com/@charkwu/post/DhcACNAl7Bz">charkwu on Threads</a> and <a href="https://www.reddit.com/r/IMadeThis/comments/1ytvduo/comment/19us2jr1kn2sl/">YogurtclosetUnique19 on Reddit</a></p>
 
 ## Try it first
 
