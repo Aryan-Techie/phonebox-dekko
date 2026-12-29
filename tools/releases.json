@@ -1,4 +1,9 @@
 {
+  "1.27.0": [
+    { "after": "In a call, the whole phone is the button", "picture": "loop-call.webp", "alt": "A hold on the red light, and the whole phone is red: Live, Microphone is live. A tap, and it is black: Muted. Another tap, and it is red again. A finger throws it up, and the page with the apps is back" },
+    { "after": "The phone speaks Chinese", "picture": "chinese.webp", "alt": "Tasks, Agents, Controls and Standby with Chinese words" },
+    { "after": "Timer: the lengths stood right against the big Start", "bug": true }
+  ],
   "1.26.0": [
     { "after": "A timer beside the stopwatch", "picture": "loop-timer.webp", "alt": "A tap on Timer and one on 25 min. The page counts down in huge digits, over a line that fills. On the page with the apps the island says what is left. At zero it opens in green: Time is up. A tap on it leads to 25 minutes kept, with Go on, Break 5 min, 25 again and Done" },
     { "after": "See where your week went", "picture": "loop-week.webp", "alt": "A tap on the seven bars opens them. A tap on a day shows it from morning to night, with what each session was for. A swipe, and there are twelve weeks and three facts" },

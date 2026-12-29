@@ -3,10 +3,11 @@
 // microphone on the whole screen, for a call: red as long as it is live, black once it is muted, and a tap anywhere does either.
 
 const LIVE_WORDS = 5000;   // ms the long text stays
+const DOUBT = 3000;        // ms a tap counts without a word from the computer. It says nothing where nothing has changed: muting did not work, or was taken back at once
 
 const light = el('div', { id: 'live', role: 'status' });
 island.add(light, 2);
-let live = null, liveTimer = 0;
+let live = null, liveTimer = 0, saidMuted = false, doubt = 0;
 
 const inUse = (now) => !!now && (now.camera === true || (Array.isArray(now.microphone) && now.microphone.length > 0));
 
@@ -89,7 +90,9 @@ function paintLive() {
 /** Mutes, or gives the sound back. */
 function toggleMute() {
   if (!live.canMute) return;
-  live.muted = !live.muted;   // the computer says the same in a moment, or that it did not work
+  live.muted = !live.muted;   // the computer says the same in a moment. If not, what it said last is so: nobody may take a live microphone for a muted one
+  clearTimeout(doubt);
+  doubt = setTimeout(() => { if (live) { live.muted = saidMuted; paintLive(); } }, DOUBT);
   paintLive();
   run('microphone');
 }
@@ -104,6 +107,8 @@ function sayLive() {
 onPush('live', (now, fresh) => {
   const before = live;
   live = inUse(now) ? Object.assign({}, now, { microphone: Array.isArray(now.microphone) ? now.microphone : [] }) : null;
+  clearTimeout(doubt);
+  saidMuted = !!live && live.muted === true;
   light.classList.toggle('show', !!live);
   if (!live || !live.microphone.length) call.put(false);
   if (!live) {

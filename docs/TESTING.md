@@ -1,6 +1,6 @@
 # What was tested
 
-Dekko says only what was tried. This is the state of version 1.26.0.
+Dekko says only what was tried. This is the state of version 1.27.0.
 
 ## Tested by the test suite
 

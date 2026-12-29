@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.27.0 (2026-12-30)
+
+- **In a call, the whole phone is the button.** Hold the red light at the upper edge, and the screen is red as long as your microphone is live and black once it is muted. A tap anywhere does either. It stays for as long as the call, and a swipe up or down puts it away. It is the microphone of your computer: a mute button inside Zoom or Meet is that program's own
+- **The phone speaks Chinese,** in simplified characters. Set *Language and dates* to `zh-CN` in `dekko settings`. There is a [Chinese page about Dekko](README.zh-CN.md), too. Nobody who speaks it every day has read either yet: [tell us](https://github.com/Aryan-Techie/phonebox-dekko/issues) what sounds wrong
+- **Timer: the lengths stood right against the big Start** when there were no tasks and no names to start with
+
 ## 1.26.0 (2026-12-30)
 
 - **A timer beside the stopwatch.** Tap *Timer*, choose 15, 25, 45, 60 or 90 minutes, and it counts down in the same large digits. What is left hangs small at the upper edge of every other page. At zero your computer plays a sound and the phone says so in green, on whatever page it is: go on, take a break of five minutes, start the same again, or be done. Whatever ran counts into the same week. The lengths can be changed in `dekko settings`, and the sound switched off

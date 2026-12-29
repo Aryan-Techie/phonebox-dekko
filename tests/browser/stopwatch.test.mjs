@@ -307,6 +307,15 @@ describe('The stopwatch without tasks and names', { concurrency: 3 }, () => {
     await deck.press(page, '#undo');
     await reads(page, /^0:\d\d$/);
   }));
+
+  it('has room between it and the lengths of a timer', () => withDeck(browser, { page: 'stopwatch', time: NOON }, async (deck) => {
+    const page = await deck.frame('stopwatch');
+    await deck.press(page, '#kinds [data-kind="timer"]');
+    await until(() => page.locator('#lengths').isVisible(), 'the lengths');
+    const [start, lengths, begin] = await page.evaluate(() => ['start', 'lengths', 'begin'].map((id) => { const { top, bottom } = document.getElementById(id).getBoundingClientRect(); return { top, bottom }; }));
+    assert.ok(Math.abs(lengths.top - start.bottom - 8.6) < 1, 'as much as anywhere else: ' + (lengths.top - start.bottom));
+    assert.ok(lengths.bottom <= begin.bottom + 1, 'and they are not cut off');
+  }));
 });
 
 describe('The timer', { concurrency: 3 }, () => {

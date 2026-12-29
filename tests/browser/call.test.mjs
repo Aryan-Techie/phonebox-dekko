@@ -96,6 +96,22 @@ describe('The microphone on the whole screen', { concurrency: 3 }, () => {
     await until(async () => (await deck.shown()) === 'shortcuts', 'and after it PhoneBox goes to its first page as always', 12000);
   }, { idle: 7 }));
 
+  it('never says muted for longer than a moment if the computer does not say so', at('shortcuts', async (deck, page) => {
+    await deck.tab.evaluate(() => { window.demo.mac.run = () => {}; });      // it did not work, or somebody took it back at once: then nothing has changed, and nothing is sent
+    const light = () => page.evaluate(() => document.getElementById('live').classList.contains('muted'));
+    await deck.press(page, '#live');
+    await until(light, 'the light shows the tap at once', 900);
+    await until(async () => !(await light()), 'and is red again', 4500);
+    await open(deck, page);
+    await deck.tap(200, 200);
+    await until(async () => (await look(page)).colour === BLACK, 'so does the whole screen', 900);
+    await until(async () => (await look(page)).colour === RED, 'red again', 4500);
+    await deck.mac('push', 'live', { microphone: ['Meet'], camera: false, muted: true, canMute: true });
+    await until(async () => (await look(page)).colour === BLACK, 'what the computer says counts');
+    await deck.wait(3800);
+    assert.equal((await look(page)).colour, BLACK, 'and stays');
+  }));
+
   it('a camera alone has no microphone to show', at('shortcuts', async (deck, page) => {
     await deck.mac('push', 'live', { microphone: [], camera: true, muted: false, canMute: false });
     await deck.wait(400);
