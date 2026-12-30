@@ -15,7 +15,7 @@ Two people are signed in on this computer, and PhoneBox can run for only one of 
 Another window or tool saved in the same second. Nothing was changed. Run the command again.
 
 **"This is PhoneBox 0.14"**
-Dekko does not know that version yet. Look for a newer Dekko, or try `./dekko install --untested`; a copy of your settings is saved first.
+Dekko does not know that version yet. Look for a newer Dekko, or press *Try it* on the settings page, or `./dekko install --untested` in a terminal; a copy of your settings is saved first.
 
 **Dekko is installed, but the phone looks the same**
 In PhoneBox, *Settings > Phones* can give a phone a choice of pages. Add Dekko's pages to it.

@@ -104,6 +104,20 @@ class Dashboard(unittest.TestCase):
         self.assertEqual(status, 400)
         self.assertIn("does not answer", answer["error"])
 
+    def test_a_phonebox_nobody_tried_yet_is_asked_about_and_not_refused(self):
+        """PhoneBox brings new versions by itself. Who is new would stand before a word for the terminal."""
+        self.box.version = "0.14.0"
+        self.start(CONFIG)
+        _, state = self.ask("state")
+        status, answer = self.ask("apply", {"config": state["config"], "stamp": state["stamp"]})
+        self.assertEqual((status, answer["installed"], answer["untested"]), (200, False, "0.14.0"))
+        self.assertNotIn("--untested", answer["problem"])
+        self.assertNotIn("dekko-", json.dumps(self.box.settings), "nothing went in without the yes")
+        _, answer = self.ask("apply", {"config": state["config"], "stamp": answer["stamp"], "untested": True})
+        self.assertEqual((answer["problem"], answer["installed"], answer["untested"]), (None, True, None))
+        _, answer = self.ask("apply", {"config": state["config"], "stamp": answer["stamp"]})
+        self.assertIsNone(answer["problem"], "one yes is enough for this version")
+
     def test_apply_saves_installs_and_keeps_the_old_file(self):
         home = self.start(CONFIG)
         before = home.config.read_text()

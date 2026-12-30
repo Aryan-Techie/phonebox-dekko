@@ -106,11 +106,13 @@ class Dashboard:
                 installer.write_private(config.CONFIG_DIR / "config.before.json", config.CONFIG_FILE.read_text(encoding="utf-8"))
             installer.write_private(config.CONFIG_FILE, text)
             try:
-                installer.install(recommended=asked.get("recommended") is True, say=lines.append)
-                error = None
+                installer.install(recommended=asked.get("recommended") is True, untested=asked.get("untested") is True, say=lines.append)
+                error = untested = None
+            except installer.UntestedPhoneBox as problem:
+                error, untested = problem.about, problem.version
             except (config.ConfigError, installer.InstallError, phonebox.PhoneBoxError) as problem:
-                error = str(problem)
-        return {"stamp": stamp(), "lines": lines, "problem": error, "installed": installer.STATE_FILE.exists()}
+                error, untested = str(problem), None
+        return {"stamp": stamp(), "lines": lines, "problem": error, "untested": untested, "installed": installer.STATE_FILE.exists()}
 
     def shortcuts(self, _):
         """The names in Apple's Shortcuts app. Asked only when somebody adds one."""

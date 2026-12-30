@@ -420,6 +420,29 @@ test('three steps lead a newcomer to a phone with Dekko on it, and tick themselv
   await page.close();
 });
 
+test('a PhoneBox newer than Dekko knows can be tried with one click', async () => {
+  const page = await browser.newPage({ viewport: { width: 1300, height: 1000 } }), asked = [];
+  let installed = false;
+  await page.route('**/api/state', async (route) => route.fulfill({ json: { ...await (await route.fetch()).json(), installed, connected: { phone: 1, browser: 0 } } }));
+  await page.route('**/api/here', (route) => route.fulfill({ json: { connected: { phone: 1, browser: 0 } } }));
+  await page.route('**/api/apply', async (route) => {
+    const { untested } = route.request().postDataJSON();
+    asked.push(untested);
+    installed = untested === true;
+    await route.fulfill({ json: { stamp: 'x', installed, lines: ['Dekko is installed.'], ...(installed ? { problem: null, untested: null } : { problem: 'This is PhoneBox 0.14.0.', untested: '0.14.0' }) } });
+  });
+  await page.goto(link);
+  await page.locator('#first').getByRole('button', { name: 'Apply' }).click();
+  const go = page.locator('#result').getByRole('button', { name: 'Try it with 0.14.0' });
+  await go.waitFor();
+  assert.ok(await go.evaluate((node) => { const { top, bottom } = node.getBoundingClientRect(); return top >= 0 && bottom <= innerHeight; }), 'it is where one looks');
+  await go.click();
+  await page.getByText('Applied.', { exact: true }).waitFor();
+  assert.deepEqual(asked, [false, true]);
+  assert.equal(await go.count(), 0);
+  await page.close();
+});
+
 test('an iPhone gets an address and a code, and the page says when it was used', async () => {
   const page = await browser.newPage({ viewport: { width: 1300, height: 1000 } }), asked = [];
   let isOpen = false, isPaired = false;

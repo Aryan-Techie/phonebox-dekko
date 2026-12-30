@@ -19,7 +19,7 @@
 ## Known limits
 
 - **An iPhone or iPad comes in through the browser,** because PhoneBox has no app for it. It takes Wi-Fi and iOS 15.4 or later, Safari warns once about the certificate, and nothing buzzes when you hold an icon. It was built with the real PhoneBox and Safari's engine, and [somebody paired an iPhone 15](https://www.reddit.com/r/MacOS/comments/1ytve7e/comment/19upyxd8lrvgl/): pages, swiping and the Agents page worked. Somebody else uses it on an iPad Pro. If you try yours, please [say how it goes](https://github.com/Aryan-Techie/phonebox-dekko/issues).
-- **PhoneBox 0.13 only.** Dekko uses PhoneBox's local settings, which can change between versions, so it refuses versions it was not tested with. `--untested` overrides that.
+- **PhoneBox 0.13 only.** Dekko uses PhoneBox's local settings, which can change between versions, so it asks before it goes into a version it was not tested with. In a terminal `--untested` is the yes.
 - **Not with Firefox.** It opens websites, but no program can ask it for its tabs.
 - **Some monitors have no volume** of their own; the computer cannot change it either.
 - **Windows** is not the system Dekko's maker works on. It was tried on Windows 11 in a virtual machine, with the real PhoneBox and its panel in a browser, and its tests run on a Windows of GitHub's with every change. [A reader uses it](TESTING.md#tried-by-others) with Windows 11 and an iPad Pro. Nobody has told us yet about a headset and two monitors. If you use it, please [say how it goes](https://github.com/Aryan-Techie/phonebox-dekko/issues), also when it goes well.

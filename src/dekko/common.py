@@ -20,6 +20,14 @@ class InstallError(Exception):
     """Something the user has to do first. The text says what."""
 
 
+class UntestedPhoneBox(InstallError):
+    """A PhoneBox this Dekko does not know. `about` says so without the way out, which differs between the terminal and the settings page."""
+
+    def __init__(self, about, version):
+        super().__init__(f"{about} To try it anyway, add --untested.")
+        self.about, self.version = about, version
+
+
 def same(one, other):
     """Two names of one place: a home folder may have been moved to another drive and be only a link."""
     try:

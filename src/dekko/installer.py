@@ -13,7 +13,7 @@ import time
 from pathlib import Path
 
 from . import __version__, config, icons, pages, phonebox, settings
-from .common import CONFIG_DIR, ME, ROOT, SHARE, TOKEN_FILE, InstallError, copy_file, remove_folder, tilde, write_private
+from .common import CONFIG_DIR, ME, ROOT, SHARE, TOKEN_FILE, InstallError, UntestedPhoneBox, copy_file, remove_folder, tilde, write_private
 from .computer import computer
 
 BACKUPS = CONFIG_DIR / "backups"
@@ -37,8 +37,7 @@ def install(recommended=False, untested=False, dry_run=False, say=print):
     version, state = box.version(), read_state()
     unknown = None if phonebox.is_tested(version) else ".".join(version.split(".")[:2])
     if unknown and not untested and state.get("untested") != unknown:      # who said yes to it once is not asked again
-        raise InstallError(f"This is PhoneBox {version}. Dekko {__version__} was tested with {', '.join(phonebox.TESTED)}.x only. "
-                           "To try it anyway, add --untested.")
+        raise UntestedPhoneBox(f"This is PhoneBox {version}. Dekko {__version__} was tested with {', '.join(phonebox.TESTED)}.x only.", version)
     if unknown:
         hints = [*hints, f"This is PhoneBox {version}, which Dekko {__version__} was not tested with."]
     state["untested"] = unknown

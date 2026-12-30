@@ -730,20 +730,24 @@ $('look').addEventListener('click', async () => {
 
 // ---- apply, undo and the start
 
-$('apply').addEventListener('click', async () => {
+async function apply(untested) {
   const box = $('result'), first = !state.installed;
   $('apply').disabled = true;
   asked++;      // a preview on its way would write over what this says
   clearTimeout(waiting);
   say(first ? 'Installing. The first time takes a minute…' : 'Applying…');
   try {
-    const answer = await ask('apply', { config, stamp: state.stamp, recommended: first && $('suit').querySelector('input').checked });
+    const answer = await ask('apply', { config, stamp: state.stamp, recommended: first && $('suit').querySelector('input').checked, untested });
     Object.assign(state, { stamp: answer.stamp, installed: answer.installed });
     saved = JSON.stringify(config);
     $('suit').hidden = state.installed;
     await lookAgain();
     box.textContent = answer.problem ? 'Saved, but not on the phone yet.\n' + answer.problem : answer.lines.join('\n');
     box.classList.toggle('wrong', Boolean(answer.problem));
+    if (answer.untested) {
+      box.append(el('p', {}, 'It is newer than this Dekko, which nobody has tried with it yet. A copy of PhoneBox’s settings is saved first, and uninstalling Dekko puts back what was there.'),
+        el('button', { class: 'main', onclick: () => apply(true) }, `Try it with ${answer.untested}`));
+    }
     say(answer.problem ? 'Saved, but not on the phone yet.' : 'Applied.', Boolean(answer.problem));
     $('undo').hidden = true;
     $('apply').disabled = !answer.problem;
@@ -754,7 +758,9 @@ $('apply').addEventListener('click', async () => {
     $('apply').disabled = false;
   }
   box.hidden = false;
-});
+  if (box.classList.contains('wrong')) box.scrollIntoView({ block: 'center' });      // the first steps may have pushed it off the screen
+}
+$('apply').addEventListener('click', () => apply(false));
 $('undo').addEventListener('click', () => { config = JSON.parse(saved); chosen = null; onPage = -1; drawDeck(); drawParts(); drawEditor(); changed(); });
 $('search').addEventListener('input', listApps);
 addEventListener('resize', fitPhone);

@@ -4,6 +4,7 @@
 
 - **Three steps from nothing to your phone.** Whoever is new sees them at the top of `dekko settings`: get PhoneBox, press *Apply*, add your phone. The page says which file is yours and what your computer may ask, and ticks each step off by itself. The installer opens it now also when PhoneBox is not there yet
 - **On a Mac, Dekko says what music from a browser needs.** PhoneBox hears only the apps Music and Spotify by itself. The Music page stayed empty for everybody else, and nobody told them why
+- **A PhoneBox newer than Dekko knows** is no dead end on the settings page any more: it says so and offers to try it
 - **A hotkey pressed twice in a row was lost** on a slow phone, while the page was still on its way out
 - **A thin rim stood round every page** with PhoneBox's theme *Liquid Glass*
 
