@@ -62,7 +62,7 @@ class Update(unittest.TestCase):
         (place / "src/dekko/__init__.py").write_text(f'__version__ = "{NEW}"\n')
 
     def run_it(self, *words, input=None, compiled=False, **more):
-        env = self.home.env(DEKKO_FROM=f"file://{self.origin}", DEKKO_RELEASES=f"file://{self.releases}", **more)
+        env = self.home.env(**{"DEKKO_FROM": f"file://{self.origin}", "DEKKO_RELEASES": f"file://{self.releases}", "DEKKO_NO_OPEN": "1", **more})      # else the settings page would open, and wait to be closed
         if compiled:
             del env["PYTHONDONTWRITEBYTECODE"]
         done = subprocess.run([str(word) for word in words], env={**env, "PATH": f"{self.bin}:{env['PATH']}"}, input=input or "", capture_output=True, text=True, timeout=60)
@@ -74,7 +74,7 @@ class Update(unittest.TestCase):
 
     def get(self):
         """Dekko from install.sh, installed."""
-        self.assertEqual(self.run_it("bash", ROOT / "install.sh", DEKKO_NO_OPEN="1"), 0, self.said)
+        self.assertEqual(self.run_it("bash", ROOT / "install.sh"), 0, self.said)
         self.assertEqual(self.run_it(self.link, "install"), 0, self.said)
         self.assertEqual(self.installed(), NOW)
         return self.git("rev-parse", "HEAD", place=self.place)
@@ -85,14 +85,15 @@ class Update(unittest.TestCase):
         self.assertEqual(self.installed(), NOW)
 
     def test_from_nothing_to_an_update_and_back(self):
-        self.assertEqual(self.run_it("bash", ROOT / "install.sh", DEKKO_NO_OPEN="1"), 0, self.said)
+        self.assertEqual(self.run_it("bash", ROOT / "install.sh"), 0, self.said)
         self.assertIn("It needs PhoneBox", self.said)
         self.assertIn("settings page leads you there", self.said)
+        self.assertIn("Opening Dekko's settings", self.said)
         self.assertEqual(os.path.realpath(self.link), os.path.realpath(self.place / "dekko"))
         only_what_runs = lambda: self.assertEqual([part for part in ("docs/media", "site", "tests") if (self.place / part).exists()], [])  # noqa: E731
         only_what_runs()
         self.program("curl", 'case "$*" in *file://*) exec /usr/bin/curl "$@" ;; esac')
-        self.assertEqual(self.run_it("bash", ROOT / "install.sh", DEKKO_NO_OPEN="1"), 0, self.said)      # again: nothing breaks
+        self.assertEqual(self.run_it("bash", ROOT / "install.sh"), 0, self.said)      # again: nothing breaks
         self.assertIn("Updating", self.said)
         head = self.get()
         for words in (["update"], ["update", "--check"]):
