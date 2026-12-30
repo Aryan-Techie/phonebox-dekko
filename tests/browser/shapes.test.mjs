@@ -32,7 +32,10 @@ async function open(page, width, height, edges, init) {
   await tab.goto(pathToFileURL(ROOT + 'build/demo-shapes.html').href + '?bare&page=' + page);
   const frame = await frameOf(tab, page);
   await until(() => frame.evaluate(() => innerWidth > 0 && document.readyState === 'complete'), 'its size');
-  if (edges) await frame.evaluate((sizes) => ['top', 'right', 'bottom', 'left'].forEach((side, i) => document.documentElement.style.setProperty('--' + side, sizes[i] + 'px')), edges);
+  if (edges) {      // through the demo, which also answers a page that asks late: written into the page alone, that answer would put them back to none
+    await tab.evaluate((sizes) => window.demo.edges(sizes), edges);
+    await until(() => frame.evaluate((top) => document.documentElement.style.getPropertyValue('--top') === top + 'px', edges[0]), 'its edges');
+  }
   await tab.waitForTimeout(300);
   await still(frame);
   return { tab, frame, errors, close: () => context.close() };
