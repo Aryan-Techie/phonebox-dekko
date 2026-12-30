@@ -38,7 +38,8 @@ const PAGES = ['stopwatch', 'tasks', 'shortcuts', ...CONFIG.more, 'music', 'agen
   // because nothing had happened yet. After that, while pages slide, two of them are on screen, and the one on its way out leaves
   // the next key to the other. A busy phone takes its time until the next page begins to come in: until then this one is all there
   // is on the screen, and the key is still for it. And so it is for a moment longer, until the other one knows for sure that it is
-  // seen: each hears of that by itself. If both take a key they turn to the same page, and that does no harm.
+  // seen: each hears of that by itself. In that moment one sees the page leave, so the same name again means back, as it does on
+  // the next page. If both take a key they turn to the same page, and that does no harm.
   let heading = PAGE, turned = -1e9, heard = -1e9, last = '', isMine = false, alone = false, left = -1e9;
   const TURNS = 3000;      // ms after which it is plain that the page does not turn
   const KNOWS = 400;       // ms after which the next page knows that it is seen
@@ -72,10 +73,12 @@ const PAGES = ['stopwatch', 'tasks', 'shortcuts', ...CONFIG.more, 'music', 'agen
       last = '';
     }
     heard = now;
-    if (!isMine || (to === last && !isStep(to))) return;
+    const back = waits && !alone && to === heading;
+    if (!isMine || (to === last && !isStep(to) && !back)) return;
     last = to;
     if (isLayer) { if (heading === PAGE) sheets.toggle(to); }
     else if (to === PAGE && heading === PAGE && sheets.isOpen()) sheets.settle(0, 380);
+    else if (back) turnTo(PAGE);
     else if (after(heading, to) !== heading) turnTo(after(heading, to));
   });
 }

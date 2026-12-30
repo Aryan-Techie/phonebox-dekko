@@ -375,6 +375,13 @@ describe('Mac controls and Standby', { concurrency: 3 }, () => {
   const page = (deck, name) => until(async () => (await deck.shown()) === name, name);
   /** Long enough on a page for the computer to know. */
   const stay = (deck, value) => until(async () => (await deck.tab.evaluate(() => (window.demo.mac.data.push['dekko-page'] || {}).data)) === value, 'the computer knows: ' + value);
+  /** Looks at a page from now on, and gives back what waits until it begins to go. Before that the same key again counts as the first one:
+   *  nobody has seen anything happen. Ask before the key is pressed: the browser tells a page nothing new once it is off the screen. */
+  const leaves = async (deck, name) => {
+    const page = await deck.frame(name);
+    await page.evaluate(() => { window.leaves = new Promise((done) => new IntersectionObserver((seen) => { if (seen[seen.length - 1].intersectionRatio < .95) done(); }, { threshold: [.95] }).observe(document.documentElement)); });
+    return () => page.evaluate(() => window.leaves);
+  };
 
   it('a key opens Controls over the page one is on, and closes it again', at({ page: 'music' }, async (deck) => {
     await stay(deck, 4);
@@ -405,6 +412,12 @@ describe('Mac controls and Standby', { concurrency: 3 }, () => {
     await deck.wait(480);
     await deck.mac('go', 'music');
     await page(deck, 'tasks');
+  }));
+
+  it('a page that notices late that it is gone does not hide the one that came', at({ page: 'music' }, async (deck) => {
+    await stay(deck, 4);
+    const says = (value) => deck.tab.evaluate((value) => { window.demo.mac.run('shown', value); return window.demo.mac.data.push['dekko-page'].data; }, value);
+    assert.deepEqual([await says(41), await says(40), await says(10), await says(10)], [41, 41, 10, 10], 'as the helpers do it (helper/dekko_helper/main.py)');
   }));
 
   it('with Controls open the key of the page closes it, and only then goes back', at({ page: 'tasks' }, async (deck) => {
@@ -450,6 +463,7 @@ describe('Mac controls and Standby', { concurrency: 3 }, () => {
     await deck.mac('go', key);
     await deck.wait(200);
     await deck.mac('go', key);
+    await page(deck, to);
     await deck.wait(700);
     assert.equal(await deck.shown(), to);
   }));
@@ -461,11 +475,12 @@ describe('Mac controls and Standby', { concurrency: 3 }, () => {
     const own = Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype, 'srcdoc');
     Object.defineProperty(HTMLIFrameElement.prototype, 'srcdoc', { ...own, set(html) { own.set.call(this, late + html); } });
   }];
-  for (const [first, second, to] of [['previous', 'previous', 'more-edit'], ['tasks', 'next', 'shortcuts'], ['previous', 'agents', 'agents'], ['next', 'next', 'shortcuts']]) it(`${first} and then ${second} is not lost while the next page does not know yet that it is seen`, at({ page: 'agents', init: tellsLate }, async (deck) => {
+  for (const [first, second, to] of [['previous', 'previous', 'more-edit'], ['tasks', 'next', 'shortcuts'], ['previous', 'agents', 'agents'], ['tasks', 'tasks', 'agents'], ['next', 'next', 'shortcuts']]) it(`${first} and then ${second} is not lost while the next page does not know yet that it is seen`, at({ page: 'agents', init: tellsLate }, async (deck) => {
     await stay(deck, 5);
     for (const name of PAGES) if (name !== 'agents') await (await deck.frame(name)).evaluate(() => { window.late = 260; });
+    const gone = await leaves(deck, 'agents');
     await deck.mac('go', first);
-    await deck.wait(180);
+    await gone();
     await deck.mac('go', second);
     await deck.wait(1100);
     assert.equal(await deck.shown(), to);
@@ -513,9 +528,12 @@ describe('Mac controls and Standby', { concurrency: 3 }, () => {
 
   it('a key twice in a row goes there and back again', at({ page: 'music' }, async (deck) => {
     await stay(deck, 4);
+    const gone = await leaves(deck, 'music');
+    await deck.mac('go', 'tasks');
+    await gone();
     await deck.mac('go', 'tasks');
     await deck.wait(200);
-    await deck.mac('go', 'tasks');
+    await page(deck, 'music');
     await deck.wait(700);
     assert.equal(await deck.shown(), 'music');
     await deck.mac('go', 'agents');

@@ -293,7 +293,11 @@ const mac = {
 
   run(id, value) {
     const task = this.tasks.today.concat(this.tasks.inbox).find((item) => item.n === value);
-    if (id === 'shown') return this.push('page', value);
+    if (id === 'shown') {
+      const now = this.data.push['dekko-page'], on = now ? now.data % 10 : 0;
+      if (value % 10 || !on || on === Math.floor(value / 10)) this.push('page', value);      // as the helpers: one that notices late that it is gone does not hide the one that came
+      return;
+    }
     if (id.startsWith('stopwatch-')) return setTimeout(() => this.changeWatch(id.slice(10), value), 250);
     if (id === 'task-project') return setTimeout(() => {
       this.tasks = Object.assign({}, this.tasks, { inbox: this.boxes[value], project: PROJECTS.find((project) => project.n === value) });
