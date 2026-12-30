@@ -118,7 +118,11 @@ export async function openDeck(browser, { page = 'shortcuts', width = 780, heigh
     },
     /** Where to put the finger, once it stands still: a page that slides in takes its tiles along. */
     async middle(frame, selector) {
-      const look = async () => { const { x, y, width, height } = await frame.locator(selector).first().boundingBox(); return [x + width / 2, y + height / 2]; };
+      const look = async () => {
+        let box = null;      // a list that is drawn anew between finding and measuring has none for a moment
+        await until(async () => (box = await frame.locator(selector).first().boundingBox({ timeout: 5000 })), selector + ' on the screen');
+        return [box.x + box.width / 2, box.y + box.height / 2];
+      };
       let here = await look();
       for (let i = 0; i < 30; i++) {
         const before = here;
