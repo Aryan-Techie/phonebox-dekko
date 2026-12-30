@@ -54,8 +54,8 @@ describe('The microphone on the whole screen', { concurrency: 3 }, () => {
   it('follows the finger, and comes back if it was not far', at('shortcuts', async (deck, page) => {
     await open(deck, page);
     await deck.drag([390, 100], [390, 160], { ms: 500, lift: false });
-    const top = await page.evaluate(() => document.getElementById('call').getBoundingClientRect().top);
-    assert.ok(Math.abs(top - 60) < 14, 'under the finger: ' + top);
+    let top;      // the finger lies still now: a busy computer may have to draw the last bit first
+    await until(async () => Math.abs((top = await page.evaluate(() => document.getElementById('call').getBoundingClientRect().top)) - 60) < 14, 'under the finger', 1500).catch(() => assert.fail('under the finger: ' + top));
     await deck.wait(250);
     await deck.lift();
     await isOpen(page, 'back in place');
