@@ -61,7 +61,7 @@ Open **[dekko.aroice.in/try](https://dekko.aroice.in/try/)** on the old phone. I
 
 ## Install
 
-**1. Get PhoneBox.** Dekko is an add-on for [PhoneBox](https://github.com/ersinkoc/phonebox), the free app that connects the phone to your computer. Install it [from GitHub](https://github.com/ersinkoc/phonebox/releases), on an Android phone as well. An iPhone or iPad needs no app.
+**1. Get PhoneBox.** Dekko is an add-on for [PhoneBox](https://github.com/ersinkoc/phonebox), the free app that connects the phone to your computer. Install it [from GitHub](https://github.com/ersinkoc/phonebox/releases/latest), on an Android phone as well. An iPhone or iPad needs no app. On a Mac, for music from a browser: `brew install nowplaying-cli`.
 
 **2. Get Dekko.** On a Mac or on Linux:
 
@@ -77,7 +77,7 @@ irm https://raw.githubusercontent.com/Aryan-Techie/phonebox-dekko/main/install.p
 
 Or with Homebrew: `brew install aryan-techie/tap/dekko`, then `dekko settings`.
 
-**3. Pick your apps.** A page opens in your browser. Choose what goes on the phone and press *Apply*. For an iPhone or iPad press *Add an iPhone or iPad* there, scan the picture and type the code.
+**3. Pick your apps.** A page opens in your browser. It says what is still missing and ticks each step off by itself. Choose what goes on the phone and press *Apply*. For an iPhone or iPad press *Add an iPhone or iPad* there, scan the picture and type the code.
 
 <p align="center"><img src="docs/media/settings.webp" width="740" alt="The settings page. On the left are the shortcuts with their icons and the settings of the chosen one, on the right is a preview of the phone"></p>
 
@@ -99,7 +99,7 @@ No account, no server, no statistics. One thing leaves your home out of the box:
 ## Known limits
 
 - **PhoneBox 0.13 only.** Dekko refuses versions it was not tested with.
-- **Windows is new.** It was tried in a virtual machine and in GitHub's tests, not yet on a desk with a phone.
+- **Windows** is tried in a virtual machine and in GitHub's tests with every version. A reader uses it on a real desk, with Windows 11 and an iPad Pro. Nobody has told us yet how it goes with two monitors.
 - **Linux** was tried on one laptop with Omarchy, and with KDE and GNOME by themselves. On GNOME the dots need [a small extension](docs/SETUP.md#gnome).
 - **An iPhone or iPad** comes in through Safari, over Wi-Fi. Readers use it on an iPhone 15 and an iPad Pro.
 - **Firefox** opens websites, but no program can ask it for its tabs.

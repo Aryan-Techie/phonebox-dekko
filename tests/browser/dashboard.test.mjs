@@ -371,6 +371,55 @@ test('without PhoneBox the page says what to do, and notices when it is there', 
   await page.close();
 });
 
+test('three steps lead a newcomer to a phone with Dekko on it, and tick themselves off', async () => {
+  const page = await browser.newPage({ viewport: { width: 1300, height: 1000 } }), steps = page.locator('#first'), ticked = () => steps.locator('li.done').count();
+  let there = null, installed = false, kind = 'Mac';
+  await page.clock.install();
+  await page.route('**/api/state', async (route) => route.fulfill({ json: { ...await (await route.fetch()).json(), installed, connected: there, computer: kind, linux: kind !== 'Mac' } }));
+  await page.route('**/api/here', (route) => route.fulfill({ json: { connected: there } }));
+  await page.route('**/api/apply', async (route) => { installed = true; await route.fulfill({ json: { stamp: 'x', lines: ['Dekko is installed.'], problem: '', installed } }); });
+  await page.goto(link);
+  await steps.getByText('PhoneBox on this Mac').waitFor();
+  assert.equal(await ticked(), 0);
+  assert.equal(await steps.locator('a', { hasText: 'Get PhoneBox' }).getAttribute('href'), 'https://github.com/ersinkoc/phonebox/releases/latest');
+  assert.match(await steps.innerText(), /osx-arm64\.dmg/);
+  assert.ok(await steps.getByRole('button', { name: 'Apply' }).isDisabled(), 'there is nowhere to put it yet');
+  assert.equal(await steps.locator('a', { hasText: 'Open PhoneBox' }).count(), 0, 'a link to nothing');
+  there = { phone: 0, browser: 0 };
+  await page.clock.runFor(4e3);
+  await steps.locator('li.done', { hasText: 'PhoneBox on this Mac' }).waitFor();
+  await steps.getByRole('button', { name: 'Apply' }).click();
+  await steps.locator('li.done', { hasText: 'Dekko in PhoneBox' }).waitFor();
+  assert.ok(await steps.getByRole('button', { name: 'Add an iPhone or iPad' }).isEnabled());
+  assert.equal(await steps.locator('a', { hasText: 'Open PhoneBox' }).getAttribute('href'), 'http://127.0.0.1:9');
+  there = { phone: 1, browser: 0 };
+  await page.clock.runFor(4e3);
+  await steps.getByText('Your old phone has a new job').waitFor();
+  assert.equal(await ticked(), 3);
+  await page.clock.runFor(61e3);
+  assert.equal(await steps.getByText('Swipe sideways').count(), 1);
+  await steps.getByRole('button', { name: 'Make a picture' }).click();
+  await page.locator('#show[open] #panel').waitFor();
+  await page.click('#done');
+  await steps.getByRole('button', { name: 'Close' }).click();
+  assert.ok(await steps.isHidden());
+  await page.goto('about:blank');
+  await page.goto(link);
+  await page.getByText('Everything is applied.').waitFor();
+  assert.ok(await steps.isHidden(), 'whoever has it all is not led again');
+  there = { phone: 0, browser: 0 };
+  await page.goto('about:blank');
+  await page.goto(link);
+  await page.getByText('Everything is applied.').waitFor();
+  assert.ok(await steps.isHidden(), 'a phone that sleeps is no newcomer');
+  [there, installed, kind] = [null, false, 'PC'];
+  await page.goto('about:blank');
+  await page.goto(link);
+  await steps.getByText('PhoneBox on this PC').waitFor();
+  assert.match(await steps.innerText(), /win-x64-setup\.exe[^]*More info, then Run anyway/);
+  await page.close();
+});
+
 test('an iPhone gets an address and a code, and the page says when it was used', async () => {
   const page = await browser.newPage({ viewport: { width: 1300, height: 1000 } }), asked = [];
   let isOpen = false, isPaired = false;

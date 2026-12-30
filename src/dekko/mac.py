@@ -30,6 +30,7 @@ SCREENSHOTS = ("system", "macos")      # "macos" is what 1.0 called it
 TASKS_FROM = ("todoist", "notes", "reminders")
 THEMES = ()
 WALLPAPERS = False
+BREW = ("/opt/homebrew/bin", "/usr/local/bin")      # Homebrew's folders, which are not on the PATH of what a window starts
 MAY_ASK = "If macOS asks whether PhoneBox may accept connections, allow it."
 
 
@@ -41,6 +42,8 @@ def check(chosen):
         raise InstallError("Screen recording needs macOS 15. Set recorder.enabled to false in config.json.")
     if not shutil.which("swiftc"):
         raise InstallError("Dekko builds its Mac tools on your Mac and needs Apple's command line tools. Run: xcode-select --install")
+    if not shutil.which("nowplaying-cli", path=os.pathsep.join([os.environ.get("PATH", ""), *BREW])):
+        return ["PhoneBox hears only the apps Music and Spotify by itself. For music from a browser or any other app, run this in a terminal and restart PhoneBox: brew install nowplaying-cli"]
     return []
 
 

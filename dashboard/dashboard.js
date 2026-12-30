@@ -587,7 +587,39 @@ function drawConnected(now) {
   else fill($('connected'), `PhoneBox does not answer at ${get('phonebox')}. Start it, or `, el('a', { href: 'https://github.com/ersinkoc/phonebox/releases', target: '_blank', rel: 'noreferrer' }, 'get it on GitHub'), '. This page looks again by itself.');
   $('pair').disabled = !now || !state.installed;
   $('pair').title = state.installed ? '' : 'Apply first, so that there is something to show';
+  drawFirst(now);
 }
+
+// ---- the first steps: what is still missing between somebody new and a phone with Dekko on it. Each one ticks itself off.
+
+let leading = false;      // only who had no Dekko when this page opened is led, and then until the end
+
+const WHICH = {
+  Mac: 'Take the file that ends in osx-arm64.dmg, or in osx-x64.dmg for a Mac with an Intel chip. macOS stops it once, because Apple has not checked it: System Settings, Privacy & Security, Open Anyway.',
+  PC: 'Take the file that ends in win-x64-setup.exe. If Windows says that it protected your PC, that is because the file is not signed yet: More info, then Run anyway.',
+  computer: 'Take the .deb or the .rpm file for your system.',
+};
+
+function drawFirst(now) {
+  $('first').hidden = !leading;
+  if (!leading) return;
+  const done = [Boolean(now), state.installed, Boolean(now && now.phone + now.browser)], next = done.indexOf(false);
+  const step = (n, name, hint, ...buttons) => el('li', { class: done[n] ? 'done' : n === next ? 'next' : '' }, el('b', {}, name), el('span', { class: 'hint' }, hint), done[n] ? null : el('div', { class: 'row' }, ...buttons.filter(Boolean)));
+  const link = (href, name, quiet) => el('a', { href, class: quiet ? 'button quiet' : 'button', target: '_blank', rel: 'noreferrer' }, name);
+  $('first-name').textContent = next < 0 ? 'Your old phone has a new job' : 'Three steps, and your old phone has a new job';
+  redraw($('first-steps'), () => fill($('first-steps'),
+    step(0, `PhoneBox on this ${state.computer}`, `The free app that connects a phone to this ${state.computer}. Dekko is its set of pages. ${WHICH[state.computer] || WHICH.computer}`,
+      link('https://github.com/ersinkoc/phonebox/releases/latest', 'Get PhoneBox')),
+    step(1, 'Dekko in PhoneBox', 'Choose your apps below, or leave them as they are: you can change everything later.',
+      el('button', { class: 'main', disabled: !done[0] || $('apply').disabled, onclick: () => $('apply').click() }, 'Apply')),
+    step(2, 'Your phone or tablet', 'Android: PhoneBox’s own page brings its app to the phone, over a cable or Wi-Fi. An iPhone or iPad needs no app.',
+      done[0] ? link(get('phonebox'), 'Open PhoneBox', true) : null, el('button', { disabled: $('pair').disabled, onclick: () => pairDevice() }, 'Add an iPhone or iPad'))));
+  $('first-end').hidden = next >= 0;
+}
+
+$('first-show').addEventListener('click', () => $('picture').click());
+$('first-close').addEventListener('click', () => { leading = false; $('first').hidden = true; });
+setInterval(() => { if (leading && $('first-end').hidden) lookAgain().catch(() => {}); }, 3e3);
 
 async function pairDevice(turnOn = false) {
   const turn = ++pairing, still = () => turn === pairing && $('pairing').open;
@@ -743,8 +775,9 @@ addEventListener('focus', () => { if ($('behind')) lookAgain().catch(() => {}); 
     drawAdd();
     drawParts();
     drawDeck();
-    drawConnected(state.connected);
+    leading = !state.installed;
     changed();
+    drawConnected(state.connected);
     drawVersion({});
     ask('look').then(drawVersion, () => {});
   } catch (error) { say(error.message, true); }

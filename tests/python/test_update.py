@@ -85,9 +85,9 @@ class Update(unittest.TestCase):
         self.assertEqual(self.installed(), NOW)
 
     def test_from_nothing_to_an_update_and_back(self):
-        self.assertEqual(self.run_it("bash", ROOT / "install.sh"), 0, self.said)
+        self.assertEqual(self.run_it("bash", ROOT / "install.sh", DEKKO_NO_OPEN="1"), 0, self.said)
         self.assertIn("It needs PhoneBox", self.said)
-        self.assertIn("\n  1. Install PhoneBox", self.said)
+        self.assertIn("settings page leads you there", self.said)
         self.assertEqual(os.path.realpath(self.link), os.path.realpath(self.place / "dekko"))
         only_what_runs = lambda: self.assertEqual([part for part in ("docs/media", "site", "tests") if (self.place / part).exists()], [])  # noqa: E731
         only_what_runs()

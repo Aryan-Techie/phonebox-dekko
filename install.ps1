@@ -112,15 +112,12 @@
 
     $env:Path = "$env:Path;$place\bin"      # for this terminal: only new ones read it from Windows
     try { Invoke-WebRequest -UseBasicParsing -TimeoutSec 3 http://127.0.0.1:8765/api/state | Out-Null; $phonebox = $true } catch { $phonebox = $false }
-    if ($phonebox) {
-        Write-Host 'Opening Dekko''s settings. Later: Dekko in the Start menu, or dekko settings, dekko update, dekko rollback, dekko uninstall'
-        if (-not $env:DEKKO_NO_OPEN) { Start-Process "$python\pythonw.exe" "`"$app\dekko`" settings" }
-    } else {
+    if (-not $phonebox) {
         Write-Host ''
-        Write-Host 'Dekko is here. It needs PhoneBox, which does not answer on this computer yet:'
-        Write-Host '  1. Install PhoneBox and connect your phone: https://github.com/ersinkoc/phonebox'
-        Write-Host '  2. Open Dekko from the Start menu, or run: dekko settings'
-        Write-Host ''
+        Write-Host 'Dekko is here. It needs PhoneBox, which does not answer on this computer yet. Dekko''s settings page leads you there, in three steps.'
         Write-Host 'To look around first, without a phone: dekko demo'
+        Write-Host ''
     }
+    Write-Host 'Opening Dekko''s settings. Later: Dekko in the Start menu, or dekko settings, dekko update, dekko rollback, dekko uninstall'
+    if (-not $env:DEKKO_NO_OPEN) { Start-Process "$python\pythonw.exe" "`"$app\dekko`" settings" }
 }

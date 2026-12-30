@@ -2,6 +2,8 @@
 
 ## 1. PhoneBox
 
+The settings page of Dekko leads you through this as well: `dekko settings` shows three steps as long as Dekko is not installed.
+
 Install [PhoneBox](https://github.com/ersinkoc/phonebox) on the computer. On an Android phone, install its app as well and connect the two; its own pages should show there before you go on. An iPhone, an iPad and everything else needs no app and [comes later](#an-iphone-an-ipad-or-anything-with-a-browser). Then:
 
 - For Music on a Mac: `brew install nowplaying-cli`. Without it PhoneBox sees only the Music and Spotify apps.

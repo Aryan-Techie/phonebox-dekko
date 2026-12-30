@@ -1,4 +1,9 @@
 {
+  "1.29.0": [
+    { "after": "Three steps from nothing to your phone", "picture": "first-steps.webp", "alt": "What somebody new sees on the settings page: Three steps, and your old phone has a new job. PhoneBox on this Mac is ticked off, Dekko in PhoneBox is next with a blue Apply button, then comes Your phone or tablet" },
+    { "after": "A hotkey pressed twice in a row was lost", "bug": true },
+    { "after": "A thin rim stood round every page", "bug": true }
+  ],
   "1.28.0": [
     { "after": "Your own things to spend time on, without Todoist", "picture": "loop-names.webp", "alt": "Below Start stands New, and beside it: What do you spend your time on? A tap, and the phone says: Type it on your computer. A moment later 0:01 runs for Learn guitar, and after Finish the name stands below Start" },
     { "after": "Your own things to spend time on, without Todoist", "picture": "new-name-mac.webp", "alt": "The small window on a Mac: What do you want to spend your time on? In the field stands Learn guitar, below it are Cancel and Start" },

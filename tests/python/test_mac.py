@@ -30,6 +30,19 @@ def build(folder, part, oldest):
                                       "-o", str(program), *map(str, sources)], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
 
 
+class Music(unittest.TestCase):
+    def test_says_what_music_from_a_browser_needs_only_when_it_is_missing(self):
+        """Without it the Music page stays empty while a browser plays, and says nothing about why."""
+        def said(*there):
+            found = lambda name, path=None: next((f"{folder}/{name}" for folder in (path or "/usr/bin").split(os.pathsep) if f"{folder}/{name}" in there), None)  # noqa: E731
+            with mock.patch.object(platform, "system", lambda: "Darwin"), mock.patch.object(platform, "mac_ver", lambda: ("15.1", ("", "", ""), "arm64")), mock.patch.object(shutil, "which", found), \
+                    mock.patch.dict(os.environ, {"PATH": "/usr/bin"}):
+                return " ".join(mac.check({"recorder": {"enabled": False}}))
+        self.assertIn("brew install nowplaying-cli", said("/usr/bin/swiftc"))
+        self.assertEqual(said("/usr/bin/swiftc", "/usr/bin/nowplaying-cli"), "")
+        self.assertEqual(said("/usr/bin/swiftc", "/opt/homebrew/bin/nowplaying-cli"), "", "Homebrew's folder is not on everybody's PATH")
+
+
 @unittest.skipUnless(platform.system() == "Darwin", "needs a Mac")
 class Uninstall(unittest.TestCase):
     def test_a_recording_is_ended_and_nothing_else_is(self):

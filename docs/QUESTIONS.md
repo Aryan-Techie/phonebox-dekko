@@ -22,7 +22,7 @@
 - **PhoneBox 0.13 only.** Dekko uses PhoneBox's local settings, which can change between versions, so it refuses versions it was not tested with. `--untested` overrides that.
 - **Not with Firefox.** It opens websites, but no program can ask it for its tabs.
 - **Some monitors have no volume** of their own; the computer cannot change it either.
-- **Windows is new.** Dekko was tried there on Windows 11 in a virtual machine, with the real PhoneBox and its panel in a browser, and its tests run on a Windows of GitHub's with every change. Nobody has used it on a desk yet, with a phone, a headset and two monitors. If you do, please [say how it goes](https://github.com/Aryan-Techie/phonebox-dekko/issues), also when it goes well.
+- **Windows** is not the system Dekko's maker works on. It was tried on Windows 11 in a virtual machine, with the real PhoneBox and its panel in a browser, and its tests run on a Windows of GitHub's with every change. [A reader uses it](TESTING.md#tried-by-others) with Windows 11 and an iPad Pro. Nobody has told us yet about a headset and two monitors. If you use it, please [say how it goes](https://github.com/Aryan-Techie/phonebox-dekko/issues), also when it goes well.
 - **On Linux** Dekko was tried on one laptop with Omarchy and one phone over Wi-Fi, and with the window managers of KDE and GNOME by themselves. If yours is different, please [say how it goes](https://github.com/Aryan-Techie/phonebox-dekko/issues).
 - **Lyrics** are only as good as [LRCLIB](https://lrclib.net), which people fill in by hand.
 

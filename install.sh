@@ -82,10 +82,8 @@ EOF
   fi
 
   if ! curl -fs --noproxy '*' -m 3 -o /dev/null http://127.0.0.1:8765/api/state; then
-    say "" "Dekko is here. It needs PhoneBox, which does not answer on this computer yet:" \
-      "  1. Install PhoneBox and connect your phone: https://github.com/ersinkoc/phonebox" \
-      "  2. $run settings" "" "To look around first, without a phone: $run demo"
-    return
+    say "" "Dekko is here. It needs PhoneBox, which does not answer on this computer yet. Dekko's settings page leads you there, in three steps." \
+      "To look around first, without a phone: $run demo" ""
   fi
   say "Opening Dekko's settings. Later: $run settings, $run update, $run rollback, $run uninstall"
   [ -n "${DEKKO_NO_OPEN:-}" ] || "$place/dekko" settings < /dev/null

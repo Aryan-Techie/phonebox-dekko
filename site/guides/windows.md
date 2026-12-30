@@ -36,7 +36,7 @@ It takes a few seconds and never asks for an administrator. Nothing else has to 
 
 ## What we have not seen
 
-A real desk. Dekko was tried on Windows 11 in a virtual machine, with the real PhoneBox and its panel in a browser, and with every change its tests run on a Windows of GitHub's. Nobody has used it with a phone, a headset and two monitors yet. [If you do, say how it went](https://github.com/Aryan-Techie/phonebox-dekko/issues/new?template=it-works.yml), also when it went well.
+Every kind of desk. Dekko was tried on Windows 11 in a virtual machine, with the real PhoneBox and its panel in a browser, and with every change its tests run on a Windows of GitHub's. [A reader uses it on a real one](https://www.reddit.com/r/IMadeThis/comments/1ytvduo/comment/19us2jr1kn2sl/), with Windows 11 and an iPad Pro. Nobody has told us yet about a headset and two monitors. [If you do, say how it went](https://github.com/Aryan-Techie/phonebox-dekko/issues/new?template=it-works.yml), also when it went well.
 
 ## If the iPhone does not connect
 

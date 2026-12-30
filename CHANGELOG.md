@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.29.0 (2026-12-31)
+
+- **Three steps from nothing to your phone.** Whoever is new sees them at the top of `dekko settings`: get PhoneBox, press *Apply*, add your phone. The page says which file is yours and what your computer may ask, and ticks each step off by itself. The installer opens it now also when PhoneBox is not there yet
+- **On a Mac, Dekko says what music from a browser needs.** PhoneBox hears only the apps Music and Spotify by itself. The Music page stayed empty for everybody else, and nobody told them why
+- **A hotkey pressed twice in a row was lost** on a slow phone, while the page was still on its way out
+- **A thin rim stood round every page** with PhoneBox's theme *Liquid Glass*
+
 ## 1.28.0 (2026-12-30)
 
 - **Your own things to spend time on, without Todoist.** Tap *+ New* on the Stopwatch page, and a small window opens on your computer. Type *Learn guitar*, press Enter, and the time for it runs. The name stays on the phone from then on. Hold it there for another time, or to remove it; its hours stay in your week. Up to fifty names

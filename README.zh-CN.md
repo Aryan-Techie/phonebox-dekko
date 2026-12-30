@@ -103,7 +103,7 @@ Dekko 从不自动更新，而且只接受用它自己的密钥签名的版本�
 ## 已知的限制
 
 - **只支持 PhoneBox 0.13。** 没有测试过的版本，Dekko 会拒绝安装。
-- **Windows 支持还很新。** 只在虚拟机和 GitHub 的测试环境里试过，还没有在真实的桌面和手机上试过。
+- **Windows：** 每个版本都在虚拟机和 GitHub 的测试环境里试过。有一位读者在真实的桌面上使用它：Windows 11 加一台 iPad Pro。两台显示器的情况还没有人反馈。
 - **Linux** 在一台装有 Omarchy 的笔记本上试过，也单独试过 KDE 和 GNOME。在 GNOME 上，图标下的小圆点需要[一个小扩展](docs/SETUP.md#gnome)。
 - **iPhone 和 iPad** 通过 Safari 和 Wi-Fi 连接。有用户在 iPhone 15 和 iPad Pro 上使用。
 - **Firefox** 可以打开网站，但没有程序能查询它的标签页。
