@@ -12,6 +12,7 @@ next: stream-deck-linux omarchy now-playing
 
 - **It knows your windows.** A dot shows what is running. Tap to bring a window to the front, tap again for the one that was there before. Hold to close it.
 - **Your apps look like your apps.** The icons come from your icon theme.
+- **Your wallpaper is behind them,** dimmed so that every word stays easy to read. Change it, and the phone changes too.
 - **Your music** with its lyrics, the volume, your tasks and your next meeting, and a light that says which app uses the microphone.
 - **It rests when you do.** When Plasma says nobody is there, the phone becomes a clock.
 - **Do Not Disturb with a tap.** The button switches Plasma’s own. While it is on, no notification goes to the phone either.

@@ -12,6 +12,7 @@ next: stream-deck-linux kde-plasma now-playing
 
 - **It knows your windows.** A dot shows what is running. Tap to bring a window to the front, tap again for the one that was there before. Hold to close it.
 - **Your apps look like your apps.** The icons are GNOME’s own, or those of the theme you use.
+- **Your wallpaper is behind them,** dimmed so that every word stays easy to read. Change it, and the phone changes too.
 - **Your music** with its lyrics, the volume, your tasks and your next meeting, and a light that says which app uses the microphone.
 - **It rests when you do.** When GNOME says nobody is there, the phone becomes a clock.
 

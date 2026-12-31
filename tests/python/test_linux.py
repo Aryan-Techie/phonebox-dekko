@@ -17,6 +17,7 @@ import unittest
 from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
+from urllib.parse import quote
 
 from helpers import COMMANDS, CONFIG, ROOT, THEIRS, Home, RunsCommands, sleeping, until
 from hyprland import FakeHyprland
@@ -28,7 +29,7 @@ from dekko import icons, linux, stopwatch
 
 sys.path.insert(0, str(ROOT / "helper"))
 from dekko_helper import covers, meetings, notices, watcher  # noqa: E402
-from dekko_helper.linux import apps, bus, desktop, ears, idle, live, pictures, programs, sound, system, theme  # noqa: E402
+from dekko_helper.linux import apps, backdrop, bus, desktop, ears, idle, live, pictures, programs, sound, system, theme  # noqa: E402
 from dekko_helper.linux import notices as linux_notices  # noqa: E402
 from gnome import FakeGnome  # noqa: E402
 from kwin import FakeKWin  # noqa: E402
@@ -1050,6 +1051,95 @@ class Parts(unittest.TestCase):
         own = self.write(".config/dekko/wallpaper", "the one somebody chose for the phone goes first")
         self.assertEqual(theme.wallpaper()[0], own.resolve())
 
+    def on(self, desktop, **said):
+        """On this desktop, whose gsettings says that."""
+        backdrop._known.clear()
+        asked = []
+
+        def output(words, seconds=5):
+            asked.append(words)
+            found = [(setting.split(" ", 1), value) for setting, value in said.get("settings", {}).items()]
+            if words[1] == "list-recursively":
+                return "".join(f"{schema} {key} {value}\n" for (schema, key), value in found if schema == words[2]) or None
+            return next((value + "\n" for place, value in found if place == words[2:]), None)
+        mock.patch.dict(os.environ, {"XDG_CURRENT_DESKTOP": desktop, "XDG_CONFIG_DIRS": str(self.path / "etc")}).start()
+        mock.patch.object(backdrop, "output", output).start()
+        self.addCleanup(mock.patch.stopall)
+        return asked
+
+    def test_wallpaper_of_gnome_cinnamon_and_mate(self):
+        hills, night, stripes = (self.write(f"my pictures/{name}", name) for name in ("hills é.jpg", "night.jpg", "stripes.png"))
+        address = lambda path: repr("file://" + quote(str(path)))      # noqa: E731
+        gnome, cinnamon, mate, looks = "org.gnome.desktop.background", "org.cinnamon.desktop.background", "org.mate.background", "org.gnome.desktop.interface color-scheme"
+        settings = {f"{gnome} picture-uri": address(hills), f"{gnome} picture-uri-dark": address(night), f"{gnome} picture-options": "'zoom'", looks: "'default'"}
+        for desktop, more, picture in (("ubuntu:GNOME", {}, hills), ("GNOME", {looks: "'prefer-dark'"}, night), ("GNOME", {looks: "'prefer-dark'", f"{gnome} picture-uri-dark": "''"}, hills),
+                                       ("Budgie:GNOME", {}, hills), ("GNOME", {f"{gnome} picture-options": "'none'"}, None), ("GNOME", {f"{gnome} picture-uri": "'file:///gone.jpg'"}, None),
+                                       ("X-Cinnamon", {f"{cinnamon} picture-uri": address(night), f"{cinnamon} picture-options": "'zoom'"}, night),
+                                       ("MATE", {f"{mate} picture-filename": repr(str(stripes)), f"{mate} picture-options": "'stretched'"}, stripes), ("Hyprland", {}, None)):
+            asked = self.on(desktop, settings={**settings, **more})
+            self.assertEqual(theme.wallpaper()[0], picture and picture.resolve(), (desktop, more))
+            times = len(asked)
+            theme.wallpaper()
+            self.assertEqual(len(asked), times, "nobody is asked again while nothing changed: this is looked at every two seconds")
+        self.on("GNOME", settings=settings)
+        before = theme.wallpaper()[1]
+        self.write("config/dconf/user", "changed")
+        settings[f"{gnome} picture-uri"] = address(night)
+        path, stamp = theme.wallpaper()
+        self.assertEqual((path, stamp == before), (night.resolve(), False), "asked again after a change")
+
+    def test_wallpaper_that_changes_with_the_day(self):
+        small, large = self.write("small.jpg", "s"), self.write("large.jpg", "l")
+        for text in (f"<file>{large}</file>", f"<file><size width='1080' height='2160'>/none.jpg</size><size width='640' height='400'>{small}</size><size width='1920' height='1200'>{large}</size></file>"):
+            show = self.write("day.xml", f"<background><starttime><year>2020</year></starttime><static><duration>9</duration>{text}</static><static><file>{small}</file></static></background>")
+            self.on("GNOME", settings={"org.gnome.desktop.background picture-uri": repr(f"file://{show}")})
+            self.assertEqual(theme.wallpaper()[0], large.resolve())
+        self.write("day.xml", "<background><stat")
+        self.on("GNOME", settings={"org.gnome.desktop.background picture-uri": repr(f"file://{show}")})
+        self.assertEqual(theme.wallpaper(), (None, None))
+
+    def test_wallpaper_of_plasma(self):
+        for size in ("1280x1024.png", "1280x800.png", "3840x2160.png", "1080x1920.png"):
+            self.write(f"none/wallpapers/Next/contents/images/{size}", size)
+            self.write(f"none/wallpapers/Next/contents/images_dark/{size}", "dark " + size)
+        mock.patch.dict(os.environ, {"XDG_DATA_DIRS": str(self.path / "none")}).start()
+        photo = self.write("photos/sea 1.jpg", "sea")
+        desk = lambda image, plugin="org.kde.image", activity="now", number=1: (      # noqa: E731
+            f"[Containments][{number}]\nactivityId={activity}\nlastScreen=0\nplugin=org.kde.plasma.folder\nwallpaperplugin={plugin}\n\n[Containments][{number}][Wallpaper][{plugin}][General]\n{image}\n\n")
+        panel = "[ActionPlugins][0]\nMiddleButton;NoModifier=org.kde.paste\n\n[Containments][2]\nactivityId=\nlastScreen=0\nplugin=org.kde.panel\nwallpaperplugin=org.kde.image\n\n"
+        self.write("config/kactivitymanagerdrc", "[main]\ncurrentActivity=now\n")
+        self.write("none/plasma/look-and-feel/org.kde.breeze.desktop/contents/defaults", "[Wallpaper]\nImage=Next\n")
+        package = self.path / "none/wallpapers/Next/contents"
+        for text, more, picture in ((desk(f"Image=file://{quote(str(photo))}"), "", photo), (desk(f"Image={photo}"), "", photo), (desk(f"Image=file://{package.parent}/"), "", package / "images/1280x800.png"),
+                                    (desk(f"Image=file://{package.parent}/"), "[Colors:Window]\nBackgroundNormal=32,35,38\n", package / "images_dark/1280x800.png"),
+                                    (desk("FillMode=2"), "[KDE]\nLookAndFeelPackage=org.kde.breeze.desktop\n", package / "images/1280x800.png"), (desk("FillMode=2"), "", package / "images/1280x800.png"),
+                                    (desk("Color=1,2,3", "org.kde.color"), "", None), (desk("Image=/none.jpg", activity="before", number=7) + desk(f"Image={photo}", "org.kde.slideshow", number=8), "", photo)):
+            self.write("config/plasma-org.kde.plasma.desktop-appletsrc", panel + text)
+            self.write("config/kdeglobals", more)
+            self.on("KDE")
+            self.assertEqual(theme.wallpaper()[0], picture and picture.resolve(), (text, more))
+
+    def test_wallpaper_of_xfce_and_lxqt(self):
+        photo, other = self.write("my photo.jpg", "p"), self.write("other.jpg", "o")
+        comes_with = {"screen0/monitor0/image-show": "true", "screen0/monitor0/last-image": other}
+        for said, picture in ((comes_with, other), ({**comes_with, "screen0/monitoreDP-1/workspace0/image-style": 5, "screen0/monitoreDP-1/workspace0/last-image": photo}, photo),
+                              ({"screen0/monitorDP-9/workspace0/last-image": "/gone.jpg", "screen0/monitoreDP-1/workspace0/last-image": photo}, photo),
+                              ({"screen0/monitoreDP-1/workspace0/image-style": 0, "screen0/monitoreDP-1/workspace0/last-image": photo}, None), ({}, None)):
+            self.on("XFCE")
+            lines = "".join(f"/backdrop/{name:<60}  {value}\n" for name, value in said.items())
+            with mock.patch.object(backdrop, "output", lambda words, lines=lines: lines if words == ["xfconf-query", "-c", "xfce4-desktop", "-lv"] else None):
+                self.assertEqual(theme.wallpaper()[0], picture and picture.resolve(), said)
+        for mode, picture in (("stretch", photo), ("none", None)):
+            self.write("config/pcmanfm-qt/lxqt/settings.conf", f"[Behavior]\nx=1\n[Desktop]\nWallpaper={photo}\nWallpaperMode={mode}\n")
+            self.on("LXQt")
+            self.assertEqual(theme.wallpaper()[0], picture and picture.resolve())
+
+    def test_wallpaper_of_pywal(self):
+        photo = self.write("photo.jpg", "p")
+        self.write("cache/wal/colors.json", json.dumps({"wallpaper": str(photo), "special": {"background": "#101010", "foreground": "#eeeeee"}, "colors": {}}))
+        self.on("sway")
+        self.assertEqual(theme.wallpaper()[0], photo.resolve())
+
     def test_wallpaper_is_made_small(self):
         small, large = b"RIFF1234WEBP", b"RIFF1234WEBP" + bytes(pictures.MOST_BYTES)
         photo = self.write("photo.jpg", "")
@@ -1085,6 +1175,19 @@ class Parts(unittest.TestCase):
                 self.assertIsNone(pictures.wallpaper(self.write("words.jpg", "not a picture")))
         with mock.patch.object(pictures, "first", lambda *_: None):
             self.assertIsNone(pictures.wallpaper(photo), "nothing here can make it small")
+
+    def test_kinds_of_wallpaper(self):
+        """What GNOME, Debian and others bring along is not only JPEG and PNG."""
+        for name, data, there, words in (("a.jxl", b"\xff\x0a1", "ffmpeg", None), ("b.jxl", b"\0\0\0\x0cJXL \r\n\x87\n", "ffmpeg", None), ("c.avif", b"\0\0\0\x1cftypavif", "ffmpeg", None),
+                                         ("d.svg", b"<svg/>", "rsvg-convert", ["rsvg-convert", "-w", "1280"]), ("e.SVG", b"<svg/>", "magick", ["magick", "-background", "none"]),
+                                         ("f.svg", b"<svg/>", "gdk-pixbuf-thumbnailer", ["gdk-pixbuf-thumbnailer", "-s", "1280"]), ("f.svg", b"<svg/>", "ffmpeg", None), ("g.txt", b"ftyp avif", "ffmpeg", None)):
+            path, asked, smaller = self.path / name, [], []
+            path.write_bytes(data)
+            with mock.patch.object(pictures, "first", lambda *names, there=there: next((one for one in names if one[0] == there), None)), mock.patch.object(pictures, "_made", {}), \
+                    mock.patch.object(pictures, "_run", lambda words, data=None, asked=asked: asked.append(words) or Path(words[-1].removeprefix("png:")).write_bytes(b"\x89PNG drawn")), mock.patch.object(pictures, "_smaller", lambda data, smaller=smaller: smaller.append(data) or "small"):
+                self.assertEqual(pictures.wallpaper(path), "small" if words or name[0] in "abc" else None, name)
+            self.assertEqual([words[:3] for words in asked], [words] if words else [], name)
+            self.assertEqual(smaller, [b"\x89PNG drawn"] if words else [data] if name[0] in "abc" else [], name)
 
     def test_a_cover_is_cut_square_and_never_made_larger(self):
         jpeg, asked = b"\xff\xd8\xff" + b"small", []

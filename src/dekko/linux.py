@@ -47,7 +47,7 @@ def check(chosen):
     if not shutil.which("playerctl"):
         hints.append("PhoneBox reads and steers music with playerctl. Install the package playerctl for the Music page.")
     if not pictures.magick():
-        hints.append("Install ImageMagick for sharper icons and for covers of any size.")
+        hints.append("Install ImageMagick for sharper icons, covers of any size, and your wallpaper behind the pages.")
     if "GNOME" in os.environ.get("XDG_CURRENT_DESKTOP", "").split(":") and not desktop.find():
         hints.append(f"GNOME tells no other program which apps run. For the dots, and a tap that brings a window to the front, add its extension Window Calls. This lets GNOME ask you:\n{EXTENSION}")
     return hints

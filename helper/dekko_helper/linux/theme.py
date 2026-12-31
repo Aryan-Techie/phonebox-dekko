@@ -1,13 +1,15 @@
 """The desktop's colours and its wallpaper, so that the phone can wear them too.
 
 Read from Omarchy's current theme, or from what pywal and wallust write. Any other tool can write the same small file:
-~/.config/dekko/theme.json with "background", "foreground" and whichever of the other names it has. The wallpaper is
-Omarchy's as well, or the picture ~/.config/dekko/wallpaper is or points to.
+~/.config/dekko/theme.json with "background", "foreground" and whichever of the other names it has. The wallpaper is the
+picture ~/.config/dekko/wallpaper is or points to, Omarchy's, or the one the desktop says it has (backdrop.py).
 """
 import json
 import os
 import re
 from pathlib import Path
+
+from . import backdrop
 
 NAMES = ("background", "foreground", "accent", "red", "orange", "yellow", "green", "cyan", "purple")
 # the sixteen colours of a terminal, where a theme names no others
@@ -49,7 +51,7 @@ def wallpaper():
     """The file with the wallpaper and a stamp that changes whenever it does, or two times None."""
     config = Path(os.environ.get("XDG_CONFIG_HOME") or "~/.config").expanduser()
     places = [Path("~/.config/dekko/wallpaper").expanduser(), _state() / "omarchy/current/background", config / "omarchy/current/background"]
-    now = _stamp(places)
+    now = _stamp(places) or _stamp(filter(None, [backdrop.picture()]))
     return (Path(now[0]).resolve(), now) if now else (None, None)
 
 

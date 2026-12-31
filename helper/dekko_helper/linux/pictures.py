@@ -167,6 +167,7 @@ def _address(data):
 
 FILMS = (".mp4", ".m4v", ".mov", ".webm", ".mkv", ".avi")
 STEPS = ((74, 1280), (56, 1280), (46, 1120), (44, 960), (42, 800), (36, 640))      # quality and longer side, the best first: it lies dimmed behind the page
+MORE_PICTURES = (b"\xff\x0a", b"\0\0\0\x0cJXL ")      # what a desktop can show and no web page of the phone's has to
 _made = {}      # the last few: people go back and forth between themes, and a theme puts a new copy of its picture there every time
 
 
@@ -176,9 +177,11 @@ def wallpaper(path):
     data = None
     if path.suffix.lower() in FILMS:
         data = first(["ffmpeg"]) and _run(["ffmpeg", "-v", "error", "-i", str(path), "-frames:v", "1", "-f", "image2", "-c:v", "png", "pipe:1"])
+    elif path.suffix.lower() == ".svg":
+        data = _drawn(path)
     elif path.stat().st_size < 80_000_000:
         data = path.read_bytes()
-    if not data or not _is_picture(data):
+    if not data or not (_is_picture(data) or data.startswith(MORE_PICTURES) or data[4:12] in (b"ftypavif", b"ftypheic")):
         return None
     name = hashlib.blake2b(data).digest()
     if name not in _made:
@@ -189,6 +192,20 @@ def wallpaper(path):
             _made.pop(next(iter(_made)))
         _made[name] = small
     return _made[name]
+
+
+def _drawn(path):
+    """A picture made of lines, as Debian's are. Not every ImageMagick can draw one, so it is asked last."""
+    side = str(STEPS[0][1])
+    with tempfile.TemporaryDirectory(prefix="dekko-") as folder:
+        out = Path(folder, "drawn.png")
+        for words in (["rsvg-convert", "-w", side, "--keep-aspect-ratio", str(path), "-o", str(out)], ["gdk-pixbuf-thumbnailer", "-s", side, str(path), str(out)],
+                      [*(magick() or ["magick"]), "-background", "none", str(path), "-resize", f"{side}x{side}", f"png:{out}"]):
+            if first(words[:1]):
+                _run(words)
+            if out.is_file():
+                return out.read_bytes()
+    return None
 
 
 def _smaller(data):

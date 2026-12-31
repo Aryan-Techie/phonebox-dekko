@@ -37,13 +37,13 @@ Music keeps the colours of the cover in every theme.
 
 Dekko lays a veil in its own colours over it, thin with a dark theme and thicker with a light one, so that every word stays easy to read with any picture. That holds for the 45 % by which PhoneBox darkens a picture unless you change it: with less, look at the small words. Music keeps its cover, and shows the picture while nothing plays. If you change PhoneBox's own theme to *White*, or from it to another, press *Apply* once more. *White* goes with a light theme here: a dark one leaves next to nothing of the picture.
 
-**Your desktop's wallpaper,** on Linux with the theme `"desktop"`. Dekko takes it from Omarchy. With any other desktop, make a link to your picture, and the phone follows whenever you change it:
+**Your desktop's wallpaper,** on Linux with the theme `"desktop"`. Dekko takes it from Omarchy, GNOME, KDE Plasma, Cinnamon, MATE, Xfce, LXQt and Budgie, and from pywal. The phone follows within a few seconds when you change it. Anywhere else, or for another picture than on your screen, make a link:
 
 ```sh
 ln -sfn ~/Pictures/hills.jpg ~/.config/dekko/wallpaper
 ```
 
-It is dimmed until every word on the page is easy to read: a dark theme lets less of a bright picture through, a light theme less of a dark one. From a video the phone gets the first picture, which needs `ffmpeg`. Dekko makes the picture small with ImageMagick or `ffmpeg`; without either there is none. The phone gets it from your computer, and nobody else does. `"wallpaper": false` leaves it out.
+It is dimmed until every word on the page is easy to read: a dark theme lets less of a bright picture through, a light theme less of a dark one. From a video the phone gets the first picture, which needs `ffmpeg`. Of a slide show it gets the picture the desktop names. Dekko makes the picture small with ImageMagick or `ffmpeg`; without either there is none. The phone gets it from your computer, and nobody else does. `"wallpaper": false` leaves it out.
 
 ## Shortcuts
 
