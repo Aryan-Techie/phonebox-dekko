@@ -149,6 +149,30 @@ class Update(unittest.TestCase):
         self.assertEqual(self.run_it("bash", ROOT / "install.sh"), 1)
         self.assertIn("does not say which release is the newest", self.said)
 
+    def test_install_sh_says_how_to_get_what_is_missing(self):
+        """A fresh Ubuntu has neither git nor curl, and whoever comes for an old phone may never have used either."""
+        def said(manager, *there, system="Linux"):
+            with tempfile.TemporaryDirectory() as folder:
+                programs, home = Path(folder, "bin"), Path(folder, "home")
+                programs.mkdir()
+                home.mkdir()
+                for name in ("bash", "id", "cut"):
+                    (programs / name).symlink_to(shutil.which(name))
+                for name in filter(None, (manager, *there)):
+                    (programs / name).symlink_to(shutil.which("true"))
+                (programs / "uname").write_text(f"#!{shutil.which('sh')}\necho {system}\n")
+                (programs / "uname").chmod(0o755)
+                done = subprocess.run([shutil.which("bash"), str(ROOT / "install.sh")], env={"PATH": str(programs), "HOME": str(home)}, capture_output=True, text=True)
+                self.assertEqual((done.returncode, done.stdout, list(home.iterdir())), (1, "", []))
+                return done.stderr
+        self.assertEqual(said("apt-get", "python3", "systemctl", "pactl"), "Dekko needs these programs, which are not here: curl git\nThis gets them: sudo apt install curl git\nThen run it again.\n")
+        for manager, command in (("apt-get", "apt install git python3 pulseaudio-utils"), ("dnf", "dnf install git python3 pulseaudio-utils"), ("zypper", "zypper install git python3 pulseaudio-utils"), ("pacman", "pacman -S git python libpulse")):
+            self.assertIn(f": sudo {command}\n", said(manager, "curl", "systemctl"))
+        self.assertEqual(said(None, "curl", "systemctl", "python3", "pactl"), "Dekko needs these programs, which are not here: git\n", "a system it does not know")
+        without = said("apt-get", "curl", "git", "python3", "pactl")
+        self.assertIn("systemd", without)
+        self.assertNotIn("sudo", without, "systemd is nothing one adds")
+
     def test_takes_nothing_that_is_not_proven(self):
         head = self.get()
         self.write_new()

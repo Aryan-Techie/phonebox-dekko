@@ -23,6 +23,21 @@ fill() {
     git -C "$1" config branch.main.merge refs/heads/main
 }
 
+# the line that brings missing programs, for the systems whose names for them are known
+get() {
+  local with packages="" run python=python3 sound=pulseaudio-utils
+  if command -v apt-get > /dev/null; then with="apt install"
+  elif command -v dnf > /dev/null; then with="dnf install"
+  elif command -v zypper > /dev/null; then with="zypper install"
+  elif command -v pacman > /dev/null; then with="pacman -S" python=python sound=libpulse
+  else return 0; fi
+  for run in "$@"; do
+    case $run in python3) run=$python ;; pactl) run=$sound ;; esac
+    packages="$packages $run"
+  done
+  printf '\nThis gets them: sudo %s%s\nThen run it again.' "$with" "$packages"
+}
+
 # all of it is one function, so that half a download does nothing
 main() {
   local from=${DEKKO_FROM:-https://github.com/Aryan-Techie/phonebox-dekko} releases=${DEKKO_RELEASES:-https://github.com/Aryan-Techie/phonebox-dekko/releases} tag="" commit="" place=${DEKKO_DIR:-$HOME/.dekko} link=$HOME/.local/bin/dekko missing="" run
@@ -36,8 +51,9 @@ main() {
         stop "Dekko builds its tools on your Mac and needs Apple's command line tools. macOS is asking you to install them now. Run this again when that is done."
       fi ;;
     Linux)
-      for run in git python3 systemctl pactl; do command -v "$run" > /dev/null || missing="$missing $run"; done
-      [ -z "$missing" ] || stop "Dekko needs these programs, which are not here:$missing" ;;
+      command -v systemctl > /dev/null || stop "Dekko's helpers run as services of systemd, and this system has none."
+      for run in curl git python3 pactl; do command -v "$run" > /dev/null || missing="$missing $run"; done
+      [ -z "$missing" ] || stop "Dekko needs these programs, which are not here:$missing$(get $missing)" ;;
     *) stop "Dekko runs on macOS and Linux." ;;
   esac
   python3 -c 'import sys; sys.exit(sys.version_info < (3, 9))' || stop "Dekko needs Python 3.9 or later."

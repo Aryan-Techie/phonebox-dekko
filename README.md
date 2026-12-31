@@ -7,7 +7,7 @@
 <p align="center"><b>English</b> · <a href="README.zh-CN.md">简体中文</a></p>
 
 <p align="center">
-<a href="https://github.com/Aryan-Techie/phonebox-dekko/stargazers"><img src="https://img.shields.io/github/stars/Aryan-Techie/phonebox-dekko?style=flat&labelColor=2c2c2e&color=ffb648" alt="Stars on GitHub"></a>
+<a href="https://github.com/Aryan-Techie/phonebox-dekko"><img src="https://img.shields.io/github/stars/Aryan-Techie/phonebox-dekko?style=flat&labelColor=2c2c2e&color=ffb648" alt="Stars on GitHub"></a>
 <a href="CHANGELOG.md"><img src="https://img.shields.io/github/v/release/Aryan-Techie/phonebox-dekko?label=&color=ffb648" alt="The newest version"></a>
 <a href="https://github.com/Aryan-Techie/phonebox-dekko/actions/workflows/test.yml"><img src="https://img.shields.io/github/actions/workflow/status/Aryan-Techie/phonebox-dekko/test.yml?branch=main&label=tests&labelColor=2c2c2e&color=ffb648" alt="Tests on Mac, Windows and Linux"></a>
 <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-ffb648?labelColor=2c2c2e" alt="MIT license"></a>
