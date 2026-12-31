@@ -11,7 +11,7 @@ from . import desktop, events, notices
 from .api import function, guid
 from .live import CONSENT
 
-TAP, COVER = "tap", "cover"
+TAP, COVER, WALLPAPER = "tap", "cover", "wallpaper"
 OUTPUTS = r"SOFTWARE\Microsoft\Windows\CurrentVersion\MMDevices\Audio\Render"
 DISPLAY = guid("6fe69556-704a-47a0-8f24-c28d936fda47")      # a power setting: 0 while the screens are off
 HOOK = ctypes.WINFUNCTYPE(None, w.HANDLE, w.DWORD, w.HWND, w.LONG, w.LONG, w.DWORD, w.DWORD)
@@ -29,7 +29,7 @@ _notify = function("advapi32", "RegNotifyChangeKeyValue", w.LONG, ctypes.c_void_
 
 def tell_watcher(what=b"tap"):
     """Called by a command that may have changed something the watcher shows."""
-    events.tell(COVER if what == b"cover" else TAP)
+    events.tell({b"cover": COVER, b"wallpaper": WALLPAPER}.get(what, TAP))
 
 
 class LAST(ctypes.Structure):
@@ -57,7 +57,7 @@ class Ears:
         self.watcher, self.desktop, self.heard, self.screens, self.needed_at, self.notices = watcher, desktop.find(), [], 1, -1e9, None
 
     def open(self):
-        for name, what in ((TAP, b"tap"), (COVER, b"cover")):
+        for name, what in ((TAP, b"tap"), (COVER, b"cover"), (WALLPAPER, b"wallpaper")):
             self.heard.append((events.Event(name, stays=False).handle, lambda what=what: self.watcher.hear(what)))
         for root, place, job, seconds in ((winreg.HKEY_CURRENT_USER, CONSENT + r"\microphone", "live", .3), (winreg.HKEY_CURRENT_USER, CONSENT + r"\webcam", "live", .3),
                                           (winreg.HKEY_LOCAL_MACHINE, OUTPUTS, "outputs", .4)):

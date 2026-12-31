@@ -32,7 +32,7 @@ It takes a few seconds and never asks for an administrator. Nothing else has to 
 - **Record:** one tap films the screen with its sound and your voice, the next one saves it. [How that compares](/guides/record-screen/)
 - **Tasks** from Todoist, or from your notes: an Obsidian vault, a Markdown file, a `todo.txt`
 - **A clock** when you lock the PC or walk away, and a red light while an app uses the microphone or camera
-- **Your colours.** The phone follows light and dark, with the accent colour you chose
+- **Your colours,** and your wallpaper if you like. The phone follows light and dark, with the accent colour you chose. For the picture choose the theme *Desktop* and *My desktop’s wallpaper* under *Behind the pages*
 
 ## What we have not seen
 

@@ -1,5 +1,5 @@
-"""Two pictures: an icon for the Shortcuts page, and the cover of the song that plays. Windows itself reads, scales and
-writes them, so any kind of picture it can show will do."""
+"""Three pictures: an icon for the Shortcuts page, the cover of the song that plays, and the desktop's wallpaper. Windows itself
+reads, scales and writes them, so any kind of picture it can show will do."""
 import base64
 import ctypes
 import os
@@ -57,11 +57,12 @@ class Picture:
         columns = [x for x in range(wide) if max(alpha[x::wide]) > 198]
         return (columns[0], rows[0], columns[-1] - columns[0] + 1, rows[-1] - rows[0] + 1) if rows else None
 
-    def file(self, maker, size, kind, quality=None):
-        """As a PNG or JPEG, `size` pixels wide."""
+    def file(self, maker, size, kind, quality=None, high=None):
+        """As a PNG or JPEG, `size` pixels wide, and as high unless something else is said."""
+        high = high or size
         here = maker.object(20, w.UINT(self.wide), w.UINT(self.high), byref(MELTED), w.UINT(self.wide * 4), w.UINT(len(self.pixels)), ctypes.c_char_p(self.pixels))
         small = maker.object(11)
-        small.do(8, here, w.UINT(size), w.UINT(size), w.DWORD(SMOOTH))
+        small.do(8, here, w.UINT(size), w.UINT(high), w.DWORD(SMOOTH))
         format = NO_ALPHA if kind is JPEG else PLAIN
         ready = maker.object(10)
         ready.do(8, small, byref(format), w.DWORD(0), None, ctypes.c_double(0), w.DWORD(0))
@@ -72,7 +73,7 @@ class Picture:
         if quality:
             options.do(4, w.ULONG(1), byref(OPTION(0, 4, 0, 0, "ImageQuality")), byref(NUMBER(4, 0, 0, 0, quality / 100)))
         frame.do(3, options)
-        frame.do(4, w.UINT(size), w.UINT(size))
+        frame.do(4, w.UINT(size), w.UINT(high))
         frame.do(6, byref(GUID.from_buffer_copy(format)))
         frame.do(11, ready, None)
         frame.do(12)
@@ -151,6 +152,36 @@ def cover(data):
         square = picture.cut((picture.wide - side) // 2, (picture.high - side) // 2, side)
         for size, quality in ((600, 80), (520, 75), (440, 70), (360, 65), (240, 60)):
             small = square.file(maker, min(size, side), JPEG, quality)
+            if len(small) <= MOST_BYTES:
+                return "data:image/jpeg;base64," + base64.b64encode(small).decode()
+    except OSError:
+        pass
+    return None
+
+
+# ---- the wallpaper
+
+STEPS = ((60, 1280), (45, 1280), (40, 1120), (38, 960), (36, 800), (34, 640))      # quality and longer side, the best first: it lies dimmed behind the page
+
+
+def _fits(wide, high, side):
+    """Its size when the longer side is no longer than that."""
+    part = min(1, side / max(wide, high))
+    return max(1, round(wide * part)), max(1, round(high * part))
+
+
+def wallpaper(path):
+    """The desktop's picture in a data address, small enough for a push, or None."""
+    try:
+        maker = create(*MAKER, 1)
+        frame, wide, high = maker.object(3, str(path), None, w.DWORD(0x80000000), w.DWORD(0)).object(13, w.UINT(0)), w.UINT(), w.UINT()
+        frame.do(3, byref(wide), byref(high))
+        less = maker.object(11)      # small at once: a photograph has a hundred million bytes otherwise
+        less.do(8, frame, *map(w.UINT, _fits(wide.value, high.value, STEPS[0][1])), w.DWORD(SMOOTH))
+        picture = Picture.of(maker, less)
+        for quality, side in STEPS:
+            across, down = _fits(picture.wide, picture.high, side)
+            small = picture.file(maker, across, JPEG, quality, down)
             if len(small) <= MOST_BYTES:
                 return "data:image/jpeg;base64," + base64.b64encode(small).decode()
     except OSError:

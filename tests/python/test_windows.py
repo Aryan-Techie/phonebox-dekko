@@ -2,6 +2,7 @@
 stand-in for PhoneBox. It also writes what an app writes when it is installed, such as an entry in the Start menu's list and on the
 PATH, and takes that away again. So it runs only where nobody minds: on GitHub, or with CI=1 set."""
 import array
+import base64
 import copy
 import ctypes
 import io
@@ -387,6 +388,28 @@ class Parts(unittest.TestCase):
                 self.assertEqual(out.read_bytes()[16:24], bytes((0, 0, 0, 168)) * 2)
         self.assertTrue(pictures.cover((ROOT / "docs/media/logo.png").read_bytes()).startswith("data:image/jpeg;base64,/9j/"))
         self.assertIsNone(pictures.cover(b"no picture"))
+
+    def test_the_wallpaper(self):
+        with tempfile.TemporaryDirectory() as folder, mock.patch.dict(os.environ, {"APPDATA": folder}):
+            own, shown, second = Path(folder, "own.png"), Path(folder, r"Microsoft\Windows\Themes\TranscodedWallpaper"), Path(folder, r"Microsoft\Windows\Themes\Transcoded_000")
+            shown.parent.mkdir(parents=True)
+            shutil.copyfile(ROOT / "docs/media/logo.png", own)
+            with mock.patch.object(theme, "_value", return_value=str(own)):
+                self.assertEqual(theme.wallpaper()[0], own)
+                shutil.copyfile(own, shown)
+                path, before = theme.wallpaper()
+                self.assertEqual(path, shown, "what Windows really shows, in a kind it can read for sure")
+                os.utime(shown, (1, 1))
+                self.assertNotEqual(theme.wallpaper()[1], before)
+                shutil.copyfile(own, second)
+                self.assertEqual(theme.wallpaper()[0], second, "with several screens there is one for each")
+            with mock.patch.object(theme, "_value", return_value=""):
+                self.assertEqual(theme.wallpaper(), (None, None), "a plain colour, and the picture from before is still lying there")
+            small = pictures.wallpaper(own)
+            self.assertTrue(small.startswith("data:image/jpeg;base64,/9j/"))
+            self.assertLessEqual(len(base64.b64decode(small.split(",")[1])), pictures.MOST_BYTES)
+            own.write_text("no picture")
+            self.assertIsNone(pictures.wallpaper(own))
 
     def test_asks_that_never_fail(self):
         self.assertIsInstance(sound.outputs([]), list)

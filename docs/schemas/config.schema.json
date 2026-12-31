@@ -71,7 +71,7 @@
         "phonebox"
       ],
       "default": false,
-      "description": "What is behind every page but Music. \"phonebox\": the picture you chose in PhoneBox, there under Display (Wallpaper) or for one page (Photo background). true: with the theme \"desktop\" on Linux, the computer's wallpaper. On there unless you say something else. false: the background of the theme."
+      "description": "What is behind every page but Music. \"phonebox\": the picture you chose in PhoneBox, there under Display (Wallpaper) or for one page (Photo background). true: with the theme \"desktop\" on Linux and Windows, the computer's wallpaper. On Linux that is so unless you say something else. false: the background of the theme."
     },
     "browsers": {
       "type": "array",

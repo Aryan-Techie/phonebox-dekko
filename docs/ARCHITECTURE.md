@@ -80,7 +80,7 @@ PhoneBox keeps the page on screen and its neighbours alive. So:
 | `dekko-dnd`, `dekko-recording`, `dekko-lyrics` | How these three are |
 | `dekko-ran` | `{ id, ok }`: a command has ended |
 | `dekko-theme` | The desktop's colours, on Windows and Linux |
-| `dekko-wallpaper` | The desktop's wallpaper, on Linux: at most 1280 pixels wide, under 64 KB. `backdrop.py` knows where each desktop keeps it, and asks again only when a file with its settings has changed |
+| `dekko-wallpaper` | The desktop's wallpaper, on Linux and Windows: at most 1280 pixels wide, under 64 KB. On Linux `backdrop.py` knows where each desktop keeps it, and asks again only when a file with its settings has changed |
 | `dekko-notify` | A [popup](CONFIGURATION.md#your-own-popups). One with a notification of another app is deleted right after it was sent |
 | `dekko-go` | `{ to }`: a page, `next` or `previous`. With `turn` PhoneBox turns the page, because none of Dekko's was on screen |
 | `dekko-page` | The page before times ten plus the page on screen, counted from 1 in the order of the pages. 0 is one that is not Dekko's |

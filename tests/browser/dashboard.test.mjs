@@ -314,8 +314,8 @@ test('a new command is asked for, not refused, and the keyboard stays where it w
   await tab.click('#undo');
 });
 
-test('behind the pages there is nothing, PhoneBox’s picture, or on Linux the desktop’s wallpaper', async () => {
-  const pick = tab.getByLabel('Behind the pages'), linux = process.platform === 'linux', wallpaper = 'My desktop’s wallpaper';
+test('behind the pages there is nothing, PhoneBox’s picture, or on Linux and Windows the desktop’s wallpaper', async () => {
+  const pick = tab.getByLabel('Behind the pages'), linux = process.platform !== 'darwin', wallpaper = 'My desktop’s wallpaper';
   const now = () => pick.evaluate((node) => node.selectedOptions[0].textContent), offered = () => pick.locator('option').allInnerTexts();
   assert.deepEqual([await now(), await offered()], linux ? [wallpaper, ['Nothing', 'PhoneBox’s picture', wallpaper]] : ['Nothing', ['Nothing', 'PhoneBox’s picture']]);
   await tab.locator('.theme', { hasText: 'Nord' }).click();

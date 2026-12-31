@@ -125,6 +125,7 @@ Nothing else has to be installed, and nothing asks for an administrator. This is
 | **Websites** | open in a window of their own with a Chromium browser, such as Edge or Chrome. Firefox opens a tab, which Dekko cannot find again |
 | **Holding an app** | asks its windows to close, as a click on their cross does. An app that then lives on beside the clock goes on running there |
 | **Colours** | follow Windows' light or dark mode and your accent colour. A theme of your own goes before that |
+| **Wallpaper** | goes behind the pages if you choose the theme *Desktop* and *My desktop's wallpaper* under *Behind the pages* |
 | **Do Not Disturb** | is Windows 11's own switch. It has no public way in, so a future Windows may hide the button |
 | **Screenshot** | opens the Snipping Tool |
 | **Record** | takes the screen with the window in use, with the computer's sound and your voice, into an `.mp4` in *Videos*. Windows draws a yellow frame around that screen for as long; it is not in the film. Needs Windows 10 version 1903 or later |

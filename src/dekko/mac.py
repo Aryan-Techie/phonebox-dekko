@@ -80,7 +80,7 @@ def colours():
 
 
 def wallpaper():
-    """Only on Linux."""
+    """Not on a Mac."""
 
 
 def apple_shortcuts():

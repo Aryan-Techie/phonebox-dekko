@@ -17,7 +17,7 @@ A new installation takes `clock` and `locale` from your computer: 12 or 24 hours
 | `locale` | `"en-GB"` | How dates are written, as a language tag. The words on the phone follow where [somebody has translated them](../pages/words): so far Brazilian Portuguese, `"pt-BR"`, and Chinese in simplified characters, `"zh-CN"` |
 | `font` | `null` | `null` uses the phone's own font. The name of a [Google font](https://fonts.google.com), such as `"Inter"`, makes the phone load it from Google |
 | `theme` | `"dekko"`, on Windows and Linux `"desktop"` | The colours of every page, see below |
-| `wallpaper` | `false`, on Linux `true` | What is behind every page but Music. `"phonebox"`: the picture you chose in PhoneBox. `true`, on Linux with `theme` `"desktop"`: your desktop's wallpaper. `false`: nothing. [More](#a-picture-behind-the-pages) |
+| `wallpaper` | `false`, on Linux `true` | What is behind every page but Music. `"phonebox"`: the picture you chose in PhoneBox. `true`, on Linux and Windows with `theme` `"desktop"`: your desktop's wallpaper. `false`: nothing. [More](#a-picture-behind-the-pages) |
 | `browsers` | `["Google Chrome"]`, on Windows and Linux `["default"]` | Your browsers, by the name of the app: Safari and those made from Chromium. The first one opens the sites that name no other. `"default"` is the desktop's own choice (not on a Mac) |
 
 ### Themes
@@ -37,13 +37,13 @@ Music keeps the colours of the cover in every theme.
 
 Dekko lays a veil in its own colours over it, thin with a dark theme and thicker with a light one, so that every word stays easy to read with any picture. That holds for the 45 % by which PhoneBox darkens a picture unless you change it: with less, look at the small words. Music keeps its cover, and shows the picture while nothing plays. If you change PhoneBox's own theme to *White*, or from it to another, press *Apply* once more. *White* goes with a light theme here: a dark one leaves next to nothing of the picture.
 
-**Your desktop's wallpaper,** on Linux with the theme `"desktop"`. Dekko takes it from Omarchy, GNOME, KDE Plasma, Cinnamon, MATE, Xfce, LXQt and Budgie, and from pywal. The phone follows within a few seconds when you change it. Anywhere else, or for another picture than on your screen, make a link:
+**Your desktop's wallpaper,** on Linux and Windows with the theme `"desktop"`. On Windows it is the picture Windows shows, also of a slide show or its picture of the day. On Linux Dekko takes it from Omarchy, GNOME, KDE Plasma, Cinnamon, MATE, Xfce, LXQt and Budgie, and from pywal. The phone follows within a few seconds when you change it. Anywhere else on Linux, or for another picture than on your screen, make a link:
 
 ```sh
 ln -sfn ~/Pictures/hills.jpg ~/.config/dekko/wallpaper
 ```
 
-It is dimmed until every word on the page is easy to read: a dark theme lets less of a bright picture through, a light theme less of a dark one. From a video the phone gets the first picture, which needs `ffmpeg`. Of a slide show it gets the picture the desktop names. Dekko makes the picture small with ImageMagick or `ffmpeg`; without either there is none. The phone gets it from your computer, and nobody else does. `"wallpaper": false` leaves it out.
+It is dimmed until every word on the page is easy to read: a dark theme lets less of a bright picture through, a light theme less of a dark one. From a video the phone gets the first picture, which needs `ffmpeg`. Of a slide show it gets the picture the desktop names. On Linux Dekko makes the picture small with ImageMagick or `ffmpeg`; without either there is none. The phone gets it from your computer, and nobody else does. `"wallpaper": false` leaves it out.
 
 ## Shortcuts
 

@@ -18,7 +18,7 @@ from pathlib import Path
 from .common import ROOT, SHARE, InstallError, copy_helper, same
 
 sys.path.insert(0, str(ROOT / "helper"))
-from dekko_helper.windows import api, apps, events, jobs, keeper, system, theme  # noqa: E402
+from dekko_helper.windows import api, apps, events, jobs, keeper, pictures, system, theme  # noqa: E402
 
 NAME = "PC"
 FOLDER = SHARE.parent
@@ -39,7 +39,7 @@ DEFAULTS = {
 SCREENSHOTS = ("system",)
 TASKS_FROM = ("todoist", "notes")
 THEMES = ("desktop",)
-WALLPAPERS = False
+WALLPAPERS = True      # behind the pages, with the desktop's theme
 MAY_ASK = ("If Windows asks whether networks may access PhoneBox, press Allow. After a Cancel it never asks again: then tick PhoneBoxAgent in "
            "Windows Security > Firewall & network protection > Allow an app through firewall.")
 
@@ -110,7 +110,9 @@ def colours():
 
 
 def wallpaper():
-    """Only on Linux."""
+    """The desktop's wallpaper as the phone gets it, or None."""
+    path, _ = theme.wallpaper()
+    return pictures.wallpaper(path) if path else None
 
 
 def installed_apps():
