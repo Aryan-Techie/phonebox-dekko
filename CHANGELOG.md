@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.31.0 (2026-12-31)
+
+- **Dekko starts in your language.** A new installation takes the language, and 12 or 24 hours, from your computer. So far the phone speaks English, Brazilian Portuguese and Chinese. With any other language it starts in English, but with your clock. If you have Dekko already, nothing changes: it is *Language and dates* in `dekko settings`
+- **The installer says how to get what is missing.** A fresh Ubuntu has neither git nor curl, and the installer only named them. Now it has the line for Ubuntu, Debian, Fedora, openSUSE and Arch
+- **The music at the upper edge covered words** on Standby and Controls, such as *Up next*, or the date on a phone that stands. Both make room for it now
+- **The three facts of your year ran into each other** on a phone that stands
+
 ## 1.30.0 (2026-12-31)
 
 - **Allow or deny Claude Code and Codex on the phone.** They ask whether they may run something, and the command comes up on your old phone, over every page, with *Deny* and *Allow*. PhoneBox could do that all along, deep in its settings. Now there are two switches for it in `dekko settings`, under *AI agents*. It needs PhoneBox's Android app; with only an iPhone or iPad no question comes

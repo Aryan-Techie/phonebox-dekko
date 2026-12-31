@@ -1,13 +1,13 @@
 # What was tested
 
-Dekko says only what was tried. This is the state of version 1.30.0.
+Dekko says only what was tried. This is the state of version 1.31.0.
 
 ## Tested by the test suite
 
 | | How |
 |---|---|
 | Every page and gesture | In a real Chromium browser with an invented computer: taps, holds, swipes, the layers, themes, lyrics, seeking, tasks, AI sessions and limits, popups, how commands end, and that hidden pages rest |
-| Screens of every shape | Eight sizes from 320×568 to 1024×1366, each lying and standing, and four iPhones and an iPad with their notch, status bar and home bar: that nothing sticks out of the screen or its card. On tablets also the two halves: each page in them, swiping there, that music comes and goes, that a list keeps the finger that pulls it, and that the bar between the lists turns no page. These run in Chromium and in Safari's engine (WebKit) |
+| Screens of every shape | Eight sizes from 320×568 to 1024×1366, each lying and standing, a phone in every language Dekko speaks, and four iPhones and an iPad with their notch, status bar and home bar: that nothing sticks out of the screen or its card. On tablets also the two halves: each page in them, swiping there, that music comes and goes, that a list keeps the finger that pulls it, and that the bar between the lists turns no page. These run in Chromium and in Safari's engine (WebKit) |
 | Installing, installing again, changing, uninstalling | Against a stand-in for PhoneBox, with settings of someone else in it that must stay as they are |
 | The settings page | In the browser: adding, renaming, moving, switching, undoing, mistakes, applying, the picture of the panel, and pairing an iPhone from the first question to "is paired". Against its program: other websites, wrong keys and wrong files are refused |
 | `dekko pair` | Against a stand-in for PhoneBox: the question, turning on, the QR code, a device that comes, one that does not, a port that is taken, and that uninstalling closes what was opened |
@@ -46,6 +46,12 @@ Dekko says only what was tried. This is the state of version 1.30.0.
 Yours is missing? [Say how it went](https://github.com/Aryan-Techie/phonebox-dekko/issues), also when it went well.
 
 ## Tried by hand
+
+Version 1.31.0, the language of the computer. A new installation was asked for its language and clock on a Mac with macOS 27, on Windows 11 in a virtual machine, also with its clock set to 24 hours for a moment, and on Linux with the system's data for American, Indian and British English, German, Portuguese and Chinese, and with an American computer that writes the time as Germans do. The settings page itself is English. On a Mac or a Windows that is set to Portuguese or Chinese nobody has tried it yet.
+
+Version 1.31.0, `install.sh` as a newcomer. In fresh containers of Ubuntu 24.04, Debian 12, Fedora 41, openSUSE Tumbleweed and Arch: the installer named what was missing, exactly the line it gave was run, and the installer again. Then Dekko was there. The first four have no systemd in a container, so there was a stand-in for `systemctl`.
+
+Version 1.31.0, the room under the music. In PhoneBox's own Android app 0.13.10 on a virtual phone, while a stand-in for a player played: Standby and Controls moved down under it, and nothing was covered. Not on a real phone.
 
 Version 1.30.0, in PhoneBox's own Android app 0.13.10, on a virtual phone with Android 14 on the Linux laptop, as if it hung on a cable. The phone said *PC not connected*. `dekko settings` named it and asked whether it is yours; 3.8 seconds after the click it was connected and showed Dekko's pages. *Allow or deny Claude Code on the phone* was switched on, and the hook run as it then stood in the settings of Claude Code, with a request as Claude Code sends it. The command came up over Shortcuts, *Allow* asked for a second tap, *Deny* did not, and both answers were back at the hook. After `uninstall` the settings of Claude Code, with a hook of their own in them, were what they had been before. In a paired browser the same with Codex's hook; a browser alone gets no question, which is how PhoneBox means it. On Windows 11 in a virtual machine, with PhoneBox 0.13.9 and no phone: both switches on and off, the hooks run from the Command Prompt and from PowerShell, and the agents' own settings kept. In the same app every page was then reached with a finger: Tasks, Stopwatch, Shortcuts, Music and Agents sideways and in this order, Controls with a swipe down and Standby with one up, and back, without an error in the app's log. Dekko's own program did not run beside it, so no time ran and no task was ticked off there. Not tried: a running session of Claude Code or Codex, `/hooks` in Codex, and all of this on a Mac.
 
