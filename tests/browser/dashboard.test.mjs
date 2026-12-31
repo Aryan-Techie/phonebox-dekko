@@ -398,6 +398,11 @@ test('three steps lead a newcomer to a phone with Dekko on it, and tick themselv
   assert.equal(await ticked(), 3);
   await page.clock.runFor(61e3);
   assert.equal(await steps.getByText('Swipe sideways').count(), 1);
+  for (const [time, dim] of [['2026-12-31T23:40', false], ['2027-01-01T00:31', true], ['2027-01-01T07:20', true], ['2027-01-01T07:31', false]]) {
+    await page.clock.setSystemTime(new Date(time));
+    await page.evaluate(() => drawFirst({ phone: 1, browser: 0 }));
+    assert.equal(await steps.getByText('only a dim clock').isVisible(), dim, 'PhoneBox’s night, at ' + time);
+  }
   await steps.getByRole('button', { name: 'Make a picture' }).click();
   await page.locator('#show[open] #panel').waitFor();
   await page.click('#done');

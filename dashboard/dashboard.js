@@ -655,6 +655,8 @@ function drawFirst(now) {
     step(2, 'Your phone or tablet', missing || 'Android: PhoneBox’s own page brings its app to the phone, over a cable or Wi-Fi. An iPhone or iPad needs no app.',
       help || (done[0] ? link(get('phonebox'), 'Open PhoneBox', true) : null), el('button', { disabled: $('pair').disabled, onclick: () => pairDevice() }, 'Add an iPhone or iPad'))));
   $('first-end').hidden = next >= 0;
+  const time = new Date(), minute = time.getHours() * 60 + time.getMinutes();
+  $('first-night').hidden = minute < 30 || minute >= 450;      // PhoneBox's own hours, unless somebody has changed them
 }
 
 $('first-show').addEventListener('click', () => $('picture').click());
