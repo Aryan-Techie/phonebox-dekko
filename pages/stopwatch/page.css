@@ -310,6 +310,7 @@
   #year header { display: block; }
   .facts { justify-content: space-between; margin-top: .4rem; }
   .fact { margin: 0; text-align: left; }
+  .fact + .fact { margin-left: .26rem; }
   .fact p { max-width: 2.7rem; }
   .halves { display: block; }
   .half { width: auto !important; height: 50%; padding-bottom: .4rem; }

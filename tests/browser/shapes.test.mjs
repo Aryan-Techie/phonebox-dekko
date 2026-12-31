@@ -1,6 +1,7 @@
 // The pages on screens of every shape, lying and standing: phones, tablets, and Safari with its bars. With
 // DEKKO_ENGINE=webkit all of this runs in Safari's engine, which is how an iPhone or iPad shows Dekko.
 import assert from 'node:assert/strict';
+import { readdirSync } from 'node:fs';
 import { after, before, test } from 'node:test';
 import { pathToFileURL } from 'node:url';
 import { buildDemo, frameOf, moveClock, openBrowser, ROOT, until } from './deck.mjs';
@@ -14,7 +15,10 @@ const SCREENS = {
   'iPad': [820, 1180], 'large iPad': [1024, 1366], 'small tablet': [600, 960],
 };
 
-let browser;
+/** The languages beside English. A word may be twice as long there, and the letters higher. */
+const LANGUAGES = readdirSync(ROOT + 'pages/words').filter((name) => name.endsWith('.json')).map((name) => name.slice(0, -5));
+
+let browser, demo = 'shapes';
 before(async () => { await buildDemo('shapes'); browser = await openBrowser(); });
 after(() => browser.close());
 
@@ -29,7 +33,7 @@ async function open(page, width, height, edges, init) {
   const tab = await context.newPage(), errors = [];
   tab.on('pageerror', (error) => errors.push(String(error)));
   tab.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
-  await tab.goto(pathToFileURL(ROOT + 'build/demo-shapes.html').href + '?bare&page=' + page);
+  await tab.goto(pathToFileURL(ROOT + `build/demo-${demo}.html`).href + '?bare&page=' + page);
   const frame = await frameOf(tab, page);
   await until(() => frame.evaluate(() => innerWidth > 0 && document.readyState === 'complete'), 'its size');
   if (edges) {      // through the demo, which also answers a page that asks late: written into the page alone, that answer would put them back to none
@@ -107,6 +111,13 @@ async function furtherFits({ tab, frame }, edges) {
     await until(() => frame.locator(there).isVisible(), what);
     await still(frame);
     assert.deepEqual(await frame.evaluate(misplaced, edges), [], what);
+    if (what === 'the year') {
+      const [least, rem] = await frame.evaluate(() => {
+        const boxes = [...document.querySelectorAll('#year .fact')].map((node) => node.getBoundingClientRect());
+        return [Math.min(...boxes.slice(1).map((box, i) => box.left - boxes[i].right)), parseFloat(getComputedStyle(document.documentElement).fontSize)];
+      });
+      assert.ok(least > .15 * rem, `the three facts run into each other: ${least} px between them`);
+    }
     if (what === 'the ruler') { await tab.waitForTimeout(500); await frame.locator('#cancel').tap(); }
   }
 }
@@ -122,6 +133,21 @@ for (const [name, [short, long]] of Object.entries(SCREENS)) {
       }
     });
   }
+}
+
+for (const language of LANGUAGES) for (const [way, width, height] of [['standing', 360, 780], ['lying', 667, 375]]) {
+  test(`narrow phone in ${language}, ${way}: every page fits`, async () => {
+    demo = 'shapes-' + language;
+    try {
+      await buildDemo(demo, { locale: language });
+      for (const page of PAGES) {
+        const deck = await open(page, width, height);
+        await fits(deck, page);
+        assert.deepEqual(deck.errors, [], page);
+        await deck.close();
+      }
+    } finally { demo = 'shapes'; }
+  });
 }
 
 for (const [name, width, height, edges] of [['standing', 390, 844, [47, 0, 34, 0]], ['with an island, standing', 402, 874, [62, 0, 34, 0]], ['lying', 844, 390, [0, 47, 21, 47]], ['with a home button, standing', 375, 667, [20, 0, 0, 0]], ['or iPad, lying', 1180, 820, [24, 0, 20, 0]], ['or iPad, standing', 820, 1180, [24, 0, 20, 0]]]) {
