@@ -36,9 +36,6 @@
 /* on a tablet it hangs over the page's own half: the other one has a heading there */
 @media (orientation: landscape) { .split #island { left: 25%; } }
 
-/* the pages whose headings are up there move down a little while a song hangs over them */
-.room { padding-top: calc(var(--top) + .52rem); }
-
 #song { z-index: 1; }
 #song .art { flex: none; display: grid; place-items: center; width: .62rem; height: .62rem; border-radius: .16rem; background: #2c2c2e center / cover; font-size: .4rem; }
 #song:not(.plays) .art { box-shadow: inset 0 0 0 1rem rgba(0, 0, 0, .5); }

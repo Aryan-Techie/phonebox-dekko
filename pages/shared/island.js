@@ -5,14 +5,17 @@
 const island = (() => {
   const node = el('div', { id: 'island', class: 'hang' }), parts = [];
   document.body.append(node);
-  let before = '';
+  let before = '', tell = () => {};
   return {
     /** `place`: where it stands, counted from the left. */
     add(part, place) { part.style.order = place; parts[place] = part; node.append(part); },
+    /** Calls fn(true or false) when it comes or goes. For layers.js: it hangs over Controls and Standby too. */
+    onShow(fn) { tell = fn; },
     /** A part calls this once it has changed. What was in it last stays in it while it goes. */
     arrange() {
       const shown = parts.filter((part) => part.classList.contains('show')), open = [...shown].reverse().find((part) => part.classList.contains('open'));      // the light goes first, then the time
       document.body.classList.toggle('room', shown.some(({ id }) => id === 'song') && ['stopwatch', 'tasks', 'agents'].includes(PAGE));      // their headings are where it hangs
+      if (node.classList.contains('show') !== shown.length > 0) tell(shown.length > 0);
       if (!shown.length) return node.classList.remove('show');
       parts.forEach((part) => {
         for (const [name, on] of [['in', shown.includes(part)], ['first', part === shown[0]], ['last', part === shown[shown.length - 1]]]) part.classList.toggle(name, on);

@@ -69,6 +69,9 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* the pages whose headings are up there move down a little while the island hangs over them (island.js) */
+.room { padding-top: calc(var(--top) + .52rem); }
+
 /* PhoneBox's own picture is behind the page (theme.js). The page does not reach down to the strip PhoneBox keeps for its dots, so the veil
    ends softly there, within the margin that every page leaves free. */
 .clear body { background: linear-gradient(to top, transparent, var(--veil) .3rem); }

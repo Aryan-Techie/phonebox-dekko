@@ -195,6 +195,61 @@ describe('The song at the upper edge', { concurrency: 3 }, () => {
   }
 });
 
+describe('Under the island', { concurrency: 4 }, () => {
+  let browser;
+  before(async () => { await buildDemo('island-under'); browser = await openBrowser(); });
+  after(() => browser.close());
+
+  /** What of a layer's words and pictures the island covers, and where its first card begins. */
+  const look = async (page, layer) => {
+    const over = await box(page, '#island');
+    return layer.evaluate(({ left, right, bottom }) => {
+      const covered = [], words = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), range = document.createRange();
+      const check = (what, node, box, space = 0) => {
+        if (box.width > 1 && box.left < right && box.right > left && box.bottom > 0 && box.top + space < bottom && node.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) covered.push(what);
+      };
+      while (words.nextNode()) {
+        range.selectNodeContents(words.currentNode);
+        const box = range.getBoundingClientRect();
+        if (words.currentNode.data.trim()) check(words.currentNode.data.trim(), words.currentNode.parentElement, box, box.height * .16);      // a line is higher than its letters
+      }
+      for (const node of document.querySelectorAll('svg, .round')) check(node.tagName + ' ' + node.parentElement.innerText, node, node.getBoundingClientRect());
+      return { covered, top: document.querySelector('.card').getBoundingClientRect().top };
+    }, over);
+  };
+
+  // Standby moves by a few pixels every other minute (drift() in base.js). This is the next time it is as high up as it goes
+  const TURN = 120e3, highest = () => (Math.ceil((Date.now() / TURN - 4) / 12) * 12 + 4) * TURN;
+
+  // a tablet has Music beside Shortcuts, and then no song in the island: there it is Tasks
+  for (const name of ['standby', 'controls']) for (const [from, width, height] of [['shortcuts', 780, 360], ['shortcuts', 640, 360], ['shortcuts', 360, 780], ['tasks', 1024, 768]]) {
+    it(`nothing of ${name} is hidden at ${width} x ${height}, and it gets the room back`, () => { const time = highest(); return withDeck(browser, { page: from, width, height, time }, async (deck) => {
+      const page = await deck.frame(from);
+      await deck.mac('push', 'stopwatch', { state: 'idle', name: '', since: 0, before: 0, day: '', days: [0, 0, 0, 0, 0, 0, 0], names: [], undo: null });
+      await deck.mac('push', 'music', false);
+      await gone(page, 'song', 9000);
+      await deck.mac('go', name);
+      const layer = await (await page.locator(`iframe.layer[title="${name}"]`).elementHandle()).contentFrame();      // this page's own: Shortcuts has both from the start, out of sight
+      await until(() => page.evaluate((title) => { const frame = document.querySelector(`iframe.layer[title="${title}"]`); return frame.style.visibility === 'visible' && Math.abs(frame.getBoundingClientRect().top) < 1; }, name), name);
+      const { top } = await look(page, layer);
+
+      await deck.mac('push', 'music', true);
+      await deck.mac('push', 'stopwatch', { state: 'running', name: '', since: time - 42 * MINUTE - 5e3, before: 0, day: '2026-01-01', days: [0, 0, 0, 0, 0, 0, 0], names: [], undo: null });
+      await deck.mac('call', true);
+      for (const part of ['song', 'ticker', 'live']) await shows(page, part);
+      await until(async () => !(await page.locator('#island.open-live').count()), 'the light is short', 8000);
+      await deck.wait(600);
+      assert.deepEqual((await look(page, layer)).covered, []);
+
+      await deck.mac('call', false);
+      await deck.mac('push', 'music', false);
+      await deck.mac('push', 'stopwatch', { state: 'idle', name: '', since: 0, before: 0, day: '', days: [0, 0, 0, 0, 0, 0, 0], names: [], undo: null });
+      await until(() => page.evaluate(() => !document.getElementById('island').classList.contains('show')), 'the island is gone', 9000);
+      await until(async () => Math.abs((await look(page, layer)).top - top) < 1, 'the room is given back');
+    }); });
+  }
+});
+
 describe('Three things in one island', { concurrency: 3 }, () => {
   let browser;
   before(async () => { await buildDemo('island-three'); browser = await openBrowser(); });

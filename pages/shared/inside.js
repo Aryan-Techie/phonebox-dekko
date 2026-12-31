@@ -16,6 +16,7 @@ function layerBridge(verticalSwipe) {
   addEventListener('message', (event) => {
     const message = event.data;
     if (event.source !== parent || !message || !message.dekko) return;
+    if (message.dekko === 'room') document.body.classList.toggle('room', message.on === true);
     if (message.dekko === 'visible') visibility.forEach((fn) => fn(message.on === true));
     if (message.dekko !== 'data') return;
     data[message.kind] = message.value;

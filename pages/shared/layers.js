@@ -106,7 +106,14 @@ const sheets = (() => {
     settling = setTimeout(() => settle(0, 0), 500);
   }
 
+  // the island stays above both, and what they have at the upper edge moves out from under it
+  let hangs = false;
+  const makeRoom = (item) => send(item, { dekko: 'room', on: hangs });
+  island.onShow((on) => { hangs = on; layers.forEach(makeRoom); });
+
+  const { ready } = asks;
   Object.assign(asks, {
+    ready(item) { ready(item); if (layers.includes(item)) makeRoom(item); },
     start: () => swipe.start(),
     move: (item, { dy }) => swipe.move(dy),
     end: (item, { speed }) => swipe.end(speed),
