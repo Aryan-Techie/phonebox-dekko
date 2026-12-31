@@ -367,6 +367,11 @@ class Parts(unittest.TestCase):
             self.assertEqual(there, windows._with(there, r"c:\d"), "never twice")
             self.assertEqual(";".join(folder for folder in there if folder != r"C:\D"), before)
 
+    def test_the_language_and_the_clock_of_this_pc(self):
+        tag, day24 = windows.ways()
+        self.assertRegex(tag, "^[a-z]{2,3}(-|$)")
+        self.assertEqual(day24, "H" in registry(r"Control Panel\International", "sShortTime"))
+
     def test_first_config_suits_the_computer(self):
         dock = windows.first_config()["shortcuts"]["dock"]
         self.assertEqual(dock[0], {"name": "File Explorer", "app": "File Explorer"})

@@ -99,6 +99,19 @@ def first_config():
     return {"shortcuts": shortcuts, "tasks": {"enabled": False}, "meetings": {"enabled": False}, "recorder": {"enabled": False}}
 
 
+def ways():
+    """As the desktop tells its programs. A computer that speaks plain C has been told nothing."""
+    said = next(filter(None, map(os.environ.get, ("LC_ALL", "LC_MESSAGES", "LANG"))), "C").split(".")[0].split("@")[0]
+    if said in ("C", "POSIX"):
+        return None, None
+    try:
+        done = subprocess.run(["locale", "t_fmt"], capture_output=True, text=True, timeout=5)
+        time = "" if done.stderr else done.stdout.strip()      # it complains about a language that is not installed, and answers as plain C would
+    except (OSError, subprocess.TimeoutExpired):
+        time = ""
+    return said.replace("_", "-"), not any(sign in time for sign in ("%r", "%I", "%l", "%p")) if time else None
+
+
 def colours():
     """The desktop's own theme, or None."""
     return theme.read()

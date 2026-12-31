@@ -95,6 +95,15 @@ def first_config():
     return {"shortcuts": shortcuts, "tasks": {"enabled": False}, "meetings": {"enabled": False}, "recorder": {"enabled": False}}
 
 
+def ways():
+    """The language of the display, and the clock as the user set it for the taskbar."""
+    text, number, w = api.ctypes.create_unicode_buffer(85), api.ctypes.c_int, api.w      # no name of a language is longer
+    ui = api.function("kernel32", "GetUserDefaultUILanguage", w.WORD)()
+    tag = text.value if api.function("kernel32", "LCIDToLocaleName", number, w.DWORD, w.LPWSTR, number, w.DWORD)(ui, text, 85, 0) else None
+    time = text.value if api.function("kernel32", "GetLocaleInfoEx", number, w.LPCWSTR, w.DWORD, w.LPWSTR, number)(None, 0x79, text, 85) else None      # the short time
+    return tag, "H" in time if time else None
+
+
 def colours():
     """Windows' own, or None."""
     return theme.read()

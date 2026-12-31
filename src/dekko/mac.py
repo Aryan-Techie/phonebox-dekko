@@ -65,6 +65,16 @@ def first_config():
     return first
 
 
+def ways():
+    """macOS itself knows whether the user or the region chose 24 hours; the settings alone say only the first. 'j' is an hour as people there write it."""
+    ask = "ObjC.import('Foundation'); $.NSLocale.preferredLanguages.objectAtIndex(0).js + ' ' + $.NSDateFormatter.dateFormatFromTemplateOptionsLocale('j', 0, $.NSLocale.currentLocale).js"
+    try:
+        tag, _, hour = subprocess.run(["osascript", "-l", "JavaScript", "-e", ask], capture_output=True, text=True, timeout=5).stdout.strip().partition(" ")
+    except (OSError, subprocess.TimeoutExpired):
+        return None, None
+    return tag or None, "H" in hour or "k" in hour if hour else None
+
+
 def colours():
     """The desktop's own theme. A Mac has none to offer."""
 

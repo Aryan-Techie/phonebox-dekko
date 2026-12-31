@@ -8,6 +8,8 @@ Everything is in `~/.config/dekko/config.json`, on Windows in `%APPDATA%\Dekko\c
 
 ## General
 
+A new installation takes `clock` and `locale` from your computer: 12 or 24 hours, and the language if it is English, Portuguese or Chinese. With any other the phone starts in English, because nobody has translated Dekko into it yet.
+
 | Setting | Default | |
 |---|---|---|
 | `phonebox` | `"http://127.0.0.1:8765"` | PhoneBox's address on this computer. Others are refused |

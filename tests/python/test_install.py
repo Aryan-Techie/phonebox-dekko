@@ -40,7 +40,8 @@ class Install(unittest.TestCase):
     def test_first_run_makes_a_config_and_stops(self):
         home = self.home()
         self.assertEqual(home.dekko("install"), 0)
-        self.assertTrue(home.config.exists())
+        first = json.loads(home.config.read_text())
+        self.assertIn(first["clock"], ("12h", "24h"))      # as this Mac has it
         self.assertIn("run ./dekko install again", home.said)
         self.assertEqual(self.box.asked, [])
 

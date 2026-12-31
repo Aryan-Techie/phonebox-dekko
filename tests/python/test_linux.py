@@ -167,8 +167,9 @@ class Install(OnLinux):
 
     def test_first_config_suits_the_computer(self):
         home = self.home(None)
-        self.assertEqual(home.dekko("install"), 0, home.said)
+        self.assertEqual(home.dekko("install", LC_ALL="pt_BR.UTF-8"), 0, home.said)
         first = json.loads(home.config.read_text())
+        self.assertEqual(first["locale"], "pt-BR")
         self.assertEqual(first["shortcuts"], {"grid": [{"name": "Text Editor", "app": "Text Editor"}], "dock": [{"name": "Terminal", "app": "Foot"}, {"name": "Browser", "app": "Chromium"}]})
         home.write_config({**first, "phonebox": self.box.address})
         self.assertEqual(home.dekko("install"), 0, home.said)
@@ -197,6 +198,27 @@ class Install(OnLinux):
             linux.open("http://127.0.0.1:1/")
             self.assertLess(time.monotonic() - start, 1)
             self.assertTrue(until(lambda: asked.exists() and asked.read_text() == "http://127.0.0.1:1/\n"))
+
+    def test_the_language_and_the_clock_of_this_computer(self):
+        with tempfile.TemporaryDirectory() as folder:
+            program = Path(folder) / "locale"
+            def told(clock, complains="", **said):
+                program.write_text(f'#!/bin/sh\n[ "$1" = t_fmt ] && echo "{clock}"\n{complains}\n')
+                program.chmod(0o755)
+                with mock.patch.dict(os.environ, {"PATH": f"{folder}:/usr/bin:/bin", **said}, clear=True):
+                    return linux.ways()
+            self.assertEqual(told("%r", LANG="en_US.UTF-8"), ("en-US", False))
+            self.assertEqual(told("%I:%M:%S  %p", LANG="en_IN"), ("en-IN", False))
+            self.assertEqual(told("%T", LANG="en_US.UTF-8", LC_TIME="de_DE.UTF-8"), ("en-US", True))
+            self.assertEqual(told("%T", LANG="de_DE.UTF-8", LC_MESSAGES="en_GB.UTF-8"), ("en-GB", True))
+            self.assertEqual(told("%T", LANG="en_IN.UTF-8", LC_ALL="pt_BR.UTF-8"), ("pt-BR", True))
+            self.assertEqual(told("%T", LANG="ca_ES.UTF-8@valencia"), ("ca-ES", True))
+            for plain in ({}, {"LANG": "C.UTF-8"}, {"LANG": "POSIX"}):      # a computer nobody has told anything
+                self.assertEqual(told("%H:%M:%S", **plain), (None, None))
+            self.assertEqual(told("%T", "echo Cannot set LC_ALL >&2", LANG="en_US.UTF-8"), ("en-US", None), "that language is not installed")
+            program.unlink()
+            with mock.patch.dict(os.environ, {"PATH": folder, "LANG": "pt_BR.UTF-8"}, clear=True):
+                self.assertEqual(linux.ways(), ("pt-BR", None))
 
     def test_the_first_page_looks_at_every_usual_app(self):
         there = [mock.Mock(id=id, is_shown=lambda: True) for id in ("gimp", "steam", "org.gnome.Calculator", "LocalSend", "mpv")]

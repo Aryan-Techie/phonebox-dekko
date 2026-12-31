@@ -7,11 +7,12 @@ from urllib.parse import urlsplit
 from . import keys
 from .common import CONFIG_DIR, ME
 from .computer import computer
-from .pages import themes
+from .pages import themes, words
 
 CONFIG_FILE = CONFIG_DIR / "config.json"
 ICONS_DIR = CONFIG_DIR / "icons"
 
+LANGUAGE = r"[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*"      # a tag such as en-GB
 GRID_MAX, DOCK_MAX, MORE_MAX, TIMED_MAX = 12, 6, 4, 50
 TILE_COLOURS = ["#5e5ce6", "#3634a3"]
 BESIDE = ("auto", "tasks", "music", "agents", "clock", "none")      # what a tablet shows next to the shortcuts
@@ -64,6 +65,15 @@ class ConfigError(Exception):
     """Something in config.json that the user has to fix. The text says where and what."""
 
 
+def first():
+    """What config.json holds before anybody changed anything in it: this computer's own apps, its language and its clock."""
+    tag, day24 = computer.ways()
+    ways = {} if day24 is None else {"clock": "24h" if day24 else "12h"}
+    if tag and re.fullmatch(LANGUAGE, tag) and (tag.lower().split("-")[0] == "en" or words(tag)):      # German days among English words would look broken
+        ways["locale"] = tag
+    return {**ways, **computer.first_config()}
+
+
 def load(path=CONFIG_FILE):
     path = Path(path).expanduser()
     try:
@@ -80,7 +90,7 @@ def check(raw):
     config = _merge(DEFAULTS, raw, "")
     _need(_is_local(config["phonebox"]), "phonebox", "must be an address on this computer, such as http://127.0.0.1:8765")
     _need(config["clock"] in ("12h", "24h"), "clock", 'must be "12h" or "24h"')
-    _need(re.fullmatch(r"[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*", config["locale"]), "locale", 'must be a language tag such as "en-GB"')
+    _need(re.fullmatch(LANGUAGE, config["locale"]), "locale", 'must be a language tag such as "en-GB"')
     _need(config["font"] is None or re.fullmatch(r"[A-Za-z0-9 ]{2,40}", config["font"]), "font", "must be null or the name of a Google font")
     _need(config["browsers"] and all(_is_name(name) for name in config["browsers"]), "browsers", "must name at least one browser")
     _need(_is_theme(config["theme"]), "theme", f'must be one of {", ".join(_theme_names())}, or colours of your own: '

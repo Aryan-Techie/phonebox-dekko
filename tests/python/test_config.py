@@ -13,6 +13,22 @@ class Config(unittest.TestCase):
             config.check({**CONFIG, **value})
         self.assertIn(words, str(caught.exception))
 
+    def test_a_first_config_speaks_as_the_computer_does(self):
+        def made(*ways):
+            with mock.patch.object(config.computer, "ways", lambda: ways), mock.patch.object(config.computer, "first_config", lambda: {"shortcuts": CONFIG["shortcuts"]}):
+                first = config.first()
+            config.check({**CONFIG, **first})
+            return first.get("locale"), first.get("clock")
+        self.assertEqual(made("en-US", False), ("en-US", "12h"))
+        self.assertEqual(made("en-DE", True), ("en-DE", "24h"))
+        for tag, there in (("pt-BR", "Hoje"), ("pt-PT", "Hoje"), ("zh-CN", "今天"), ("zh-Hans-CN", "今天")):
+            self.assertEqual(made(tag, True), (tag, "24h"))
+            self.assertEqual(pages.words(tag)["Today"], there)
+        for tag in ("de-DE", "zh-TW", "zh-Hant-HK"):      # nobody has translated these: English days fit to English words
+            self.assertEqual(made(tag, True), (None, "24h"))
+        for tag in ("", None, "C", "x", "not a tag"):
+            self.assertEqual(made(tag, None), (None, None), "what the computer does not say stays as it is for everybody")
+
     def test_example_is_valid_and_can_be_built(self):
         chosen = config.load(ROOT / "config.example.json")
         built = pages.build_pages(chosen, icons.pictures(chosen))

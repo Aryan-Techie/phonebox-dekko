@@ -84,7 +84,7 @@ def run(options):
               + (f", and {len(chosen['shortcuts']['more'])} more page{'s' * (len(chosen['shortcuts']['more']) > 1)}." if chosen["shortcuts"]["more"] else "."))
     elif options.command == "install":
         if not config.CONFIG_FILE.exists():
-            installer.write_private(config.CONFIG_FILE, json.dumps(computer.first_config(), indent=2, ensure_ascii=False) + "\n")
+            installer.write_private(config.CONFIG_FILE, json.dumps(config.first(), indent=2, ensure_ascii=False) + "\n")
             print(f"Made {installer.tilde(config.CONFIG_FILE)}. Put your own apps in it, then run {installer.ME} install again. "
                   f"Or do all of it on a page in your browser: {installer.ME} settings")
             return 0

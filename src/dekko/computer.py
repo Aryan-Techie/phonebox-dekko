@@ -9,7 +9,8 @@
   start_agents(chosen)       our_agents()   is_running(name)   stop_agents()
   end_recording()            ends the screen recorder if it runs, with the film saved
   installed_apps()           open(what)        colours()
-  first_config()             what config.json holds before anything was changed in it
+  first_config()             a start made of this computer's own apps
+  ways()                     (its language as a tag, whether its clock has 24 hours). None for what it does not say
 """
 import os
 import sys

@@ -42,7 +42,7 @@ class Dashboard:
     def state(self, _):
         exists = config.CONFIG_FILE.exists()
         try:
-            raw = json.loads(config.CONFIG_FILE.read_text(encoding="utf-8")) if exists else computer.first_config()
+            raw = json.loads(config.CONFIG_FILE.read_text(encoding="utf-8")) if exists else config.first()
             if not isinstance(raw, dict):
                 raise ValueError("it must be an object { }")
         except ValueError as error:

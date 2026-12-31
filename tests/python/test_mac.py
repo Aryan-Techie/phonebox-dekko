@@ -43,6 +43,25 @@ class Music(unittest.TestCase):
         self.assertEqual(said("/usr/bin/swiftc", "/opt/homebrew/bin/nowplaying-cli"), "", "Homebrew's folder is not on everybody's PATH")
 
 
+class Ways(unittest.TestCase):
+    def test_the_language_and_the_clock_of_this_mac(self):
+        def told(said):
+            with mock.patch.object(subprocess, "run", side_effect=said if isinstance(said, Exception) else None, return_value=None if isinstance(said, Exception) else mock.Mock(stdout=said)):
+                return mac.ways()
+        self.assertEqual(told("en-US h a\n"), ("en-US", False))
+        self.assertEqual(told("de-DE HH 'Uhr'\n"), ("de-DE", True))
+        self.assertEqual(told("zh-Hans-CN H时\n"), ("zh-Hans-CN", True))
+        self.assertEqual(told("ko-KR a h시\n"), ("ko-KR", False))
+        for nothing in ("", FileNotFoundError(), subprocess.TimeoutExpired("osascript", 5)):
+            self.assertEqual(told(nothing), (None, None))
+
+    @unittest.skipUnless(platform.system() == "Darwin", "needs a Mac")
+    def test_a_real_one_says_both(self):
+        tag, day24 = mac.ways()
+        self.assertRegex(tag, "^[a-z]{2,3}(-|$)")
+        self.assertIn(day24, (True, False))
+
+
 @unittest.skipUnless(platform.system() == "Darwin", "needs a Mac")
 class Uninstall(unittest.TestCase):
     def test_a_recording_is_ended_and_nothing_else_is(self):
