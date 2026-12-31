@@ -21,9 +21,12 @@ describe('The website', { concurrency: 3 }, () => {
   async function visit(page = '/tour/', options = WIDE) {
     const context = await browser.newContext(options), tab = await context.newPage(), wrong = [];
     context.setDefaultTimeout(60000);
+    const waiting = new Set();      // when a page does not load, it is good to know for what
+    tab.on('request', (request) => waiting.add(request));
+    for (const over of ['requestfinished', 'requestfailed']) tab.on(over, (request) => waiting.delete(request));
     tab.on('pageerror', (error) => wrong.push(String(error)));
     tab.on('response', (response) => { if (!/^(data|blob):/.test(response.url()) && (!response.url().startsWith(site.address) || response.status() >= 400)) wrong.push(`${response.status()} ${response.url()}`); });
-    await tab.goto(site.address + page);
+    await tab.goto(site.address + page).catch((error) => { throw new Error(`${error.message}\nStill waiting for: ${[...waiting].map((request) => request.url())}`); });
     if (/^\/(tour\/)?(#.*)?$/.test(page)) await tab.locator('body.ready').waitFor();
     return {
       tab, wrong,
