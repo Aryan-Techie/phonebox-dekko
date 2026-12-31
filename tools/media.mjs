@@ -634,6 +634,40 @@ async function desktop(browser, name, running) {
   webp(name);
 }
 
+/** One page before four wallpapers: the photo of mountains, and three made here, the way desktops bring them along. */
+async function wallpapers(browser) {
+  const tab = await browser.newPage(), made = await tab.evaluate(() => [
+    { sky: ['#2b1055', '#d53a7a', '#ff9e5e'], sun: [860, 300, '#ffe3b0'], hills: ['#a3305f', '#7a1f57', '#4d1449', '#260a33'], rough: .8, seed: 2 },      // dunes in the evening
+    { sky: ['#03132b', '#0b4a6f', '#36b3a8'], sun: [360, 210, '#d8fff4'], hills: ['#0f6a78', '#0b4c62', '#07324a', '#041b2c'], rough: 1.5, seed: 11 },      // a bay in the first light
+    { sky: ['#10240f', '#3f7a2d', '#d3dc6a'], sun: [980, 250, '#fbffd2'], hills: ['#5d9a3a', '#3b742e', '#235123', '#102c16'], rough: 1.1, seed: 23 },      // hills in spring
+  ].map(({ sky, sun: [x, y, light], hills, rough, seed }) => {
+    const canvas = document.createElement('canvas'), pen = canvas.getContext('2d'), fall = (from, to, colours) => { const g = pen.createLinearGradient(0, from, 0, to); colours.forEach((c, i) => g.addColorStop(i / (colours.length - 1), c)); return g; };
+    [canvas.width, canvas.height] = [1280, 800];
+    pen.fillStyle = fall(0, 620, sky); pen.fillRect(0, 0, 1280, 800);
+    const glow = pen.createRadialGradient(x, y, 0, x, y, 460); glow.addColorStop(0, light); glow.addColorStop(.12, light + 'aa'); glow.addColorStop(1, light + '00');
+    pen.fillStyle = glow; pen.fillRect(0, 0, 1280, 800);
+    hills.forEach((colour, i) => {
+      const base = 360 + i * 105, edge = (at) => base + Math.sin(at / 210 * rough + seed * (i + 1)) * 62 + Math.sin(at / 90 * rough + seed * 3 * (i + 2)) * 22;
+      pen.beginPath(); pen.moveTo(0, 800); for (let at = 0; at <= 1280; at += 4) pen.lineTo(at, edge(at)); pen.lineTo(1280, 800);
+      pen.fillStyle = fall(base - 90, base + 260, [colour, hills[Math.min(i + 1, 3)]]); pen.fill();
+    });
+    return canvas.toDataURL('image/jpeg', .92);
+  }));
+  await tab.close();
+  const shown = await Promise.all([uri(ROOT + 'tools/scenes/mountains.webp', 'image/webp'), ...made].map(async (picture) => {
+    const deck = await openDeck(browser, { page: 'shortcuts', width: 780, height: 360, scale: 2, time: TIME });
+    await deck.mac('push', 'wallpaper', picture);
+    await deck.wait(1500);
+    const shot = (await deck.tab.screenshot()).toString('base64');
+    await deck.close();
+    return `<img src="data:image/png;base64,${shot}" style="width:584px;border-radius:30px;box-shadow:0 0 0 1px #3a3a40,0 0 0 7px #08080a,0 0 0 8px #2c2c31,0 24px 50px rgba(0,0,0,.55)">`;
+  }));
+  CARDS.wallpapers = [1290, 650, 2, () => `<div style="position:absolute;inset:0;background:radial-gradient(110% 100% at 50% 0,#2a2c33,#0d0d10 75%);display:grid;grid-template-columns:584px 584px;place-content:center;gap:38px 42px">${shown.join('')}</div>`];
+  await card(browser, 'wallpapers');
+  delete CARDS.wallpapers;
+  webp('wallpapers');
+}
+
 /** A page of tiles that press keys. */
 async function keys(browser) {
   await buildDemo('keys', { shortcuts: JSON.parse(readFileSync(ROOT + 'examples/decks/ableton.json', 'utf8')).shortcuts });
@@ -937,6 +971,7 @@ if (wants(['devices']).length) webp('devices');
 if (wants(['turn']).length) await turn(browser);
 if (wants(['notes']).length) await notes(browser);
 if (wants(['keys']).length) await keys(browser);
+if (wants(['wallpapers']).length) await wallpapers(browser);
 if (wants(['kde']).length) await desktop(browser, 'kde', ['firefox', 'konsole', 'kate', 'elisa', 'thunderbird']);
 if (wants(['gnome']).length) await desktop(browser, 'gnome', ['files', 'firefox', 'console', 'papers', 'geary']);
 await each(wants(Object.keys(MIXES)), 1, (name) => mix(browser, name));

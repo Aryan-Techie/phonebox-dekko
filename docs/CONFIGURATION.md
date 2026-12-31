@@ -37,6 +37,8 @@ Music keeps the colours of the cover in every theme.
 
 Dekko lays a veil in its own colours over it, thin with a dark theme and thicker with a light one, so that every word stays easy to read with any picture. That holds for the 45 % by which PhoneBox darkens a picture unless you change it: with less, look at the small words. Music keeps its cover, and shows the picture while nothing plays. If you change PhoneBox's own theme to *White*, or from it to another, press *Apply* once more. *White* goes with a light theme here: a dark one leaves next to nothing of the picture.
 
+<img src="media/wallpapers.webp" width="620" alt="The page with the apps four times, each before another wallpaper: mountains, dunes in the evening, a bay, green hills">
+
 **Your desktop's wallpaper,** on Linux and Windows with the theme `"desktop"`. On Windows it is the picture Windows shows, also of a slide show or its picture of the day. On Linux Dekko takes it from Omarchy, GNOME, KDE Plasma, Cinnamon, MATE, Xfce, LXQt and Budgie, and from pywal. The phone follows within a few seconds when you change it. Anywhere else on Linux, or for another picture than on your screen, make a link:
 
 ```sh
