@@ -73,9 +73,9 @@ def open(what):      # the same word as on the Mac
 # what the first page shows, of the apps that are there: one of each group, the most likely first
 USUAL = (("Mail", "org.mozilla.Thunderbird", "thunderbird", "org.gnome.Geary", "org.kde.kmail2", "org.gnome.Evolution"), ("Calendar", "org.gnome.Calendar", "org.kde.merkuro.calendar"),
          ("Notes", "obsidian", "md.obsidian.Obsidian", "org.gnome.Notes", "typora"), ("Code", "code", "code-oss", "codium", "dev.zed.Zed", "cursor", "nvim"),
-         ("Text Editor", "org.gnome.TextEditor", "org.kde.kate", "org.kde.kwrite"), ("Spotify", "spotify", "com.spotify.Client"), ("Discord", "discord", "com.discordapp.Discord", "vesktop"),
-         ("Telegram", "org.telegram.desktop"), ("Signal", "signal-desktop", "signal", "org.signal.Signal"), ("WhatsApp", "WhatsApp"), ("Photos", "org.gnome.Loupe", "org.kde.gwenview", "org.gnome.eog"),
-         ("mpv", "mpv"), ("GIMP", "gimp", "org.gimp.GIMP"), ("Steam", "steam", "com.valvesoftware.Steam"), ("Calculator", "org.gnome.Calculator", "org.kde.kalc", "omacalc"),
+         ("Text Editor", "org.gnome.TextEditor", "org.kde.kate", "org.kde.kwrite", "org.x.editor", "xed", "org.xfce.mousepad", "pluma"), ("Spotify", "spotify", "com.spotify.Client"), ("Discord", "discord", "com.discordapp.Discord", "vesktop"),
+         ("Telegram", "org.telegram.desktop"), ("Signal", "signal-desktop", "signal", "org.signal.Signal"), ("WhatsApp", "WhatsApp"), ("Photos", "org.gnome.Loupe", "org.kde.gwenview", "org.gnome.eog", "xviewer", "org.xfce.ristretto", "eom"),
+         ("Writer", "libreoffice-writer"), ("mpv", "mpv"), ("VLC", "vlc"), ("GIMP", "gimp", "org.gimp.GIMP"), ("Steam", "steam", "com.valvesoftware.Steam"), ("Calculator", "org.gnome.Calculator", "org.kde.kalc", "omacalc", "galculator", "mate-calc"),
          ("LocalSend", "LocalSend", "org.localsend.localsend_app"))
 
 
@@ -83,8 +83,8 @@ def first_config():
     """A start made of this computer's own apps: its terminal, files and browser in the dock, and what is well known above."""
     known = {app.id: app for app in apps.everything() if app.is_shown()}
     ask = lambda *words: (apps.output(words) or "").strip().removesuffix(".desktop").split(":")[0]      # noqa: E731
-    browser = apps.browser()
-    dock = [("Terminal", ask("xdg-terminal-exec", "--print-id")), ("Files", ask("xdg-mime", "query", "default", "inode/directory")), ("Browser", browser and browser.id)]
+    browser, terminal = apps.browser(), apps.terminal()
+    dock = [("Terminal", terminal and terminal.id), ("Files", ask("xdg-mime", "query", "default", "inode/directory")), ("Browser", browser and browser.id)]
     grid = [(name, next(id for id in ids if id in known)) for name, *ids in USUAL if known.keys() & set(ids)]
     shortcuts = {part: [{"name": name, "app": id} for name, id in items if id in known] for part, items in (("grid", grid[:12]), ("dock", dock))}
     if len(shortcuts["grid"]) < 4:      # few of those: then what there is

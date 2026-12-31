@@ -232,7 +232,7 @@ A sideways swipe on that half goes on to the next page there. With Tasks on, the
 | `standby.quotes` | `"built-in"` | or your own: `[["Text", "Who said it"]]`. An empty list `[]` shows none |
 | `popups.sessions` | `true` | Say when an AI session has finished or needs you |
 
-On Linux the two times need a desktop that tells programs about them: GNOME does, and with Wayland Hyprland, Sway, niri and KDE Plasma.
+On Linux the two times need a desktop that tells programs about them: GNOME does, every desktop on X11, and with Wayland Hyprland, Sway, niri and KDE Plasma.
 
 ### Take care of the screen
 

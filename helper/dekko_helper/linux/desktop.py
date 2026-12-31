@@ -1,7 +1,8 @@
 """Windows: which there are, which is in front, showing and closing one.
 
-There is no common way on Linux, so each window manager has its own few lines: Hyprland, Sway and i3, niri, KDE, GNOME. On any
-other desktop Dekko opens apps, but does not know which run (`find` returns None).
+There is no common way on Linux, so each window manager has its own few lines: Hyprland, Sway and i3, niri, KDE, GNOME. Where an
+X server keeps the windows it is asked instead, and that is one way for Cinnamon, MATE, Xfce and many more. On any other desktop
+Dekko opens apps, but does not know which run (`find` returns None).
 """
 import json
 import os
@@ -10,12 +11,24 @@ import struct
 import time
 from collections import namedtuple
 
+from .apps import CHROMIUM
 from .bus import BUS, INTERFACE, MEMBER, SENDER, Bus
 from .programs import RUNTIME
+from .x11 import Display
 
 # `order` counts from the window used last (0) back to the one not used for longest. `front`: it has the keyboard now.
 # `process`: the number of the program it belongs to, 0 where that is not told
 Window = namedtuple("Window", "id kind title order front process", defaults=(0,))
+
+
+def _kind(name, kind):
+    """X11 has two names for a window where Wayland has one. When a Chromium browser shows a website as an app, the first is the
+    website and the second the browser: here they are put together as the browser itself does it on Wayland."""
+    if name.startswith("crx_"):
+        return name
+    if "__" in name or name.lower() != kind.lower() and " " not in name and any(browser in kind.lower() for browser in CHROMIUM):
+        return f"{kind}-{name}{'' if '__' in name else '__'}-Default"
+    return kind or name
 
 
 def _connect(path):
@@ -107,6 +120,7 @@ class Sway:
             if not found:
                 raise OSError("no Sway")
             self.path = str(found[-1])
+        self.display = None
         self.ask(7)
 
     @staticmethod
@@ -126,7 +140,7 @@ class Sway:
 
     def windows(self):
         """`focus` lists what is inside a container, the last used first. Read that way, the tree gives the order."""
-        found = []
+        found, old = [], {}
 
         def walk(node):
             inside = {item["id"]: item for item in node.get("nodes", []) + node.get("floating_nodes", [])}
@@ -134,9 +148,23 @@ class Sway:
                 if id in inside:
                     walk(inside[id])
             if not inside and (node.get("pid") or node.get("window")):
-                found.append(Window(node["id"], node.get("app_id") or (node.get("window_properties") or {}).get("class") or "", node.get("name") or "", len(found), bool(node.get("focused")), node.get("pid") or 0))
+                names = node.get("window_properties") or {}
+                if not node.get("pid"):
+                    old[node["id"]] = node["window"]
+                kind = node.get("app_id") or _kind(names.get("instance") or "", names.get("class") or "")
+                found.append(Window(node["id"], kind, node.get("name") or "", len(found), bool(node.get("focused")), node.get("pid") or 0))
         walk(self.ask(4))
-        return found
+        processes = self._processes(old) if old else {}
+        return [window._replace(process=processes.get(window.id, window.process)) for window in found]
+
+    def _processes(self, windows):
+        """i3 does not say which program a window belongs to. The X server does."""
+        try:
+            self.display = self.display or Display()
+            return {id: item["_NET_WM_PID"][0] for id, item in zip(windows, self.display.properties(windows.values(), ["_NET_WM_PID"])) if item["_NET_WM_PID"]}
+        except OSError:
+            self.display = None
+            return {}
 
     def show(self, window):
         self.ask(0, f"[con_id={window.id}] focus")
@@ -352,9 +380,13 @@ class Gnome:
             return False      # it has just been closed
 
     def show(self, window):
-        # The overview first: when it goes it gives the keyboard back to whoever had it
-        self.bus.call(self.SHELL, "/org/gnome/Shell", "org.freedesktop.DBus.Properties", "Set", self.SHELL, "OverviewActive", False)
+        self.leave_overview(self.bus)
         self.bus.call(*self.PLACE, "Activate", window.id)
+
+    @classmethod
+    def leave_overview(cls, bus):
+        """This comes first: when it goes it gives the keyboard back to whoever had it."""
+        bus.call(cls.SHELL, "/org/gnome/Shell", "org.freedesktop.DBus.Properties", "Set", cls.SHELL, "OverviewActive", False)
 
     def close(self, window):
         self.bus.call(*self.PLACE, "Close", window.id)
@@ -381,9 +413,74 @@ class Gnome:
         return any(message.fields.get(INTERFACE) in self.CHANGES and message.fields[MEMBER].endswith("Changed") for message in self.ear.take(data))
 
 
+class X11:
+    """Any desktop whose windows an X server keeps: Cinnamon, MATE, Xfce, LXQt, Openbox, and GNOME as it was. Their window managers
+    write down there what is open, and do what a panel asks for."""
+    ALL, LIST, FRONT, SMALL = "_NET_CLIENT_LIST", "_NET_CLIENT_LIST_STACKING", "_NET_ACTIVE_WINDOW", "_NET_WM_STATE_HIDDEN"
+    KINDS = ("_NET_WM_WINDOW_TYPE_NORMAL", "_NET_WM_WINDOW_TYPE_DIALOG")      # not the desktop, a panel or a menu
+    PARTS = ("WM_CLASS", "_NET_WM_NAME", "WM_NAME", "_NET_WM_STATE", "_NET_WM_WINDOW_TYPE", "_NET_WM_PID")
+    ANNOUNCED = 28
+
+    def __init__(self):
+        self.display, self.ear = Display(), None
+        known, = self.display.properties([self.display.root], ["_NET_SUPPORTED"])
+        if self.display.atom(self.LIST)[0] not in known["_NET_SUPPORTED"]:      # at login the server is there first
+            self.display.close()
+            raise OSError("no window manager yet")
+        self.power = self.display.extension("DPMS")
+
+    def windows(self):
+        """The list has the window on top last, which is the one used last. Xfce leaves its first window out of it until there is a
+        second one, so what is only in the other list counts as well."""
+        lists, = self.display.properties([self.display.root], [self.ALL, self.LIST, self.FRONT])
+        ids, front, found = list(dict.fromkeys([*lists[self.LIST][::-1], *lists[self.ALL]])), [*lists[self.FRONT], 0][0], []
+        small, *kinds = self.display.atom(self.SMALL, *self.KINDS)
+        for id, item in zip(ids, self.display.properties(ids, self.PARTS)):
+            if item["WM_CLASS"] and (not item["_NET_WM_WINDOW_TYPE"] or set(item["_NET_WM_WINDOW_TYPE"]) & set(kinds)):
+                name, kind, *_ = f"{item['WM_CLASS']}\0\0".split("\0")
+                title, process = item["_NET_WM_NAME"] or item["WM_NAME"] or "", [*item["_NET_WM_PID"], 0][0]
+                found.append((id != front, small in item["_NET_WM_STATE"], len(found), Window(id, _kind(name, kind), title, 0, id == front, process)))
+        return [window._replace(order=order) for order, (*_, window) in enumerate(sorted(found))]
+
+    def show(self, window):
+        if "GNOME" in os.environ.get("XDG_CURRENT_DESKTOP", "").split(":"):
+            try:
+                bus = Bus()
+                Gnome.leave_overview(bus)
+                bus.close()
+            except OSError:
+                pass      # it has none
+        self.display.request(window.id, self.FRONT, 2, self.display.time())      # 2: a person asks for it, not a program
+
+    def close(self, window):
+        self.display.request(window.id, "_NET_CLOSE_WINDOW", self.display.time(), 2)
+
+    def is_locked(self):
+        return None
+
+    def is_dark(self):
+        """Whether the screens are off."""
+        if not self.power:
+            return False
+        answer, = self.display.ask((self.power[0], 7))
+        return bool(answer and answer[10] and struct.unpack_from("=H", answer, 8)[0])
+
+    def screen(self):
+        return None
+
+    def listen(self):
+        self.ear = Display()
+        self.ear.listen_to(self.ear.root)
+        return self.ear.link
+
+    def is_change(self, data):
+        names = self.display.atom(self.ALL, self.LIST, self.FRONT)
+        return any(event[0] & 127 == self.ANNOUNCED and struct.unpack_from("=I", event, 8)[0] in names for event in self.ear.take(data))
+
+
 def find():
     """The window manager that runs now, or None when it is one Dekko cannot talk to."""
-    for kind in (Hyprland, Sway, Niri, KWin, Gnome):
+    for kind in (Hyprland, Sway, Niri, KWin, Gnome, X11):
         try:
             return kind()
         except (OSError, ValueError):

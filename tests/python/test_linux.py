@@ -22,6 +22,7 @@ from helpers import COMMANDS, CONFIG, ROOT, THEIRS, Home, RunsCommands, sleeping
 from hyprland import FakeHyprland
 from phonebox import FakePhoneBox
 from wayland import FakeWayland
+from xserver import FakeX
 
 from dekko import icons, linux, stopwatch
 
@@ -78,7 +79,7 @@ GTK_NOTIFY = base64.b64decode(
 
 class Linux(Home):
     """A home folder on a computer with a desktop: a few apps, and stand-ins for its programs."""
-    desktop = "Hyprland"
+    desktop, more = "Hyprland", {}
 
     def __init__(self, box, chosen=None, **more):
         super().__init__(box, chosen, computer="Linux", **more)
@@ -101,7 +102,7 @@ class Linux(Home):
 
     def env(self, **more):
         env = super().env(DEKKO_TEST_STATE=str(self.state), XDG_RUNTIME_DIR=str(self.runtime), DBUS_SESSION_BUS_ADDRESS=f"unix:path={self.runtime}/bus", XDG_DATA_DIRS=str(self.path / "none"), XDG_CURRENT_DESKTOP=self.desktop, **more)
-        return {**env, "PATH": f"{ROOT}/tests/fakes/bin:{self.bin}"}      # nothing else: on a real desktop its own tools would lock the screen
+        return {**env, **self.more, "PATH": f"{ROOT}/tests/fakes/bin:{self.bin}"}      # nothing else: on a real desktop its own tools would lock the screen
 
     def helper(self, *words):
         done = subprocess.run([str(self.share / "bin/dekko-linux"), *words], env=self.env(), capture_output=True, text=True, timeout=30)
@@ -225,8 +226,29 @@ class Install(OnLinux):
         there = [mock.Mock(id=id, is_shown=lambda: True) for id in ("gimp", "steam", "org.gnome.Calculator", "LocalSend", "mpv")]
         for app, name in zip(there, ("GIMP", "Steam", "Calculator", "LocalSend", "mpv")):
             app.name = name
-        with mock.patch.object(linux.apps, "everything", return_value=there), mock.patch.object(linux.apps, "browser", return_value=None), mock.patch.object(linux.apps, "output", return_value=None):
+        with mock.patch.object(linux.apps, "everything", return_value=there), mock.patch.object(linux.apps, "browser", return_value=None), \
+                mock.patch.object(linux.apps, "terminal", return_value=None), mock.patch.object(linux.apps, "output", return_value=None):
             self.assertEqual([item["name"] for item in linux.first_config()["shortcuts"]["grid"]], ["mpv", "GIMP", "Steam", "Calculator", "LocalSend"])
+
+    def test_the_terminal_where_nothing_says_which(self):
+        """Mint, Xubuntu and others have no xdg-terminal-exec. Debian and what comes from it have a name for the one to use."""
+        with tempfile.TemporaryDirectory() as folder, mock.patch.dict(os.environ, {"PATH": folder, "XDG_DATA_HOME": folder, "XDG_DATA_DIRS": folder}):
+            (Path(folder) / "applications").mkdir()
+            self.assertEqual(apps._in_terminal(["top"], "dekko.top"), ["top"], "there is none")
+            for name in ("xterm", "xfce4-terminal", "mate-terminal", "gnome-terminal"):
+                (Path(folder) / name).symlink_to("/bin/echo")
+                (Path(folder) / "applications" / f"org.{name}.desktop").write_text(f"[Desktop Entry]\nName={name}\nExec={name}\nCategories=TerminalEmulator;\n")
+                (Path(folder) / "applications" / f"a.{name}.desktop").write_text(f"[Desktop Entry]\nName={name}\nExec={name} --preferences\nNoDisplay=true\n")
+            (Path(folder) / "sh").symlink_to("/bin/sh")
+            self.assertEqual(apps._in_terminal(["top"], "dekko.top"), ["gnome-terminal", "--", "top"])
+            wrapper = Path(folder) / "xfce4-terminal.wrapper"
+            wrapper.write_text("#!/bin/sh\n")
+            wrapper.chmod(0o755)
+            (Path(folder) / "x-terminal-emulator").symlink_to(wrapper)
+            self.assertEqual(apps._in_terminal(["top", "-d", "2"], "dekko.top"), ["xfce4-terminal", "-x", "top", "-d", "2"])
+            self.assertEqual(linux.first_config()["shortcuts"]["dock"], [{"name": "Terminal", "app": "xfce4-terminal"}], "not the page of its settings")
+            (Path(folder) / "applications" / "org.xfce4-terminal.desktop").write_text("[Desktop Entry]\nName=Hides\nExec=xfce4-terminal\nCategories=TerminalEmulator;\nOnlyShowIn=XFCE;\n")
+            self.assertEqual(linux.first_config()["shortcuts"]["dock"], [{"name": "Terminal", "app": "gnome-terminal"}])
 
 
 class OnKDE(OnLinux):
@@ -399,6 +421,182 @@ class OnGnome(OnLinux):
         self.assertTrue(after(600, {"away": True, "dark": False}), asks.now)
         self.screen.long_away = (600_000,)
         self.assertEqual(ask().now, {"away": True, "dark": False}, "nobody was there for long before the question")
+
+
+class OnX11(OnLinux):
+    """Cinnamon, MATE, Xfce and every other desktop whose windows an X server keeps."""
+
+    def setUp(self):
+        super().setUp()
+        self.computer = self.installed()
+        self.screen = FakeX(self.computer.runtime)
+        self.addCleanup(self.screen.close)
+        self.computer.desktop, self.computer.more = "XFCE", self.screen.env()
+        self.screen.windows = [[31, ("xterm", "XTerm"), "~"], [32, ("editor", "org.example.Editor"), "Letter"], [33, ("example.com__reader", "Chromium"), "Reader"]]
+
+    def test_a_website_and_the_browser_it_is_shown_by(self):
+        """As Chromium names them on X11: it leaves out the browser, and an underscore at the end."""
+        for (name, kind), url, fits in ((("web.example.com", "Chromium"), "https://web.example.com/", True), (("web.example.com", "Chromium"), "https://example.com/", False),
+                                        (("example.com__reader", "Brave-browser"), "https://example.com/reader/", True), (("example.com__reader", "Brave-browser"), "https://example.com/", False),
+                                        (("localhost", "Google-chrome"), "http://localhost:3000", True), (("chromium", "Chromium"), "https://example.com/", False),
+                                        (("google-chrome (/tmp/other)", "Google-chrome"), "https://example.com/", False)):
+            shown = desktop._kind(name, kind)
+            self.assertIs(apps.site_owns({"url": url, "match": None}, shown), fits, shown)
+            self.assertIs(apps.find(str(self.computer.path / ".local/share/applications/chromium.desktop")).owns(shown), name == "chromium", shown)
+        self.assertEqual(desktop._kind("main.py", "Notes"), "Notes", "a dot alone makes no website")
+
+    def find(self, **more):
+        with mock.patch.dict(os.environ, {**self.screen.env(), "DBUS_SESSION_BUS_ADDRESS": f"unix:path={self.computer.runtime}/none", **more}), mock.patch.object(desktop, "RUNTIME", self.computer.runtime):
+            return desktop.find()
+
+    def test_a_tap_shows_the_window_and_a_second_one_what_was_there_before(self):
+        self.assertEqual(self.computer.helper("open", "editor"), 0, self.computer.said)
+        self.computer.helper("open", "editor")
+        self.computer.helper("close", "reader")
+        self.assertEqual(self.screen.asked, ["_NET_ACTIVE_WINDOW 32", "_NET_ACTIVE_WINDOW 31", "_NET_CLOSE_WINDOW 33"])
+        self.assertNotIn("editor --new", self.computer.called())
+        self.computer.helper("open", "reader")
+        self.assertTrue(self.computer.ran("chromium --app=https://example.com/reader"), self.computer.said)
+
+    def test_a_small_window_is_not_what_was_there_before(self):
+        self.screen.windows.insert(0, self.screen.windows.pop(1))
+        self.screen.small.add(31)
+        self.computer.helper("open", "editor")
+        self.assertEqual(self.screen.asked, ["_NET_ACTIVE_WINDOW 33"])
+
+    def test_what_it_sees(self):
+        self.screen.windows += [[34, ("panel", "Panel"), "Panel"], [35, ("crx_abc", "Chromium"), "An app of the browser"], [36, ("editor", "org.example.Editor"), "Save as"]]
+        self.screen.types = {32: "_NET_WM_WINDOW_TYPE_NORMAL", 34: "_NET_WM_WINDOW_TYPE_DOCK", 36: "_NET_WM_WINDOW_TYPE_DIALOG"}
+        screen = self.find()
+        self.assertIsInstance(screen, desktop.X11)
+        self.assertEqual(screen.windows(), [
+            desktop.Window(31, "XTerm", "~", 0, True, 4321), desktop.Window(32, "org.example.Editor", "Letter", 1, False, 4321), desktop.Window(33, "Chromium-example.com__reader-Default", "Reader", 2, False, 4321),
+            desktop.Window(35, "crx_abc", "An app of the browser", 3, False, 4321), desktop.Window(36, "org.example.Editor", "Save as", 4, False, 4321)])
+        self.assertFalse(screen.is_dark())
+        self.screen.dark = True
+        self.assertTrue(screen.is_dark())
+
+    def test_a_window_xfce_has_in_one_of_its_lists_only(self):
+        self.screen.forgotten = {31}
+        self.assertEqual([(window.id, window.front) for window in self.find().windows()], [(31, True), (32, False), (33, False)])
+        self.screen.windows = self.screen.windows[:1]
+        self.assertEqual([window.id for window in self.find().windows()], [31])
+
+    def test_gnome_on_x11_needs_no_extension(self):
+        shell = FakeGnome(self.computer.runtime, extension=False)
+        self.addCleanup(shell.close)
+        self.computer.helper("open", "editor")
+        self.assertEqual((self.screen.asked, shell.overview), (["_NET_ACTIVE_WINDOW 32"], True), "on any other desktop nobody is asked for it")
+        self.computer.desktop = "ubuntu:GNOME"
+        self.computer.helper("open", "reader")
+        self.assertEqual((self.screen.asked, shell.overview), (["_NET_ACTIVE_WINDOW 32", "_NET_ACTIVE_WINDOW 33"], False), "the window is not left behind the overview")
+
+    def test_a_window_that_closes_in_that_moment(self):
+        real = self.screen.property
+        self.screen.property = lambda window, atom: "error" if window == 32 else real(window, atom)
+        self.assertEqual([window.id for window in self.find().windows()], [31, 33])
+
+    def test_the_dots_follow(self):
+        self.box.phones = [{"id": "p", "lastSeen": time.time() * 1000 + 60000}]
+        watcher = subprocess.Popen([str(self.computer.share / "bin/dekko-linux"), "watch"], env=self.computer.env(), stderr=subprocess.PIPE, text=True)
+        self.addCleanup(watcher.communicate)
+        self.addCleanup(watcher.terminate)
+        self.assertTrue(until(lambda: self.pushed("running") == ["editor", "reader"]), self.pushed("running"))
+        del self.screen.windows[2]
+        self.screen.changed("_NET_WORKAREA")
+        time.sleep(.5)
+        self.assertEqual(self.pushed("running"), ["editor", "reader"], "nothing is asked for what is none of ours")
+        self.screen.changed()
+        self.assertTrue(until(lambda: self.pushed("running") == ["editor"]), self.pushed("running"))
+
+    def test_i3_says_nothing_about_the_program_of_a_window(self):
+        tree = {"id": 1, "focus": [2], "nodes": [{"id": 2, "window": 32, "name": "Letter", "focused": True, "nodes": [], "window_properties": {"class": "org.example.Editor", "instance": "editor"}},
+                                                 {"id": 3, "window": 33, "name": "Reader", "nodes": [], "window_properties": {"class": "Chromium", "instance": "example.com__reader"}},
+                                                 {"id": 4, "window": None, "nodes": [], "name": "an empty place"}]}
+        i3 = desktop.Sway.__new__(desktop.Sway)
+        i3.display = None
+        with mock.patch.dict(os.environ, self.screen.env()), mock.patch.object(i3, "ask", return_value=tree, create=True):
+            self.assertEqual(i3.windows(), [desktop.Window(2, "org.example.Editor", "Letter", 0, True, 4321), desktop.Window(3, "Chromium-example.com__reader-Default", "Reader", 1, False, 4321)])
+            i3.display, os.environ["DISPLAY"] = None, ""
+            self.assertEqual([window.process for window in i3.windows()], [0, 0])
+
+    def test_only_where_x11_keeps_the_windows(self):
+        self.assertIsInstance(self.find(), desktop.X11)
+        self.assertIsNone(self.find(WAYLAND_DISPLAY="wayland-0", XDG_SESSION_TYPE="wayland"), "there the server knows of old programs only")
+        self.assertIsInstance(self.find(WAYLAND_DISPLAY="wayland-0"), desktop.X11, "left there by the session before")
+        self.screen.extensions = ("SYNC", "XWAYLAND")
+        self.assertIsNone(self.find())
+        self.screen.extensions, self.screen.manager = ("SYNC",), False
+        self.assertIsNone(self.find(), "at login the server is there before the desktop")
+        for display in ("", "far.example.com:0", "localhost:10.0", str(self.computer.runtime / "nobody")):
+            self.assertIsNone(self.find(DISPLAY=display), display)
+
+    def test_a_server_that_wants_a_cookie(self):
+        self.screen.cookie = b"0123456789abcdef"
+        self.assertIsNone(self.find())
+        self.screen.write_cookies(b"of a session before", self.screen.cookie)
+        self.assertIsInstance(self.find(), desktop.X11)
+
+    def test_says_who_is_there(self):
+        with mock.patch.dict(os.environ, {**self.screen.env(), "DBUS_SESSION_BUS_ADDRESS": f"unix:path={self.computer.runtime}/none", "XDG_CURRENT_DESKTOP": "XFCE"}), mock.patch.object(idle, "RUNTIME", self.computer.runtime):
+            asks = idle.watch({"away": 600, "dark": 1800})
+            self.addCleanup(asks.close)
+            self.assertEqual(asks.now, {"away": False, "dark": False})
+
+            def after(seconds, **now):
+                self.screen.touched(seconds)
+                return until(lambda: select.select([asks], [], [], .01)[0] and asks.read()) and asks.now == now
+            for _ in range(2):
+                self.assertTrue(after(601, away=True, dark=False), asks.now)
+                self.assertTrue(after(1801, away=True, dark=True), asks.now)
+                self.assertTrue(until(lambda: all(alarm[3] for alarm in self.screen.alarms.values())), "each is set anew")
+                self.screen.touched(0)
+                self.assertTrue(until(lambda: select.select([asks], [], [], .01)[0] and asks.read() and not any(asks.now.values())), asks.now)
+            self.screen.idle = 700_000
+            later = idle.watch({"away": 600, "dark": 1800})
+            self.addCleanup(later.close)
+            self.assertEqual(later.now, {"away": True, "dark": False}, "nobody was there for long before the question")
+            self.screen.links[-1].shutdown(socket.SHUT_RDWR)
+            with self.assertRaises(OSError):
+                later.read()
+            self.screen.extensions = ()
+            with self.assertRaises(OSError):
+                idle.watch({"away": 600})
+
+
+class ScreenSavers(unittest.TestCase):
+    """Cinnamon, MATE and Xfce do not tell logind that they are locked. Their screen savers say so on the message bus."""
+
+    class Bus(FakeBus):
+        saver, active = "org.cinnamon.ScreenSaver", False
+
+        def asks(self, link, name, message):
+            member, values = message.fields[bus.MEMBER], message.values
+            if member == "GetActive":
+                assert message.fields[bus.TO] == message.fields[bus.INTERFACE] == self.saver and message.fields[bus.PATH] == "/" + self.saver.replace(".", "/")
+                return self.answer(link, message, self.active)
+            self.answer(link, message, *{"Hello": [name], "NameHasOwner": [values[:1] == [self.saver]]}[member], by=bus.BUS)
+
+    def test_a_lock_logind_hears_nothing_of(self):
+        folder = tempfile.TemporaryDirectory(dir="/tmp")
+        self.addCleanup(folder.cleanup)
+        screen = self.Bus(Path(folder.name))
+        self.addCleanup(mock.patch.stopall)
+        mock.patch.dict(os.environ, {"DBUS_SESSION_BUS_ADDRESS": f"unix:path={folder.name}/bus"}).start()
+        asked = mock.patch.object(system, "output", return_value="no").start()
+        mock.patch.object(system, "is_running", return_value=False).start()
+        for saver in ("org.cinnamon.ScreenSaver", "org.mate.ScreenSaver", "org.xfce.ScreenSaver"):
+            screen.saver = saver
+            for screen.active in (False, True, False):
+                self.assertIs(system.is_locked(None), screen.active, saver)
+        self.assertEqual((asked.mock_calls, len(screen.links)), ([], 1), "asked every two seconds: no program is started for it, and one connection is enough")
+        screen.saver = "none"
+        self.assertIs(system.is_locked(None), False)
+        asked.return_value = "yes"
+        self.assertIs(system.is_locked(None), True, "logind, on any other desktop")
+        screen.close()
+        self.assertIs(system.is_locked(None), True, "a bus that has gone")
+        self.assertIs(system.is_locked(mock.Mock(is_locked=lambda: False)), False, "a window manager that knows comes first")
 
 
 class Taps(OnLinux):
@@ -683,6 +881,14 @@ class NobodyThere(unittest.TestCase):
         self.assertTrue(asks.read())
         self.assertEqual(asks.now, {"away": False, "dark": False})
 
+    def test_a_desktop_that_names_its_clock_before_its_seat(self):
+        """niri does."""
+        fake, asks = self.desktop(offers=("ext_idle_notifier_v1", "wl_compositor", "wl_seat"))
+        self.assertTrue(until(lambda: len(fake.waits) == 2 or select.select([asks], [], [], .01)[0] and asks.read()))
+        fake.tell(quiet=True, longest=600_000)
+        self.assertTrue(asks.read())
+        self.assertEqual(asks.now, {"away": True, "dark": False})
+
     def test_a_desktop_without_it_and_one_that_ends(self):
         fake, asks = self.desktop(offers=("wl_seat",))
         self.assertFalse(asks.read())
@@ -752,7 +958,7 @@ class StopwatchOnADesktop(unittest.TestCase):
     def test_a_desktop_that_does_not_tell_or_has_ended(self):
         self.logind = 120
         wayland = FakeWayland(self.runtime, offers=("wl_seat",))
-        self.assertTrue(until(lambda: stopwatch.untouched() == 120 and wayland.bound), "logind may know")
+        self.assertTrue(until(lambda: stopwatch.untouched() == 120 and wayland.last > 1), "logind may know")
         wayland.link.shutdown(socket.SHUT_RDWR)
         wayland.close()
         (self.runtime / "wayland-1").unlink()
@@ -813,6 +1019,7 @@ class Parts(unittest.TestCase):
         for kind, fits in (("chrome-example.com__reader-Default", True), ("brave-example.com__reader-Profile_1", True), ("chrome-example.com__reader_two-Default", False),
                            ("chrome-example.org__reader-Default", False), ("firefox", False)):
             self.assertIs(apps.site_owns(site, kind), fits, kind)
+        self.assertTrue(apps.site_owns({"url": "https://example.com/reader/", "match": None}, "chrome-example.com__reader_-Default"))
         self.assertTrue(apps.site_owns({"url": "https://example.com/", "match": "example.com/inbox"}, "chrome-example.com__inbox_7-Default"))
 
     def test_themes(self):

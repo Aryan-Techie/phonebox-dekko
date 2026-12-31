@@ -43,7 +43,7 @@ class Ears:
                 self.folders = None      # the look every two seconds has to do
         self.look()
         self.listen_to_sound()
-        return "" if self.desktop else "No window manager Dekko can talk to yet: Hyprland, Sway, i3, niri, KDE's, or GNOME's with its extension Window Calls"
+        return "" if self.desktop else "No window manager Dekko can talk to yet: Hyprland, Sway, i3, niri, KDE's, one on X11, or GNOME's with its extension Window Calls"
 
     def wait(self, seconds):
         for key, _ in self.selector.select(seconds):
@@ -86,7 +86,7 @@ class Ears:
             try:
                 self.idle = watch(self.watcher.waits)
             except OSError:
-                return      # not Wayland, or not there yet
+                return      # not there yet, or a desktop that does not say
             self.selector.register(self.idle, selectors.EVENT_READ, self.on_idle)
 
     def look_closely(self):

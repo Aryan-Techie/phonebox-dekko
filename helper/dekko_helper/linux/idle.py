@@ -1,12 +1,14 @@
 """Tells when nobody has touched the keyboard or mouse for a while. Wayland desktops say so themselves (ext-idle-notify:
 Hyprland, Sway, niri, KDE), and leave out the time in which a film or a call keeps the screen on. This speaks just enough
-of the protocol to ask: nothing has to be installed, and nothing runs in between. GNOME does the same over the message bus."""
+of the protocol to ask: nothing has to be installed, and nothing runs in between. GNOME does the same over the message bus, and
+an X server keeps a clock for it, which any program can set an alarm by."""
 import os
 import socket
 import struct
 
 from .bus import BUS, INTERFACE, MEMBER, Bus, Long
 from .programs import RUNTIME
+from .x11 import Display
 
 DISPLAY, REGISTRY, SEAT, NOTIFIER, FIRST = 1, 2, 3, 4, 5      # the numbers this connection gives its objects
 
@@ -65,9 +67,9 @@ class Idle:
             kind = body[8:8 + length - 1].decode()
             if kind in ("wl_seat", "ext_idle_notifier_v1") and kind not in self.found:
                 self.found[kind] = number
-                id = SEAT if kind == "wl_seat" else NOTIFIER
-                self._send(REGISTRY, 0, struct.pack("=I", number) + _text(kind) + struct.pack("=II", 1, id))
-                if len(self.found) == 2:
+                if len(self.found) == 2:      # not before: the numbers have to follow one another, and niri names its seat last
+                    for kind, id in (("wl_seat", SEAT), ("ext_idle_notifier_v1", NOTIFIER)):
+                        self._send(REGISTRY, 0, struct.pack("=I", self.found[kind]) + _text(kind) + struct.pack("=II", 1, id))
                     for id, name in self.names.items():
                         self._send(NOTIFIER, 1, struct.pack("=III", id, int(self.waits[name] * 1000), SEAT))
         elif sender in self.names and what in (0, 1):
@@ -118,11 +120,57 @@ class GnomeIdle:
                 self.now, self.back = dict.fromkeys(self.now, False), None
 
 
+class XIdle:
+    """The clock of an X server, IDLETIME: the milliseconds since somebody touched something. Each wait has two alarms, one for
+    when it goes above that time and one for when it falls below again."""
+    CREATE, CHANGE = 8, 9      # requests of the extension SYNC
+    ABOVE, BELOW = 0, 1
+
+    def __init__(self, waits):
+        self.now, self.display, self.alarms = dict.fromkeys(waits, False), Display(), {}
+        try:
+            clock = self.display.clock("IDLETIME")
+            if not clock:
+                raise OSError("this X server has no such clock")
+            for name, seconds in waits.items():
+                for way in (self.ABOVE, self.BELOW):
+                    id = self.display.numbers + 1 + len(self.alarms)
+                    self.alarms[id] = name, way == self.ABOVE
+                    self.display.tell(self.display.sync[0], self.CREATE, struct.pack("=IIIIiIIiII", id, 0x3F, clock, 0, 0, int(seconds * 1000), way, 0, 0, 1))
+            untouched = self.display.read(clock)
+            self.now = {name: untouched >= seconds * 1000 for name, seconds in waits.items()}      # nobody may have been there for long already
+        except OSError:
+            self.close()
+            raise
+
+    def fileno(self):
+        return self.display.link.fileno()
+
+    def close(self):
+        self.display.close()
+
+    def read(self):
+        data, before = self.display.link.recv(65536), dict(self.now)
+        if not data:
+            raise ConnectionError("the desktop closed the connection")
+        code, first = self.display.sync
+        for event in self.display.take(data):
+            alarm, = struct.unpack_from("=I", event, 4)
+            if event[0] & 127 == first + 1 and alarm in self.alarms:
+                name, quiet = self.alarms[alarm]
+                self.now[name] = quiet
+                self.display.tell(code, self.CHANGE, struct.pack("=III", alarm, 0x20, 1))      # some servers forget one that has gone off
+        return self.now != before
+
+
 def watch(waits):
-    """Whichever of the two this desktop has. OSError when it has none, or GNOME is still starting."""
+    """Whichever of them this desktop has. OSError when it has none, or it is still starting."""
     try:
         return GnomeIdle(waits)
     except OSError:
         if "GNOME" in os.environ.get("XDG_CURRENT_DESKTOP", "").split(":"):
             raise
+    try:
         return Idle(waits)
+    except OSError:
+        return XIdle(waits)

@@ -39,7 +39,7 @@ It needs systemd, Python 3.9 or later and `pactl`. For music it uses `playerctl`
 
 GNOME tells other programs nothing about your windows. An app cannot ask what else is open, and it cannot bring another one to the front. That is on purpose: a program you do not trust learns less about you.
 
-Window Calls opens that door. It is a small extension, by somebody else, that many programs use. **With it every program you run can read the titles of your windows, move them and close them.** On X11 that has always been so.
+Window Calls opens that door. It is a small extension, by somebody else, that many programs use. **With it every program you run can read the titles of your windows, move them and close them.** On X11 that has always been so, and there Dekko needs no extension.
 
 If you would rather keep the door shut, leave it out. Then this is left:
 

@@ -5,10 +5,11 @@ import time
 from pathlib import Path
 
 from ..common import STATE
-from .bus import Bus
+from .bus import BUS, Bus
 from .programs import first, launch, output
 
 DESKTOPS_WITH_A_LOCK = {"GNOME", "KDE", "XFCE", "X-Cinnamon", "Cinnamon", "MATE", "Budgie", "COSMIC", "Pantheon", "Unity", "LXQt"}
+SAVERS = ("org.cinnamon.ScreenSaver", "org.mate.ScreenSaver", "org.xfce.ScreenSaver")
 LOCKERS = ("hyprlock", "swaylock", "gtklock", "waylock", "i3lock")
 RECORDING = STATE / "recording"      # the recorder's process id and the file it writes
 
@@ -23,7 +24,7 @@ def _session():
     return (output(["loginctl", "show-user", str(os.getuid()), "-p", "Display", "--value"]) or "").strip()
 
 
-_known = {"session": ""}      # for is_locked: it stays the same as long as somebody is signed in
+_known = {"session": "", "bus": None}      # for is_locked: they stay the same as long as somebody is signed in
 
 
 def lock():
@@ -33,9 +34,25 @@ def lock():
     launch(words or ["loginctl", "lock-session", *filter(None, [_session()])], "lock")
 
 
+def _saver():
+    """What the screen saver of Cinnamon, MATE or Xfce says: logind hears nothing of their locks. None where none of them runs."""
+    try:
+        bus = _known["bus"] = _known["bus"] or Bus()
+        for name in SAVERS:
+            if bus.call(BUS, "/org/freedesktop/DBus", BUS, "NameHasOwner", name)[0]:      # asking it itself would start one
+                return bool(bus.call(name, "/" + name.replace(".", "/"), name, "GetActive")[0])
+    except OSError:
+        if _known["bus"]:
+            _known["bus"].close()
+        _known["bus"] = None
+    return None
+
+
 def is_locked(desktop):
-    """Asked every two seconds, so the window manager comes first: it answers without starting a program."""
+    """Asked every two seconds, so those come first that answer without a program being started."""
     known = desktop.is_locked() if desktop else None
+    if known is None:
+        known = _saver()
     if known is not None:
         return known
     _known["session"] = _known["session"] or _session()
@@ -141,7 +158,7 @@ def toggle_quiet():
 
 def screenshot(folder):
     grim = ["sh", "-c", 'file="$0/$(date +Screenshot-%Y-%m-%d-%H%M%S.png)"; area=$(slurp) && grim -g "$area" "$file" && { command -v wl-copy && wl-copy < "$file"; }', str(screenshots(folder))]
-    words = first(["omarchy-capture-screenshot"], ["hyprshot", "-m", "region", "-o", str(screenshots(folder))], ["spectacle", "-r"], ["gnome-screenshot", "-a"], ["xfce4-screenshooter", "-r"],
+    words = first(["omarchy-capture-screenshot"], ["hyprshot", "-m", "region", "-o", str(screenshots(folder))], ["spectacle", "-r"], ["gnome-screenshot", "-a"], ["mate-screenshot", "-a"], ["xfce4-screenshooter", "-r"],
                   ["flameshot", "gui"], ["slurp"], ["maim", "-s", str(screenshots(folder) / time.strftime("Screenshot-%Y-%m-%d-%H%M%S.png"))])
     if words == ["slurp"]:
         words = grim if first(["grim"]) else None
