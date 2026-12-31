@@ -5,6 +5,7 @@ import time
 from pathlib import Path
 
 from ..common import STATE
+from .bus import Bus
 from .programs import first, launch, output
 
 DESKTOPS_WITH_A_LOCK = {"GNOME", "KDE", "XFCE", "X-Cinnamon", "Cinnamon", "MATE", "Budgie", "COSMIC", "Pantheon", "Unity", "LXQt"}
@@ -63,32 +64,64 @@ def sleep():
     launch(["systemctl", "suspend"], "sleep")
 
 
-# ---- do not disturb: how to ask, what the answer is when it is on, and how to switch
+# ---- do not disturb
+
+NOTIFICATIONS = "org.freedesktop.Notifications"
+PLASMA_ASK = (NOTIFICATIONS, "/org/freedesktop/Notifications", "org.freedesktop.DBus.Properties", "Get", NOTIFICATIONS, "Inhibited")
+PLASMA_SWITCH = ("org.kde.kglobalaccel", "/component/plasmashell", "org.kde.kglobalaccel.Component", "invokeShortcut", "toggle do not disturb")
+SETTINGS = (      # of which desktops, the setting, and its value while notifications are silent
+    (("GNOME", "Budgie", "Unity"), ("org.gnome.desktop.notifications", "show-banners"), "false"),
+    (("X-Cinnamon", "Cinnamon"), ("org.cinnamon.desktop.notifications", "display-notifications"), "false"),
+    (("MATE",), ("org.mate.NotificationDaemon", "do-not-disturb"), "true"),
+)
+OTHER = {"true": "false", "false": "true"}
+
+
+def _plasma(call):
+    """KDE has no program for this. What the desktop itself answers, or None."""
+    try:
+        bus = Bus()
+        try:
+            return bus.call(*call)
+        finally:
+            bus.close()
+    except OSError:
+        return None
+
 
 def _quiet_ways():
+    """How to ask, what the answer is when it is on, and how to switch."""
     ways = [
         (["omarchy-shell", "notifications", "isDnd"], lambda text: {"on": True, "off": False}.get(text), ["omarchy-shell", "notifications", "toggleDnd"]),
         (["swaync-client", "--get-dnd", "--skip-wait"], lambda text: text == "true", ["swaync-client", "--toggle-dnd", "--skip-wait"]),
         (["dunstctl", "is-paused"], lambda text: text == "true", ["dunstctl", "set-paused", "toggle"]),
         (["makoctl", "mode"], lambda text: "do-not-disturb" in text.split(), ["makoctl", "mode", "-t", "do-not-disturb"]),
     ]
-    if _is("GNOME", "Budgie", "Unity"):
-        banners = ["org.gnome.desktop.notifications", "show-banners"]
-        ways.append((["gsettings", "get", *banners], lambda text: text == "false", lambda on: ["gsettings", "set", *banners, "true" if on else "false"]))
+    for desktops, setting, silent in SETTINGS:
+        if _is(*desktops):
+            ways.append((["gsettings", "get", *setting], lambda text: text == silent, lambda on: ["gsettings", "set", *setting, OTHER[silent] if on else silent]))
+            break
+    if _is("XFCE"):      # asked for this one alone it fails until somebody has switched it once
+        ask = ["xfconf-query", "-c", "xfce4-notifyd"]
+        ways.append(([*ask, "-lv"], lambda text: ["/do-not-disturb", "true"] in map(str.split, text.splitlines()),
+                     lambda on: [*ask, "-p", "/do-not-disturb", "-n", "-t", "bool", "-s", "false" if on else "true"]))
     return [way for way in ways if first(way[0])]
 
 
 def has_quiet():
-    return bool(_quiet_ways())
+    return _is("KDE") or bool(_quiet_ways())
 
 
 def _quiet():
-    """(whether notifications are silent, the command that changes it), or None when nothing answers."""
+    """(whether notifications are silent, what changes it), or None when nothing answers."""
+    if _is("KDE"):
+        said = _plasma(PLASMA_ASK)
+        return said and (said[0], lambda: _plasma(PLASMA_SWITCH))
     for ask, is_on, switch in _quiet_ways():
         text = output(ask, 2)
         on = is_on(text.strip()) if text is not None else None
         if on is not None:
-            return on, switch(on) if callable(switch) else switch
+            return on, lambda: output(switch(on) if callable(switch) else switch)
     return None
 
 
@@ -100,7 +133,7 @@ def quiet():
 def toggle_quiet():
     now = _quiet()
     if now:
-        output(now[1])
+        now[1]()
     return quiet()
 
 

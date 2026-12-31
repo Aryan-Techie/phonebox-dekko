@@ -148,7 +148,7 @@ Dekko runs as a systemd user service and uses what your desktop has. `./dekko in
 | Sound outputs, volume | `pactl` (`libpulse` on Arch, `pulseaudio-utils` elsewhere) |
 | Music | `playerctl` |
 | Sharp icons and covers | ImageMagick |
-| Do Not Disturb | Omarchy, SwayNC, dunst, mako or GNOME |
+| Do Not Disturb | Omarchy, GNOME, KDE Plasma, Cinnamon, MATE and Xfce by themselves; else SwayNC, dunst or mako |
 | Lock | Omarchy, GNOME, KDE and others by themselves; else hyprlock, swaylock, gtklock, waylock or i3lock |
 | Screenshot | Omarchy, hyprshot, Spectacle, GNOME, Xfce, Flameshot, `grim` with `slurp`, or maim |
 | Record | `gpu-screen-recorder` or `wf-recorder` |

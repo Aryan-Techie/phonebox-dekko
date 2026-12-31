@@ -14,6 +14,7 @@ next: stream-deck-linux omarchy now-playing
 - **Your apps look like your apps.** The icons come from your icon theme.
 - **Your music** with its lyrics, the volume, your tasks and your next meeting, and a light that says which app uses the microphone.
 - **It rests when you do.** When Plasma says nobody is there, the phone becomes a clock.
+- **Do Not Disturb with a tap.** The button switches Plasma’s own. While it is on, no notification goes to the phone either.
 
 ![Firefox, Dolphin, Kate, Konsole and other apps on the phone, with a dot under those that run](kde.webp "KDE’s own apps, with the icons Dekko takes from its theme")
 

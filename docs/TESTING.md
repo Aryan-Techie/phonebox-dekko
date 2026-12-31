@@ -47,6 +47,10 @@ Yours is missing? [Say how it went](https://github.com/Aryan-Techie/phonebox-dek
 
 ## Tried by hand
 
+Version 1.32.0, Do Not Disturb on more Linux desktops. In containers on the Linux laptop, each with the real program that shows the notifications: Plasma 6.3.6 and 5.27.5, Cinnamon 6.4, MATE 1.26 and Xfce (its notifications 0.9.7). On Cinnamon, MATE and Xfce a message came up on the screen, after a tap none did, and after the next tap they came again. Plasma said itself, after every tap, whether it is silent; its popups were not looked at. There an installed Dekko ran with its watcher and a stand-in for PhoneBox. While Plasma was silent, no message went to the phone, whichever side had switched it. Nobody has used it at a desk yet.
+
+PhoneBox 0.13.11, with Dekko 1.31.0, on the evening it came out. In its own Android app on a virtual phone every page came up, and Standby and Controls made room for the music; in a browser the stopwatch ran, with names typed on the computer, and its themes *Liquid Glass* and *Tiles* were looked at; on Windows 11 in a virtual machine the update of PhoneBox under a running Dekko, and the switches for Claude Code and Codex. The stand-in's answers to thirteen questions were laid beside its own.
+
 Version 1.31.0, the language of the computer. A new installation was asked for its language and clock on a Mac with macOS 27, on Windows 11 in a virtual machine, also with its clock set to 24 hours for a moment, and on Linux with the system's data for American, Indian and British English, German, Portuguese and Chinese, and with an American computer that writes the time as Germans do. The settings page itself is English. On a Mac or a Windows that is set to Portuguese or Chinese nobody has tried it yet.
 
 Version 1.31.0, `install.sh` as a newcomer. In fresh containers of Ubuntu 24.04, Debian 12, Fedora 41, openSUSE Tumbleweed and Arch: the installer named what was missing, exactly the line it gave was run, and the installer again. Then Dekko was there. The first four have no systemd in a container, so there was a stand-in for `systemctl`.

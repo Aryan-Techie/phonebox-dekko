@@ -12,6 +12,7 @@ class FakeKWin(FakeBus):
         self.runs, self.asked, self.scripts, self.waiting = runs, [], {}, []
         self.windows = []      # [id, class, title], the newest first
         self.small = set()
+        self.silent = False      # whether Plasma keeps notifications to itself. None: it does not run yet
         super().__init__(runtime)
 
     def asks(self, link, name, message):
@@ -22,6 +23,11 @@ class FakeKWin(FakeBus):
             return self.refuse(link, message, "Could not get owner of name")
         if member == "GetNameOwner":
             return self.answer(link, message, self.OWNER, by=BUS)
+        if self.silent is not None and (member, *values) == ("Get", "org.freedesktop.Notifications", "Inhibited"):
+            return self.answer(link, message, self.silent)
+        if self.silent is not None and (member, *values) == ("invokeShortcut", "toggle do not disturb"):
+            self.silent = not self.silent
+            return self.answer(link, message)
         if message.fields[INTERFACE] != "org.kde.kwin.Scripting":
             return self.refuse(link, message, "The name is not activatable")
         if member == "loadScript":

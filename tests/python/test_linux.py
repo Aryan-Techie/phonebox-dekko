@@ -33,7 +33,7 @@ from gnome import FakeGnome  # noqa: E402
 from kwin import FakeKWin  # noqa: E402
 from messagebus import FakeBus  # noqa: E402
 
-TOOLS = ("pactl", "makoctl", "loginctl", "systemd-run", "xdg-open", "editor", "chromium", "xdg-settings", "gsettings", "xdg-terminal-exec", "foot", "hyprlock", "playerctl")
+TOOLS = ("pactl", "makoctl", "loginctl", "systemd-run", "xdg-open", "editor", "chromium", "xdg-settings", "gsettings", "xfconf-query", "xdg-terminal-exec", "foot", "hyprlock", "playerctl")
 SINKS = [
     {"name": "alsa_output.internal", "description": "Built-in Audio Analog Stereo", "active_port": "speaker", "properties": {"device.form_factor": "internal"},
      "ports": [{"name": "speaker", "type": "Speaker", "availability": "availability unknown"}, {"name": "headphones", "type": "Headphones", "availability": "not available"}]},
@@ -78,6 +78,7 @@ GTK_NOTIFY = base64.b64decode(
 
 class Linux(Home):
     """A home folder on a computer with a desktop: a few apps, and stand-ins for its programs."""
+    desktop = "Hyprland"
 
     def __init__(self, box, chosen=None, **more):
         super().__init__(box, chosen, computer="Linux", **more)
@@ -99,7 +100,7 @@ class Linux(Home):
         self.state.write_text(json.dumps({**now, **values}))
 
     def env(self, **more):
-        env = super().env(DEKKO_TEST_STATE=str(self.state), XDG_RUNTIME_DIR=str(self.runtime), DBUS_SESSION_BUS_ADDRESS=f"unix:path={self.runtime}/bus", XDG_DATA_DIRS=str(self.path / "none"), XDG_CURRENT_DESKTOP="Hyprland", **more)
+        env = super().env(DEKKO_TEST_STATE=str(self.state), XDG_RUNTIME_DIR=str(self.runtime), DBUS_SESSION_BUS_ADDRESS=f"unix:path={self.runtime}/bus", XDG_DATA_DIRS=str(self.path / "none"), XDG_CURRENT_DESKTOP=self.desktop, **more)
         return {**env, "PATH": f"{ROOT}/tests/fakes/bin:{self.bin}"}      # nothing else: on a real desktop its own tools would lock the screen
 
     def helper(self, *words):
@@ -202,8 +203,8 @@ class Install(OnLinux):
     def test_the_language_and_the_clock_of_this_computer(self):
         with tempfile.TemporaryDirectory() as folder:
             program = Path(folder) / "locale"
-            def told(clock, complains="", **said):
-                program.write_text(f'#!/bin/sh\n[ "$1" = t_fmt ] && echo "{clock}"\n{complains}\n')
+            def told(clock, complains="", **said):      # no shell script: bash itself complains about a language that is not installed
+                program.write_text(f"#!{sys.executable}\nimport sys\nsys.argv[1:] == ['t_fmt'] and print({clock!r})\nsys.stderr.write({complains!r})\n")
                 program.chmod(0o755)
                 with mock.patch.dict(os.environ, {"PATH": f"{folder}:/usr/bin:/bin", **said}, clear=True):
                     return linux.ways()
@@ -215,7 +216,7 @@ class Install(OnLinux):
             self.assertEqual(told("%T", LANG="ca_ES.UTF-8@valencia"), ("ca-ES", True))
             for plain in ({}, {"LANG": "C.UTF-8"}, {"LANG": "POSIX"}):      # a computer nobody has told anything
                 self.assertEqual(told("%H:%M:%S", **plain), (None, None))
-            self.assertEqual(told("%T", "echo Cannot set LC_ALL >&2", LANG="en_US.UTF-8"), ("en-US", None), "that language is not installed")
+            self.assertEqual(told("%T", "Cannot set LC_ALL", LANG="en_US.UTF-8"), ("en-US", None), "that language is not installed")
             program.unlink()
             with mock.patch.dict(os.environ, {"PATH": folder, "LANG": "pt_BR.UTF-8"}, clear=True):
                 self.assertEqual(linux.ways(), ("pt-BR", None))
@@ -253,6 +254,19 @@ class OnKDE(OnLinux):
         self.screen.small.add("{1}")
         self.computer.helper("open", "editor")
         self.assertEqual(self.screen.asked, ["show {3}"])
+
+    def test_do_not_disturb_is_plasmas_own(self):
+        self.computer.desktop = "KDE"
+        self.computer.called()
+        for on in (True, False):
+            self.assertEqual(self.computer.helper("dnd"), 0, self.computer.said)
+            self.assertEqual((self.screen.silent, self.pushed("dnd")), (on, {"on": on}))
+        self.assertFalse([line for line in self.computer.called() if line.startswith("makoctl")], "another program for notifications may be installed, but Plasma shows them")
+
+    def test_the_shell_is_not_there_yet(self):
+        self.computer.desktop, self.screen.silent = "KDE", None
+        self.assertEqual(self.computer.helper("dnd"), 0, self.computer.said)
+        self.assertIsNone(self.pushed("dnd"), "nothing is said about what nobody knows")
 
     def test_the_dots_follow(self):
         self.box.phones = [{"id": "p", "lastSeen": time.time() * 1000 + 60000}]
@@ -512,6 +526,22 @@ class Taps(OnLinux):
         self.assertLess(abs(self.pushed("here") - time.time() * 1000), 20_000)
         self.computer.helper("seek", "61000")
         self.assertIn(("POST", "/api/media/seek?ms=61000"), self.box.asked)
+
+    def test_do_not_disturb_of_other_desktops(self):
+        for desktop, setting, silent in (("ubuntu:GNOME", "org.gnome.desktop.notifications show-banners", "false"), ("X-Cinnamon", "org.cinnamon.desktop.notifications display-notifications", "false"),
+                                         ("MATE", "org.mate.NotificationDaemon do-not-disturb", "true")):
+            loud = {"true": "false", "false": "true"}[silent]
+            with self.subTest(desktop):
+                self.computer.desktop = desktop
+                self.computer.write_state(mako=False, settings={setting: loud})
+                for on, now in ((True, silent), (False, loud)):
+                    self.assertEqual(self.computer.helper("dnd"), 0, self.computer.said)
+                    self.assertEqual((json.loads(self.computer.state.read_text())["settings"][setting], self.pushed("dnd")), (now, {"on": on}))
+        self.computer.desktop = "XFCE"
+        self.computer.write_state(settings={})      # until somebody switches it for the first time Xfce does not know the word
+        for on in (True, False, True):
+            self.assertEqual(self.computer.helper("dnd"), 0, self.computer.said)
+            self.assertEqual((json.loads(self.computer.state.read_text())["settings"], self.pushed("dnd")), ({"/do-not-disturb": "true" if on else "false"}, {"on": on}))
 
     def test_refuses_what_it_does_not_know(self):
         self.computer.called()

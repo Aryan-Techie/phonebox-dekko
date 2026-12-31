@@ -31,6 +31,27 @@ answers = {
     "loginctl show-session": "yes" if state["locked"] else "no",
 }
 line = " ".join([name, *words])
+settings = state.get("settings", {})
+if name == "makoctl" and not state.get("mako", True):
+    sys.exit("another program shows the notifications")
+if name == "gsettings":
+    setting = " ".join(words[1:3])
+    if setting not in settings:
+        sys.exit("No such key")
+    if words[0] == "get":
+        print(settings[setting])
+    else:
+        settings[setting] = words[3]
+        place.write_text(json.dumps(state))
+    sys.exit()
+if name == "xfconf-query":
+    if words == ["-c", "xfce4-notifyd", "-lv"]:
+        print("/log-max-size-enabled  true", *(f"{setting}  {value}" for setting, value in settings.items()), sep="\n")
+    elif words[:-1] == ["-c", "xfce4-notifyd", "-p", "/do-not-disturb", "-n", "-t", "bool", "-s"]:
+        place.write_text(json.dumps({**state, "settings": {**settings, words[3]: words[-1]}}))
+    else:
+        sys.exit(f"Property \"{words[3]}\" does not exist on channel \"{words[1]}\".")
+    sys.exit()
 if line == "makoctl mode -t do-not-disturb":
     state["quiet"] = not state["quiet"]
     place.write_text(json.dumps(state))
