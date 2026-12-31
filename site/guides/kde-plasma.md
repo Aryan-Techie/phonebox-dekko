@@ -56,6 +56,6 @@ KDE’s window manager answers no questions about windows, but it runs small scr
 
 ## What was tried
 
-The real window manager of Plasma 6.3 and of 5.27, with real apps, on a computer without a phone. A whole Plasma desktop with a phone beside it is still missing on [the list of what was tested](https://github.com/Aryan-Techie/phonebox-dekko/blob/main/docs/TESTING.md). There is no button for Do Not Disturb on KDE yet.
+The real window manager of Plasma 6.3 and of 5.27, with real apps, on a computer without a phone. A whole Plasma desktop with a phone beside it is still missing on [the list of what was tested](https://github.com/Aryan-Techie/phonebox-dekko/blob/main/docs/TESTING.md). The switch for Do Not Disturb, and your wallpaper, were tried with the real Plasma shell.
 
 If you put one there, [say how it went](https://github.com/Aryan-Techie/phonebox-dekko/issues).

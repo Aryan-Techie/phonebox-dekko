@@ -64,7 +64,7 @@ The first four give you a grid that you fill yourself, and that is right if you 
 | Sway | Yes | Yes |
 | [KDE Plasma](/guides/kde-plasma/) 5.27 and 6 | Yes | Yes |
 | niri | Yes | Yes |
-| Cinnamon (Linux Mint), MATE, Xfce, i3 and others on X11 | Yes | Yes |
+| Cinnamon ([Linux Mint](/guides/linux-mint/)), MATE, Xfce, i3 and others on X11 | Yes | Yes |
 | [GNOME](/guides/gnome/) from 45 on | Yes | Yes, with a small extension |
 | Others on Wayland | Yes | No, they let no other program do it |
 
