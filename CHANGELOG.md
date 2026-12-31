@@ -5,6 +5,7 @@
 - **Allow or deny Claude Code and Codex on the phone.** They ask whether they may run something, and the command comes up on your old phone, over every page, with *Deny* and *Allow*. PhoneBox could do that all along, deep in its settings. Now there are two switches for it in `dekko settings`, under *AI agents*. It needs PhoneBox's Android app; with only an iPhone or iPad no question comes
 - **A phone on the cable that nothing happens with.** PhoneBox uses a new phone only after somebody at the computer has said that it is theirs, and the phone itself says only *PC not connected*. `dekko settings` now sees a phone that waits, says what for, and has the button: *Yes, it is mine*
 - **Setting it up late in the evening:** from 00:30 to 07:30 PhoneBox shows a dim clock over every page. The three steps say so now, and that a tap brings Dekko back
+- **PhoneBox's picture behind the pages:** the settings page always said that it has none, and the preview stayed black. On the phone it was there
 - **What a switch had to say was gone after a moment** on the settings page, if the preview was not ready yet
 
 ## 1.29.0 (2026-12-31)

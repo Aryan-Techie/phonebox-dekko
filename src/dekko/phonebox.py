@@ -83,7 +83,7 @@ class PhoneBox:
     def behind(self):
         """What PhoneBox has behind its pages: {"theme": its theme, "pictures": {id of a page, or "" for all of them: {"path", "dim" in per cent, "place",
         and "title" of the page}}}. `picture` gets one of them."""
-        about, pictures, photos = self._json("config"), {}, None
+        about, pictures, photos = self._json("config")["config"], {}, None
         display = about.get("display") or {}
         number = lambda of, key, usual: of[key] if isinstance(of.get(key), (int, float)) else usual
         spot = lambda of: f"{number(of, 'cropX', 50)}% {number(of, 'cropY', 50)}%"

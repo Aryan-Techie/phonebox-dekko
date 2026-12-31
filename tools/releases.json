@@ -2,6 +2,7 @@
   "1.30.0": [
     { "after": "Allow or deny Claude Code and Codex on the phone", "picture": "allow.webp", "alt": "On the phone stands what Claude Code wants to run in the project recipe-site: npm run build and npm run deploy. Below it are the buttons Deny and Allow" },
     { "after": "A phone on the cable that nothing happens with", "picture": "phone-waits.webp", "alt": "On the settings page: “moto g” is on the cable. PhoneBox leaves it alone until you say that it is yours. You are asked once. Below it is a blue button: Yes, it is mine" },
+    { "after": "PhoneBox's picture behind the pages", "bug": true },
     { "after": "What a switch had to say was gone after a moment", "bug": true }
   ],
   "1.29.0": [

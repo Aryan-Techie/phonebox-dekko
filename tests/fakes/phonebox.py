@@ -101,7 +101,7 @@ class FakePhoneBox(FakeServer):
         if (method, path) == ("GET", "/api/config"):      # what a phone gets, as far as anybody here asks for it
             rev = lambda id: str(len(self.papers[id] or b"")) if id in self.papers else None
             pages = [{**page, "pictureRev": rev(page["id"]) if (page.get("photoBg") or {}).get("source") == "image" else None} for page in self.settings.get("pages") or []]
-            return 200, {"display": self.settings.get("display") or {}, "wallpaperRev": rev(""), "pages": pages}, {}
+            return 200, {"version": str(self.revision), "config": {"display": self.settings.get("display") or {}, "wallpaperRev": rev(""), "pages": pages}}, {}
         if (method, path) == ("GET", "/api/wallpaper"):
             page = query.get("page", [""])[0]
             return (200, self.papers[page], {"Content-Type": "image/png"}) if self.papers.get(page) else (503 if page in self.papers else 404, b"", {})
