@@ -104,6 +104,21 @@ class Dashboard(unittest.TestCase):
         self.assertEqual(status, 400)
         self.assertIn("does not answer", answer["error"])
 
+    def test_a_phone_on_the_cable_is_trusted_only_by_a_click(self):
+        self.start(CONFIG)
+        self.assertEqual(self.ask("here")[1]["cable"], {"allow": False, "trust": [], "app": False})
+        self.box.cable = {"unauthorized": ["R58"], "untrusted": [{"serial": "ZY 22/x", "name": None, "model": "moto g"}, {"serial": "R58", "name": "Kitchen", "model": "SM-A40"}], "appMissing": ["R58"]}
+        waits = {"allow": True, "trust": [{"serial": "ZY 22/x", "name": "moto g"}, {"serial": "R58", "name": "Kitchen"}], "app": True}
+        self.assertEqual((self.ask("here")[1]["cable"], self.ask("state")[1]["cable"]), (waits, waits))
+        self.assertNotIn("trustedUsbSerials", self.box.settings)
+        self.assertEqual(self.ask("trust", {"serial": "ZY 22/x"})[0], 200)
+        self.assertEqual((self.box.settings["trustedUsbSerials"], self.ask("here")[1]["cable"]["trust"]), (["ZY 22/x"], [{"serial": "R58", "name": "Kitchen"}]))
+        status, answer = self.ask("trust", {"serial": "ZY 22/x"})      # pulled out in the meantime
+        self.assertEqual((status, answer["error"]), (400, "This phone is not on the cable any more. Plug it in again."))
+        self.box.server.shutdown()
+        self.box.server.server_close()
+        self.assertIsNone(self.ask("here")[1]["cable"])
+
     def test_what_an_agent_asks_comes_to_the_phone_after_a_click(self):
         home = self.start(CONFIG)
         home.dekko("install")

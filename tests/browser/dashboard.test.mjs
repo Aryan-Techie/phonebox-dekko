@@ -420,6 +420,52 @@ test('three steps lead a newcomer to a phone with Dekko on it, and tick themselv
   await page.close();
 });
 
+test('a phone on the cable that is not in use yet: the page says what it waits for', async () => {
+  const page = await browser.newPage({ viewport: { width: 1300, height: 1000 } }), trusted = [], broken = [];
+  page.on('pageerror', (error) => broken.push(String(error)));
+  let cable = { allow: true, trust: [], app: false }, connected = { phone: 0, browser: 0 };
+  await page.clock.install();
+  await page.route('**/api/state', async (route) => route.fulfill({ json: { ...await (await route.fetch()).json(), installed: false, connected, cable } }));
+  await page.route('**/api/here', (route) => route.fulfill({ json: { connected, cable } }));
+  await page.route('**/api/trust', (route) => { trusted.push(route.request().postDataJSON()); cable = { allow: false, trust: [], app: true }; return route.fulfill({ json: {} }); });
+  await page.goto(link);
+  const step = page.locator('#first li').nth(2), below = page.locator('#connected');
+  await step.getByText('tap Allow').waitFor();
+  assert.match(await below.innerText(), /tap Allow/, 'and so it stands beside the preview, for who has had Dekko for long');
+  cable = { allow: false, trust: [{ serial: 'ZY22', name: 'moto g' }], app: false };
+  await page.clock.runFor(4e3);
+  await step.getByText('“moto g” is on the cable').waitFor();
+  await step.getByRole('button', { name: 'Yes, it is mine' }).click();
+  await step.getByText('PhoneBox’s app is not on the phone yet').waitFor();
+  assert.deepEqual(trusted, [{ serial: 'ZY22' }]);
+  cable = { allow: false, trust: [], app: false };
+  connected = { phone: 1, browser: 0 };
+  await page.clock.runFor(4e3);
+  await below.getByText('Connected now: 1 phone.').waitFor();
+  assert.match(await step.getAttribute('class'), /done/);
+  assert.doesNotMatch(await step.innerText(), /cable is|not on the phone yet/);
+  assert.deepEqual(broken, []);
+  await page.close();
+});
+
+test('what a switch says stays, also when the preview comes a moment later', async () => {
+  const page = await browser.newPage({ viewport: { width: 1300, height: 1000 } }), on = { claude: false, codex: false };
+  let go;
+  const held = new Promise((done) => { go = done; });
+  await page.route('**/api/state', async (route) => route.fulfill({ json: { ...await (await route.fetch()).json(), installed: true, connected: { phone: 1, browser: 0 } } }));
+  await page.route('**/api/preview', async (route) => { await held; await route.continue(); });
+  await page.route('**/api/answers', (route) => { const asked = route.request().postDataJSON(); if (asked.agent) on[asked.agent] = asked.on; return route.fulfill({ json: on }); });
+  await page.goto(link);
+  await page.getByLabel('Allow or deny Codex on the phone').click();
+  await page.locator('#status', { hasText: '/hooks' }).waitFor();
+  const shown = page.waitForResponse('**/api/preview');
+  go();
+  await shown;
+  await page.frameLocator('#preview').locator('iframe').first().waitFor({ state: 'attached' });
+  assert.match(await page.locator('#status').innerText(), /hooks/);
+  await page.close();
+});
+
 test('a PhoneBox newer than Dekko knows can be tried with one click', async () => {
   const page = await browser.newPage({ viewport: { width: 1300, height: 1000 } }), asked = [];
   let installed = false;

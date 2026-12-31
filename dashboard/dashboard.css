@@ -80,6 +80,7 @@ svg { display: block; fill: none; stroke: currentColor; stroke-width: 1.7; strok
 .theme u:first-of-type { margin-left: auto; }
 .theme[aria-pressed="true"] { background: #0a84ff38; color: var(--text); }
 
+#connected .help { display: block; margin: 10px 0 4px; }
 .switch { display: flex; justify-content: space-between; align-items: center; gap: 20px; padding: 10px 0; }
 .switch + .switch, .switch + .field, .field + .switch { border-top: 1px solid #2a2a2d; }
 .switch b { display: block; font-weight: 500; }

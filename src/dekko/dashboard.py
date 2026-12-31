@@ -51,7 +51,7 @@ class Dashboard:
         return {"version": __version__, "config": raw, "defaults": config.DEFAULTS, "stamp": stamp(), "file": installer.tilde(config.CONFIG_FILE), "apps": apps,
                 "glyphs": icons.TILE_GLYPHS, "most": {"grid": config.GRID_MAX, "dock": config.DOCK_MAX, "more": config.MORE_MAX},
                 "computer": computer.NAME, "linux": computer.NAME != "Mac", "mayAsk": computer.MAY_ASK, "iconFiles": sorted(icons.FILE_TYPES), "themes": looks(), "wallpapers": computer.WALLPAPERS,
-                "installed": installer.STATE_FILE.exists(), "token": installer.TOKEN_FILE.exists(), "connected": connected, "behind": self._has_behind() if connected else None,
+                "installed": installer.STATE_FILE.exists(), "token": installer.TOKEN_FILE.exists(), "connected": connected, "cable": self._cable() if connected else None, "behind": self._has_behind() if connected else None,
                 "vaults": [installer.tilde(Path(vault)) for vault in notes.vaults()]}
 
     def preview(self, asked):
@@ -173,7 +173,13 @@ class Dashboard:
 
     def here(self, _):
         connected = self._connected()
-        return {"connected": connected, "behind": self._has_behind() if connected else None}
+        return {"connected": connected, "cable": self._cable() if connected else None, "behind": self._has_behind() if connected else None}
+
+    def trust(self, asked):
+        """The click was the yes: this phone on the cable is the user's."""
+        with self.busy:
+            self._box().trust(str(asked["serial"]))
+        return {}
 
     @staticmethod
     def _box():
@@ -185,6 +191,12 @@ class Dashboard:
     def _connected(self):
         try:
             return self._box().connected()
+        except phonebox.PhoneBoxError:
+            return None
+
+    def _cable(self):
+        try:
+            return self._box().cable()
         except phonebox.PhoneBoxError:
             return None
 
@@ -221,7 +233,7 @@ class Dashboard:
         self.papers = kept
         return {"theme": found["theme"], "pictures": shown}
 
-    ASKS = {"pair": pair, "paired": paired, "cancel": cancel, "answers": answers, "state": state, "preview": preview, "picture": picture, "icon": save_icon, "token": save_token, "apply": apply, "shortcuts": shortcuts, "here": here, "look": look, "update": update}
+    ASKS = {"pair": pair, "paired": paired, "cancel": cancel, "answers": answers, "trust": trust, "state": state, "preview": preview, "picture": picture, "icon": save_icon, "token": save_token, "apply": apply, "shortcuts": shortcuts, "here": here, "look": look, "update": update}
 
     # ---- pictures
 

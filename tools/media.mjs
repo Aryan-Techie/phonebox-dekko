@@ -658,8 +658,8 @@ with FakePhoneBox() as box:
   return { address: await new Promise((done) => program.stdout.once('data', (text) => done(String(text).trim()))), stop: () => program.kill() };
 }
 
-/** What somebody new sees on the settings page: PhoneBox is there, Dekko not yet. */
-async function firstSteps(browser) {
+/** What somebody new sees on the settings page: PhoneBox is there, Dekko not yet. Or, `waits`: Dekko is there, and a phone on the cable is not trusted yet. */
+async function firstSteps(browser, waits = false) {
   const home = mkdtempSync(tmpdir() + '/dekko-'), folder = home + '/.config/dekko/';
   mkdirSync(folder, { recursive: true });
   const box = await standIn();
@@ -667,10 +667,17 @@ async function firstSteps(browser) {
   const program = spawn('python3', ['-u', ROOT + 'dekko', 'settings', '--no-open'], { env: { ...process.env, HOME: home, PATH: `${ROOT}tests/fakes/bin:${process.env.PATH}`, DEKKO_TEST_LOG: home + '/log' } });
   try {
     const link = await new Promise((done) => program.stdout.once('data', (text) => done(String(text).match(/http:\S+/)[0])));
-    const context = await browser.newContext({ viewport: { width: 1360, height: 850 }, deviceScaleFactor: 2 }), tab = await context.newPage(), connected = { phone: 0, browser: 0 };
-    await tab.route('**/api/state', async (route) => route.fulfill({ json: { ...await (await route.fetch()).json(), computer: 'Mac', linux: false, connected } }));
-    await tab.route('**/api/here', (route) => route.fulfill({ json: { connected } }));
+    const context = await browser.newContext({ viewport: { width: 1360, height: 850 }, deviceScaleFactor: 2 }), tab = await context.newPage(), connected = { phone: 0, browser: 0 }, cable = waits ? { allow: false, app: false, trust: [{ serial: 'ZY22', name: 'moto g' }] } : null;
+    await tab.route('**/api/state', async (route) => route.fulfill({ json: { ...await (await route.fetch()).json(), computer: 'Mac', linux: false, connected, cable, ...(waits ? { installed: true } : {}) } }));
+    await tab.route('**/api/here', (route) => route.fulfill({ json: { connected, cable } }));
     await tab.goto(link);
+    if (waits) {
+      await tab.getByRole('button', { name: 'Yes, it is mine' }).waitFor();
+      await tab.waitForTimeout(600);
+      await tab.locator('section', { has: tab.locator('#connected') }).screenshot({ path: WORK + 'phone-waits.png' });
+      webp('phone-waits');
+      return;
+    }
     await tab.locator('#first li.next', { hasText: 'Dekko in PhoneBox' }).waitFor();
     await tab.waitForTimeout(600);
     await tab.locator('#first').screenshot({ path: WORK + 'first-steps.png' });
@@ -924,6 +931,7 @@ const browser = await openBrowser({ flat: true });
 await each(wants(Object.keys(STILLS)), 3, (name) => still(browser, name));
 if (wants(['settings']).length) await settings(browser);
 if (wants(['first-steps']).length) await firstSteps(browser);
+if (wants(['phone-waits']).length) await firstSteps(browser, true);
 await each(wants(Object.keys(CARDS)), 2, (name) => card(browser, name));
 if (wants(['devices']).length) webp('devices');
 if (wants(['turn']).length) await turn(browser);

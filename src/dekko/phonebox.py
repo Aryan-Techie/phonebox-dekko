@@ -67,6 +67,19 @@ class PhoneBox:
             return sum(time.time() * 1000 - (device.get("lastSeen") or 0) < 20000 for device in devices)
         return {"phone": here(self.phones()), "browser": here(self.pairings()["browsers"])}
 
+    def cable(self):
+        """What phones on the cable wait for before PhoneBox uses them: that the phone allows it, that somebody here trusts it, or the app."""
+        about = self._json("info")
+        return {"allow": bool(about.get("unauthorized")), "app": bool(about.get("appMissing")),
+                "trust": [{"serial": phone["serial"], "name": phone.get("name") or phone.get("model")} for phone in about.get("untrusted") or []]}
+
+    def trust(self, serial):
+        """Says that a phone on the cable is the user's. Until then PhoneBox leaves it alone, so only a click here may do that."""
+        if serial not in [phone["serial"] for phone in self.cable()["trust"]]:
+            raise PhoneBoxError("This phone is not on the cable any more. Plug it in again.")
+        _, version = self.settings()
+        self._ask("settings/usb-trust?serial=" + quote(serial, safe=""), "POST", {}, {"X-Config-Version": version}).close()
+
     def behind(self):
         """What PhoneBox has behind its pages: {"theme": its theme, "pictures": {id of a page, or "" for all of them: {"path", "dim" in per cent, "place",
         and "title" of the page}}}. `picture` gets one of them."""

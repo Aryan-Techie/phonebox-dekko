@@ -55,7 +55,9 @@ function iconOf(look) {
   return node;
 }
 
+let noted = 0;      // when something was said that the preview, which may come a moment later, does not talk over
 function say(text, wrong = false) { $('status').textContent = text; $('status').classList.toggle('wrong', wrong); }
+function note(text, wrong) { noted = Date.now(); say(text, wrong); }
 
 // ---- settings by path. What is not in the file has the default's value, and stays out of the file until it is changed.
 
@@ -101,7 +103,7 @@ async function preview() {
     if ($('show').open) { drawLeftOut(); redrawPicture(); }
     if (view in answer && !answer[view]) view = 'shortcuts';
     $('preview').src = `/preview/${answer.page}?bare&page=${view === 'shortcuts' && onPage >= 0 ? 'more-' + pictures.more[onPage].id : view}`;
-    say(JSON.stringify(config) !== saved ? 'Changed. Nothing is on the phone until you apply.' : state.installed ? 'Everything is applied.' : 'Dekko is not installed yet. Apply installs it.');
+    if (Date.now() - noted > 5000) say(JSON.stringify(config) !== saved ? 'Changed. Nothing is on the phone until you apply.' : state.installed ? 'Everything is applied.' : 'Dekko is not installed yet. Apply installs it.');
     drawDeck();
     drawViews(answer);
     if (answer.building) { say('Building the tool that reads the icons. This takes a minute, the first time only.'); soon(3000); }
@@ -420,7 +422,7 @@ let answers = null;      // which agents may ask on the phone, once PhoneBox has
 /** PhoneBox's own switches: they stand in no file of Dekko's and work at once, without Apply. */
 function asking() {
   const change = (agent, done) => async (on) => {
-    try { answers = await ask('answers', { agent, on }); say(on ? done : 'Done. It asks only on the computer again.'); } catch (error) { say(error.message, true); }
+    try { answers = await ask('answers', { agent, on }); note(on ? done : 'Done. It asks only on the computer again.'); } catch (error) { note(error.message, true); }
     drawParts();
   };
   return !answers ? [] : [
@@ -494,8 +496,8 @@ function behindPages(box = el('div', { id: 'behind' })) {
 
 /** Looks at PhoneBox again: what is connected, and whether it has another picture now. */
 async function lookAgain() {
-  const { connected, behind } = await ask('here'), other = behind?.mark !== state.behind?.mark;
-  state.behind = behind;
+  const { connected, behind, cable } = await ask('here'), other = behind?.mark !== state.behind?.mark;
+  Object.assign(state, { behind, cable, connected });
   drawConnected(connected);
   if (!other) return;
   redraw($('behind'), () => behindPages($('behind')));
@@ -597,9 +599,29 @@ function drawAdd() {
 let pairing = 0;      // counts up, so that only the newest code is waited for
 const pause = (ms) => new Promise((done) => setTimeout(done, ms));
 
+async function trustPhone(serial) {
+  try { await ask('trust', { serial }); } catch (error) { note(error.message, true); }
+  for (let i = 0; i < 10; i++) {      // it takes a few seconds until the phone is there
+    await lookAgain().catch(() => {});
+    if (state.connected?.phone) return;
+    await pause(2000);
+  }
+}
+
+/** What a phone on the cable still waits for, and what helps: [words, a button]. PhoneBox leaves a phone alone until somebody at the computer has said that it is theirs. */
+function onCable(now) {
+  const { allow, trust = [], app } = (now && !now.phone && state.cable) || {}, [phone] = trust;
+  if (phone) return [`${phone.name ? `“${phone.name}”` : 'A phone'} is on the cable. PhoneBox leaves it alone until you say that it is yours. You are asked once.`,
+    el('button', { class: 'main', onclick: () => trustPhone(phone.serial) }, 'Yes, it is mine')];
+  if (allow) return ['A phone is on the cable and asks whether it may be used from here. Unlock it and tap Allow.'];
+  if (app) return ['PhoneBox’s app is not on the phone yet. PhoneBox’s own page puts it there.', el('a', { href: get('phonebox'), class: 'button', target: '_blank', rel: 'noreferrer' }, 'Open PhoneBox')];
+  return null;
+}
+
 function drawConnected(now) {
   const some = Object.entries(now || {}).filter(([, count]) => count).map(([kind, count]) => `${count} ${kind === 'phone' ? 'phone' : 'browser'}${count > 1 ? 's' : ''}`);
-  if (now) $('connected').textContent = some.length ? `Connected now: ${some.join(' and ')}.` : 'Nothing is connected now.';
+  const [missing, help] = onCable(now) || [];
+  if (now) redraw($('connected'), () => fill($('connected'), some.length ? `Connected now: ${some.join(' and ')}. ` : missing ? null : 'Nothing is connected now.', missing, leading || !help ? null : el('span', { class: 'help' }, help)));      // the first steps have the button themselves
   else fill($('connected'), `PhoneBox does not answer at ${get('phonebox')}. Start it, or `, el('a', { href: 'https://github.com/ersinkoc/phonebox/releases', target: '_blank', rel: 'noreferrer' }, 'get it on GitHub'), '. This page looks again by itself.');
   if (now && !answers) ask('answers').then((found) => { answers = found; drawParts(); }, () => {});      // PhoneBox went in this moment: asked again with the next look
   $('pair').disabled = !now || !state.installed;
@@ -623,14 +645,15 @@ function drawFirst(now) {
   const done = [Boolean(now), state.installed, Boolean(now && now.phone + now.browser)], next = done.indexOf(false);
   const step = (n, name, hint, ...buttons) => el('li', { class: done[n] ? 'done' : n === next ? 'next' : '' }, el('b', {}, name), el('span', { class: 'hint' }, hint), done[n] ? null : el('div', { class: 'row' }, ...buttons.filter(Boolean)));
   const link = (href, name, quiet) => el('a', { href, class: quiet ? 'button quiet' : 'button', target: '_blank', rel: 'noreferrer' }, name);
+  const [missing, help] = onCable(now) || [];
   $('first-name').textContent = next < 0 ? 'Your old phone has a new job' : 'Three steps, and your old phone has a new job';
   redraw($('first-steps'), () => fill($('first-steps'),
     step(0, `PhoneBox on this ${state.computer}`, `The free app that connects a phone to this ${state.computer}. Dekko is its set of pages. ${WHICH[state.computer] || WHICH.computer}`,
       link('https://github.com/ersinkoc/phonebox/releases/latest', 'Get PhoneBox')),
     step(1, 'Dekko in PhoneBox', 'Choose your apps below, or leave them as they are: you can change everything later.',
       el('button', { class: 'main', disabled: !done[0] || $('apply').disabled, onclick: () => $('apply').click() }, 'Apply')),
-    step(2, 'Your phone or tablet', 'Android: PhoneBox’s own page brings its app to the phone, over a cable or Wi-Fi. An iPhone or iPad needs no app.',
-      done[0] ? link(get('phonebox'), 'Open PhoneBox', true) : null, el('button', { disabled: $('pair').disabled, onclick: () => pairDevice() }, 'Add an iPhone or iPad'))));
+    step(2, 'Your phone or tablet', missing || 'Android: PhoneBox’s own page brings its app to the phone, over a cable or Wi-Fi. An iPhone or iPad needs no app.',
+      help || (done[0] ? link(get('phonebox'), 'Open PhoneBox', true) : null), el('button', { disabled: $('pair').disabled, onclick: () => pairDevice() }, 'Add an iPhone or iPad'))));
   $('first-end').hidden = next >= 0;
 }
 
@@ -685,7 +708,7 @@ function drawPaired(name) {
     el('p', {}, 'For the full screen: Share, Add to Home Screen.'),
     el('p', {}, 'So that it stays on: Settings, Display & Brightness, Auto-Lock, Never.'),
     el('p', { class: 'hint' }, 'It works upright and lying down. PhoneBox’s own settings list every paired browser, and can end it: General, Wi-Fi & Tailscale.'));
-  ask('here').then((answer) => drawConnected(answer.connected), () => {});
+  ask('here').then((answer) => { state.cable = answer.cable; drawConnected(answer.connected); }, () => {});
 }
 
 $('pair').addEventListener('click', () => pairDevice());

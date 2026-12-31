@@ -17,6 +17,9 @@ Another window or tool saved in the same second. Nothing was changed. Run the co
 **"This is PhoneBox 0.14"**
 Dekko does not know that version yet. Look for a newer Dekko, or press *Try it* on the settings page, or `./dekko install --untested` in a terminal; a copy of your settings is saved first.
 
+**The phone hangs on the cable and says "PC not connected"**
+It takes two yeses. The phone asks whether this computer may use it: unlock it and tap *Allow*. For that, *USB debugging* has to be on in its developer options. Then PhoneBox asks on the computer whether the phone is yours: press *Yes, it is mine* in `./dekko settings`, under *On your phone*, or *Trust* in PhoneBox's own settings. Some cables only charge: try another one.
+
 **Dekko is installed, but the phone looks the same**
 In PhoneBox, *Settings > Phones* can give a phone a choice of pages. Add Dekko's pages to it.
 

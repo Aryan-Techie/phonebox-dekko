@@ -78,13 +78,14 @@ class FakePhoneBox(FakeServer):
         self.sessions = []      # AI sessions
         self.config_path = None      # where this PhoneBox says it keeps its settings
         self.on_read = None      # called after the settings were read: lets a test change them in between
+        self.cable = {}      # what /api/info says of phones that hang on it and are not in use yet: "unauthorized", "untrusted", "appMissing"
         self.hooks, self.hook_problem = {"claude": False, "codex": False}, None      # whose requests come here to be shown on the phone
         self.papers, self.photos = {}, []      # pictures behind the pages: {id of a page, or "" for all of them: bytes, or None if it cannot be read now}, and those of its photo frame
 
     def answer(self, method, path, query, body, headers):
         ok = (200, b"", {})
         if (method, path) == ("GET", "/api/info"):
-            return 200, {"version": self.version, **({"configPath": self.config_path} if self.config_path else {})}, {}
+            return 200, {"version": self.version, **({"configPath": self.config_path} if self.config_path else {}), **self.cable}, {}
         if (method, path) == ("GET", "/api/settings"):
             answer = 200, json.loads(json.dumps(self.settings)), {"X-Config-Version": str(self.revision)}
             if self.on_read:
@@ -126,6 +127,15 @@ class FakePhoneBox(FakeServer):
             return 200, {"enabled": True, "code": "ABCD-EFGH", "expiresAt": (time.time() + self.code_lasts) * 1000, "attempt": 7, "claims": self.claims,
                          "urls": ["https://192.0.2.4:8766/panel/", "https://172.18.0.1:8766/panel/", "https://192.0.2.5:8766/panel/"], "check": "E7B7 60CC", "qr": QR}, {}
         if (method, path) == ("POST", "/api/browsers/cancel"):
+            return ok
+        if (method, path) == ("POST", "/api/settings/usb-trust"):
+            serial, waits = query.get("serial", [""])[0], self.cable.get("untrusted") or []
+            if headers.get("X-Config-Version") != str(self.revision):
+                return 409, {"error": "changed"}, {}
+            if serial not in [phone["serial"] for phone in waits]:
+                return 404, {"error": "not-pending"}, {}
+            self.cable["untrusted"] = [phone for phone in waits if phone["serial"] != serial]
+            self.settings["trustedUsbSerials"], self.revision = [*(self.settings.get("trustedUsbSerials") or []), serial], self.revision + 1
             return ok
         if path in ("/api/claude/hook", "/api/codex/hook"):
             agent = path.split("/")[2]
