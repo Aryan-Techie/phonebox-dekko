@@ -29,7 +29,9 @@ export async function buildDemo(name, changes, edit) {
     mkdirSync(ROOT + 'build', { recursive: true });
     writeFileSync(own[1], JSON.stringify(config));
   }
-  await promisify(execFile)('python3', [ROOT + 'dekko', 'demo', '--build-only', '--out', file, ...own]);
+  const nobody = ROOT + 'build/nobody', { XDG_CONFIG_HOME, XDG_STATE_HOME, ...rest } = process.env;      // or the wallpaper of whoever runs the tests is behind the pages
+  mkdirSync(nobody, { recursive: true });
+  await promisify(execFile)('python3', [ROOT + 'dekko', 'demo', '--build-only', '--out', file, ...own], { env: { ...rest, HOME: nobody } });
   if (edit) writeFileSync(file, edit(readFileSync(file, 'utf8')));
   demoFile = file;
 }
