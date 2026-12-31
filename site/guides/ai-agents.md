@@ -6,7 +6,7 @@ answer: For one session, switch on a notification in Claude Code itself. For you
 date: 2026-12-26
 order: 2
 shows: agents
-next: omarchy next-meeting second-monitor
+next: approve-claude-code next-meeting second-monitor
 ---
 ## Why they wait unseen
 
