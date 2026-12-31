@@ -1139,6 +1139,31 @@ class Parts(unittest.TestCase):
             self.on("LXQt")
             self.assertEqual(theme.wallpaper()[0], picture and picture.resolve())
 
+    def test_wallpaper_of_hyprland_sway_and_niri(self):
+        """They have none of their own. A program shows it, and that one can be asked."""
+        photo, other = self.write("my photo.jpg", "p"), self.write("other.jpg", "o")
+        swww = lambda what: f": HEADLESS-1: 1280x720, scale: 1, currently displaying: {what}\n: DP-2: 1920x1080, scale: 1, currently displaying: image: {other}\n"      # noqa: E731
+        paper = "config/hypr/hyprpaper.conf"
+        for runs, words, answers, conf, picture in (
+                ({"swaybg": 7}, ["swaybg", "-o", "*", "-i", str(photo), "-m", "fill", ""], {}, "", photo), ({"swaybg": 7}, ["swaybg", "--color", "#112233", ""], {}, "", None),
+                ({"swaybg": 7}, ["swaybg", f"--image={photo}", ""], {}, "", photo),
+                ({"awww-daemon": 8}, [], {"awww query": swww(f"image: {photo}")}, "", photo), ({"swww-daemon": 8}, [], {"swww query": swww("color: 112233")}, "", other),
+                ({"hyprpaper": 9}, [], {}, f"# mine\npreload = {other}\nwallpaper = DP-1, {photo}\nwallpaper = DP-2, {other}\n", photo), ({"hyprpaper": 9}, [], {}, f"wallpaper = ,contain:{photo}\n", photo),
+                ({"hyprpaper": 9}, [], {}, f"$pic = {photo}\nwallpaper {{\n    monitor =\n    path = $pic\n    fit_mode = cover\n}}\n", photo), ({}, [], {}, f"wallpaper = ,{photo}\n", None)):
+            self.write(paper, conf)
+            for desktop in ("Hyprland", "niri", "sway:wlroots"):
+                self.on(desktop)
+                with mock.patch.object(backdrop.processes, "running", lambda *names, runs=runs: runs), mock.patch.object(backdrop.processes, "words", lambda process, words=words: words), \
+                        mock.patch.object(backdrop, "output", lambda words, seconds=5, answers=answers: answers.get(" ".join(words))):
+                    self.assertEqual(theme.wallpaper()[0], picture and picture.resolve(), (runs, conf))
+        now, asked = time.monotonic(), []
+        self.on("sway")
+        with mock.patch.object(backdrop.processes, "running", lambda *names: asked.append(1) or {}), mock.patch.object(backdrop.time, "monotonic", lambda: now):
+            for step in (0, 2, 2, 2, 2, 2, 2):      # nothing says that it has changed, so it is asked now and then
+                now += step
+                theme.wallpaper()
+        self.assertEqual(len(asked), 2)
+
     def test_wallpaper_of_pywal(self):
         photo = self.write("photo.jpg", "p")
         self.write("cache/wal/colors.json", json.dumps({"wallpaper": str(photo), "special": {"background": "#101010", "foreground": "#eeeeee"}, "colors": {}}))

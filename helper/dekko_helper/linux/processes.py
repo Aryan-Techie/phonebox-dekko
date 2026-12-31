@@ -24,6 +24,19 @@ def named(name):
     return [process for process, its, parent in _all() if its == name and parent > 1]
 
 
+def running(*names):
+    """{name: process} of those the user runs, the newest of each."""
+    found = {}
+    for path in Path("/proc").glob("[0-9]*/comm"):
+        try:
+            name = path.read_text().strip()
+            if name in names and path.stat().st_uid == os.getuid():
+                found[name] = max(found.get(name, 0), int(path.parent.name))
+        except OSError:      # it has ended
+            continue
+    return found
+
+
 def _texts(process, what):
     try:
         return Path(f"/proc/{process}/{what}").read_bytes().decode(errors="replace").split("\0")

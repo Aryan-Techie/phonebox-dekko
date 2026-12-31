@@ -1,5 +1,6 @@
 """Which picture a desktop has on the screen. Each keeps that among its own settings, so each is read in its own way: GNOME,
-Budgie, Cinnamon, MATE, KDE Plasma, Xfce and LXQt. pywal, which makes a theme of a picture, says which one it was."""
+Budgie, Cinnamon, MATE, KDE Plasma, Xfce and LXQt. Hyprland, Sway and niri have none; there the program that shows it is asked, or
+pywal, which makes a theme of a picture and says which one it was."""
 import ast
 import json
 import os
@@ -7,8 +8,8 @@ import re
 import time
 from pathlib import Path
 from urllib.parse import unquote
-from xml.etree import ElementTree
 
+from . import processes
 from .apps import data_folders
 from .programs import is_desktop, output
 
@@ -20,6 +21,7 @@ GSETTINGS = (      # of which desktops, where, and the picture
 KINDS = (".jpg", ".jpeg", ".png", ".webp", ".svg", ".jxl", ".avif")
 WIDE = 1280      # of several sizes of a picture the phone gets the smallest that is as wide
 AGAIN = 60      # seconds until a picture is looked for again that was not there
+SOON = 10      # and until a program is asked again that writes down nowhere that it shows another one
 
 
 def config():
@@ -30,7 +32,7 @@ def _file(text):
     """The picture that is meant: by its address or its path, by the folder with its sizes, or the first one of a slide show."""
     if not text:
         return None
-    path = Path(unquote(text[len("file://"):]) if text.startswith("file://") else text.replace("${prefix}", "/usr"))
+    path = Path(unquote(text[len("file://"):]) if text.startswith("file://") else text.replace("${prefix}", "/usr")).expanduser()
     if path.is_dir():
         return _of_sizes(path)
     if path.suffix == ".xml":
@@ -44,6 +46,7 @@ def _best(sizes):
 
 
 def _of_a_show(path):
+    from xml.etree import ElementTree      # few need it, and it is large
     try:
         file = ElementTree.parse(path).find(".//file")
         sizes = [(int(size.get("width")), int(size.get("height")), size.text) for size in file.iter("size")]
@@ -156,19 +159,43 @@ def _wal():
     return Path(os.environ.get("XDG_CACHE_HOME") or "~/.cache").expanduser() / "wal/colors.json"
 
 
+# ---- Hyprland, Sway, niri and others: a program of one's own choice shows it there
+
+def _by_a_program():
+    runs = processes.running("swaybg", "awww-daemon", "swww-daemon", "hyprpaper")
+    found = []
+    if "swaybg" in runs:      # Sway starts it, too
+        words = processes.words(runs["swaybg"])
+        found += [after if word in ("-i", "--image") else word.partition("=")[2] for word, after in zip(words, words[1:]) if word in ("-i", "--image") or word.startswith("--image=")]
+    for name in ("awww", "swww"):
+        if name + "-daemon" in runs:
+            found += re.findall(r"displaying: image: (.+)$", output([name, "query"]) or "", re.M)
+    if "hyprpaper" in runs:
+        found += _of_hyprpaper()
+    return next(filter(None, map(_file, found)), None)
+
+
+def _of_hyprpaper():
+    """The pictures in its settings: `wallpaper = screen,picture`, or since 0.8 a block with a `path`."""
+    try:
+        text = (config() / "hypr/hyprpaper.conf").read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return []
+    text = re.sub(r"(?<!#)#(?!#).*", "", text)
+    for name, value in re.findall(r"^\s*(\$\w+)\s*=\s*(.*?)\s*$", text, re.M):
+        text = re.sub(rf"(?<!^){re.escape(name)}\b", lambda _, value=value: value, text)
+    lines = re.findall(r"^\s*wallpaper\s*=[^,\n]*,\s*(?:contain:|tile:)?(.*?)\s*$", text, re.M)
+    return lines + [path for block in re.findall(r"^\s*wallpaper\s*\{(.*?)\}", text, re.M | re.S) for path in re.findall(r"^\s*path\s*=\s*(.*?)\s*$", block, re.M)]
+
+
 # ----
 
-def _ask():
-    if is_desktop("KDE"):
-        return _plasma()
-    if is_desktop("XFCE"):
-        return _xfce()
-    if is_desktop("LXQt"):
-        return _lxqt()
-    for desktops, schema, key in GSETTINGS:
-        if is_desktop(*desktops):
-            return _by_gsettings(schema, key)
-    return _pywal()
+def _own():
+    """How to ask the desktop itself, or None where it has no wallpaper of its own."""
+    for name, ask in (("KDE", _plasma), ("XFCE", _xfce), ("LXQt", _lxqt)):
+        if is_desktop(name):
+            return ask
+    return next((lambda: _by_gsettings(schema, key) for desktops, schema, key in GSETTINGS if is_desktop(*desktops)), None)
 
 
 def _stamps():
@@ -189,7 +216,9 @@ _known = {}
 
 def picture():
     """The file, or None when this desktop has none or does not say. Asked every two seconds."""
-    stamps = _stamps()
-    if stamps != _known.get("stamps") or not _known["path"] and time.monotonic() > _known["until"]:
-        _known.update(stamps=stamps, path=_ask(), until=time.monotonic() + AGAIN)
+    now, stamps = time.monotonic(), _stamps()
+    if stamps != _known.get("stamps") or now > _known["until"]:
+        ask = _own()
+        path = ask() if ask else _by_a_program() or _pywal()
+        _known.update(stamps=stamps, path=path, until=now + (SOON if not ask else AGAIN if not path else float("inf")))
     return _known["path"]

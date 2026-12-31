@@ -5,6 +5,7 @@ import time
 from pathlib import Path
 
 from ..common import STATE
+from . import processes
 from .bus import BUS, Bus
 from .programs import first, is_desktop, launch, output
 
@@ -59,13 +60,7 @@ def is_locked(desktop):
 
 
 def is_running(*names):
-    for place in Path("/proc").glob("[0-9]*/comm"):
-        try:
-            if place.read_text().strip() in names and place.stat().st_uid == os.getuid():
-                return True
-        except OSError:
-            continue
-    return False
+    return bool(processes.running(*names))
 
 
 def screen_saver():
