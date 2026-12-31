@@ -293,6 +293,8 @@ Switch the page on in `dekko settings`, under *AI agents*, or with `"agents": { 
 
 A tap on a session brings its window to the front. On a Mac, Terminal and iTerm are asked for the right tab as well, and macOS wants your permission for that once. With several windows of VS Code, Cursor and the like, it is the one with the folder the session works in. [What can be chosen](CONFIGURATION.md#ai-agents)
 
+Under the same heading are two switches with which Claude Code and Codex [ask on the phone](CONFIGURATION.md#allow-or-deny-on-the-phone) whether they may run something.
+
 ## Meetings
 
 Set `"meetings": { "enabled": true }` and run `./dekko install`. On a Mac it shows the calendars of the Calendar app; on Windows and Linux those you added in PhoneBox's settings. To choose or group them:

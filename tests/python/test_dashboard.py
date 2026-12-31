@@ -104,6 +104,46 @@ class Dashboard(unittest.TestCase):
         self.assertEqual(status, 400)
         self.assertIn("does not answer", answer["error"])
 
+    def test_what_an_agent_asks_comes_to_the_phone_after_a_click(self):
+        home = self.start(CONFIG)
+        home.dekko("install")
+        self.box.hooks["codex"] = True      # that was somebody else, before Dekko
+        self.assertEqual(self.ask("answers"), (200, {"claude": False, "codex": True}))
+        self.assertEqual(self.box.hooks, {"claude": False, "codex": True})      # looking changes nothing
+        saves = self.box.saves
+        self.assertEqual(self.ask("answers", {"agent": "claude", "on": True}), (200, {"claude": True, "codex": True}))
+        self.assertEqual((self.box.hooks["claude"], self.box.saves), (True, saves))
+        for wrong in ({"agent": "../settings", "on": True}, {"agent": "claude", "on": "yes"}):
+            self.assertEqual(self.ask("answers", wrong)[0], 400, wrong)
+        self.box.hook_problem = "settings.json is not valid JSON"
+        self.assertIn("settings.json is not valid JSON", self.ask("answers", {"agent": "claude", "on": False})[1]["error"])
+        self.box.hook_problem = None
+        self.assertEqual(home.dekko("install"), 0, home.said)
+        self.assertEqual(home.dekko("uninstall", "--dry-run"), 0, home.said)
+        self.assertIn("hook out of Claude Code. What", home.said)
+        self.assertTrue(self.box.hooks["claude"])
+        self.assertEqual(home.dekko("uninstall"), 0, home.said)
+        self.assertEqual(self.box.hooks, {"claude": False, "codex": True})      # only what came through Dekko goes with it
+
+    def test_a_hook_that_cannot_go_keeps_nothing_of_dekko_here(self):
+        home = self.start(CONFIG)
+        home.dekko("install")
+        self.ask("answers", {"agent": "claude", "on": True})
+        self.box.hook_problem = "settings.json is not valid JSON"
+        self.assertEqual(home.dekko("uninstall"), 0, home.said)
+        self.assertIn("still there: PhoneBox refused (400): settings.json is not valid JSON", home.said)
+        self.assertFalse(home.share.exists())
+
+    def test_phoneboxs_own_switch_for_it_goes_on_with_it(self):
+        home = self.start(CONFIG)
+        self.box.hooks["claude"], self.box.settings["claude"] = True, {"phoneApprovals": False, "timeoutSec": 40}
+        self.assertEqual(self.ask("answers")[1], {"claude": False, "codex": False})      # the hook is there, and nothing would come
+        self.assertEqual(self.ask("answers", {"agent": "claude", "on": True})[1], {"claude": True, "codex": False})
+        self.assertEqual(self.box.settings["claude"], {"phoneApprovals": True, "timeoutSec": 40})
+        self.assertFalse((home.share / "state/install.json").exists())      # nobody is told that Dekko is installed
+        self.assertEqual(self.ask("answers", {"agent": "claude", "on": False})[1], {"claude": False, "codex": False})
+        self.assertFalse(self.box.hooks["claude"])
+
     def test_a_phonebox_nobody_tried_yet_is_asked_about_and_not_refused(self):
         """PhoneBox brings new versions by itself. Who is new would stand before a word for the terminal."""
         self.box.version = "0.14.0"

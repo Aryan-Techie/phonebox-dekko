@@ -85,7 +85,19 @@ An old tablet shows two pages at once, so your apps stay where they are. In the 
 
 ## Can you answer on the phone?
 
-Not on this page: it brings you to the window, where you see what the question is about. If you want to allow or deny from the phone, PhoneBox can do that for Claude Code and some others. It is off until you switch it on in PhoneBox, under *Settings, General, permission prompts*, and it then adds hooks to the settings of Claude Code. [How that works](https://github.com/ersinkoc/phonebox/blob/main/docs/GUIDE.md) is in PhoneBox's guide.
+Yes, if it is an Android phone or tablet with PhoneBox's app. When Claude Code or Codex asks whether it may run something, the project and the whole command come up over every page, with *Deny* and *Allow*.
+
+![What Claude Code wants to run in the project recipe-site: npm run build and npm run deploy. Below it are the buttons Deny and Allow](allow.webp "It comes up over whatever page is there")
+
+1. Type `dekko settings` and go to **AI agents**
+2. Switch on **Allow or deny Claude Code on the phone**, or the one for Codex. It works at once
+3. Codex wants you to trust the hook once: type `/hooks` in a new session
+
+PhoneBox does the asking. It adds a hook to the settings of the agent and keeps a copy of the file from before. What can change something needs a second tap. If nobody taps within a minute and a half, you are asked in the terminal as always.
+
+On an iPhone or iPad alone this does not work, because PhoneBox asks only while its Android app is connected. There a tap on the session still brings its window to the front. And think of who can reach the phone: whoever can tap *Allow* there can let the agent go on.
+
+For OpenCode, Cursor and others the switches are in PhoneBox, under *Settings, General, AI coding agent permission prompts*. [Its guide](https://github.com/ersinkoc/phonebox/blob/main/docs/GUIDE.md#ai-agent-permission-prompts) has the details.
 
 A session in the cloud or on another computer is not in the list.
 

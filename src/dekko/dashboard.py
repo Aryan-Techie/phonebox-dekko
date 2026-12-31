@@ -134,6 +134,20 @@ class Dashboard:
         self._box().cancel_code(asked["attempt"])
         return {}
 
+    def answers(self, asked):
+        """Which agents may ask on the phone. With an agent it changes that, at once: it is PhoneBox's own switch and stands in no config of ours."""
+        box = self._box()
+        if asked:
+            agent, on = asked.get("agent"), asked.get("on")
+            if agent not in phonebox.ASKING or not isinstance(on, bool):
+                raise config.ConfigError("This page asked for something nobody knows. Load it again.")
+            with self.busy:
+                new, state = box.answer_for(agent, on), installer.read_state()
+                hooks = {*(state.get("hooks") or ()), *([agent] if new else ())} - (set() if on else {agent})
+                if state.get("version"):      # `uninstall` takes out what came through here
+                    installer.write_private(installer.STATE_FILE, json.dumps({**state, "hooks": sorted(hooks)}))
+        return box.answers()
+
     def look(self, asked):
         """Whether there is a newer version. Only the button asks GitHub, or once a day the page when it opens, if you switched that on."""
         problem = None
@@ -207,7 +221,7 @@ class Dashboard:
         self.papers = kept
         return {"theme": found["theme"], "pictures": shown}
 
-    ASKS = {"pair": pair, "paired": paired, "cancel": cancel, "state": state, "preview": preview, "picture": picture, "icon": save_icon, "token": save_token, "apply": apply, "shortcuts": shortcuts, "here": here, "look": look, "update": update}
+    ASKS = {"pair": pair, "paired": paired, "cancel": cancel, "answers": answers, "state": state, "preview": preview, "picture": picture, "icon": save_icon, "token": save_token, "apply": apply, "shortcuts": shortcuts, "here": here, "look": look, "update": update}
 
     # ---- pictures
 

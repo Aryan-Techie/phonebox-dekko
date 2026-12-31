@@ -1,4 +1,7 @@
 {
+  "1.30.0": [
+    { "after": "Allow or deny Claude Code and Codex on the phone", "picture": "allow.webp", "alt": "On the phone stands what Claude Code wants to run in the project recipe-site: npm run build and npm run deploy. Below it are the buttons Deny and Allow" }
+  ],
   "1.29.0": [
     { "after": "Three steps from nothing to your phone", "picture": "first-steps.webp", "alt": "What somebody new sees on the settings page: Three steps, and your old phone has a new job. PhoneBox on this Mac is ticked off, Dekko in PhoneBox is next with a blue Apply button, then comes Your phone or tablet" },
     { "after": "A hotkey pressed twice in a row was lost", "bug": true },

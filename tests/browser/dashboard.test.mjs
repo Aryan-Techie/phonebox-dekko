@@ -477,6 +477,39 @@ test('an iPhone gets an address and a code, and the page says when it was used',
   await page.close();
 });
 
+test('what Claude Code and Codex ask can come to the phone, at once and without Apply', async () => {
+  const page = await browser.newPage({ viewport: { width: 1300, height: 1000 } }), sent = [], on = { claude: false, codex: false };
+  let refuse = null;
+  await page.route('**/api/state', async (route) => route.fulfill({ json: { ...await (await route.fetch()).json(), installed: true, connected: { phone: 1, browser: 0 } } }));
+  await page.route('**/api/here', (route) => route.fulfill({ json: { connected: { phone: 1, browser: 0 } } }));
+  await page.route('**/api/answers', (route) => {
+    const asked = route.request().postDataJSON();
+    if (asked.agent && refuse) return route.fulfill({ status: 400, json: { error: refuse } });
+    if (asked.agent) { sent.push(asked); on[asked.agent] = asked.on; }
+    return route.fulfill({ json: on });
+  });
+  await page.goto(link);
+  const claude = page.getByLabel('Allow or deny Claude Code on the phone'), codex = page.getByLabel('Allow or deny Codex on the phone');
+  await claude.waitFor();
+  assert.deepEqual([await claude.isChecked(), await codex.isChecked(), sent], [false, false, []]);
+  assert.match(await page.locator('.switch', { has: claude }).innerText(), /Android app/, 'an iPhone gets none of it, and that is said before');
+  await claude.focus();
+  await page.keyboard.press('Space');
+  await page.locator('#status', { hasText: 'from now on' }).waitFor();
+  assert.ok(await claude.isChecked());
+  assert.ok(await claude.evaluate((node) => node === document.activeElement), 'the keyboard is where it was');
+  await codex.click();
+  await page.locator('#status', { hasText: '/hooks' }).waitFor();
+  assert.deepEqual(sent, [{ agent: 'claude', on: true }, { agent: 'codex', on: true }]);
+  assert.ok(await page.isDisabled('#apply'), 'nothing is left to apply');
+  refuse = 'PhoneBox refused (400): settings.json is not valid JSON';
+  await claude.click();
+  await page.locator('#status.wrong', { hasText: 'not valid JSON' }).waitFor();
+  assert.ok(await claude.isChecked(), 'it shows what is, not what was wished for');
+  await page.close();
+  assert.equal(await tab.getByLabel('Allow or deny Claude Code on the phone').count(), 0, 'without PhoneBox there is nothing to switch');
+});
+
 test('says quietly that there is a newer version, and brings it only after a click', async () => {
   const page = await browser.newPage({ viewport: { width: 1300, height: 1000 } }), asked = [];
   page.on('pageerror', (error) => problems.push(String(error)));

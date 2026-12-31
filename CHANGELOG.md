@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.30.0 (2026-12-31)
+
+- **Allow or deny Claude Code and Codex on the phone.** They ask whether they may run something, and the command comes up on your old phone, over every page, with *Deny* and *Allow*. PhoneBox could do that all along, deep in its settings. Now there are two switches for it in `dekko settings`, under *AI agents*. It needs PhoneBox's Android app; with only an iPhone or iPad no question comes
+
 ## 1.29.0 (2026-12-31)
 
 - **Three steps from nothing to your phone.** Whoever is new sees them at the top of `dekko settings`: get PhoneBox, press *Apply*, add your phone. The page says which file is yours and what your computer may ask, and ticks each step off by itself. The installer opens it now also when PhoneBox is not there yet

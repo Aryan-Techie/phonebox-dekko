@@ -50,6 +50,7 @@ The logs hold error texts. They do not record what you opened, played or typed.
 - **Notifications of your apps,** on Windows and Linux and only if you turn them on: from the apps you chose, the name of the app, a number by which a tap can open it and, unless you want only that, the title and the text. Dekko writes them down nowhere, and takes each one back from PhoneBox as soon as the phone has it. PhoneBox saves its last values every few seconds: if that falls into the same moment, the text is in its `data.json` until it saves again, about two seconds later
 - **Microphone and camera:** whether one is in use, and the name of the app that listens. Never what is said or seen: the light does not open them. The one part that can is the screen recorder, which is off until you turn it on and records only after a tap on *Record*
 - **AI sessions and limits:** PhoneBox finds them on the computer and gives them to every page, whether Dekko's Agents page is on or not: the name and folder of the project, the agent and its model, what it does or waits for, and how much of your limits is used. If the Agents page is on, Dekko adds the name of the repository, the branch and the folder, such as `~/code/garden`; `agents.branch: "never"` leaves them out. PhoneBox asks Claude, Codex and other providers for the limits, with the sign-in you have on the computer
+- **What an agent asks,** only if you switch on [*Allow or deny*](CONFIGURATION.md#allow-or-deny-on-the-phone): the project and its folder, the tool, and the whole command or the file it is about. PhoneBox shows that and takes the answer. None of it goes through Dekko
 - **The rest:** sound outputs, the song and its cover, your theme, on Linux your wallpaper unless you chose something else for [behind the pages](CONFIGURATION.md#a-picture-behind-the-pages), how a command ended, and PhoneBox's own readings
 
 It does not get the addresses of your shortcuts, your commands, the links your meetings are joined with, Todoist ids, the paths of your notes, or any token.
@@ -59,6 +60,8 @@ Whoever can see the phone can read what is on it. Standby stays readable while t
 ## What Dekko can do on your computer
 
 Only what its buttons do, and that includes the commands you gave it: someone who can touch the phone can start them, as they can start your apps. The phone cannot change them. Any program that runs as you could already do the same.
+
+With *Allow or deny* switched on, whoever can touch the phone can also allow what Claude Code or Codex wants to run. Leave it off if the phone lies where others get to it.
 
 When you tap an AI session, the helper looks which programs started it, to find its window. If it runs in tmux or herdr, it reads from the session's environment which pane it is, and keeps none of it. If it runs in VS Code or an editor made from it, on a Mac, it reads which folders that editor has open, from the editor's own file, to choose the window. That goes nowhere either.
 

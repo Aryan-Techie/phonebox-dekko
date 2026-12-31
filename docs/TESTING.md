@@ -1,6 +1,6 @@
 # What was tested
 
-Dekko says only what was tried. This is the state of version 1.29.0.
+Dekko says only what was tried. This is the state of version 1.30.0.
 
 ## Tested by the test suite
 
@@ -46,6 +46,8 @@ Dekko says only what was tried. This is the state of version 1.29.0.
 Yours is missing? [Say how it went](https://github.com/Aryan-Techie/phonebox-dekko/issues), also when it went well.
 
 ## Tried by hand
+
+Version 1.30.0, *Allow or deny*. On the Linux laptop with the real PhoneBox 0.13.10, in a home folder that had settings of Claude Code with a hook of their own: both switches turned on in `dekko settings`, and the hooks run as they then stood in the files, with a request as Claude Code and Codex send it. Over Agents, Shortcuts and Music the command came up, *Allow* asked for a second tap, and the answer was back at the hook, as was *Deny*. After `uninstall` the settings of Claude Code were what they had been before. A paired browser alone got no question, which is how PhoneBox means it: something that spoke like its app had to be connected. Not tried: its Android app itself, a running session of Claude Code or Codex, `/hooks` in Codex, Windows and a Mac.
 
 Version 1.29.0 with PhoneBox 0.13.10, on the day that came out. On the Linux laptop with the real one and its panel in a browser: the three steps, pairing a browser, the stopwatch with a name typed on the computer, and swiping between the pages and to Controls and Standby. PhoneBox can lay its pages one below the other since then: on Dekko's pages a swipe sideways still turns them, and up and down still bring Standby and Controls. Not tried: its Android app.
 

@@ -143,6 +143,10 @@ The bars are drawn. They do not listen: your phone cannot hear the computer, and
 
 Claude Code, Codex and the others, at a glance: which one waits for you, which work and on what, which are done. The branch stands beside the project, so two checkouts of one project are not mixed up. Tap one and its window comes to the front, in tmux and herdr with the right pane. The rings are your limits. The white mark is the time that has passed, so you see whether the week will last. Optional. [Settings](CONFIGURATION.md#ai-agents)
 
+<img src="media/allow.webp" width="620" alt="On the phone stands what Claude Code wants to run in the project recipe-site: npm run build and npm run deploy. Below it are the buttons Deny and Allow">
+
+When Claude Code or Codex asks whether it may run something, you can answer on the phone. The command comes up over every page, with *Deny* and *Allow*. PhoneBox does that, in its Android app, and `dekko settings` has the switch. [How it works](CONFIGURATION.md#allow-or-deny-on-the-phone)
+
 ## Popups
 
 <img src="media/loop-popup.webp" width="620" alt="A pill says an AI session has finished and opens into a card">

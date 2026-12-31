@@ -122,8 +122,10 @@ def uninstall(purge=False, dry_run=False, without_phonebox=False, say=print):
             raise phonebox.PhoneBoxError(f"{error}\nNothing was removed. If PhoneBox is no longer on this computer, add --without-phonebox.") from None
         after = settings.remove(settings.restore(before, state.get("displayBefore") or {}), state.get("items"))
         after = settings.close_panel(settings.free_grids(after, state.get("grids") or []), state.get("lanBefore") or {})
-        changes = settings.summary(before, after)
+        changes, hooks = settings.summary(before, after), state.get("hooks") or []
         say("PhoneBox: " + ("; ".join(changes) if changes else "nothing to remove"))
+        if hooks:
+            say(f"PhoneBox: takes its hook out of {' and '.join(phonebox.ASKING[agent] for agent in hooks)}. What they ask comes only on the computer again")
     if dry_run:
         say("This was a dry run. Nothing was changed.")
         return
@@ -137,6 +139,11 @@ def uninstall(purge=False, dry_run=False, without_phonebox=False, say=print):
             say(f"Saved PhoneBox's settings from before to {tilde(back_up(before))}")
             box.save(after, revision)
         box.forget(settings.PREFIX)
+        for agent in hooks:
+            try:
+                box.answer_for(agent, False)
+            except phonebox.PhoneBoxError as error:      # the agent's own file may be broken. That keeps nothing of ours here
+                say(f"The hook of {phonebox.ASKING[agent]} is still there: {error}")
         if (before.get("lan") or {}) != (after.get("lan") or {}) and box.lan().get("restartNeeded"):
             say("PhoneBox restarts once, to close its port in your network.")
             box.restart()

@@ -201,7 +201,16 @@ Beside a session stand its project and its branch, so two checkouts of one proje
 
 macOS asks you before a program reads Documents, Desktop, Downloads or another disk. That question should not come out of nowhere, so projects there have no branch until you set `"always"`. macOS then asks once whether `dekko-mac` may read them, and maybe again after an update of Dekko. Windows tells no program which folder another one works in, so there are no branches there.
 
-To allow or deny on the phone what an agent asks, switch that on in PhoneBox: Settings, General, *Claude Code permission prompts*. It is PhoneBox's own, and works with Dekko's pages as with any other.
+### Allow or deny on the phone
+
+When Claude Code or Codex asks whether it may run something, the question can come to the phone: which project, the command or the file, and two buttons, *Deny* and *Allow*. It comes up over whatever page is there. Switch it on in `dekko settings`, under *AI agents*. It works at once, without *Apply*.
+
+- **It needs PhoneBox's app on an Android phone or tablet.** With only an iPhone, an iPad or another browser, no question comes: PhoneBox waits for its app
+- **If nobody taps** within a minute and a half, or no phone is there, the agent asks in its terminal as it always did. Claude Code takes an answer there at any time, and the question leaves the phone
+- **What can change something** needs a second tap on *Allow*
+- **Codex** wants you to trust the hook once: start a new session and type `/hooks`
+
+This is PhoneBox's own, and Dekko only turns the switch. PhoneBox writes a hook into the agent's settings, `~/.claude/settings.json` or `~/.codex/hooks.json`, leaves the hooks you have there, and keeps a copy of the file from before beside it. `uninstall` takes out what you switched on here. PhoneBox can do the same for OpenCode, Cursor and others, and has more to choose, such as only while you are away from the keyboard: Settings, General, *AI coding agent permission prompts*.
 
 ## Tablets
 

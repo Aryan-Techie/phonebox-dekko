@@ -11,6 +11,7 @@ from urllib.parse import quote
 from .tasks import is_ours, whole
 
 TESTED = ("0.13",)     # PhoneBox versions this release was tried with
+ASKING = {"claude": "Claude Code", "codex": "Codex"}      # agents that PhoneBox lets ask on the phone, each through a hook in the agent's own settings
 DIRECT = urllib.request.build_opener(urllib.request.ProxyHandler({}))      # a proxy for the internet must never see this
 
 
@@ -108,6 +109,23 @@ class PhoneBox:
 
     def cancel_code(self, attempt):
         self._ask(f"browsers/cancel?attempt={int(attempt)}", "POST", {}).close()
+
+    def answers(self):
+        """Whose requests come to the phone, with Allow and Deny: {"claude": yes or no, "codex": yes or no}. PhoneBox has a hook for each and one switch for both."""
+        on = (self._json("settings").get("claude") or {}).get("phoneApprovals") is not False
+        return {agent: on and self._hooked(agent) for agent in ASKING}
+
+    def _hooked(self, agent):
+        return self._json(agent + "/hook").get("installed") is True
+
+    def answer_for(self, agent, on):
+        """Puts the hook of one agent in, or takes it out. PhoneBox writes it, and keeps a copy of the file from before. Returns whether it is a new one."""
+        found, version = self.settings()
+        new = on and not self._hooked(agent)
+        self._ask(agent + "/hook", "POST" if on else "DELETE", {}).close()
+        if on and (found.get("claude") or {}).get("phoneApprovals") is False:
+            self.save({**found, "claude": {**found["claude"], "phoneApprovals": True}}, version)
+        return new
 
     def restart(self):
         self._ask("restart", "POST", {}).close()

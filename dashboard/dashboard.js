@@ -402,10 +402,11 @@ function listApps() {
 
 // ---- everything else
 
-function flick(path, name, hint, then) {
-  const input = el('input', { type: 'checkbox', role: 'switch', checked: get(path), onchange: () => { set(path, input.checked); then?.(); } });
+function lever(name, hint, checked, then) {
+  const input = el('input', { type: 'checkbox', role: 'switch', checked, onchange: () => then(input.checked) });
   return el('label', { class: 'switch' }, el('span', {}, el('b', {}, name), el('small', {}, hint)), input);
 }
+const flick = (path, name, hint, then) => lever(name, hint, get(path), (on) => { set(path, on); then?.(); });
 const text = (path, label, hint, more = {}) => field(label, el('input', { value: get(path) ?? '', ...more, onchange: (event) => set(path, event.target.value.trim() || (more.empty === undefined ? null : more.empty)) }), hint);
 const minutes = (path, label, hint, most) => field(label, el('input', { type: 'number', min: '0', max: String(most), value: String(get(path)), onchange: (event) => set(path, Number(event.target.value)) }), hint);
 function list(path, label, hint, button, kind = String) {
@@ -414,6 +415,20 @@ function list(path, label, hint, button, kind = String) {
 }
 const choice = (path, label, options, then, hint) => field(label, el('select', { onchange: (event) => { set(path, event.target.value); then?.(); } }, ...options.map(([value, name]) => el('option', { value, selected: get(path) === value }, name))), hint);
 const section = (name, ...children) => fill(el('section', {}), el('h2', {}, name), ...children);
+
+let answers = null;      // which agents may ask on the phone, once PhoneBox has said it
+/** PhoneBox's own switches: they stand in no file of Dekko's and work at once, without Apply. */
+function asking() {
+  const change = (agent, done) => async (on) => {
+    try { answers = await ask('answers', { agent, on }); say(on ? done : 'Done. It asks only on the computer again.'); } catch (error) { say(error.message, true); }
+    drawParts();
+  };
+  return !answers ? [] : [
+    lever('Allow or deny Claude Code on the phone', 'What it wants to run comes up over every page, with two buttons. If nobody taps, it asks in the terminal as before. Works at once, and only in PhoneBox’s Android app, not on an iPhone or iPad',
+      answers.claude, change('claude', 'Done. Sessions of Claude Code that you start from now on ask on the phone, too.')),
+    lever('Allow or deny Codex on the phone', 'The same for Codex. It wants you to trust the hook once: type /hooks in a new session', answers.codex, change('codex', 'Done. Now start a new session of Codex, type /hooks and trust the hook of PhoneBox.')),
+  ];
+}
 
 function token() {
   if (state.token) return field('Todoist token', el('div', {}, el('span', {}, 'Saved on this ' + state.computer), el('button', { onclick: () => { state.token = false; drawParts(); } }, 'Replace')));
@@ -529,7 +544,8 @@ function drawParts() {
         choice('agents.count', 'The rings show', [['used', 'What you have used'], ['left', 'What is left']]),
         ...(get('agents.show') === 'limits' || state.computer === 'PC' ? [] : [branch()]),
         ...(get('agents.show') === 'limits' ? [] : [minutes('agents.clear', 'Finished sessions leave after', 'In minutes. They come back when they work again. 0 keeps them for as long as PhoneBox lists them.', 600)]),
-        list('agents.hide', 'Leave out', 'Agents, accounts or limits by their names, with commas between them, such as Codex or Week'))),
+        list('agents.hide', 'Leave out', 'Agents, accounts or limits by their names, with commas between them, such as Codex or Week')),
+      ...asking()),
     section('Meetings',
       flick('meetings.enabled', 'Meetings', 'On Standby, with a popup before one starts. ' + (state.linux ? 'From the calendars in PhoneBox’s settings' : 'macOS asks for your calendars once'), drawParts),
       ...on('meetings.enabled',
@@ -585,6 +601,7 @@ function drawConnected(now) {
   const some = Object.entries(now || {}).filter(([, count]) => count).map(([kind, count]) => `${count} ${kind === 'phone' ? 'phone' : 'browser'}${count > 1 ? 's' : ''}`);
   if (now) $('connected').textContent = some.length ? `Connected now: ${some.join(' and ')}.` : 'Nothing is connected now.';
   else fill($('connected'), `PhoneBox does not answer at ${get('phonebox')}. Start it, or `, el('a', { href: 'https://github.com/ersinkoc/phonebox/releases', target: '_blank', rel: 'noreferrer' }, 'get it on GitHub'), '. This page looks again by itself.');
+  if (now && !answers) ask('answers').then((found) => { answers = found; drawParts(); }, () => {});      // PhoneBox went in this moment: asked again with the next look
   $('pair').disabled = !now || !state.installed;
   $('pair').title = state.installed ? '' : 'Apply first, so that there is something to show';
   drawFirst(now);
