@@ -571,6 +571,9 @@ class Taps(OnLinux):
             wayland.tell(quiet=True)
             time.sleep(.3)
             self.assertIs(self.pushed("away"), False, "in a call, with music on")
+            self.assertEqual(self.pushed("dnd"), {"on": False})
+            self.computer.write_state(quiet=True)      # switched at the computer, and nothing is tapped
+            self.assertTrue(until(lambda: self.pushed("dnd") == {"on": True}, 9), "the phone says something else than the computer, and a tap would do the opposite")
             self.computer.helper("microphone")
             self.assertTrue(until(lambda: self.pushed("live")["muted"]), "mute")
             self.computer.write_state(recorders=[])      # the call ends: the microphone is given back

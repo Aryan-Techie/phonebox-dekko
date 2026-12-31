@@ -330,6 +330,8 @@ class Watcher:
                 self.send_live(listeners=False)
                 self.send_away()
                 self.send_recording()
+                if self.ticks % 3 == 0:      # somebody may switch it at the computer, and no desktop says so
+                    self.send_quiet()
                 if self.checkouts is not None:
                     self.send("checkouts", self.checkouts)
                 if self.ticks % 3 == 0 or self.ticks % 5 == 0:      # the fifth is the only one that comes here while nobody is there
