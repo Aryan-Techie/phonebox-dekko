@@ -43,5 +43,7 @@ jobs:
         uses: actions/deploy-pages@v5
       - name: Tell search engines, if the texts changed
         if: github.event_name == 'push'
-        run: git diff --quiet HEAD^ -- site CHANGELOG.md || python3 tools/indexnow.py build/site
+        env:
+          BEFORE: ${{ github.event.before }}      # a push may bring many commits, and the last one says little about them
+        run: git diff --quiet "$BEFORE" HEAD -- site CHANGELOG.md || python3 tools/indexnow.py build/site
         continue-on-error: true
