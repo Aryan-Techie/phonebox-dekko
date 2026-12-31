@@ -13,7 +13,7 @@ from collections import namedtuple
 
 from .apps import CHROMIUM
 from .bus import BUS, INTERFACE, MEMBER, SENDER, Bus
-from .programs import RUNTIME
+from .programs import RUNTIME, is_desktop
 from .x11 import Display
 
 # `order` counts from the window used last (0) back to the one not used for longest. `front`: it has the keyboard now.
@@ -443,7 +443,7 @@ class X11:
         return [window._replace(order=order) for order, (*_, window) in enumerate(sorted(found))]
 
     def show(self, window):
-        if "GNOME" in os.environ.get("XDG_CURRENT_DESKTOP", "").split(":"):
+        if is_desktop("GNOME"):
             try:
                 bus = Bus()
                 Gnome.leave_overview(bus)

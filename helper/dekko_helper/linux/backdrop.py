@@ -10,7 +10,7 @@ from urllib.parse import unquote
 from xml.etree import ElementTree
 
 from .apps import data_folders
-from .programs import output
+from .programs import is_desktop, output
 
 GSETTINGS = (      # of which desktops, where, and the picture
     (("X-Cinnamon", "Cinnamon"), "org.cinnamon.desktop.background", "picture-uri"),
@@ -22,12 +22,8 @@ WIDE = 1280      # of several sizes of a picture the phone gets the smallest tha
 AGAIN = 60      # seconds until a picture is looked for again that was not there
 
 
-def _config():
+def config():
     return Path(os.environ.get("XDG_CONFIG_HOME") or "~/.config").expanduser()
-
-
-def _is(*names):
-    return bool(set(names) & set(os.environ.get("XDG_CURRENT_DESKTOP", "").split(":")))
 
 
 def _file(text):
@@ -74,24 +70,24 @@ def _by_gsettings(schema, key):
 
 # ---- KDE Plasma
 
-def _groups(path):
+def groups(path):
     """{("Containments", "1"): {name: value}} of a file with settings."""
-    groups, now = {}, {}
+    found, now = {}, {}
     try:
         text = path.read_text(encoding="utf-8", errors="replace")
     except OSError:
-        return groups
+        return found
     for line in text.splitlines():
         if line.startswith("["):
-            now = groups.setdefault(tuple(re.findall(r"\[([^\]]*)\]", line)), {})
+            now = found.setdefault(tuple(re.findall(r"\[([^\]]*)\]", line)), {})
         elif "=" in line:
             name, _, value = line.partition("=")
             now[name.strip()] = value.strip()
-    return groups
+    return found
 
 
 def _is_dark():
-    colour = re.findall(r"\d+", _groups(_config() / "kdeglobals").get(("Colors:Window",), {}).get("BackgroundNormal", ""))
+    colour = re.findall(r"\d+", groups(config() / "kdeglobals").get(("Colors:Window",), {}).get("BackgroundNormal", ""))
     return len(colour) >= 3 and sum(map(int, colour[:3])) < 384
 
 
@@ -109,23 +105,23 @@ def _of_sizes(folder):
 
 
 def _plasma():
-    groups, now = _groups(_config() / "plasma-org.kde.plasma.desktop-appletsrc"), _groups(_config() / "kactivitymanagerdrc").get(("main",), {}).get("currentActivity")
+    found, now = groups(config() / "plasma-org.kde.plasma.desktop-appletsrc"), groups(config() / "kactivitymanagerdrc").get(("main",), {}).get("currentActivity")
     # a panel looks the same, but belongs to no activity
-    desks = [(values["activityId"] != now, values.get("lastScreen") != "0", name) for name, values in groups.items()
+    desks = [(values["activityId"] != now, values.get("lastScreen") != "0", name) for name, values in found.items()
              if len(name) == 2 and name[0] == "Containments" and values.get("activityId") and values.get("wallpaperplugin")]
     if not desks:
         return None
     name = min(desks)[-1]
-    plugin = groups[name]["wallpaperplugin"]
-    picture = groups.get((*name, "Wallpaper", plugin, "General"), {}).get("Image")
+    plugin = found[name]["wallpaperplugin"]
+    picture = found.get((*name, "Wallpaper", plugin, "General"), {}).get("Image")
     return _file(picture) if picture or plugin != "org.kde.image" else _of_the_look()
 
 
 def _of_the_look():
     """Nobody has chosen one, so it is the one that came with the look."""
-    look = _groups(_config() / "kdeglobals").get(("KDE",), {}).get("LookAndFeelPackage") or "org.kde.breeze.desktop"
+    look = groups(config() / "kdeglobals").get(("KDE",), {}).get("LookAndFeelPackage") or "org.kde.breeze.desktop"
     for folder in data_folders():
-        name = _groups(folder / "plasma/look-and-feel" / look / "contents/defaults").get(("Wallpaper",), {}).get("Image")
+        name = groups(folder / "plasma/look-and-feel" / look / "contents/defaults").get(("Wallpaper",), {}).get("Image")
         for place in data_folders() if name else ():
             picture = _file(str(place / "wallpapers" / name))
             if picture:
@@ -145,7 +141,7 @@ def _xfce():
 
 
 def _lxqt():
-    said = _groups(_config() / "pcmanfm-qt/lxqt/settings.conf").get(("Desktop",), {})
+    said = groups(config() / "pcmanfm-qt/lxqt/settings.conf").get(("Desktop",), {})
     return _file(said.get("Wallpaper")) if said.get("WallpaperMode") != "none" else None
 
 
@@ -163,21 +159,21 @@ def _wal():
 # ----
 
 def _ask():
-    if _is("KDE"):
+    if is_desktop("KDE"):
         return _plasma()
-    if _is("XFCE"):
+    if is_desktop("XFCE"):
         return _xfce()
-    if _is("LXQt"):
+    if is_desktop("LXQt"):
         return _lxqt()
     for desktops, schema, key in GSETTINGS:
-        if _is(*desktops):
+        if is_desktop(*desktops):
             return _by_gsettings(schema, key)
     return _pywal()
 
 
 def _stamps():
     """Of the files these settings are in: as long as none of them changes, nobody has to be asked."""
-    files = [_config() / name for name in ("dconf/user", "plasma-org.kde.plasma.desktop-appletsrc", "kactivitymanagerdrc", "kdeglobals", "xfce4/xfconf/xfce-perchannel-xml/xfce4-desktop.xml",
+    files = [config() / name for name in ("dconf/user", "plasma-org.kde.plasma.desktop-appletsrc", "kactivitymanagerdrc", "kdeglobals", "xfce4/xfconf/xfce-perchannel-xml/xfce4-desktop.xml",
                                          "pcmanfm-qt/lxqt/settings.conf")]
     found = []
     for path in (*files, _wal()):

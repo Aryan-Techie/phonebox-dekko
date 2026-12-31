@@ -23,6 +23,11 @@ def get_ready():
             os.environ.setdefault(name, value)
 
 
+def is_desktop(*names):
+    """Whether this is one of these. Some have several names, such as ubuntu:GNOME."""
+    return bool(set(names) & set(os.environ.get("XDG_CURRENT_DESKTOP", "").split(":")))
+
+
 def output(words, seconds=5):
     """What a program prints, or None when it is missing, fails or hangs."""
     try:

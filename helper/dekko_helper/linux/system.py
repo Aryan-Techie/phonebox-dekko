@@ -6,16 +6,12 @@ from pathlib import Path
 
 from ..common import STATE
 from .bus import BUS, Bus
-from .programs import first, launch, output
+from .programs import first, is_desktop, launch, output
 
 DESKTOPS_WITH_A_LOCK = {"GNOME", "KDE", "XFCE", "X-Cinnamon", "Cinnamon", "MATE", "Budgie", "COSMIC", "Pantheon", "Unity", "LXQt"}
 SAVERS = ("org.cinnamon.ScreenSaver", "org.mate.ScreenSaver", "org.xfce.ScreenSaver")
 LOCKERS = ("hyprlock", "swaylock", "gtklock", "waylock", "i3lock")
 RECORDING = STATE / "recording"      # the recorder's process id and the file it writes
-
-
-def _is(*names):
-    return bool(set(names) & set(os.environ.get("XDG_CURRENT_DESKTOP", "").split(":")))
 
 
 # ---- lock, sleep, screen saver
@@ -29,7 +25,7 @@ _known = {"session": "", "bus": None}      # for is_locked: they stay the same a
 
 def lock():
     words = first(["omarchy-system-lock"])
-    if not words and not _is(*DESKTOPS_WITH_A_LOCK):
+    if not words and not is_desktop(*DESKTOPS_WITH_A_LOCK):
         words = first(["hyprlock"], ["swaylock", "-f"], ["gtklock", "-d"], ["waylock", "-fork-on-lock"], ["i3lock"])
     launch(words or ["loginctl", "lock-session", *filter(None, [_session()])], "lock")
 
@@ -115,10 +111,10 @@ def _quiet_ways():
         (["makoctl", "mode"], lambda text: "do-not-disturb" in text.split(), ["makoctl", "mode", "-t", "do-not-disturb"]),
     ]
     for desktops, setting, silent in SETTINGS:
-        if _is(*desktops):
+        if is_desktop(*desktops):
             ways.append((["gsettings", "get", *setting], lambda text: text == silent, lambda on: ["gsettings", "set", *setting, OTHER[silent] if on else silent]))
             break
-    if _is("XFCE"):      # asked for this one alone it fails until somebody has switched it once
+    if is_desktop("XFCE"):      # asked for this one alone it fails until somebody has switched it once
         ask = ["xfconf-query", "-c", "xfce4-notifyd"]
         ways.append(([*ask, "-lv"], lambda text: ["/do-not-disturb", "true"] in map(str.split, text.splitlines()),
                      lambda on: [*ask, "-p", "/do-not-disturb", "-n", "-t", "bool", "-s", "false" if on else "true"]))
@@ -126,12 +122,12 @@ def _quiet_ways():
 
 
 def has_quiet():
-    return _is("KDE") or bool(_quiet_ways())
+    return is_desktop("KDE") or bool(_quiet_ways())
 
 
 def _quiet():
     """(whether notifications are silent, what changes it), or None when nothing answers."""
-    if _is("KDE"):
+    if is_desktop("KDE"):
         said = _plasma(PLASMA_ASK)
         return said and (said[0], lambda: _plasma(PLASMA_SWITCH))
     for ask, is_on, switch in _quiet_ways():

@@ -250,6 +250,11 @@ class Install(OnLinux):
             self.assertEqual(linux.first_config()["shortcuts"]["dock"], [{"name": "Terminal", "app": "xfce4-terminal"}], "not the page of its settings")
             (Path(folder) / "applications" / "org.xfce4-terminal.desktop").write_text("[Desktop Entry]\nName=Hides\nExec=xfce4-terminal\nCategories=TerminalEmulator;\nOnlyShowIn=XFCE;\n")
             self.assertEqual(linux.first_config()["shortcuts"]["dock"], [{"name": "Terminal", "app": "gnome-terminal"}])
+            for desktop, setting in (("X-Cinnamon", "org.cinnamon.desktop.default-applications.terminal"), ("MATE", "org.mate.applications-terminal")):
+                said = {("gsettings", "get", setting, "exec"): "'xfce4-terminal'\n"}
+                with mock.patch.dict(os.environ, {"XDG_CURRENT_DESKTOP": desktop}), mock.patch.object(apps, "output", lambda words, said=said: said.get(tuple(words))):
+                    self.assertEqual(linux.first_config()["shortcuts"]["dock"], [{"name": "Terminal", "app": "org.xfce4-terminal"}], "the desktop's own choice, also when its menu hides it, as Mint's does")
+                    self.assertEqual(apps._in_terminal(["top"], "dekko.top"), ["xfce4-terminal", "-x", "top"])
 
 
 class OnKDE(OnLinux):
@@ -1343,6 +1348,20 @@ class Parts(unittest.TestCase):
             found = {name: pictures.find_icon(name) for name in ("chat", "mail", "only", "tiny", "line", "none")}
         self.assertEqual({name: path and str(path.relative_to(self.path / "icons")) for name, path in found.items()}, {
             "chat": "breeze/apps/48/chat.svg", "mail": "hicolor/scalable/apps/mail.svg", "only": "breeze/status/24/only.svg", "tiny": None, "line": None, "none": None})
+
+    def test_the_icon_theme_of_each_desktop(self):
+        for theme in ("own", "gnomes", "breeze", "breeze-dark"):
+            self.write(f"data/icons/{theme}/index.theme", "[Icon Theme]\nInherits=hicolor\n")
+        gnome, cinnamon, mate = "org.gnome.desktop.interface icon-theme", "org.cinnamon.desktop.interface icon-theme", "org.mate.interface icon-theme"
+        xfce = ["xfconf-query", "-c", "xsettings", "-p", "/Net/IconThemeName"]
+        for desktop, settings, files, themes in (("GNOME", {gnome: "'gnomes'"}, {}, ["gnomes"]), ("X-Cinnamon", {gnome: "'gnomes'", cinnamon: "'own'"}, {}, ["own", "gnomes"]), ("MATE", {gnome: "'gnomes'", mate: "'own'"}, {}, ["own", "gnomes"]),
+                                                 ("XFCE", {gnome: "'gnomes'"}, {}, ["own", "gnomes"]), ("KDE", {gnome: "'gnomes'"}, {}, ["breeze", "gnomes"]),
+                                                 ("KDE", {}, {"kdedefaults/kdeglobals": "breeze-dark"}, ["breeze-dark"]), ("KDE", {}, {"kdeglobals": "own", "kdedefaults/kdeglobals": "breeze-dark"}, ["own"])):
+            for name in ("kdeglobals", "kdedefaults/kdeglobals"):
+                self.write("config/" + name, f"[Icons]\nTheme={files[name]}\n" if name in files else "")
+            said = {("gsettings", "get", *setting.split()): value + "\n" for setting, value in settings.items()}
+            with mock.patch.dict(os.environ, {"XDG_CURRENT_DESKTOP": desktop}), mock.patch.object(pictures, "output", lambda words, said=said, desktop=desktop: "own\n" if words == xfce and desktop == "XFCE" else said.get(tuple(words))):
+                self.assertEqual(pictures._theme(), [*themes, "hicolor"], desktop)
 
     def test_a_large_icon_is_left_out_where_nothing_can_make_it_smaller(self):
         def helper(words, **_):

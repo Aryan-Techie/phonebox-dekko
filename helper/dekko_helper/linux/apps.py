@@ -77,27 +77,35 @@ TERMINALS = (("ghostty", ["--class={}", "-e"]), ("alacritty", ["--class={}", "-e
              ("ptyxis", ["--"]), ("gnome-terminal", ["--"]), ("konsole", ["-e"]), ("xfce4-terminal", ["-x"]), ("mate-terminal", ["-x"]), ("xterm", ["-class", "{}", "-e"]))
 
 
+TERMINAL_OF = {"X-Cinnamon": "org.cinnamon.desktop.default-applications.terminal", "MATE": "org.mate.applications-terminal"}      # their settings
+
+
 def _terminal():
-    """(what xdg-terminal-exec calls the desktop's own one, its program, how that starts something). Where nothing says which
-    one that is, it is the first there is."""
+    """(what xdg-terminal-exec calls the desktop's own one, its program, how that starts something, whether the desktop itself
+    said so). Where nothing says which one that is, it is the first there is."""
     chosen = (output(["xdg-terminal-exec", "--print-id"]) or "").strip().lower()
-    said = chosen or os.path.basename(os.path.realpath(shutil.which("x-terminal-emulator") or "-"))      # so Debian, Ubuntu and Mint name it
+    setting = next(filter(None, map(TERMINAL_OF.get, os.environ.get("XDG_CURRENT_DESKTOP", "").split(":"))), None)
+    own = setting and not chosen and (output(["gsettings", "get", setting, "exec"]) or "").strip().strip("'")
     there = [found for found in TERMINALS if first([found[0]])]
-    program, start = next((found for found in there if found[0] in said), (None, None) if chosen or not there else there[0])
-    return chosen, program, start
+    for said in (chosen, own, os.path.basename(os.path.realpath(shutil.which("x-terminal-emulator") or "-"))):      # the last is Debian's name for the one to use
+        for program, start in there if said else ():
+            if program in said:
+                return chosen, program, start, said == own
+    return (chosen, *((None, None) if chosen or not there else there[0]), False)
 
 
 def terminal():
     """The app a terminal opens with, or None."""
-    chosen, program, _ = _terminal()
+    chosen, program, _, own = _terminal()
     if chosen:
         return by_name(chosen.split(":")[0])
-    shown = {app.program: app for app in everything() if "TerminalEmulator" in app.values.get("Categories", "") and app.is_shown()}
-    return next((shown[name] for name in (program, *(name for name, _ in TERMINALS)) if name in shown), None)      # GNOME's hides elsewhere
+    all = [app for app in everything() if "TerminalEmulator" in app.values.get("Categories", "") and app.values.get("NoDisplay") != "true"]
+    shown = {app.program: app for app in all if app.is_shown() or own and app.program == program}      # GNOME's hides elsewhere, also on Mint, whose own it is
+    return next((shown[name] for name in (program, *(name for name, _ in TERMINALS)) if name in shown), None)
 
 
 def _in_terminal(words, id):
-    chosen, program, start = _terminal()
+    chosen, program, start, _ = _terminal()
     if program:
         return [program, *(part.format(id) for part in start), *words]
     return ["xdg-terminal-exec", f"--app-id={id}", "--", *words] if chosen else words

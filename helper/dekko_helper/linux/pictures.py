@@ -14,7 +14,8 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from . import apps
-from .programs import first, output
+from .backdrop import config, groups
+from .programs import first, is_desktop, output
 
 MOST_BYTES = 46_000      # PhoneBox takes 64 KB per value, and as text a picture grows by a third
 
@@ -33,10 +34,20 @@ def _run(words, data=None):
 
 # ---- icons
 
+def _own_theme():
+    """What Cinnamon, MATE, Xfce and KDE keep in a place of their own. Not all of them tell GNOME's setting, which others read."""
+    if is_desktop("KDE"):
+        return next(filter(None, (groups(config() / name).get(("Icons",), {}).get("Theme") for name in ("kdeglobals", "kdedefaults/kdeglobals"))), "breeze")
+    if is_desktop("XFCE"):
+        return output(["xfconf-query", "-c", "xsettings", "-p", "/Net/IconThemeName"])
+    schema = "org.cinnamon.desktop.interface" if is_desktop("X-Cinnamon", "Cinnamon") else "org.mate.interface" if is_desktop("MATE") else ""
+    return schema and output(["gsettings", "get", schema, "icon-theme"])
+
+
 def _theme():
     """The desktop's icon theme and what it builds on, last the one every app installs into."""
-    name = (output(["gsettings", "get", "org.gnome.desktop.interface", "icon-theme"]) or "").strip().strip("'")
-    themes, waiting = [], [name]
+    names = _own_theme(), output(["gsettings", "get", "org.gnome.desktop.interface", "icon-theme"])
+    themes, waiting = [], [(name or "").strip().strip("'") for name in names]
     while waiting:
         name = waiting.pop(0)
         if not name or name in themes or "/" in name:

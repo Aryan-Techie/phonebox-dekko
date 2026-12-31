@@ -7,7 +7,7 @@ import socket
 import struct
 
 from .bus import BUS, INTERFACE, MEMBER, Bus, Long
-from .programs import RUNTIME
+from .programs import RUNTIME, is_desktop
 from .x11 import Display
 
 DISPLAY, REGISTRY, SEAT, NOTIFIER, FIRST = 1, 2, 3, 4, 5      # the numbers this connection gives its objects
@@ -168,7 +168,7 @@ def watch(waits):
     try:
         return GnomeIdle(waits)
     except OSError:
-        if "GNOME" in os.environ.get("XDG_CURRENT_DESKTOP", "").split(":"):
+        if is_desktop("GNOME"):
             raise
     try:
         return Idle(waits)
