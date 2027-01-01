@@ -1,5 +1,6 @@
 """The buttons on the controls page. Every desktop has its own programs for these, so each is the first one found."""
 import os
+import shlex
 import signal
 import time
 from pathlib import Path
@@ -11,6 +12,10 @@ from .programs import first, is_desktop, launch, output
 
 DESKTOPS_WITH_A_LOCK = {"GNOME", "KDE", "XFCE", "X-Cinnamon", "Cinnamon", "MATE", "Budgie", "COSMIC", "Pantheon", "Unity", "LXQt"}
 SAVERS = ("org.cinnamon.ScreenSaver", "org.mate.ScreenSaver", "org.xfce.ScreenSaver")
+LOCK_OF = (      # what these have in their own menu: on Xfce and LXQt people choose what it starts, and not each listens to logind
+    (("X-Cinnamon", "Cinnamon"), ["cinnamon-screensaver-command", "--lock"]), (("MATE",), ["mate-screensaver-command", "--lock"]),
+    (("XFCE",), ["xflock4"]), (("LXQt",), ["lxqt-leave", "--lockscreen"]),
+)
 LOCKERS = ("hyprlock", "swaylock", "gtklock", "waylock", "i3lock")
 RECORDING = STATE / "recording"      # the recorder's process id and the file it writes
 
@@ -28,7 +33,12 @@ def lock():
     words = first(["omarchy-system-lock"])
     if not words and not is_desktop(*DESKTOPS_WITH_A_LOCK):
         words = first(["hyprlock"], ["swaylock", "-f"], ["gtklock", "-d"], ["waylock", "-fork-on-lock"], ["i3lock"])
-    launch(words or ["loginctl", "lock-session", *filter(None, [_session()])], "lock")
+    if not words:
+        words = ["loginctl", "lock-session", *filter(None, [_session()])]
+        own = first(*(command for desktops, command in LOCK_OF if is_desktop(*desktops)))
+        if own:
+            words = ["sh", "-c", f"{shlex.join(own)} || {shlex.join(words)}"]
+    launch(words, "lock")
 
 
 def _saver():

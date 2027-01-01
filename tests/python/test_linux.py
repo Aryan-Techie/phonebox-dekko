@@ -483,6 +483,8 @@ class OnX11(OnLinux):
         self.assertFalse(screen.is_dark())
         self.screen.dark = True
         self.assertTrue(screen.is_dark())
+        for self.screen.saver, locked in ((None, None), ("BLANK", None), ("LOCK", True), ("BLANK", None)):      # xscreensaver's, nobody else writes it there
+            self.assertIs(screen.is_locked(), locked, self.screen.saver)
 
     def test_a_window_xfce_has_in_one_of_its_lists_only(self):
         self.screen.forgotten = {31}
@@ -700,6 +702,26 @@ class Taps(OnLinux):
         self.computer.helper("microphone")
         self.computer.dekko("uninstall")
         self.assertIn("pactl set-source-mute usb 0", self.computer.called())
+
+    def test_the_lock_is_the_one_the_desktop_has_in_its_menu(self):
+        """What it starts there is the desktop's business: on Xfce and LXQt people choose it, and not each listens to logind."""
+        for self.computer.desktop, line in (("X-Cinnamon", "cinnamon-screensaver-command --lock"), ("MATE", "mate-screensaver-command --lock"), ("XFCE", "xflock4"), ("LXQt", "lxqt-leave --lockscreen")):
+            with self.subTest(self.computer.desktop):
+                self.computer.called()
+                self.computer.helper("lock")
+                self.assertTrue(until(lambda: "loginctl lock-session 2" in self.computer.log.read_text().splitlines()[self.computer.seen:]), "where it is not installed")
+                tool = self.computer.bin / line.split()[0]
+                tool.symlink_to(ROOT / "tests/fakes/linux/tool.py")
+                self.computer.called()
+                self.computer.helper("lock")
+                self.assertTrue(self.computer.ran(line))
+                time.sleep(.3)
+                self.assertNotIn("loginctl lock-session 2", self.computer.called(), "once is enough")
+                tool.unlink()
+                tool.write_text("#!/bin/sh\nexit 1\n")
+                tool.chmod(0o755)
+                self.computer.helper("lock")
+                self.assertTrue(until(lambda: "loginctl lock-session 2" in self.computer.log.read_text().splitlines()[self.computer.seen:]), "MATE's says so when nothing of it runs")
 
     def test_buttons(self):
         self.computer.helper("dnd")

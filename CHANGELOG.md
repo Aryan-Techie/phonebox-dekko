@@ -7,7 +7,8 @@
 - **On Windows, too, if you want it:** choose the theme *Desktop* in `dekko settings`, and then *My desktop's wallpaper* under *Behind the pages*
 - **Do Not Disturb on KDE Plasma, Cinnamon, MATE and Xfce.** The button was missing on Controls, and messages came to the phone although the computer was silent
 - **Do Not Disturb switched at the computer** shows on the phone within six seconds. It took up to a minute
-- **Standby did not come when Cinnamon, MATE or Xfce locked,** and on niri it never came by itself
+- **Standby did not come when Cinnamon, MATE, Xfce or LXQt locked,** and on niri it never came by itself
+- **Lock on Xfce and LXQt** did nothing if your lock program does not listen to logind. It now starts what the desktop's own menu starts, also on Cinnamon and MATE
 - **No terminal on the first page** of a new installation on Linux Mint and others
 - **The wrong icons** on Cinnamon, MATE, Xfce and KDE, if you had chosen another icon theme there
 

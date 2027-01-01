@@ -17,7 +17,7 @@ class FakeX:
         self.windows = []      # [number, (name, class), title], the one on top first, as the other stand-ins have them
         self.small, self.types, self.process, self.asked, self.atoms = set(), {}, 4321, [], ["", *(f"old-{i}" for i in range(68))]
         self.forgotten = set()      # Xfce leaves its first window out of the one list until there is a second one
-        self.links, self.listeners, self.alarms, self.idle, self.dark = [], [], {}, 0, False
+        self.links, self.listeners, self.alarms, self.idle, self.dark, self.saver = [], [], {}, 0, False, None
         self.server = socket.socket(socket.AF_UNIX)
         self.server.bind(str(self.path))
         self.server.listen()
@@ -95,7 +95,8 @@ class FakeX:
         name = self.atoms[atom]
         if window == ROOT:
             numbers = {"_NET_CLIENT_LIST": sorted(item[0] for item in self.windows), "_NET_CLIENT_LIST_STACKING": [item[0] for item in reversed(self.windows) if item[0] not in self.forgotten], "_NET_ACTIVE_WINDOW": [self.windows[0][0] if self.windows and self.windows[0][0] not in self.small else 0],
-                       "_NET_SUPPORTED": [self.number("_NET_ACTIVE_WINDOW"), self.number("_NET_CLIENT_LIST_STACKING")]}.get(name if self.manager else "")
+                       "_NET_SUPPORTED": [self.number("_NET_ACTIVE_WINDOW"), self.number("_NET_CLIENT_LIST_STACKING")],
+                       "_SCREENSAVER_STATUS": self.saver and [self.number(self.saver), 1798774197, 0]}.get(name if self.manager else "")
             return self.value(numbers=numbers)
         item = next((item for item in self.windows if item[0] == window), None)
         if not item:
