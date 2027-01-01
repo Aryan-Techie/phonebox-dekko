@@ -39,6 +39,7 @@ jobs:
       - uses: actions/upload-pages-artifact@v5
         with:
           path: build/site
+      - run: sleep 15      # twice GitHub did not find its own upload a second later, and the website stayed as it was
       - id: publish
         uses: actions/deploy-pages@v5
       - name: Tell search engines, if the texts changed
