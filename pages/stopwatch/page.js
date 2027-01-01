@@ -213,9 +213,9 @@ function paintSeven(value) {
   render($('hours'), [from, to], () => [0, 1, 2, 3, 4].map((i) => el('span', {}, atHour(from + (to - from) / 4 * i))));
 }
 
-/** The days of a list that ends today, beginning with a Monday: [day, minutes]. */
-function sinceMonday(list) {
-  const today = whichDay(6), rest = (7 - today.getDay()) % 7, days = list.slice(rest);
+/** The days of a list that ends today, beginning with the first day of a week: [day, minutes]. */
+function inWeeks(list) {
+  const today = whichDay(6), rest = 6 - inWeek(today), days = list.slice(rest);
   return days.map((many, i) => [new Date(today.getFullYear(), today.getMonth(), today.getDate() - days.length + 1 + i), many]);
 }
 
@@ -233,7 +233,7 @@ const mostOf = (days, goal) => goal || Math.max(60, ...days.map(([, many]) => ma
 const hoursOf = (days) => Math.round(total(days.map(([, many]) => many)) / 60) + 'h';
 
 function paintTwelve(value) {
-  const days = sinceMonday(value.weeks), goal = value.goal || 0;
+  const days = inWeeks(value.weeks), goal = value.goal || 0;
   setText($('far-sum'), hoursOf(days));
   render($('grid'), [value.weeks, goal, +whichDay(6)], () => cells(days, mostOf(days, goal)));
   render($('twelve').querySelector('.months'), +whichDay(6), () => months(days, WEEKS, 'long'));
@@ -242,7 +242,7 @@ function paintTwelve(value) {
 
 /** In two halves, side by side or, on a screen that stands, one above the other. */
 function paintYear(value) {
-  const days = sinceMonday(value.year), goal = value.goal || 0, columns = Math.ceil(days.length / 7), first = Math.ceil(columns / 2), node = $('year');
+  const days = inWeeks(value.year), goal = value.goal || 0, columns = Math.ceil(days.length / 7), first = Math.ceil(columns / 2), node = $('year');
   setText(node.querySelector('h1'), hoursOf(days));
   render(node.querySelector('.facts'), [value.yearFacts, goal, value.year], () => factsOf(value.yearFacts, value.year, goal).map(([large, text, more = '']) => el('div', { class: 'fact' + more }, el('b', {}, large), el('p', {}, text))));
   render(node.querySelector('.halves'), [value.year, goal, +whichDay(6)], () => [[days.slice(0, first * 7), first], [days.slice(first * 7), columns - first]].map(([part, wide]) => el('div', { class: 'half', style: { width: wide / columns * 100 + '%' } },

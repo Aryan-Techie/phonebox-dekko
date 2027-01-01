@@ -582,6 +582,7 @@ function drawParts() {
       list('controls.hideOutputs', 'Hide sound outputs', 'A part of their names, with commas between them')),
     section('General',
       choice('clock', 'Clock', [['12h', '12 hours'], ['24h', '24 hours']]),
+      choice('weekStarts', 'A week starts on', [['auto', 'The day it does in my country'], ['monday', 'Monday'], ['sunday', 'Sunday'], ['saturday', 'Saturday']]),
       text('locale', 'Language and dates', 'A language tag, such as en-GB or de-DE. With pt-BR or zh-CN the words on the phone are Portuguese or Chinese too', { empty: 'en-GB' }),
       list('browsers', 'Browsers', (state.linux ? '“default”, or browsers by name. A Chromium one shows each website in a window of its own.' : 'Safari and Chromium browsers, by the name of the app.') + ' The first opens your websites.'),
       text('font', 'Font', 'The name of a Google font. The phone then loads it from Google. Empty uses its own.', { placeholder: 'The phone’s own' }),

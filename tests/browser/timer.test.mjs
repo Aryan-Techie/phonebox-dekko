@@ -426,3 +426,22 @@ describe('Where the time went', { concurrency: 3 }, () => {
     assert.deepEqual([...new Set(sent.map((one) => one.split(' ')[0]))], ['dekko-stopwatch-goal', 'dekko-stopwatch-sound', 'dekko-stopwatch-inbox']);
   }));
 });
+
+describe('A week that starts on Sunday', () => {
+  let browser;
+  before(async () => { await buildDemo('sunday', { weekStarts: 'sunday' }); browser = await openBrowser(); });
+  after(() => browser.close());
+
+  it('has its Sunday in the first row, also in the twelve weeks and the year', () => withDeck(browser, { page: 'stopwatch', time: NOON }, async (deck) => {
+    const page = await deck.frame('stopwatch');
+    await deck.press(page, '#week');
+    await until(() => page.locator('#seven').isVisible(), 'your week');
+    await deck.wait(350);
+    await deck.press(page, '#views [data-view="2"]');
+    await until(() => page.locator('#twelve').isVisible(), 'twelve weeks');
+    assert.equal(await page.locator('#grid i').count(), 11 * 7 + 3, 'eleven weeks, Sunday, Monday and Tuesday');
+    await deck.press(page, '#views [data-view="3"]');
+    await until(() => page.locator('#year').isVisible(), 'the year');
+    assert.equal(await page.locator('#year .cells i').count(), 52 * 7 + 3);
+  }));
+});

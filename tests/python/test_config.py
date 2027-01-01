@@ -62,6 +62,7 @@ class Config(unittest.TestCase):
 
     def test_mistakes_are_named(self):
         self.refused({"colour": 1}, "colour: no such setting")
+        self.refused({"weekStarts": "friday"}, 'weekStarts must be "auto", "monday", "sunday" or "saturday"')
         self.refused({"music": {"lyric": True}}, "music.lyric: no such setting")
         self.refused({"tasks": {"enabled": "yes"}}, "tasks.enabled must be true or false")
         self.refused({"tasks": {"from": "paper"}}, "tasks.from must be")

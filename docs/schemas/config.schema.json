@@ -27,6 +27,16 @@
       ],
       "default": "12h"
     },
+    "weekStarts": {
+      "enum": [
+        "auto",
+        "monday",
+        "sunday",
+        "saturday"
+      ],
+      "default": "auto",
+      "description": "The first day of a week. auto: as in the country of locale."
+    },
     "locale": {
       "type": "string",
       "pattern": "^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$",

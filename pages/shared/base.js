@@ -163,6 +163,8 @@ const say = (text, ...values) => text.replace(/{}/g, () => values.shift());
 
 const HOUR = 3600e3, DAY = 24 * HOUR;
 const LOCALE = CONFIG.locale || undefined;
+/** How many days of its week are over on that day. In America a week starts on a Sunday. */
+const inWeek = (date) => (date.getDay() - CONFIG.firstDay + 7) % 7;
 const dayStart = (time) => { const d = new Date(time); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); };
 const daysBetween = (from, to) => Math.round((dayStart(to) - dayStart(from)) / DAY);
 const clockTime = (time) => new Date(time).toLocaleTimeString(CONFIG.clock24 ? 'en-GB' : 'en-US', { hour: 'numeric', minute: '2-digit' });

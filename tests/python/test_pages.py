@@ -74,6 +74,17 @@ class Words(unittest.TestCase):
         self.assertEqual([pages.words(tag)["Today"] for tag in ("zh-CN", "zh", "zh-Hans", "zh-SG")], ["\u4eca\u5929"] * 4)
         self.assertEqual([pages.words(tag) for tag in ("zh-TW", "zh-HK", "zh-Hant-TW")], [{}] * 3, "other characters: English until somebody writes them")
 
+    def test_the_day_a_week_starts_with(self):
+        """Sunday in America, Saturday in Egypt, Monday in most of Europe; as getDay() counts them. What somebody chose goes first."""
+        first = lambda tag, chosen="auto": pages.first_day({"locale": tag, "weekStarts": chosen})      # noqa: E731
+        self.assertEqual({tag: first(tag) for tag in ("en-GB", "de", "de-AT", "fr-CA", "en-US", "en-us", "en", "pt-BR", "pt", "zh-CN", "zh-Hant-TW", "ja", "ar-EG", "es-419", "xx")},
+                         {"en-GB": 1, "de": 1, "de-AT": 1, "fr-CA": 0, "en-US": 0, "en-us": 0, "en": 0, "pt-BR": 0, "pt": 0, "zh-CN": 1, "zh-Hant-TW": 0, "ja": 0, "ar-EG": 6, "es-419": 1, "xx": 1})
+        self.assertEqual([first("en-US", "monday"), first("en-GB", "sunday"), first("de", "saturday")], [1, 0, 6])
+        chosen = config.check({**CONFIG, "locale": "en-US", "stopwatch": {"enabled": True}})
+        for name, page in pages.build_pages(chosen, icons.pictures(chosen)).items():
+            self.assertIn('"firstDay": 0', page, name)
+        self.assertIn('"firstDay": 0', pages.build_alone("pt-BR"))
+
     def test_a_page_in_another_language(self):
         def build(**more):
             chosen = config.check({**CONFIG, "tasks": {"enabled": True}, "agents": {"enabled": True}, **more})

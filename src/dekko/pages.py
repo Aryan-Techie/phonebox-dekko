@@ -103,6 +103,22 @@ def words(locale):
     return json.loads(found[0].read_text(encoding="utf-8")) if found else {}
 
 
+# The countries whose week does not start on a Monday, and the country that is meant where a language comes without one (Unicode's CLDR 49)
+SUNDAY = """AG AS BD BR BS BT BW BZ CA CO DM DO ET GT GU HK HN ID IL IN IS JM JP KE KH KR LA MH MM MO MT MX MZ NI NP PA PE PH PK PR PT PY SA SG SV TH TT TW UM US
+            VE VI WS YE ZA ZW""".split()
+SATURDAY = "AF BH DJ DZ EG IQ IR JO KW LY OM QA SD SY".split()
+COUNTRY = {"am": "ET", "ar": "EG", "bn": "BD", "en": "US", "fa": "IR", "fil": "PH", "he": "IL", "hi": "IN", "id": "ID", "is": "IS", "ja": "JP", "km": "KH", "ko": "KR", "lo": "LA", "my": "MM", "ne": "NP", "pt": "BR",
+           "ta": "IN", "te": "IN", "th": "TH", "ur": "PK"}
+
+
+def first_day(config):
+    """The day a week starts with, as JavaScript counts them: 0 is Sunday."""
+    language, *more = config["locale"].split("-")
+    country = next((part.upper() for part in more if re.fullmatch("[A-Za-z]{2}", part)), None if more and not re.fullmatch("[A-Za-z]{4}", more[0]) else COUNTRY.get(language.lower()))
+    day = config["weekStarts"] if config["weekStarts"] != "auto" else "sunday" if country in SUNDAY else "saturday" if country in SATURDAY else "monday"
+    return {"sunday": 0, "monday": 1, "saturday": 6}[day]
+
+
 def script(name, said):
     """A script with its texts in that language: say('Today') becomes "Hoje", and say('in {}', time) becomes say("em {}", time)."""
     def put(match):
@@ -166,7 +182,7 @@ def build_alone(locale):
     """Standby as a page by itself, with no helper behind it and no other page around it: the file on the website (tools/site.py)."""
     styles, body, scripts = INSIDE["standby"]
     said = words(locale)
-    settings = {"alone": True, "locale": locale, "clock24": True, "fahrenheit": False, "meetings": False, "theme": None, "behind": None, "quotes": built_in_quotes()}
+    settings = {"alone": True, "locale": locale, "firstDay": first_day({"locale": locale, "weekStarts": "auto"}), "clock24": True, "fahrenheit": False, "meetings": False, "theme": None, "behind": None, "quotes": built_in_quotes()}
     code = "\n".join([*start("standby", settings), *(script(part, said) for part in BASE_SCRIPTS + scripts)])
     return f"<style>\n{sheet(BASE_STYLES + styles, font_css(None))}</style>\n{markup(body, said)}<script>\n(() => {{\n'use strict';\n{code}\n}})();\n</script>\n"
 
@@ -178,6 +194,7 @@ def build_pages(config, apps, font=None, head="", fahrenheit={}, behind=None):
     shared = {
         "clock24": config["clock"] == "24h",
         "locale": config["locale"],
+        "firstDay": first_day(config),
         "stopwatch": config["stopwatch"]["enabled"],
         "tasks": config["tasks"]["enabled"],
         "agents": config["agents"]["enabled"],

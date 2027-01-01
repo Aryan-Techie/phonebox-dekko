@@ -81,6 +81,18 @@ describe('The clock from a file', { concurrency: 3 }, () => {
     await clock.end(); await page.end();
   });
 
+  it('starts the week as the visitor’s country does', async () => {
+    for (const [locale, names] of [['en-US', 'SMTWTFS'], ['en-GB', 'MTWTFSS'], ['pt-BR', 'DSTQQSS']]) {
+      const page = await visit({ locale }), { pages } = await page.file(), clock = await open(pages[0].widgets[0].options.html);
+      assert.equal((await clock.tab.locator('.month b').allInnerTexts()).join(''), names, locale);
+      const under = await clock.tab.evaluate(() => { const box = document.querySelector('.month .now').getBoundingClientRect(), middle = box.left + box.width / 2; return [...document.querySelectorAll('.month b')].findIndex((name) => { const one = name.getBoundingClientRect(); return Math.abs(one.left + one.width / 2 - middle) < 3; }); });
+      const first = { 'en-GB': 1 }[locale] ?? 0;
+      assert.equal(under, (new Date().getDay() - first + 7) % 7, `${locale}: today stands under its day`);
+      assert.match(await clock.tab.locator('#progress').evaluate((node) => node.textContent), new RegExp(`(Day|Dia) ${(new Date().getDay() - first + 7) % 7 + 1} (of|de) 7`), `${locale}: and the ring counts from the same day`);
+      await clock.end(); await page.end();
+    }
+  });
+
   it('fits every screen, lying and standing', async () => {
     const page = await visit(), { pages } = await page.file(), html = pages[0].widgets[0].options.html;
     await Promise.all([[568, 320], [320, 568], [873, 393], [393, 873], [1194, 834], [834, 1194]].map(async ([width, height]) => {

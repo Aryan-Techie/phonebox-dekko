@@ -15,6 +15,7 @@ A new installation takes `clock` and `locale` from your computer: 12 or 24 hours
 | `phonebox` | `"http://127.0.0.1:8765"` | PhoneBox's address on this computer. Others are refused |
 | `clock` | `"12h"` | or `"24h"` |
 | `locale` | `"en-GB"` | How dates are written, as a language tag. The words on the phone follow where [somebody has translated them](../pages/words): so far Brazilian Portuguese, `"pt-BR"`, and Chinese in simplified characters, `"zh-CN"` |
+| `weekStarts` | `"auto"` | The first day of a week, in the month on Standby and in the weeks of the stopwatch. `"auto"`: as in the country of `locale`, a Sunday for `"en-US"` and a Monday for `"en-GB"`. Or `"monday"`, `"sunday"`, `"saturday"` |
 | `font` | `null` | `null` uses the phone's own font. The name of a [Google font](https://fonts.google.com), such as `"Inter"`, makes the phone load it from Google |
 | `theme` | `"dekko"`, on Windows and Linux `"desktop"` | The colours of every page, see below |
 | `wallpaper` | `false`, on Linux `true` | What is behind every page but Music. `"phonebox"`: the picture you chose in PhoneBox. `true`, on Linux and Windows with `theme` `"desktop"`: your desktop's wallpaper. `false`: nothing. [More](#a-picture-behind-the-pages) |

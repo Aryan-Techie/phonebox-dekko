@@ -8,6 +8,11 @@ const speaks = [...form.language.options].map((option) => option.value).find((ta
 form.language.value = speaks;
 form.clock.value = /^h1/.test(new Intl.DateTimeFormat(own, { hour: 'numeric' }).resolvedOptions().hourCycle) ? '12' : '24';
 form.weather.value = /-(US|BS|BZ|KY|LR|PW)$/.test(own) ? 'f' : 'c';
+/** The day a week starts with there, as the page counts them: 0 is Sunday. An older browser does not know it, then the file keeps the day it has. */
+const firstDay = (tag) => {
+  const place = new Intl.Locale(tag).maximize(), week = place.getWeekInfo?.() || place.weekInfo;
+  return week ? { firstDay: { 6: 6, 7: 0 }[week.firstDay] ?? 1 } : {};
+};
 const locale = () => (form.language.value !== 'en' ? form.language.value : /^en-/.test(own) ? own : 'en-GB');
 
 // ---- the preview: the page in a frame, with a bridge like PhoneBox's that knows an invented day
@@ -32,8 +37,8 @@ async function make() {
   if (turn !== asked) return;      // they chose something else meanwhile
   const { options } = pages.pages[0].widgets[0];
   options.html = options.html.replace(/^const CONFIG = (.*);$/m, (line, config) => {
-    const chosen = { locale: JSON.stringify(locale()), clock24: form.clock.value === '24', fahrenheit: form.weather.value === 'f' };
-    return 'const CONFIG = ' + Object.entries(chosen).reduce((text, [name, value]) => text.replace(new RegExp(`"${name}": ("[^"]*"|true|false)`), () => `"${name}": ${value}`), config) + ';';
+    const chosen = { locale: JSON.stringify(locale()), ...firstDay(locale()), clock24: form.clock.value === '24', fahrenheit: form.weather.value === 'f' };
+    return 'const CONFIG = ' + Object.entries(chosen).reduce((text, [name, value]) => text.replace(new RegExp(`"${name}": ("[^"]*"|true|false|\\d)`), () => `"${name}": ${value}`), config) + ';';
   });
   URL.revokeObjectURL(file.href);
   file.href = URL.createObjectURL(new Blob([JSON.stringify(pages)], { type: 'application/json' }));

@@ -241,7 +241,7 @@ panel.on('weather', (value) => {
 // ---- how far the day, week, month and year are
 
 function paintProgress() {
-  const now = new Date(), year = now.getFullYear(), day = (now - dayStart(now)) / DAY, weekday = (now.getDay() + 6) % 7;
+  const now = new Date(), year = now.getFullYear(), day = (now - dayStart(now)) / DAY, weekday = inWeek(now);
   const monthDays = new Date(year, now.getMonth() + 1, 0).getDate(), yearStart = new Date(year, 0, 1), yearEnd = new Date(year + 1, 0, 1);
   const parts = [
     [say('Day'), day, 'var(--yellow)', say('{} left', shortTime(DAY * (1 - day)))],
@@ -278,12 +278,12 @@ function eventNode(event, now) {
 
 function monthNode() {
   const now = new Date(), year = now.getFullYear(), month = now.getMonth();
-  const first = (new Date(year, month, 1).getDay() + 6) % 7, days = new Date(year, month + 1, 0).getDate();
-  const names = [1, 2, 3, 4, 5, 6, 7].map((day) => new Date(2024, 0, day).toLocaleDateString(LOCALE, { weekday: 'narrow' }));
+  const first = inWeek(new Date(year, month, 1)), days = new Date(year, month + 1, 0).getDate();
+  const names = [0, 1, 2, 3, 4, 5, 6].map((day) => new Date(2023, 0, 1 + CONFIG.firstDay + day).toLocaleDateString(LOCALE, { weekday: 'narrow' }));      // the 1st was a Sunday
   return el('div', { class: 'month' },
     names.map((name) => el('b', {}, name)),
     Array.from({ length: first }, () => el('span')),
-    Array.from({ length: days }, (_, i) => el('span', { class: i + 1 === now.getDate() ? 'now' : (first + i) % 7 > 4 ? 'rest' : null }, i + 1)));
+    Array.from({ length: days }, (_, i) => el('span', { class: i + 1 === now.getDate() ? 'now' : new Date(year, month, i + 1).getDay() % 6 === 0 ? 'rest' : null }, i + 1)));
 }
 
 /** One sheet for each calendar group; without any, the month. */

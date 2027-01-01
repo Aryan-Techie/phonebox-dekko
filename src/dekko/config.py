@@ -15,6 +15,7 @@ ICONS_DIR = CONFIG_DIR / "icons"
 LANGUAGE = r"[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*"      # a tag such as en-GB
 GRID_MAX, DOCK_MAX, MORE_MAX, TIMED_MAX = 12, 6, 4, 50
 TILE_COLOURS = ["#5e5ce6", "#3634a3"]
+WEEK_STARTS = ("auto", "monday", "sunday", "saturday")      # "auto": as in the country of `locale`, see pages.first_day
 BESIDE = ("auto", "tasks", "music", "agents", "clock", "none")      # what a tablet shows next to the shortcuts
 THEME_COLOURS = ("background", "foreground", "accent", "red", "orange", "yellow", "green", "cyan", "purple")
 
@@ -33,6 +34,7 @@ DEFAULTS = {
     "phonebox": "http://127.0.0.1:8765",
     "clock": "12h",
     "locale": "en-GB",
+    "weekStarts": "auto",
     "font": None,
     "theme": "dekko",
     "wallpaper": False,
@@ -90,6 +92,7 @@ def check(raw):
     config = _merge(DEFAULTS, raw, "")
     _need(_is_local(config["phonebox"]), "phonebox", "must be an address on this computer, such as http://127.0.0.1:8765")
     _need(config["clock"] in ("12h", "24h"), "clock", 'must be "12h" or "24h"')
+    _need(config["weekStarts"] in WEEK_STARTS, "weekStarts", 'must be "auto", "monday", "sunday" or "saturday"')
     _need(re.fullmatch(LANGUAGE, config["locale"]), "locale", 'must be a language tag such as "en-GB"')
     _need(config["font"] is None or re.fullmatch(r"[A-Za-z0-9 ]{2,40}", config["font"]), "font", "must be null or the name of a Google font")
     _need(config["browsers"] and all(_is_name(name) for name in config["browsers"]), "browsers", "must name at least one browser")
