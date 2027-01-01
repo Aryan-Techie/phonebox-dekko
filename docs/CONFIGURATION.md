@@ -39,7 +39,7 @@ Dekko lays a veil in its own colours over it, thin with a dark theme and thicker
 
 <img src="media/wallpapers.webp" width="620" alt="The page with the apps four times, each before another wallpaper: mountains, dunes in the evening, a bay, green hills">
 
-**Your desktop's wallpaper,** on Linux and Windows with the theme `"desktop"`. On Windows it is the picture Windows shows, also of a slide show or its picture of the day. On Linux Dekko takes it from Omarchy, GNOME, KDE Plasma, Cinnamon, MATE, Xfce, LXQt and Budgie. On Hyprland, Sway and niri it asks what shows it there: swaybg, swww (now called awww) or hyprpaper's settings, or pywal. The phone follows within a few seconds when you change it. Anywhere else on Linux, or for another picture than on your screen, make a link:
+**Your desktop's wallpaper,** on Linux and Windows with the theme `"desktop"`. On Windows it is the picture Windows shows, also of a slide show or its picture of the day. On Linux Dekko takes it from Omarchy, GNOME, KDE Plasma, Cinnamon, MATE, Xfce, LXQt and Budgie. On Hyprland, Sway and niri it asks what shows it there: swaybg, swww (now called awww), hyprpaper or pywal. The phone follows within a few seconds when you change it. Anywhere else on Linux, or for another picture than on your screen, make a link:
 
 ```sh
 ln -sfn ~/Pictures/hills.jpg ~/.config/dekko/wallpaper

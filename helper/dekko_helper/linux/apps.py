@@ -87,7 +87,8 @@ def _terminal():
     setting = next(filter(None, map(TERMINAL_OF.get, os.environ.get("XDG_CURRENT_DESKTOP", "").split(":"))), None)
     own = setting and not chosen and (output(["gsettings", "get", setting, "exec"]) or "").strip().strip("'")
     there = [found for found in TERMINALS if first([found[0]])]
-    for said in (chosen, own, os.path.basename(os.path.realpath(shutil.which("x-terminal-emulator") or "-"))):      # the last is Debian's name for the one to use
+    debian = os.path.basename(os.path.realpath(shutil.which("x-terminal-emulator") or "-"))      # a name for the one to use
+    for said in (chosen,) if chosen else (own, debian):
         for program, start in there if said else ():
             if program in said:
                 return chosen, program, start, said == own

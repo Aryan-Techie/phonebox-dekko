@@ -248,6 +248,8 @@ class Install(OnLinux):
             (Path(folder) / "x-terminal-emulator").symlink_to(wrapper)
             self.assertEqual(apps._in_terminal(["top", "-d", "2"], "dekko.top"), ["xfce4-terminal", "-x", "top", "-d", "2"])
             self.assertEqual(linux.first_config()["shortcuts"]["dock"], [{"name": "Terminal", "app": "xfce4-terminal"}], "not the page of its settings")
+            with mock.patch.object(apps, "output", lambda words: "com.example.BlackBox.desktop\n" if words == ["xdg-terminal-exec", "--print-id"] else None):
+                self.assertEqual(apps._in_terminal(["top"], "dekko.top"), ["xdg-terminal-exec", "--app-id=dekko.top", "--", "top"], "one that Dekko does not know was chosen, and not Debian's")
             (Path(folder) / "applications" / "org.xfce4-terminal.desktop").write_text("[Desktop Entry]\nName=Hides\nExec=xfce4-terminal\nCategories=TerminalEmulator;\nOnlyShowIn=XFCE;\n")
             self.assertEqual(linux.first_config()["shortcuts"]["dock"], [{"name": "Terminal", "app": "gnome-terminal"}])
             for desktop, setting in (("X-Cinnamon", "org.cinnamon.desktop.default-applications.terminal"), ("MATE", "org.mate.applications-terminal")):
@@ -1149,7 +1151,11 @@ class Parts(unittest.TestCase):
                 ({"swaybg": 7}, ["swaybg", f"--image={photo}", ""], {}, "", photo),
                 ({"awww-daemon": 8}, [], {"awww query": swww(f"image: {photo}")}, "", photo), ({"swww-daemon": 8}, [], {"swww query": swww("color: 112233")}, "", other),
                 ({"hyprpaper": 9}, [], {}, f"# mine\npreload = {other}\nwallpaper = DP-1, {photo}\nwallpaper = DP-2, {other}\n", photo), ({"hyprpaper": 9}, [], {}, f"wallpaper = ,contain:{photo}\n", photo),
-                ({"hyprpaper": 9}, [], {}, f"$pic = {photo}\nwallpaper {{\n    monitor =\n    path = $pic\n    fit_mode = cover\n}}\n", photo), ({}, [], {}, f"wallpaper = ,{photo}\n", None)):
+                ({"hyprpaper": 9}, [], {}, f"$pic = {photo}\nwallpaper {{\n    monitor =\n    path = $pic\n    fit_mode = cover\n}}\n", photo), ({}, [], {}, f"wallpaper = ,{photo}\n", None),
+                ({"hyprpaper": 9}, [], {}, f"$all = {photo.parent}\n$pic = $all/{photo.name}\nwallpaper = ,$pic\n", photo), ({"hyprpaper": 9}, [], {}, f"wallpaper = ,$XDG_CONFIG_HOME/../{photo.name}\n", photo),
+                ({"hyprpaper": 9}, [], {"hyprctl hyprpaper listactive": f"DP-1 = {photo}\nDP-2 = {other}"}, f"wallpaper = ,{other}\n", photo),      # a script has shown another one since, asked of 0.7
+                ({"hyprpaper": 9}, [], {"hyprctl hyprpaper listactive": f"DP-1: {photo}\nDP-2: {other}\n"}, f"wallpaper = ,{other}\n", photo),      # and of 0.8
+                ({"hyprpaper": 9}, [], {"hyprctl hyprpaper listactive": "error: can't send: hyprpaper protocol version too low (hyprpaper too old)\n"}, f"wallpaper = ,{photo}\n", photo)):
             self.write(paper, conf)
             for desktop in ("Hyprland", "niri", "sway:wlroots"):
                 self.on(desktop)

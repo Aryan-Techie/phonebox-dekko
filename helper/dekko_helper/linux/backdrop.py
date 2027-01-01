@@ -170,8 +170,8 @@ def _by_a_program():
     for name in ("awww", "swww"):
         if name + "-daemon" in runs:
             found += re.findall(r"displaying: image: (.+)$", output([name, "query"]) or "", re.M)
-    if "hyprpaper" in runs:
-        found += _of_hyprpaper()
+    if "hyprpaper" in runs:      # "DP-1 = picture", and since 0.8 "DP-1: picture"
+        found += re.findall(r"^\S*?(?: =|:) (/.+)$", output(["hyprctl", "hyprpaper", "listactive"]) or "", re.M) + _of_hyprpaper()
     return next(filter(None, map(_file, found)), None)
 
 
@@ -182,10 +182,12 @@ def _of_hyprpaper():
     except OSError:
         return []
     text = re.sub(r"(?<!#)#(?!#).*", "", text)
-    for name, value in re.findall(r"^\s*(\$\w+)\s*=\s*(.*?)\s*$", text, re.M):
-        text = re.sub(rf"(?<!^){re.escape(name)}\b", lambda _, value=value: value, text)
-    lines = re.findall(r"^\s*wallpaper\s*=[^,\n]*,\s*(?:contain:|tile:)?(.*?)\s*$", text, re.M)
-    return lines + [path for block in re.findall(r"^\s*wallpaper\s*\{(.*?)\}", text, re.M | re.S) for path in re.findall(r"^\s*path\s*=\s*(.*?)\s*$", block, re.M)]
+    values = {**os.environ, **dict(re.findall(r"^\s*\$(\w+)\s*=\s*(.*?)\s*$", text, re.M))}
+    found = re.findall(r"^\s*wallpaper\s*=[^,\n]*,\s*(?:contain:|tile:)?(.*?)\s*$", text, re.M)
+    found += [path for block in re.findall(r"^\s*wallpaper\s*\{(.*?)\}", text, re.M | re.S) for path in re.findall(r"^\s*path\s*=\s*(.*?)\s*$", block, re.M)]
+    for _ in range(5):      # one may be made of others
+        found = [re.sub(r"\$(\w+)", lambda name: values.get(name[1], name[0]), path) for path in found]
+    return found
 
 
 # ----
