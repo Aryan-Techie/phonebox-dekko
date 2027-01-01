@@ -4,6 +4,7 @@
     { "after": "Your wallpaper behind the pages", "picture": "wallpapers.webp", "alt": "The page with the apps four times, each before another wallpaper: mountains, dunes in the evening, a bay, green hills" },
     { "after": "Standby did not come when", "bug": true },
     { "after": "Lock on Xfce and LXQt", "bug": true },
+    { "after": "On GNOME an app opened", "bug": true },
     { "after": "No terminal on the first page", "bug": true },
     { "after": "The wrong icons", "bug": true }
   ],

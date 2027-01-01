@@ -4,7 +4,7 @@ import re
 import shutil
 from pathlib import Path
 
-from .programs import first, launch, output, split
+from .programs import first, launch, leave_overview, output, split
 
 CHROMIUM = ("chromium", "chrome", "brave", "msedge", "microsoft-edge", "vivaldi", "opera", "helium", "thorium")
 STARTERS = ("env", "sh", "bash", "flatpak", "snap", "gtk-launch", "uwsm-app", "uwsm", "xdg-terminal-exec", "python3", "python", "java", "electron", "gapplication")
@@ -69,6 +69,7 @@ class App:
         words = self.command
         if self.values.get("Terminal") == "true":
             words = _in_terminal(words, self.terminal_id)
+        leave_overview()
         launch(words, self.id, self.values.get("Path"))
 
 
@@ -174,6 +175,7 @@ def browser(name="default"):
 
 def open_site(item):
     """A Chromium browser shows the site in a window of its own, without tabs or bars; any other opens a tab."""
+    leave_overview()
     if item["browser"] == "default" and first(["omarchy-launch-webapp"]):      # its default browser is a script that chooses one
         return launch(["omarchy-launch-webapp", item["url"]], item["id"])
     app = browser(item["browser"])

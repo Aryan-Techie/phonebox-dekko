@@ -371,6 +371,20 @@ class OnGnome(OnLinux):
         self.assertEqual(self.computer.helper("open", "editor"), 0, self.computer.said)
         self.assertTrue(self.computer.ran("editor --new"))
 
+    def test_what_opens_does_not_stay_small_in_the_overview(self):
+        """GNOME shows it after every login, and a new window is one more small one in there."""
+        self.screen.windows = []
+        for self.computer.desktop, self.screen.extension in (("ubuntu:GNOME", True), ("GNOME", False)):
+            for words, line in ((("open", "editor"), "editor --new"), (("open", "reader"), "chromium --app=https://example.com/reader")):
+                self.screen.overview = True
+                self.computer.called()
+                self.computer.helper(*words)
+                self.assertTrue(self.computer.ran(line), self.computer.said)
+                self.assertFalse(self.screen.overview, words)
+        self.computer.desktop, self.screen.overview = "KDE", True
+        self.computer.helper("open", "editor")
+        self.assertTrue(self.screen.overview, "nobody else is asked for it")
+
     def test_the_phone_rests_without_the_extension_and_after_a_new_start(self):
         self.screen.extension = False
         self.screen.long_away = (600_000,)      # `standby.whenAway`, ten minutes

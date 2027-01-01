@@ -52,8 +52,20 @@ def launch(words, name="app", folder=None):
     return subprocess.Popen(words, cwd=folder, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
 
 
+def leave_overview(bus=None):
+    """GNOME shows all windows small after every login, and what opens then is one more of them. So that goes first: it also
+    gives the keyboard back to whoever had it. `bus` comes from who knows already that this is GNOME."""
+    if bus or is_desktop("GNOME"):
+        from .bus import Bus      # which needs this file itself
+        try:
+            (bus or Bus()).call("org.gnome.Shell", "/org/gnome/Shell", "org.freedesktop.DBus.Properties", "Set", "org.gnome.Shell", "OverviewActive", False)
+        except OSError:
+            pass      # it has none
+
+
 def show(what, name):
     """An address, a file or a folder, in whatever usually opens it."""
+    leave_overview()
     launch(["xdg-open", str(what)], name)
 
 
