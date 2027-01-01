@@ -1,4 +1,11 @@
 {
+  "1.32.0": [
+    { "after": "Linux Mint, Xubuntu, Ubuntu MATE", "picture": "linux-mint.webp", "alt": "The apps of Linux Mint on the phone, before its wallpaper: Mail, Calendar, Writer, GIMP, Files, Firefox and others. Dots mark those that run" },
+    { "after": "Your wallpaper behind the pages", "picture": "wallpapers.webp", "alt": "The page with the apps four times, each before another wallpaper: mountains, dunes in the evening, a bay, green hills" },
+    { "after": "Standby did not come when", "bug": true },
+    { "after": "No terminal on the first page", "bug": true },
+    { "after": "The wrong icons", "bug": true }
+  ],
   "1.31.0": [
     { "after": "Dekko starts in your language", "picture": "portuguese.webp", "alt": "Tasks, Agents, Controls and Standby with Portuguese words: Hoje, Entrada, Precisa de você, Saída de som, A seguir" },
     { "after": "The music at the upper edge covered words", "bug": true },

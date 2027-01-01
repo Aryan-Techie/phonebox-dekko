@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.32.0 (2027-01-01)
+
+- **Linux Mint, Xubuntu, Ubuntu MATE and every other desktop on X11.** Dekko only opened apps there. Now a dot shows which ones run, a tap brings the window to the front, a second tap goes back, and a hold closes it. GNOME on X11 needs no extension for that
+- **Your wallpaper behind the pages** on GNOME, KDE Plasma, Cinnamon, MATE, Xfce, LXQt, Hyprland, Sway and niri, as it already was on Omarchy. It is dimmed so that every word stays easy to read, and changes when you change it. It needs ImageMagick or `ffmpeg`. If you would rather have it black as before, choose *Nothing* under *Behind the pages* in `dekko settings`
+- **On Windows, too, if you want it:** choose the theme *Desktop* in `dekko settings`, and then *My desktop's wallpaper* under *Behind the pages*
+- **Do Not Disturb on KDE Plasma, Cinnamon, MATE and Xfce.** The button was missing on Controls, and messages came to the phone although the computer was silent
+- **Do Not Disturb switched at the computer** shows on the phone within six seconds. It took up to a minute
+- **Standby did not come when Cinnamon, MATE or Xfce locked,** and on niri it never came by itself
+- **No terminal on the first page** of a new installation on Linux Mint and others
+- **The wrong icons** on Cinnamon, MATE, Xfce and KDE, if you had chosen another icon theme there
+
 ## 1.31.0 (2026-12-31)
 
 - **Dekko starts in your language.** A new installation takes the language, and 12 or 24 hours, from your computer. So far the phone speaks English, Brazilian Portuguese and Chinese. With any other language it starts in English, but with your clock. If you have Dekko already, nothing changes: it is *Language and dates* in `dekko settings`
