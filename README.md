@@ -50,6 +50,11 @@ It wears [your colours](docs/FEATURES.md#your-colours), [counts the time you rea
 > “Tap to open and hold to stop feels really natural, and running my own commands from a button is my favourite part.”
 > <br>[hello_humen on Reddit](https://www.reddit.com/r/MacOS/comments/1ytve7e/comment/19upo2cfghatg/), with a tablet from the drawer and a MacBook
 
+<p align="center"><a href="https://dekko.aroice.in/#real"><picture>
+<source media="(prefers-reduced-motion: reduce)" srcset="docs/media/real-desk.webp">
+<img src="docs/media/loop-real-desk.webp" width="734" alt="A real desk at night. A hand takes an old phone out of a drawer and puts it on a small stand. A finger taps an icon on it, and the window on the Mac beside it changes at once. At the end the whole desk, with the light behind the monitor">
+</picture></a><br>My own desk, filmed by hand. <a href="https://dekko.aroice.in/#real">Watch it with sound</a>, 23 seconds</p>
+
 <p align="center">
 <img src="docs/media/desk-xperia-z3.webp" width="362" alt="A Sony phone in a small black stand. On its screen are the icons of Thunderbird, Kate, Spotify, Discord, GIMP, Steam, Firefox and others">
 <img src="docs/media/desk-ipad-pro.webp" width="362" alt="An iPad in front of a computer. Its left half shows icons, among them Spotify, YouTube, Pinterest, Discord and Photoshop, its right half a clock, a quote and the month">

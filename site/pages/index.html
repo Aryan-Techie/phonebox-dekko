@@ -32,11 +32,11 @@ scripts: <script src="/sound.js"></script><script type="module" src="/front.js">
 <section id="film">
   <h2>What is Dekko? <span>In one minute.</span></h2>
   <div class="reel">
-    <video id="reel" controls playsinline preload="none" width="1920" height="1080" aria-label="The film: what Dekko is, in one minute">
+    <video controls playsinline preload="none" width="1920" height="1080" aria-label="The film: what Dekko is, in one minute">
       <source media="(max-width: 700px)" src="/media/film-tall.mp4" type="video/mp4"><source src="/media/film.mp4" type="video/mp4">
       <track kind="captions" src="/film.vtt" srclang="en" label="English">
     </video>
-    <button type="button" id="play" hidden><picture><source media="(max-width: 700px)" srcset="/front/film-hand.webp" width="1080" height="1920"><img src="/front/film.webp" width="1920" height="1080" loading="lazy" alt=""></picture><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15L19.5 12z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Play the film</span></button>
+    <button type="button" hidden><picture><source media="(max-width: 700px)" srcset="/front/film-hand.webp" width="1080" height="1920"><img src="/front/film.webp" width="1920" height="1080" loading="lazy" alt=""></picture><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15L19.5 12z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Play the film</span></button>
   </div>
 </section>
 
@@ -93,6 +93,14 @@ scripts: <script src="/sound.js"></script><script type="module" src="/front.js">
   <p class="acts"><a class="button paper" href="/tour/">Take the tour</a></p>
   <p class="why">A real old phone on a real desk, page by page. Tap it, play a song.</p></div>
   <div class="night"><i class="wire"></i><picture><source media="(max-width: 700px)" srcset="/front/clock-hand.webp"><img src="/front/clock.webp" loading="lazy" alt="The phone shows the time, 10:09, the weather, a quote and the next meetings"></picture></div>
+</section>
+
+<section id="real">
+  <h2>On a real desk. <span>In 23 seconds.</span></h2>
+  <div class="reel"><video controls playsinline preload="none" width="1920" height="1080" aria-label="A film without words, 23 seconds: a hand takes an old phone out of a drawer and puts it on a stand beside a Mac. A tap on the phone changes the window on the Mac. Then music, a stopwatch, and the clock the phone becomes when the Mac is locked">
+    <source media="(max-width: 700px)" src="/media/real-desk-tall.mp4" type="video/mp4"><source src="/media/real-desk.mp4" type="video/mp4">
+  </video>
+  <button type="button" hidden><picture><source media="(max-width: 700px)" srcset="/front/real-desk-hand.webp" width="840" height="1494"><img src="/front/real-desk.webp" width="1600" height="900" loading="lazy" alt=""></picture><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15L19.5 12z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Play the film</span></button></div>
 </section>
 
 <section id="phones">

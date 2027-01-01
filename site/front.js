@@ -15,9 +15,11 @@ function lay() {
   matrix = laid(corners.map(([x, y]) => [x * k, y * k]), box);
   phone.style.transform = css(matrix);
 }
-// the film: its picture goes, and it starts
-const reel = $('reel'), play = $('play');
-play.hidden = false; play.onclick = () => { play.hidden = true; reel.play(); reel.focus(); };
+// the two films: the picture goes, and the film starts
+for (const reel of document.querySelectorAll('.reel')) {
+  const [film, play] = [reel.querySelector('video'), reel.querySelector('button')];
+  play.hidden = false; play.onclick = () => { play.hidden = true; film.play(); film.focus(); };
+}
 
 finger($('glass'), () => { const { left, top } = set.getBoundingClientRect(); return { demo, matrix, box, left, top }; });
 new ResizeObserver(lay).observe(set);
