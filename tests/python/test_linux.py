@@ -205,8 +205,8 @@ class Install(OnLinux):
     def test_the_language_and_the_clock_of_this_computer(self):
         with tempfile.TemporaryDirectory() as folder:
             program = Path(folder) / "locale"
-            def told(clock, complains="", **said):      # no shell script: bash itself complains about a language that is not installed
-                program.write_text(f"#!{sys.executable}\nimport sys\nsys.argv[1:] == ['t_fmt'] and print({clock!r})\nsys.stderr.write({complains!r})\n")
+            def told(clock, complains="", **said):      # no shell script: bash itself complains about a language that is not installed, and Apple's Python ends at once with en_IN unless it is told utf8
+                program.write_text(f"#!{sys.executable} -Xutf8\nimport sys\nsys.argv[1:] == ['t_fmt'] and print({clock!r})\nsys.stderr.write({complains!r})\n")
                 program.chmod(0o755)
                 with mock.patch.dict(os.environ, {"PATH": f"{folder}:/usr/bin:/bin", **said}, clear=True):
                     return linux.ways()
