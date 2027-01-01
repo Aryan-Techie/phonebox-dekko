@@ -4,6 +4,10 @@
 
 **Upright?** An iPhone, an iPad and any browser follow the way you hold them. For an Android phone choose *Portrait* or *Follow the phone* in PhoneBox, under *Settings > General > Display > Orientation*.
 
+**Always on a cable: what about the battery?** It ages fastest when it is full and warm. Stop it at 80 percent if the phone can do that, or let PhoneBox's *Battery care* switch a smart plug. If the back or the screen lifts, stop: such a phone belongs neither on a cable nor on a desk. [How to do it, phone by phone](https://dekko.aroice.in/guides/plugged-in/)
+
+**Will the screen burn in?** Dekko lets it rest: ten minutes after you leave comes the clock, after thirty a nearly dark screen, and the picture moves by a few pixels now and then. [Take care of the screen](CONFIGURATION.md#take-care-of-the-screen)
+
 **Does it work without Todoist, meetings or Raycast?** Yes. Parts you do not switch on are not installed, and tasks can come from a plain text file.
 
 **Windows?** Yes, since 1.8.0, and it is looking for people who try it. Everything is there but Apple's own Reminders and Shortcuts. [What is different](SETUP.md#3-on-windows)
