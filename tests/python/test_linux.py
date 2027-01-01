@@ -483,7 +483,7 @@ class OnX11(OnLinux):
         self.assertFalse(screen.is_dark())
         self.screen.dark = True
         self.assertTrue(screen.is_dark())
-        for self.screen.saver, locked in ((None, None), ("BLANK", None), ("LOCK", True), ("BLANK", None)):      # xscreensaver's, nobody else writes it there
+        for self.screen.saver, locked in ((None, None), ("BLANK", None), ("LOCK", True), ("AUTH", True), ("BLANK", None)):      # xscreensaver's, nobody else writes it there. AUTH: it asks for the password
             self.assertIs(screen.is_locked(), locked, self.screen.saver)
 
     def test_a_window_xfce_has_in_one_of_its_lists_only(self):

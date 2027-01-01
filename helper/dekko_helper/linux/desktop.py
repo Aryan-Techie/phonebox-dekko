@@ -456,9 +456,9 @@ class X11:
         self.display.request(window.id, "_NET_CLOSE_WINDOW", self.display.time(), 2)
 
     def is_locked(self):
-        """xscreensaver writes it down there. Of any other this says nothing."""
+        """xscreensaver writes it down there, a newer one also that it asks for the password now. Of any other this says nothing."""
         status, = self.display.properties([self.display.root], ["_SCREENSAVER_STATUS"])
-        return True if status["_SCREENSAVER_STATUS"][:1] == tuple(self.display.atom("LOCK")) else None
+        return True if set(status["_SCREENSAVER_STATUS"][:1]) & set(self.display.atom("LOCK", "AUTH")) else None
 
     def is_dark(self):
         """Whether the screens are off."""
