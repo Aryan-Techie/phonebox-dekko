@@ -9,9 +9,10 @@ from pathlib import Path
 RUNTIME = Path(os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}")
 
 
-def get_ready():
+def get_ready(newer=False):
     """Whoever starts this may know little about the desktop: PhoneBox and the watcher can run before it does. What is
-    missing in the environment is asked from systemd, where desktops leave it."""
+    missing in the environment is asked from systemd, where desktops leave it. What systemd itself started takes all of it
+    from there (`newer`): it may have been started in the session before, which had other keys."""
     os.environ["XDG_RUNTIME_DIR"] = str(RUNTIME)
     os.environ.setdefault("DBUS_SESSION_BUS_ADDRESS", f"unix:path={RUNTIME}/bus")
     for line in (output(["systemctl", "--user", "show-environment"]) or "").splitlines():
@@ -19,8 +20,8 @@ def get_ready():
         if name == "PATH":
             there = os.environ.get("PATH", "").split(":")
             os.environ["PATH"] = ":".join([*there, *(folder for folder in value.split(":") if folder not in there)])
-        elif value and not value.startswith("$'"):
-            os.environ.setdefault(name, value)
+        elif value and not value.startswith("$'") and (newer or name not in os.environ):
+            os.environ[name] = value
 
 
 def is_desktop(*names):

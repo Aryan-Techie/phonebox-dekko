@@ -3,5 +3,5 @@
 echo "systemctl $*" >> "$DEKKO_TEST_LOG"
 case "$*" in
   *is-active*) [ -e "$DEKKO_TEST_RUNNING" ]; exit ;;
-  *show-environment*) echo "XDG_CURRENT_DESKTOP=Example" ;;
+  *show-environment*) echo "XDG_CURRENT_DESKTOP=${XDG_CURRENT_DESKTOP:-Example}"; [ ! -e "${DEKKO_TEST_SESSION:-}" ] || while read -r line; do echo "$line"; done < "$DEKKO_TEST_SESSION" ;;
 esac

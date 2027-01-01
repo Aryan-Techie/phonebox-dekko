@@ -25,12 +25,12 @@ def named(name):
 
 
 def running(*names):
-    """{name: process} of those the user runs, the newest of each."""
-    found = {}
+    """{name: process} of those the user runs, the newest of each. NixOS starts many as .name-wrapped, of which Linux keeps fifteen letters."""
+    found, called = {}, {name: name for name in names} | {f".{name}-wrapped"[:15]: name for name in names}
     for path in Path("/proc").glob("[0-9]*/comm"):
         try:
-            name = path.read_text().strip()
-            if name in names and path.stat().st_uid == os.getuid():
+            name = called.get(path.read_text().strip())
+            if name and path.stat().st_uid == os.getuid():
                 found[name] = max(found.get(name, 0), int(path.parent.name))
         except OSError:      # it has ended
             continue

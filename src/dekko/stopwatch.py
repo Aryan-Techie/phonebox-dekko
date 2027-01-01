@@ -678,7 +678,7 @@ def untouched():
     now = time.monotonic()
     try:
         if not _desktop["link"] and now >= _desktop["next"]:
-            importlib.import_module("dekko_helper.linux.programs").get_ready()      # this may have been started before the desktop
+            importlib.import_module("dekko_helper.linux.programs").get_ready(newer=True)      # this may have been started before the desktop, or in the session before
             _desktop["link"] = importlib.import_module("dekko_helper.linux.idle").watch({"away": tasks.IDLE})
         while _desktop["link"] and select.select([_desktop["link"]], [], [], 0)[0]:
             _desktop["link"].read()

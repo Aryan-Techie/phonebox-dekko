@@ -29,7 +29,7 @@ from dekko import icons, linux, stopwatch
 
 sys.path.insert(0, str(ROOT / "helper"))
 from dekko_helper import covers, meetings, notices, watcher  # noqa: E402
-from dekko_helper.linux import apps, backdrop, bus, desktop, ears, idle, live, pictures, programs, sound, system, theme  # noqa: E402
+from dekko_helper.linux import apps, backdrop, bus, desktop, ears, idle, live, pictures, processes, programs, sound, system, theme  # noqa: E402
 from dekko_helper.linux import notices as linux_notices  # noqa: E402
 from gnome import FakeGnome  # noqa: E402
 from kwin import FakeKWin  # noqa: E402
@@ -518,6 +518,24 @@ class OnX11(OnLinux):
         self.assertEqual(self.pushed("running"), ["editor", "reader"], "nothing is asked for what is none of ours")
         self.screen.changed()
         self.assertTrue(until(lambda: self.pushed("running") == ["editor"]), self.pushed("running"))
+
+    def test_after_a_new_login_it_asks_the_new_screen(self):
+        """Out and in again within ten seconds, and systemd lets the watcher run on. The new session has another key, and may be another desktop."""
+        self.box.phones = [{"id": "p", "lastSeen": time.time() * 1000 + 60000}]
+        session, folder = self.computer.path / "session", self.computer.runtime / "new"
+        folder.mkdir()
+        watcher = subprocess.Popen([str(self.computer.share / "bin/dekko-linux"), "watch"], env={**self.computer.env(), "DEKKO_TEST_SESSION": str(session)}, stderr=subprocess.PIPE, text=True)
+        self.addCleanup(watcher.communicate)
+        self.addCleanup(watcher.terminate)
+        self.assertTrue(until(lambda: self.pushed("running") == ["editor", "reader"]), self.pushed("running"))
+        new = FakeX(folder)
+        self.addCleanup(new.close)
+        new.windows = [[32, ("editor", "org.example.Editor"), "Letter"]]
+        session.write_text("".join(f"{name}={value}\n" for name, value in new.env().items()))
+        for link in self.screen.links:
+            link.shutdown(socket.SHUT_RDWR)
+        self.screen.close()
+        self.assertTrue(until(lambda: self.pushed("running") == ["editor"], 15), self.pushed("running"))      # it looks every ten seconds
 
     def test_i3_says_nothing_about_the_program_of_a_window(self):
         tree = {"id": 1, "focus": [2], "nodes": [{"id": 2, "window": 32, "name": "Letter", "focused": True, "nodes": [], "window_properties": {"class": "org.example.Editor", "instance": "editor"}},
@@ -1019,6 +1037,22 @@ class Parts(unittest.TestCase):
         place.parent.mkdir(parents=True, exist_ok=True)
         place.write_text(text)
         return place
+
+    def test_what_systemd_knows_of_the_session(self):
+        said = "PATH=/new:/bin\nXAUTHORITY=/tmp/new\nDISPLAY=:1\nODD=$'a\\nb'\n"
+        with mock.patch.dict(os.environ, {"PATH": "/bin:/own", "XAUTHORITY": "/tmp/own"}), mock.patch.object(programs, "output", return_value=said):
+            os.environ.pop("DISPLAY", None)
+            programs.get_ready()
+            self.assertEqual([os.environ.get(name) for name in ("PATH", "XAUTHORITY", "DISPLAY", "ODD")], ["/bin:/own:/new", "/tmp/own", ":1", None], "whoever was started by PhoneBox is in the session already")
+            programs.get_ready(newer=True)
+            self.assertEqual(os.environ["XAUTHORITY"], "/tmp/new", "the watcher was started by systemd, maybe in the session before")
+
+    def test_programs_in_a_wrapper(self):
+        """On NixOS many programs are started by a file with their name, and run as .name-wrapped. Linux keeps fifteen letters of it."""
+        for process, name in ((11, "swaybg"), (12, ".hyprpaper-wrap"), (13, ".awww-daemon-wr"), (14, ".other-wrapped")):
+            self.write(f"proc/{process}/comm", name + "\n")
+        with mock.patch.object(processes, "Path", lambda path: self.path / path.lstrip("/")):
+            self.assertEqual(processes.running("swaybg", "hyprpaper", "awww-daemon", "swww-daemon"), {"swaybg": 11, "hyprpaper": 12, "awww-daemon": 13})
 
     def test_apps(self):
         for name, text in DESKTOP_FILES.items():

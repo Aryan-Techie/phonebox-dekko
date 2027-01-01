@@ -64,7 +64,7 @@ class Ears:
             # Every ten seconds for the first two minutes. Later it is most likely a desktop Dekko cannot talk to
             self.looks += 1
             self.look_at = time.monotonic() + (0 if self.looks < 12 else 60)
-            get_ready()      # it also says where apps are
+            get_ready(newer=True)      # it also says where apps are
             self.watcher.find_apps()
             self.desktop = desktop.find()
             if self.desktop:
