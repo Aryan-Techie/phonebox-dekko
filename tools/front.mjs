@@ -22,6 +22,7 @@ const PIECES = {
   'stand-live': [STUDIO, 2.6, go('shortcuts') + 'mac.call(true);'],
   'stand-controls': [STUDIO, 2.6, go('shortcuts') + 'mac.turn("controls");'],
   'stand-theme': [STUDIO, 2.6, theme('tokyo-night')],
+  'stand-month': [STUDIO, 2.6, 'mac.pauseSince(Date.now() - 360e3); mac.push("meetings", { calendars: [], events: [] }); mac.lock(true);'],      // Standby as it is without calendars, and in the file of /clock/
   music: [LYING, 2.9, go('music') + song],
   'music-hand': [[390, 640], 2.4, go('music') + song],
   sessions: [[390, 606], 3.2, go('agents'), 'agents', '#sessions'],
@@ -47,7 +48,7 @@ await Promise.all(Array.from({ length: 5 }, async () => {
     await tab.waitForTimeout(900);
     await tab.evaluate(() => { const { mac } = window.demo; if (mac.playing) mac.run('play'); mac.position = 0; mac.running = new Set(['whatsapp', 'claude', 'vs-code', 'todoist']); mac.push('running', [...mac.running]); mac.tick(); });
     await tab.evaluate(`{ const { mac } = demo; ${act} }`);
-    await tab.waitForTimeout(2000);
+    await tab.waitForTimeout(act.includes('pauseSince') ? 8000 : 2000);      // the song stays above the page for some seconds
     if (held) {
       const box = await (await frameOf(tab, page)).locator(held).first().boundingBox();
       await tab.mouse.move(box.x + 30, box.y + box.height / 2);

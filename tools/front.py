@@ -115,7 +115,7 @@ def main():
 
     # the other pages have their words on the left, so there the cable leaves to the right: the same phone, mirrored, but not its screen
     turned = phone[:, ::-1]
-    for name, shown in (("keys", "apps"), ("standby", "clock"), ("off", None), *((each, f"stand-{each}") for each in ("music", "lyrics", "tasks", "agents", "live", "controls", "theme"))):
+    for name, shown in (("keys", "apps"), ("standby", "clock"), ("off", None), *((each, f"stand-{each}") for each in ("music", "lyrics", "tasks", "agents", "live", "controls", "theme", "month"))):
         whole = lit(turned, shown, mirrored=True) if shown else turned
         write(f"../stand/{name}", whole, 84, 1900 if shown else 0)
         write(f"../stand/{name}-hand", whole, 80, 1000)

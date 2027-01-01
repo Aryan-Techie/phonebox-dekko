@@ -33,7 +33,9 @@ A clock beside a computer has one problem. While you work you want something els
 
 That is how [Dekko](/features/#standby) does it. Lock the computer, and the phone shows the time, the weather, your next meetings with a button to join, and how far the day has come. Leave without locking, and it comes after ten minutes. After thirty the page is nearly dark. Come back, and your keys are there again.
 
-It needs a Mac or a Linux computer, [PhoneBox](https://github.com/ersinkoc/phonebox) to connect the two, and a phone with Android 5 or later.
+It needs a Mac, a Windows or a Linux computer, [PhoneBox](https://github.com/ersinkoc/phonebox) to connect the two, and a phone with Android 5 or later.
+
+Only want the clock? [It is also one file](/clock/), which PhoneBox imports. Nothing else to install, and a rule of PhoneBox’s brings it when you are away.
 
 ## Whatever you use, think of the screen
 

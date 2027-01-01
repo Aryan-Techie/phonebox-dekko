@@ -147,7 +147,7 @@ function turnCard() {
   extras.fadeTo(next);
 }
 
-pressable($('extras'), '#quote', { tap: () => (music ? openPage('music') : nextQuote()) });
+pressable($('extras'), '#quote', { tap: () => (!music ? nextQuote() : CONFIG.alone || openPage('music')) });
 
 // ---- the song: shown while music plays and for a minute after a pause. A video is not music.
 
@@ -178,6 +178,7 @@ panel.on('state', (state) => {
   if (!state) return;
   media = state.media || null;
   readAt = Date.now() - ((media && media.ageMs) || 0);
+  if (CONFIG.alone) isMusic = !!(media && media.artist);      // no helper says whether it is music: a video has no artist, mostly
 });
 onPush('music', (value) => { isMusic = value === true; });
 onPush('cover', (address) => {

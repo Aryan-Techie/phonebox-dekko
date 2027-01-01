@@ -64,6 +64,8 @@ It wears [your colours](docs/FEATURES.md#your-colours), [counts the time you rea
 
 Open **[dekko.aroice.in/try](https://dekko.aroice.in/try/)** on the old phone. It fills the screen and works, with nothing to install. No phone at hand? [Play with it in your browser](https://dekko.aroice.in/).
 
+**Only want the clock?** Take [that one page as a file](https://dekko.aroice.in/clock/) for PhoneBox's *Import* button: time, weather, the month and the song. No terminal, and none of the steps below.
+
 ## Install
 
 **1. Get PhoneBox.** Dekko is an add-on for [PhoneBox](https://github.com/ersinkoc/phonebox), the free app that connects the phone to your computer. Install it [from GitHub](https://github.com/ersinkoc/phonebox/releases/latest), on an Android phone as well. An iPhone or iPad needs no app. On a Mac, for music from a browser: `brew install nowplaying-cli`.

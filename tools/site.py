@@ -23,7 +23,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from dekko import __version__ as VERSION, config, demo, icons  # noqa: E402
+from dekko import __version__ as VERSION, config, demo, icons, pages as parts_of_pages  # noqa: E402
 from indexnow import KEY  # noqa: E402
 
 SITE, MEDIA = ROOT / "site", ROOT / "docs/media"
@@ -279,7 +279,19 @@ def working_phone(out):
     out.write_text(demo.render(chosen, icons.pictures(chosen, folder=SITE / "tiles")), encoding="utf-8")
 
 
-STANDS = {"keys": "#ffb84a", "controls": "#c9ced6", "music": "#ff8a5c", "lyrics": "#86cdbf", "live": "#ff5d50", "tasks": "#8fd3a4", "agents": "#c4b1f5", "standby": "#9fb0ff", "theme": "#f2a7b5", "off": "#d8d6cf"}      # what the phone shows at the opening of a page, and the colour of the field around it
+def clock(out):
+    """Standby in a file for PhoneBox's Import button, one for each language Dekko speaks. site/clock.js writes the visitor's own choice into it."""
+    out.mkdir(parents=True, exist_ok=True)
+    plain = {"radius": 0, "padding": 0, "border": False, "shadow": False}
+    for locale in ["en", *sorted(path.stem for path in parts_of_pages.WORDS_DIR.glob("*.json"))]:
+        text = f"<!-- Standby, a page of Dekko's: {REPOSITORY} -->\n" + parts_of_pages.build_alone(locale)
+        widget = {"type": "html", "x": 0, "y": 0, "w": 12, "h": 6, "options": {"name": "Dekko", "html": text, "transparent": True, "swipe": True}, "appearance": plain}
+        page = {"title": "Standby", "icon": "🌙", "enabled": True, "appearance": {"pagePadding": 0, "gap": 0}, "widgets": [widget]}
+        name = "dekko-clock.json" if locale == "en" else f"dekko-clock-{locale}.json"
+        (out / name).write_text(json.dumps({"phonebox": "pages", "version": 1, "pages": [page]}, ensure_ascii=False), encoding="utf-8")
+
+
+STANDS = {"keys": "#ffb84a", "controls": "#c9ced6", "music": "#ff8a5c", "lyrics": "#86cdbf", "live": "#ff5d50", "tasks": "#8fd3a4", "agents": "#c4b1f5", "standby": "#9fb0ff", "month": "#9fb0ff", "theme": "#f2a7b5", "off": "#d8d6cf"}      # what the phone shows at the opening of a page, and the colour of the field around it
 
 
 def keys():
@@ -327,6 +339,7 @@ def build(out):
     (out / "phones.js").write_text("export default " + json.dumps(phones, ensure_ascii=False, separators=(",", ":")) + ";\n", encoding="utf-8")
     phone_pages(out, phones, write, fill, crumbs, share_picture, stand)
     working_phone(out / "demo.html")
+    clock(out / "clock")
 
     pages = sorted("/" + str(path.parent.relative_to(out)).strip(".") for path in out.rglob("index.html"))
     pages = ["/" if name == "/" else name + "/" for name in pages]

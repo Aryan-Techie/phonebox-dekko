@@ -47,6 +47,8 @@ Yours is missing? [Say how it went](https://github.com/Aryan-Techie/phonebox-dek
 
 ## Tried by hand
 
+The clock from a file (dekko.aroice.in/clock). Downloaded as somebody in America would, then brought into the real PhoneBox 0.13.11 on Linux, without Dekko, with its own *Import* button. It asked its two questions as the page says, and after *Save* the clock was there: in a browser as large as a phone and a tablet, and in PhoneBox's own Android app on a virtual phone with Android 14, with the weather, the month and a song that played. Not on a real phone, and not on an iPhone.
+
 Version 1.32.0, the wallpaper of Windows. On Windows 11 in a virtual machine, with the real PhoneBox 0.13.11 and the installed Dekko: its first picture, two others of Windows' own and a plain colour. Each reached PhoneBox within 1 to 4 s, the picture made ready in about 0.2 s, and looking whether it is still the same takes 0.1 ms. Photographs of two pages before three of them, dark and light, were looked at. Not tried: a slide show, the picture of the day, several screens, Windows 10.
 
 Version 1.32.0, Linux Mint. In the container Linux Mint publishes for 22.3, with Cinnamon 6.6 and Mint's own apps: the first page Dekko makes there, a tap on each of its twelve apps, from Thunderbird to GIMP (the tap took 0.1 s, the dot came with the window after 0.3 to 4.7 s, and the window was in front), Do Not Disturb there and back, its wallpaper and another one, the lock and its end, and its icons. That found a terminal Mint's menu hides, and that Dekko took the icons from GNOME's setting where Cinnamon, MATE, Xfce and KDE have one of their own.

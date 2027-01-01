@@ -13,6 +13,7 @@ Install on Windows, in PowerShell: irm https://raw.githubusercontent.com/Aryan-T
 - [The tour](https://dekko.aroice.in/tour/): the same phone on its desk, page by page. It is the real interface with an invented computer
 - [Overview](https://dekko.aroice.in/overview/): the short version, with what it needs, how it is set up, and what has not been tested
 - [Try it on your own phone](https://dekko.aroice.in/try/): the same demo over the whole screen of the phone that opens the page, with nothing to install
+- [Only the clock](https://dekko.aroice.in/clock/): one page of Dekko as a file for PhoneBox's Import button, with the time, the weather, the month and the song, for people who do not want to install Dekko
 - [Features](https://dekko.aroice.in/features/): everything it does, and what works on which desktop
 - [Phones](https://dekko.aroice.in/phones/): sizes, screens and last Android or iOS versions of 122 old phones and tablets, and how well each fits
 - [A CV for your old phone](https://dekko.aroice.in/cv/): makes a picture to share, in the browser

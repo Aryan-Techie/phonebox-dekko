@@ -1,0 +1,41 @@
+title: A clock page for PhoneBox, from one file
+name: Only the clock
+description: One page of Dekko as a file for PhoneBox: time, weather, the month and the song that plays. Import it in PhoneBox's settings. Nothing to install, no terminal.
+class: inner clock
+scripts: <script type="module" src="/clock.js"></script>
+---
+<main id="story">
+  <header class="opening">
+    <h1>Only the clock.</h1>
+    <!-- stand month -->
+    <p class="lead">You have PhoneBox and want just one page of Dekko? Take this one. It is a file that PhoneBox imports: no terminal, nothing to install.</p>
+    <p class="acts"><a class="button amber" href="#yours">Get the file</a></p>
+  </header>
+  <div class="sheet">
+    <section class="asked" id="yours"><h2>Yours</h2><div>
+      <form id="choose">
+        <label>Language <select name="language"><option value="en">English</option><option value="pt-BR">Português</option><option value="zh-CN">中文</option></select></label>
+        <label>Clock <select name="clock"><option value="24">20:30</option><option value="12">8:30</option></select></label>
+        <label>Weather in <select name="weather"><option value="c">°C</option><option value="f">°F</option></select></label>
+      </form>
+      <div class="seen"><iframe id="preview" title="The clock page, working" sandbox="allow-scripts" loading="lazy"></iframe></div>
+      <p class="small">This is the page itself. Swipe the card with the quote. The weather here is invented, yours comes from PhoneBox.</p>
+      <p class="small by-hand">PhoneBox imports it on the computer, so open <b>dekko.aroice.in/clock</b> there.</p>
+      <p class="acts"><a class="button amber" id="file" href="/clock/dekko-clock.json" download="dekko-clock.json">Download the page</a></p>
+    </div></section>
+    <section class="asked"><h2>Into PhoneBox</h2><dl>
+      <dt>1. Import</dt><dd>Open PhoneBox’s settings on the computer. Under <b>Pages</b>, press <b>Import</b> and choose <b>dekko-clock.json</b>.</dd>
+      <dt>2. “Widgets that run code”</dt><dd>PhoneBox says this about every page that somebody made. Press <b>OK</b>. This one runs nothing on your computer and asks the internet for nothing, and <a href="https://github.com/Aryan-Techie/phonebox-dekko/tree/main/pages/standby">you can read it</a>.</dd>
+      <dt>3. Your own pages</dt><dd>Now press <b>Cancel</b>. That adds the clock behind your pages. OK would put it in the place of all of them.</dd>
+      <dt>4. Save</dt><dd>Press <b>Save</b>. A few seconds later the clock is the last page on your phone.</dd>
+    </dl></section>
+    <section class="asked"><h2>When you are away</h2><div>
+      <p>PhoneBox can show it by itself. In its settings, under <b>Rules</b>, add one: when <b>I am away from the PC</b>, for 10 minutes, <b>show the page</b> Standby.</p>
+    </div></section>
+    <section class="asked"><h2>What the rest of Dekko adds</h2><div>
+      <p>The file is one page and knows only what PhoneBox tells every page. With Dekko on the computer, this page also shows your next meetings with a button to join, and comes the moment you lock the computer. And there are the other pages: your apps, the music with its words, your tasks, a stopwatch, and a red light when something uses the microphone.</p>
+      <p>Dekko is free, too. If you install it later, delete this page from PhoneBox: Dekko brings its own.</p>
+      <p class="acts"><a class="button amber" href="/#install">Install Dekko</a> <a href="/tour/">See all pages</a></p>
+    </div></section>
+  </div>
+</main>

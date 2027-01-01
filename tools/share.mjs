@@ -56,7 +56,7 @@ async function take(browser, address, file = '') {
     await document.fonts.ready;
     window.dispatchEvent(new Event('resize'));
   });
-  if (await tab.locator('iframe').count()) await tab.locator('body.ready').waitFor();
+  if (await tab.locator('iframe#demo').count()) await tab.locator('body.ready').waitFor();
   await tab.waitForTimeout(Number(process.env.SETTLE) || 900);
   await tab.screenshot({ path: file });
   await context.close();

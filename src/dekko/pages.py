@@ -162,6 +162,15 @@ def build_page(name, settings, layers, font=None, head="", said={}):
     return f"{head}<style>\n{css}</style>\n{markup(body, said)}<script>\n(() => {{\n'use strict';\n{code}\n}})();\n</script>\n"
 
 
+def build_alone(locale):
+    """Standby as a page by itself, with no helper behind it and no other page around it: the file on the website (tools/site.py)."""
+    styles, body, scripts = INSIDE["standby"]
+    said = words(locale)
+    settings = {"alone": True, "locale": locale, "clock24": True, "fahrenheit": False, "meetings": False, "theme": None, "behind": None, "quotes": built_in_quotes()}
+    code = "\n".join([*start("standby", settings), *(script(part, said) for part in BASE_SCRIPTS + scripts)])
+    return f"<style>\n{sheet(BASE_STYLES + styles, font_css(None))}</style>\n{markup(body, said)}<script>\n(() => {{\n'use strict';\n{code}\n}})();\n</script>\n"
+
+
 def build_pages(config, apps, font=None, head="", fahrenheit={}, behind=None):
     """All PhoneBox pages: {name: html}. `apps` is what icons.pictures gives: the tiles of every page with ready pictures.
     `fahrenheit` and `behind` are what settings.fahrenheit and settings.behind give."""

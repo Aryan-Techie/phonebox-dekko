@@ -115,6 +115,18 @@ class Build(unittest.TestCase):
             self.assertEqual(hosts, set() if name == "tasks" else {"lrclib.net"}, name)      # Shortcuts has Music in it, for tablets
         self.assertIn("fonts.googleapis.com", self.build(font="Inter")["music"])
 
+    def test_standby_by_itself(self):
+        """The file on the website, for PhoneBox's Import button: no helper is there, and no other page."""
+        for locale, today in {"en": "Today", "pt-BR": "Hoje", "zh-CN": "今天"}.items():
+            page = pages.build_alone(locale)
+            self.assertIn(f"<span>{today} <b", page, locale)
+            self.assertIn('"alone": true', page)
+            self.assertEqual(set(re.findall(r"https?://([\w.-]+)", page)) - {"www.w3.org"}, set())
+            self.assertEqual(page.count("</script>"), 1)
+            self.assertLess(len(page), 70_000)
+            for other in ("id=\"grid\"", "const LYRICS", "lrclib"):
+                self.assertNotIn(other, page)
+
     def test_small_enough_to_save_often(self):
         for name, page in self.build().items():
             self.assertLess(len(page), 160_000, name)
