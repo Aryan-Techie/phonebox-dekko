@@ -4,6 +4,7 @@ description: Put an old Android phone beside a computer with KDE Plasma 6 or 5.2
 short: Your apps with KDE’s own icons, and a tap brings the window. How it goes together with KDE Connect.
 answer: KDE Connect joins the phone in your pocket to your computer. Dekko is for the one in the drawer: it stays on the desk and shows your apps, your music and your day. Tap an app, and its window comes to the front.
 date: 2026-12-27
+updated: 2027-01-02
 order: 14
 shows: keys
 next: stream-deck-linux omarchy now-playing
@@ -39,7 +40,7 @@ So use both: KDE Connect on the phone you carry, Dekko on the old one.
 
 ## Install it
 
-1. Install [PhoneBox](https://github.com/ersinkoc/phonebox/releases) on the computer and its app on the phone, and connect the two by cable or Wi-Fi.
+1. Install [PhoneBox](https://github.com/ersinkoc/phonebox/releases) on the computer and its app on the phone, and connect the two by cable or Wi-Fi. For Fedora and openSUSE take the file that ends in `.rpm`, for Kubuntu, KDE neon and Debian the one in `.deb`.
 2. In a terminal:
 
 ```
@@ -56,6 +57,6 @@ KDE’s window manager answers no questions about windows, but it runs small scr
 
 ## What was tried
 
-The real window manager of Plasma 6.3 and of 5.27, with real apps, on a computer without a phone. A whole Plasma desktop with a phone beside it is still missing on [the list of what was tested](https://github.com/Aryan-Techie/phonebox-dekko/blob/main/docs/TESTING.md). The switch for Do Not Disturb, and your wallpaper, were tried with the real Plasma shell.
+Fedora 45 with its KDE edition and Plasma 6.8, and NixOS with the same Plasma, each as a whole virtual computer: installing, opening and closing apps, the lock, Do Not Disturb, and a new start. The window manager of Plasma 6.3 and of 5.27 with real apps besides. A real desk with Plasma and a phone beside it is still missing on [the list of what was tested](https://github.com/Aryan-Techie/phonebox-dekko/blob/main/docs/TESTING.md). If that is yours, [say how it goes](https://github.com/Aryan-Techie/phonebox-dekko/issues).
 
 If you put one there, [say how it went](https://github.com/Aryan-Techie/phonebox-dekko/issues).

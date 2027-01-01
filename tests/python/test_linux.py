@@ -231,6 +231,22 @@ class Install(OnLinux):
                 mock.patch.object(linux.apps, "terminal", return_value=None), mock.patch.object(linux.apps, "output", return_value=None):
             self.assertEqual([item["name"] for item in linux.first_config()["shortcuts"]["grid"]], ["mpv", "GIMP", "Steam", "Calculator", "LocalSend"])
 
+    def test_a_fresh_desktop_gets_a_page_that_is_not_half_empty(self):
+        """What Fedora 45 brings along with KDE, and with GNOME. What people chose themselves comes first, and then nothing is added."""
+        def grid(*ids):
+            there = [mock.Mock(id=id, is_shown=lambda: True) for id in ids]
+            for app in there:
+                app.name = app.id
+            with mock.patch.object(linux.apps, "everything", return_value=there), mock.patch.object(linux.apps, "browser", return_value=None), \
+                    mock.patch.object(linux.apps, "terminal", return_value=None), mock.patch.object(linux.apps, "output", return_value=None):
+                return [item["name"] for item in linux.first_config()["shortcuts"]["grid"]]
+        kde = ("org.kde.kmail2", "org.kde.korganizer", "org.kde.kwrite", "org.kde.gwenview", "libreoffice-writer", "libreoffice-calc", "org.kde.kcalc", "org.kde.elisa", "org.kde.okular", "org.kde.discover", "systemsettings", "org.kde.kmines")
+        self.assertEqual(grid(*kde), ["Mail", "Calendar", "Text Editor", "Photos", "Writer", "Calculator", "Calc", "Music"])
+        self.assertEqual(grid("org.gnome.Calendar", "org.gnome.TextEditor", "org.gnome.Loupe", "org.gnome.Calculator", "org.gnome.Papers", "org.gnome.Software", "org.gnome.Settings"),
+                         ["Calendar", "Text Editor", "Photos", "Calculator", "Documents", "Software", "Settings"])
+        own = ("thunderbird", "code", "spotify", "discord", "org.telegram.desktop", "signal", "vlc", "steam")
+        self.assertEqual(len(grid(*own, *kde[7:])), 8, "eight are enough")
+
     def test_the_terminal_where_nothing_says_which(self):
         """Mint, Xubuntu and others have no xdg-terminal-exec. Debian and what comes from it have a name for the one to use."""
         with tempfile.TemporaryDirectory() as folder, mock.patch.dict(os.environ, {"PATH": folder, "XDG_DATA_HOME": folder, "XDG_DATA_DIRS": folder}):

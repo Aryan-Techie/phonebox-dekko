@@ -71,12 +71,17 @@ def open(what):      # the same word as on the Mac
 
 
 # what the first page shows, of the apps that are there: one of each group, the most likely first
-USUAL = (("Mail", "org.mozilla.Thunderbird", "thunderbird", "org.gnome.Geary", "org.kde.kmail2", "org.gnome.Evolution"), ("Calendar", "org.gnome.Calendar", "org.kde.merkuro.calendar"),
+USUAL = (("Mail", "org.mozilla.Thunderbird", "thunderbird", "org.gnome.Geary", "org.kde.kmail2", "org.gnome.Evolution"), ("Calendar", "org.gnome.Calendar", "org.kde.merkuro.calendar", "org.kde.korganizer"),
          ("Notes", "obsidian", "md.obsidian.Obsidian", "org.gnome.Notes", "typora"), ("Code", "code", "code-oss", "codium", "dev.zed.Zed", "cursor", "nvim"),
          ("Text Editor", "org.gnome.TextEditor", "org.kde.kate", "org.kde.kwrite", "org.x.editor", "xed", "org.xfce.mousepad", "pluma"), ("Spotify", "spotify", "com.spotify.Client"), ("Discord", "discord", "com.discordapp.Discord", "vesktop"),
          ("Telegram", "org.telegram.desktop"), ("Signal", "signal-desktop", "signal", "org.signal.Signal"), ("WhatsApp", "WhatsApp"), ("Photos", "org.gnome.Loupe", "org.kde.gwenview", "org.gnome.eog", "xviewer", "org.xfce.ristretto", "eom"),
-         ("Writer", "libreoffice-writer"), ("mpv", "mpv"), ("VLC", "vlc"), ("Celluloid", "io.github.celluloid_player.Celluloid"), ("Rhythmbox", "org.gnome.Rhythmbox3", "rhythmbox"), ("GIMP", "gimp", "org.gimp.GIMP"), ("Steam", "steam", "com.valvesoftware.Steam"), ("Calculator", "org.gnome.Calculator", "org.kde.kalc", "omacalc", "galculator", "mate-calc"),
+         ("Writer", "libreoffice-writer"), ("mpv", "mpv"), ("VLC", "vlc"), ("Celluloid", "io.github.celluloid_player.Celluloid"), ("Rhythmbox", "org.gnome.Rhythmbox3", "rhythmbox"), ("GIMP", "gimp", "org.gimp.GIMP"), ("Steam", "steam", "com.valvesoftware.Steam"), ("Calculator", "org.gnome.Calculator", "org.kde.kcalc", "org.kde.kalk", "omacalc", "galculator", "mate-calc"),
          ("LocalSend", "LocalSend", "org.localsend.localsend_app"))
+
+# what a desktop brings along, until the page has ENOUGH: a fresh one has few of those above
+BESIDES = (("Calc", "libreoffice-calc"), ("Music", "org.kde.elisa", "org.gnome.Music"), ("Documents", "org.kde.okular", "org.gnome.Papers", "org.gnome.Evince", "xreader", "atril"),
+           ("Software", "org.kde.discover", "org.gnome.Software", "mintinstall"), ("Settings", "systemsettings", "org.gnome.Settings", "cinnamon-settings", "xfce-settings-manager", "matecc"))
+ENOUGH = 8
 
 
 def first_config():
@@ -87,13 +92,14 @@ def first_config():
     if terminal:
         known.setdefault(terminal.id, terminal)      # Mint's menu hides it
     dock = [("Terminal", terminal and terminal.id), ("Files", ask("xdg-mime", "query", "default", "inode/directory")), ("Browser", browser and browser.id)]
-    grid = [(name, next(id for id in ids if id in known)) for name, *ids in USUAL if known.keys() & set(ids)]
+    usual, besides = ([(name, next(id for id in ids if id in known)) for name, *ids in group if known.keys() & set(ids)] for group in (USUAL, BESIDES))
+    grid = usual + besides[:max(0, ENOUGH - len(usual))]
     shortcuts = {part: [{"name": name, "app": id} for name, id in items if id in known] for part, items in (("grid", grid[:12]), ("dock", dock))}
     if len(shortcuts["grid"]) < 4:      # few of those: then what there is
         taken = {item["app"] for items in shortcuts.values() for item in items}
         dull = {"Development", "System", "Settings", "TerminalEmulator", "WebBrowser"}
         more = [app for app in known.values() if app.id not in taken and app.icon and app.values.get("Terminal") != "true" and not dull & set(app.values.get("Categories", "").split(";"))]
-        shortcuts["grid"] += [{"name": app.name, "app": app.id} for app in more[:8 - len(shortcuts["grid"])]]
+        shortcuts["grid"] += [{"name": app.name, "app": app.id} for app in more[:ENOUGH - len(shortcuts["grid"])]]
     names = [app.name for app in known.values()]
     for item in [*shortcuts["grid"], *shortcuts["dock"]]:      # by name where that is clear: it reads better in a file that is edited by hand
         if names.count(known[item["app"]].name) == 1 and known[item["app"]].is_shown():
