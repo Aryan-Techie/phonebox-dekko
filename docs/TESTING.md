@@ -47,7 +47,7 @@ Yours is missing? [Say how it went](https://github.com/Aryan-Techie/phonebox-dek
 
 ## Tried by hand
 
-The clock from a file (dekko.aroice.in/clock). Downloaded as somebody in America would, then brought into the real PhoneBox 0.13.11 on Linux, without Dekko, with its own *Import* button. It asked its two questions as the page says, and after *Save* the clock was there: in a browser as large as a phone and a tablet, and in PhoneBox's own Android app on a virtual phone with Android 14, with the weather, the month and a song that played. Not on a real phone, and not on an iPhone.
+The clock from a file (dekko.aroice.in/clock). Downloaded as somebody in America would, then brought into the real PhoneBox 0.13.11 on Linux, without Dekko, with its own *Import* button. It asked its two questions as the page says, and after *Save* the clock was there: in a browser as large as a phone and a tablet, and in PhoneBox's own Android app on a virtual phone with Android 14, with the weather, the month and a song that played. In Safari's engine the file is made and works as well, on screens as small as an iPhone's. Not on a real phone, and not on a real iPhone.
 
 Version 1.32.0, the wallpaper of Windows. On Windows 11 in a virtual machine, with the real PhoneBox 0.13.11 and the installed Dekko: its first picture, two others of Windows' own and a plain colour. Each reached PhoneBox within 1 to 4 s, the picture made ready in about 0.2 s, and looking whether it is still the same takes 0.1 ms. Photographs of two pages before three of them, dark and light, were looked at. Not tried: a slide show, the picture of the day, several screens, Windows 10.
 

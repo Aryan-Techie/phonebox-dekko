@@ -7,7 +7,7 @@
   "scripts": {
     "test": "node --test --test-concurrency=2 tests/browser/*.test.mjs",
     "test:part": "node tests/browser/part.mjs",
-    "test:safari": "DEKKO_ENGINE=webkit node --test tests/browser/shapes.test.mjs",
+    "test:safari": "DEKKO_ENGINE=webkit node --test tests/browser/shapes.test.mjs tests/browser/clock.test.mjs",
     "media": "node tools/media.mjs"
   },
   "devDependencies": {
