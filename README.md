@@ -100,7 +100,7 @@ No account, no server, no statistics. One thing leaves your home out of the box:
 
 - **Tested with PhoneBox 0.13.** Dekko asks before it goes into a version it does not know.
 - **Windows** is tried in a virtual machine and in GitHub's tests with every version. A reader uses it on a real desk, with Windows 11 and an iPad Pro. Nobody has told us yet how it goes with two monitors.
-- **Linux** was tried on one laptop with Omarchy, and with KDE and GNOME by themselves. On GNOME the dots need [a small extension](docs/SETUP.md#gnome).
+- **Linux** was tried on one laptop with Omarchy, and with KDE, GNOME, Cinnamon (Linux Mint), MATE, Xfce and others by themselves, without a phone. On GNOME the dots need [a small extension](docs/SETUP.md#gnome).
 - **An iPhone or iPad** comes in through Safari, over Wi-Fi. Readers use it on an iPhone 15 and an iPad Pro.
 - **Firefox** opens websites, but no program can ask it for its tabs.
 

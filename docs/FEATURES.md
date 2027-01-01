@@ -31,7 +31,7 @@ Full? Add up to four more pages of tiles, one for each job. The dock stays, and 
 
 <img src="media/loop-themes.webp" width="620" alt="The page changes from black to Tokyo Night, Gruvbox, Rosé Pine and Latte">
 
-Black by default. Or Tokyo Night, Catppuccin, Gruvbox, Nord, Rosé Pine, Everforest, Kanagawa, Latte, or a few colours of your own. On Linux the phone wears your desktop's theme and your wallpaper, dimmed so that every word stays easy to read: change them in Omarchy, and the phone changes at the same moment. pywal's colours work as well. On Windows it follows light, dark and your accent colour.
+Black by default. Or Tokyo Night, Catppuccin, Gruvbox, Nord, Rosé Pine, Everforest, Kanagawa, Latte, or a few colours of your own. On Linux your wallpaper lies behind the pages, dimmed so that every word stays easy to read, and on Omarchy the phone wears the whole theme: change it, and the phone changes at the same moment. pywal's colours work as well. On Windows it follows light, dark and your accent colour, and your wallpaper if you choose it.
 
 <img src="media/loop-omarchy.webp" width="620" alt="An Omarchy desktop goes through five themes, and the phone below it takes the colours and the wallpaper of each at the same moment">
 
