@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.33.0 (2027-01-02)
+
+- **A week starts on the day it does in your country:** on Sunday in America, India or Brazil, on Saturday in Egypt. In the month on Standby, the ring of the week, and the weeks of the stopwatch. *A week starts on* in `dekko settings` says otherwise
+- **A fuller first page on a fresh Linux desktop.** Fedora with KDE had four apps on it, now it has eight. KDE's calculator was looked for under a wrong name
+
 ## 1.32.0 (2027-01-01)
 
 - **Linux Mint, Xubuntu, Ubuntu MATE and every other desktop on X11.** Dekko only opened apps there. Now a dot shows which ones run, a tap brings the window to the front, a second tap goes back, and a hold closes it. GNOME on X11 needs no extension for that

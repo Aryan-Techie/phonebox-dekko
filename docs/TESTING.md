@@ -1,6 +1,6 @@
 # What was tested
 
-Dekko says only what was tried. This is the state of version 1.32.0.
+Dekko says only what was tried. This is the state of version 1.33.0.
 
 ## Tested by the test suite
 
@@ -46,6 +46,10 @@ Dekko says only what was tried. This is the state of version 1.32.0.
 Yours is missing? [Say how it went](https://github.com/Aryan-Techie/phonebox-dekko/issues), also when it went well.
 
 ## Tried by hand
+
+Version 1.33.0, the day a week starts with. In the browser with the days of America, Britain and Brazil, on the phone's page, in the twelve weeks and the year of the stopwatch, and in the clock from a file, there in Safari's engine too. Which country starts when comes from Unicode's tables. Not on a real phone.
+
+Version 1.33.0, the first page on a fresh Fedora 45 with KDE: eight apps of its own with their icons, where 1.32.0 had found four.
 
 Fedora 45 with KDE, as its KDE edition comes: Plasma 6.8 on Wayland, SELinux on, in a virtual computer. PhoneBox 0.13.11 from its RPM, then Dekko 1.32.0 with the one line of the README, which had nothing to complain about. The settings page opened in Firefox with Fedora's icons and wallpaper. With a stand-in for the phone, all seven apps opened and had their dot within a second, a tap brought Gwenview to the front and back, a hold closed it; volume, Do Not Disturb, the screenshot and the lock did what they say, and after a new start of the computer everything was there again. Not with a phone, and not its red light.
 

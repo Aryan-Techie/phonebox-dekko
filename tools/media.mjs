@@ -668,6 +668,27 @@ async function wallpapers(browser) {
   webp('wallpapers');
 }
 
+/** The month on Standby in two countries: a week starts on the day it does there. */
+async function weekStarts(browser) {
+  const shown = [];
+  for (const [locale, country] of [['en-US', 'United States'], ['en-GB', 'United Kingdom']]) {
+    await buildDemo('week-' + locale, { locale });
+    const deck = await openDeck(browser, { page: 'shortcuts', width: 780, height: 360, scale: 3, time: TIME });
+    await deck.mac('pauseSince', 0);
+    await deck.mac('push', 'meetings', { calendars: [], events: [] });
+    await deck.mac('go', 'standby');
+    await deck.wait(7000);      // the song stays above the page for some seconds
+    const card = await (await deck.frame('standby')).locator('#calendars').screenshot();
+    await deck.close();
+    shown.push(`<figure><img src="data:image/png;base64,${card.toString('base64')}"><figcaption>${country}</figcaption></figure>`);
+  }
+  CARDS['week-starts'] = [1000, 520, 2, () => `<style>figure{margin:0;text-align:center}img{display:block;width:440px;border-radius:26px;box-shadow:0 0 0 1px #3a3a40,0 24px 50px rgba(0,0,0,.55)}figcaption{margin-top:18px;font-size:19px;font-weight:600;color:#b9bac2}</style><div style="position:absolute;inset:0;background:radial-gradient(110% 100% at 50% 0,#2a2c33,#0d0d10 75%);display:grid;grid-template-columns:440px 440px;place-content:center;gap:40px">${shown.join('')}</div>`];
+  await card(browser, 'week-starts');
+  delete CARDS['week-starts'];
+  buildPictures();
+  webp('week-starts');
+}
+
 /** A page of tiles that press keys. */
 async function keys(browser) {
   await buildDemo('keys', { shortcuts: JSON.parse(readFileSync(ROOT + 'examples/decks/ableton.json', 'utf8')).shortcuts });
@@ -972,6 +993,7 @@ if (wants(['turn']).length) await turn(browser);
 if (wants(['notes']).length) await notes(browser);
 if (wants(['keys']).length) await keys(browser);
 if (wants(['wallpapers']).length) await wallpapers(browser);
+if (wants(['week-starts']).length) await weekStarts(browser);
 if (wants(['kde']).length) await desktop(browser, 'kde', ['firefox', 'konsole', 'kate', 'elisa', 'thunderbird']);
 if (wants(['gnome']).length) await desktop(browser, 'gnome', ['files', 'firefox', 'console', 'papers', 'geary']);
 await each(wants(Object.keys(MIXES)), 1, (name) => mix(browser, name));

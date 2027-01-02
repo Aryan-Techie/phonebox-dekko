@@ -1,4 +1,8 @@
 {
+  "1.33.0": [
+    { "after": "A week starts on the day", "picture": "week-starts.webp", "alt": "The month on Standby twice: for the United States its first column is Sunday, for the United Kingdom Monday" },
+    { "after": "A fuller first page", "picture": "fedora.webp", "alt": "Eight apps of Fedora on the phone, before its wallpaper: Mail, Calendar, Text Editor, Photos, Writer, Calculator, Calc and Music, and below them Terminal, Files and Firefox" }
+  ],
   "1.32.0": [
     { "after": "Linux Mint, Xubuntu, Ubuntu MATE", "picture": "linux-mint.webp", "alt": "The apps of Linux Mint on the phone, before its wallpaper: Mail, Calendar, Writer, GIMP, Files, Firefox and others. Dots mark those that run" },
     { "after": "Your wallpaper behind the pages", "picture": "wallpapers.webp", "alt": "The page with the apps four times, each before another wallpaper: mountains, dunes in the evening, a bay, green hills" },
